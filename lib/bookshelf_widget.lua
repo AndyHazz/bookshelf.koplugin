@@ -18794,6 +18794,17 @@ function BookshelfWidget:onFolderUp()
     return true
 end
 
+-- KOReader's "Go to page" gesture action (the file browser's). Sent on to the
+-- file browser it opens that list's own dialog over the shelf: same title,
+-- but the page typed there turns the file list underneath, and the shelf
+-- stays where it was (issue 631). On the shelf it is a tap on the page number.
+-- Not gated on the page_jump gesture switch: that one is about the tap, and a
+-- reader who bound the action asked for the dialog.
+function BookshelfWidget:onShowGotoDialog()
+    self:_openPageJump()
+    return true
+end
+
 function BookshelfWidget:onBookshelfNextChip()
     if self._chip_bar_hidden then return true end
     local key = self:_chipNeighbour(1)

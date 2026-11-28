@@ -10834,6 +10834,78 @@ end
 -- way: from px (the page's kept pixels) or from an offscreen paint, the rows
 -- band and the footer's changed part copied over and refreshed. keep(px)
 -- receives the pixels to keep with the page. False leaves it to the paint.
+-- _flashRegionTop(ry, shelf_top) -> the top edge for a FLASHING refresh of
+-- the shelf rows. A flash shows its rectangle: the panel inverts the whole
+-- region for a moment, so its edge is seen, where a quiet refresh's is not.
+-- The rows' region starts in the gap above row 1, right under the chrome
+-- over it, and a panel driver rounds a dithered refresh out to 8 pixels: on
+-- a Kobo Libra Colour the flash began inside the shelf bar's border, and
+-- with a top panel behind the bar, on that panel's rounded bottom edge.
+--
+-- So the edge moves down into the gap, clear of the bar and of the panel
+-- behind it (which ends lower than the bar), onto a line the driver will not
+-- move. Not past the rows' own top, and not at all when the region already
+-- reaches over the chrome (a tall piece standing in front of it: that page's
+-- refresh has to cover it). The strip of gap this leaves out still refreshes,
+-- quietly: see _flashGapStrip.
+function BookshelfWidget:_flashRegionTop(ry, shelf_top)
+    local ALIGN = 8
+    local bd = self._chip_bar and self._chip_bar.dimen
+    local bar_bottom = bd and bd.y and bd.h and (bd.y + bd.h) or nil
+    local panel = self._top_panel_bottom
+    -- Reaching over the chrome is judged against the bar: the panel bleeds
+    -- past it into the gap, where the rows' region ordinarily starts.
+    local over = bar_bottom or (panel and panel - Screen:scaleBySize(12))
+    if over and ry < over then return ry end
+    local chrome = bar_bottom
+    if panel and (not chrome or panel > chrome) then chrome = panel end
+    local top = ry
+    if chrome then top = math.max(top, chrome + Screen:scaleBySize(4)) end
+    top = math.ceil(top / ALIGN) * ALIGN
+    if shelf_top and top > shelf_top then top = math.max(ry, math.floor(shelf_top / ALIGN) * ALIGN) end
+    return top
+end
+
+-- _flashGapLater(ry, fy) -- refresh the part of the rows' region a flash
+-- leaves out (from ry down to the flash's top edge), quietly, on the next
+-- tick. A favourite heart or a selection ring overhangs its cover into this
+-- gap, and one that has gone has to leave the panel too.
+--
+-- After the flash has gone to the panel, not with it: UIManager merges
+-- queued refreshes that so much as share an edge, and takes the stronger
+-- mode for the pair, so a strip queued beside the flash became part of it
+-- and the flash was back on the chrome (seen on a Kobo Libra Colour). The
+-- next tick is still too soon: it runs before the repaint that sends the
+-- flash, with the flash still in the queue. The tick after that one follows
+-- the repaint. Returns the strip, or nil when there is none.
+function BookshelfWidget:_flashGapLater(ry, fy)
+    if not (ry and fy) or fy <= ry then return nil end
+    local strip = Geom:new{ x = 0, y = ry, w = self.width, h = fy - ry }
+    UIManager:tickAfterNext(function()
+        if BookshelfWidget.live ~= self or self._closed then return end
+        UIManager:setDirty(nil, "ui", strip)
+    end)
+    return strip
+end
+
+-- _stripDiffers(a, b, ay, by, w, h) -> false only when the h rows of a from
+-- ay and of b from by are pixel for pixel the same; true when they differ or
+-- when that could not be established. Both are copied out first, so a
+-- framebuffer's rotation and stride are the blitter's business.
+function BookshelfWidget._stripDiffers(a, b, ay, by, w, h)
+    local ok, same = pcall(function()
+        local ffi = require("ffi")
+        local ca = BookshelfWidget._screenLike(w, h)
+        local cb = BookshelfWidget._screenLike(w, h)
+        ca:blitFrom(a, 0, 0, 0, ay, w, h)
+        cb:blitFrom(b, 0, 0, 0, by, w, h)
+        local eq = ffi.C.memcmp(ca.data, cb.data, ca.stride * h) == 0
+        ca:free(); cb:free()
+        return eq
+    end)
+    return not (ok and same)
+end
+
 function BookshelfWidget:_pageShowOffscreen(px, shelf_top, d, old_reach, rows,
         footer_rect, footer_band, mode, keep)
     local base_ry = BookshelfWidget._rowsRegionTop(shelf_top, d)
@@ -10866,7 +10938,19 @@ function BookshelfWidget:_pageShowOffscreen(px, shelf_top, d, old_reach, rows,
     local ry = rowsTop()
     local bottom = (footer_rect and footer_band and footer_band.y > ry) and footer_band.y or self.height
     local region = Geom:new{ x = 0, y = ry, w = self.width, h = bottom - ry }
+    -- A flash covers a cleaner rectangle than the rows' region, and the gap
+    -- it leaves out is refreshed only when this turn changed a pixel in it
+    -- (a heart or a ring that came or went): asked before the old page's
+    -- pixels are written over. On most turns the gap is bare both sides, and
+    -- its refresh was a second, visible one for nothing.
+    local fy = mode == "full" and self:_flashRegionTop(ry, shelf_top) or nil
+    local gap_changed = fy and fy > ry
+        and BookshelfWidget._stripDiffers(Screen.bb, src, ry, ry - src_y0, self.width, fy - ry)
     Screen.bb:blitFrom(src, 0, ry, 0, ry - src_y0, region.w, region.h)
+    if fy then
+        region = Geom:new{ x = 0, y = fy, w = self.width, h = bottom - fy }
+        if gap_changed then self:_flashGapLater(ry, fy) end
+    end
     UIManager:setDirty(nil, mode, region)
     if bottom ~= self.height and footer_rect then
         local r = footer_rect
@@ -11782,12 +11866,22 @@ function BookshelfWidget:_swapShelvesInPlace()
                 -- widget repaint covers both; the flash covers just these.
                 UIManager:setDirty(self, function()
                     local ry = rowsTop()
+                    if flash then
+                        local fy = self:_flashRegionTop(ry, shelf_top)
+                        self:_flashGapLater(ry, fy)
+                        ry = fy
+                    end
                     return refresh_mode, Geom:new{ x = 0, y = ry, w = self.width, h = footer_band.y - ry }
                 end)
                 UIManager:setDirty(nil, "ui", footer_rect)
             else
                 UIManager:setDirty(self, function()
                     local ry = rowsTop()
+                    if flash then
+                        local fy = self:_flashRegionTop(ry, shelf_top)
+                        self:_flashGapLater(ry, fy)
+                        ry = fy
+                    end
                     return refresh_mode, Geom:new{ x = 0, y = ry, w = self.width, h = self.height - ry }
                 end)
             end
@@ -13385,6 +13479,7 @@ end
 -- the last frame had put there showing through (issue 423).
 function BookshelfWidget:_attachTopPanel(vgroup, opts)
     local strength, colors, Wallpaper, bleed = self:_topPanelPlan(opts.PAD)
+    self._top_panel_bottom = nil
     if strength <= 0 or not colors then
         self._panel_covers_footer = false
         return false
@@ -13441,6 +13536,9 @@ function BookshelfWidget:_attachTopPanel(vgroup, opts)
         -- punches a bright hole in the panel -- which is what the hero
         -- cover's rounded corners were doing. The gap row stays bare.
         Wallpaper.setPanel(px, py, w2, h2, ground, strength, radius, rule_y, frost)
+        -- Where the panel ends, for a flash that should not clip its rounded
+        -- edge (_flashRegionTop). In list mode it runs to the footer: no edge.
+        self._top_panel_bottom = (not list_full) and (py + h2) or nil
         return inner_paint(slf, bb, x, y)
     end
     return true

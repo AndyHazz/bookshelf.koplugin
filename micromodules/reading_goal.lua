@@ -183,29 +183,42 @@ local function dateYM(d)
     return nil
 end
 
--- countFinished(hist, now_t, since, statusOf, finishedOn) -> month, year
+-- countFinished(hist, now_t, since, statusOf, finishedOn, ledger) -> month, year
 -- Books finished this month and this year, counted under the date each was
 -- MARKED finished (summary.modified), so a book finished in December and
 -- opened again in January stays in the year it was read. The date it was last
 -- opened stands in when a sidecar has none. Candidates are the history entries
 -- opened since `since` (the start of the year), as before; one pass for both.
-local function countFinished(hist, now_t, since, statusOf, finishedOn)
-    local month, year, seen = 0, 0, {}
+--
+-- ledger (optional, lib/bookshelf_finished_ledger): { md5Of(fp), rows, exists }.
+-- With it, one book under two paths counts once, and a book recorded finished
+-- this year whose file has since been deleted still counts.
+local function countFinished(hist, now_t, since, statusOf, finishedOn, ledger)
+    local live, seen = {}, {}
     for _i, entry in ipairs(hist or {}) do
         local fp = entry.file
         if fp and not seen[fp] and (entry.time or 0) >= since then
             seen[fp] = true
             if statusOf(fp) == "finished" then
-                local y, m = dateYM(finishedOn(fp))
-                if not y then
-                    local et = os.date("*t", entry.time or 0)
-                    y, m = et.year, et.month
-                end
-                if y == now_t.year then
-                    year = year + 1
-                    if m == now_t.month then month = month + 1 end
-                end
+                local on = finishedOn(fp)
+                if not dateYM(on) then on = entry.time or 0 end
+                live[#live + 1] = { fp = fp, on = on,
+                    md5 = ledger and ledger.md5Of and ledger.md5Of(fp) or nil }
             end
+        end
+    end
+    -- Only this year's records can count: kept out before any file is looked at.
+    local rows = {}
+    for _i, r in ipairs(ledger and ledger.rows or {}) do
+        if dateYM(r.on) == now_t.year then rows[#rows + 1] = r end
+    end
+    local Ledger = require("lib/bookshelf_finished_ledger")
+    local month, year = 0, 0
+    for _i, e in ipairs(Ledger.merge(live, rows, ledger and ledger.exists or function() return true end)) do
+        local y, m = dateYM(e.on)
+        if y == now_t.year then
+            year = year + 1
+            if m == now_t.month then month = month + 1 end
         end
     end
     return month, year
@@ -215,6 +228,7 @@ local function countFinishedBooks(now_t, since)
     local ok_rh, rh = pcall(require, "readhistory")
     if not ok_rh or not rh or not rh.hist then return 0, 0 end
     local Repo = require("lib/bookshelf_book_repository")
+    local Ledger = require("lib/bookshelf_finished_ledger")
     return countFinished(rh.hist, now_t, since,
         function(fp)
             local ok, _pct, status = pcall(Repo.readProgress, fp)
@@ -223,53 +237,28 @@ local function countFinishedBooks(now_t, since)
         function(fp)
             local ok, d = pcall(Repo.finishedOn, fp)
             return ok and d or nil
-        end)
+        end,
+        {
+            md5Of = function(fp)
+                local ok, e = pcall(Repo._finishedEntry, fp)
+                return ok and e and e.md5 or nil
+            end,
+            rows = Ledger.rows(),
+            exists = Ledger.exists,
+        })
 end
 
--- Single query for time-based goals (daily + weekly).
+-- Time-based goals (daily + weekly), counted as KOReader's own statistics
+-- screens count them (lib/bookshelf_reading_time), the week from Monday.
 local function queryTimeData()
-    local DataStorage = require("datastorage")
-    local path = DataStorage:getSettingsDir() .. "/statistics.sqlite3"
-    local lfs = require("libs/libkoreader-lfs")
-    if lfs.attributes(path, "mode") ~= "file" then return nil end
-    local ok, res = pcall(function()
-        local SQ3 = require("lua-ljsqlite3/init")
-        local conn = SQ3.open(path, "ro")
-        local out
-        local ok_q, err = pcall(function()
-            conn:exec("PRAGMA busy_timeout=200;")
-            local now = os.time()
-            local t = os.date("*t", now)
-            local day_start = os.time{
-                year = t.year, month = t.month, day = t.day,
-                hour = 0, min = 0, sec = 0 }
-            local week_start = day_start - ((t.wday + 5) % 7) * 86400
-
-            -- Today
-            local s1 = conn:prepare(
-                "SELECT COALESCE(SUM(duration),0) FROM page_stat_data WHERE start_time>=?")
-            local r1 = s1:bind(day_start):step()
-            s1:close()
-            local today_secs = tonumber(r1[1]) or 0
-
-            -- This week
-            local s2 = conn:prepare(
-                "SELECT COALESCE(SUM(duration),0) FROM page_stat_data WHERE start_time>=?")
-            local r2 = s2:bind(week_start):step()
-            s2:close()
-            local week_secs = tonumber(r2[1]) or 0
-
-            out = { today_secs = today_secs, week_secs = week_secs }
-        end)
-        conn:close()
-        if not ok_q then error(err) end
-        return out
+    local RT = require("lib/bookshelf_reading_time")
+    return RT.withStats(function(conn)
+        local now = os.time()
+        return {
+            today_secs = (RT.period(conn, RT.dayStart(now))),
+            week_secs  = (RT.period(conn, RT.weekStart(now))),
+        }
     end)
-    if not ok then
-        require("logger").warn("[bookshelf] reading goal time query failed:", res)
-        return nil
-    end
-    return res
 end
 
 local function computeAllData()
@@ -875,6 +864,7 @@ return {
     -- The counting and the other-books rule, for tests/_test_reading_goal_count.
     -- The deferred refresh, for tests/_test_reading_goal_deferred.
     _test = { countFinished = countFinished, dateYM = dateYM, readOtherBooks = readOtherBooks,
+              queryTimeData = queryTimeData, countFinishedBooks = countFinishedBooks,
               queryAllData = function(...) return queryAllData(...) end,
               setCompute = function(fn) _compute = fn end,
               forget = function() _data_cache, _last_data = nil, nil end },

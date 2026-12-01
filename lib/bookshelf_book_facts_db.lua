@@ -55,6 +55,11 @@ CREATE TABLE IF NOT EXISTS book_facts (
     highlights    INTEGER,
     highlights_mtime INTEGER
 );
+CREATE TABLE IF NOT EXISTS finished_books (
+    key         TEXT PRIMARY KEY,
+    fp          TEXT,
+    finished_on TEXT
+);
 ]]
 -- Columns added after the first release of the table, for a database made
 -- before them: ALTER TABLE fails harmlessly where a column is there already.
@@ -86,6 +91,15 @@ local _memo  = {}
 -- asked for (publishedMap), and kept current by put and drop.
 local _pd_map = nil
 local _dirty = {}
+-- The books seen finished (lib/bookshelf_finished_ledger): key -> { key, fp,
+-- on }, read whole the first time it is asked for (a row per finished book,
+-- so small), with fp -> key beside it. Pending writes: key -> true | "delete".
+local _fin, _fin_fp = nil, nil
+local _fin_dirty = {}
+-- After a failed read: when to try again (a success clears it). Not on every
+-- ask: a sidecar parse asks two to four times.
+local _fin_retry_at = nil
+local FIN_RETRY_S = 60
 
 -- open() -> db | nil, reason
 function M.open()
@@ -130,6 +144,8 @@ end
 function M.forgetMemo()
     _memo, _dirty = {}, {}
     _pd_map = nil
+    _fin, _fin_fp, _fin_dirty = nil, nil, {}
+    _fin_retry_at = nil
 end
 
 -- A store that will not open must degrade to "we know nothing", never to an
@@ -320,6 +336,92 @@ function M.highlightBooks()
     return out
 end
 
+-- ─── Books seen finished (lib/bookshelf_finished_ledger) ───────────────────
+-- Kept apart from book_facts on purpose: M.drop and the clear* resets are
+-- about the book's file and look, and a finished book must outlive its file.
+
+-- Read whole once a session. A failed read (a locked or broken database)
+-- leaves what this session knows in memory and tries again a minute later,
+-- rather than answering "nothing finished" for the rest of the session.
+M._now = os.time   -- tests swap it
+local function loadFinished()
+    if _fin and not (_fin_retry_at and M._now() >= _fin_retry_at) then return end
+    local rows = with(function(db)
+        local t = {}
+        local st = db:prepare("SELECT key, fp, finished_on FROM finished_books")
+        st:reset()
+        local row = st:step()
+        while row do
+            local r = { key = tostring(row[1]),
+                        fp = row[2] ~= nil and tostring(row[2]) or nil,
+                        on = row[3] ~= nil and tostring(row[3]) or nil }
+            t[r.key] = r
+            row = st:step()
+        end
+        return t
+    end, nil)
+    if not rows then
+        if not _fin then _fin, _fin_fp = {}, {} end
+        _fin_retry_at = M._now() + FIN_RETRY_S
+        return
+    end
+    -- This session's changes not written yet win over what came off disk.
+    if _fin then
+        for key, what in pairs(_fin_dirty) do
+            if what == "delete" then rows[key] = nil else rows[key] = _fin[key] end
+        end
+    end
+    _fin, _fin_fp, _fin_retry_at = rows, {}, nil
+    for key, r in pairs(rows) do
+        if r.fp then _fin_fp[r.fp] = key end
+    end
+end
+
+-- finishedRows() -> { { key, fp, on }, ... } every book recorded finished.
+function M.finishedRows()
+    loadFinished()
+    local out = {}
+    for _k, r in pairs(_fin) do out[#out + 1] = { key = r.key, fp = r.fp, on = r.on } end
+    return out
+end
+
+-- finishedRow(key) -> { key, fp, on } | nil
+function M.finishedRow(key)
+    loadFinished()
+    local r = key and _fin[key]
+    if not r then return nil end
+    return { key = r.key, fp = r.fp, on = r.on }
+end
+
+-- finishedKeyFor(fp) -> the key the book at this path is recorded under, or nil.
+function M.finishedKeyFor(fp)
+    loadFinished()
+    return fp and _fin_fp[fp] or nil
+end
+
+-- putFinished(key, fp, on) -> true when it changed anything. Goes to disk on
+-- the next flush.
+function M.putFinished(key, fp, on)
+    if type(key) ~= "string" or key == "" then return false end
+    loadFinished()
+    local r = _fin[key]
+    if r and r.fp == fp and r.on == on then return false end
+    if r and r.fp and _fin_fp[r.fp] == key then _fin_fp[r.fp] = nil end
+    _fin[key] = { key = key, fp = fp, on = on }
+    if fp then _fin_fp[fp] = key end
+    _fin_dirty[key] = true
+    return true
+end
+
+function M.dropFinished(key)
+    loadFinished()
+    local r = key and _fin[key]
+    if not r then return end
+    if r.fp and _fin_fp[r.fp] == key then _fin_fp[r.fp] = nil end
+    _fin[key] = nil
+    _fin_dirty[key] = "delete"
+end
+
 function M.drop(fp)
     if type(fp) ~= "string" or fp == "" then return end
     _memo[fp] = false
@@ -331,8 +433,7 @@ end
 -- One transaction for the batch: the scan persists hundreds in a pass and a
 -- commit per book would be hundreds of fsyncs on a device's flash.
 function M.flush()
-    local pending = next(_dirty)
-    if pending == nil then return 0 end
+    if next(_dirty) == nil and next(_fin_dirty) == nil then return 0 end
     local written = with(function(db)
         local n = 0
         db:exec("BEGIN;")
@@ -350,6 +451,18 @@ function M.flush()
                 .. "rprog=excluded.rprog, rprog_mtime=excluded.rprog_mtime, "
                 .. "pubdate=excluded.pubdate, pubdate_mtime=excluded.pubdate_mtime")
             local del = db:prepare("DELETE FROM book_facts WHERE fp=?")
+            local fin_put = db:prepare(
+                "INSERT INTO finished_books (key, fp, finished_on) VALUES (?,?,?) "
+                .. "ON CONFLICT(key) DO UPDATE SET fp=excluded.fp, finished_on=excluded.finished_on")
+            local fin_del = db:prepare("DELETE FROM finished_books WHERE key=?")
+            for key, what in pairs(_fin_dirty) do
+                local r = _fin and _fin[key]
+                if what == "delete" or not r then
+                    fin_del:reset():bind(key):step()
+                else
+                    fin_put:reset():bind(key, r.fp, r.on):step()
+                end
+            end
             for fp, what in pairs(_dirty) do
                 if what == "delete" then
                     del:reset():bind(fp):step()
@@ -372,6 +485,7 @@ function M.flush()
     -- keep retrying the same rows on every subsequent flush. The memo still
     -- answers for the session.
     _dirty = {}
+    _fin_dirty = {}
     return written
 end
 

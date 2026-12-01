@@ -353,5 +353,112 @@ test("facts: put and drop keep publishedMap current", function()
     assert(m["/b/gone.epub"] == nil, "a dropped book stayed in the map")
 end)
 
+-- Books seen finished (lib/bookshelf_finished_ledger): a finished book must
+-- keep counting after its file, its sidecar and its book_facts row are gone.
+local function finishedByKey()
+    local t = {}
+    for _i, r in ipairs(Facts.finishedRows()) do t[r.key] = r end
+    return t
+end
+
+test("finished: a record survives a flush and a reopen", function()
+    fresh()
+    assert(Facts.putFinished("md5a", "/b/a.epub", "2026-03-01") == true)
+    assert(Facts.putFinished("md5a", "/b/a.epub", "2026-03-01") == false, "an unchanged record reported a change")
+    Facts.flush(); Facts.close(); Facts.forgetMemo()
+    local r = finishedByKey().md5a
+    assert(r and r.fp == "/b/a.epub" and r.on == "2026-03-01", "the record did not come back off disk")
+    assert(Facts.finishedKeyFor("/b/a.epub") == "md5a")
+end)
+
+test("finished: one row per book; a move updates its path", function()
+    fresh()
+    Facts.putFinished("md5m", "/old/m.epub", "2026-01-01")
+    Facts.flush()
+    Facts.putFinished("md5m", "/new/m.epub", "2026-05-01")
+    Facts.flush(); Facts.close(); Facts.forgetMemo()
+    local rows = Facts.finishedRows()
+    assert(#rows == 1, "a book finished twice or moved has " .. #rows .. " rows")
+    assert(rows[1].fp == "/new/m.epub" and rows[1].on == "2026-05-01")
+    assert(Facts.finishedKeyFor("/old/m.epub") == nil, "the old path still maps to the book")
+end)
+
+test("finished: a forgotten record is gone from disk", function()
+    fresh()
+    Facts.putFinished("md5f", "/b/f.epub", "2026-01-01")
+    Facts.flush()
+    Facts.dropFinished("md5f")
+    Facts.flush(); Facts.close(); Facts.forgetMemo()
+    assert(finishedByKey().md5f == nil)
+end)
+
+test("finished: dropping a book's facts leaves its finished record", function()
+    fresh()
+    Facts.put("/b/d.epub", { p = 100 })
+    Facts.putFinished("md5d", "/b/d.epub", "2026-02-02")
+    Facts.flush()
+    Facts.drop("/b/d.epub")
+    Facts.clearPageCounts(); Facts.clearLooks()
+    Facts.flush(); Facts.close(); Facts.forgetMemo()
+    assert(Facts.get("/b/d.epub") == nil)
+    assert(finishedByKey().md5d, "the finished record went with the book's facts")
+end)
+
+test("finished: a database made before the table gains it", function()
+    fresh()
+    local SQ3 = require("lua-ljsqlite3/init")
+    local old = SQ3.open(DBDIR .. "/bookshelf/" .. Facts.DB_NAME)
+    -- book_facts as it shipped before finished_books existed.
+    old:exec("CREATE TABLE book_facts (fp TEXT PRIMARY KEY, pages INTEGER, pages_src TEXT, "
+        .. "r INTEGER, g INTEGER, b INTEGER, aspect REAL, status TEXT, status_known INTEGER, "
+        .. "sidecar_mtime INTEGER, highlights INTEGER, highlights_mtime INTEGER);")
+    old:close()
+    Facts.putFinished("md5o", "/b/o.epub", "2026-01-01")
+    Facts.flush(); Facts.close(); Facts.forgetMemo()
+    assert(finishedByKey().md5o, "no finished_books table in an older database")
+end)
+
+test("finished: a failed read is tried again, not empty all session", function()
+    fresh()
+    Facts.putFinished("md5w", "/b/w.epub", "2026-01-01")
+    Facts.flush(); Facts.close(); Facts.forgetMemo()
+    local SQ3 = require("lua-ljsqlite3/init")
+    local path = DBDIR .. "/bookshelf/" .. Facts.DB_NAME
+    Facts.open()
+    local other = SQ3.open(path)
+    other:exec("ALTER TABLE finished_books RENAME TO finished_books_away;")
+    local clock = os.time()
+    Facts._now = function() return clock end
+    assert(#Facts.finishedRows() == 0)
+    other:exec("ALTER TABLE finished_books_away RENAME TO finished_books;")
+    other:close()
+    -- Not again straight away: a sidecar parse asks two to four times.
+    assert(finishedByKey().md5w == nil, "a failed read was retried on the very next ask")
+    clock = clock + 59
+    assert(finishedByKey().md5w == nil, "retried inside the minute")
+    clock = clock + 2
+    assert(finishedByKey().md5w, "one failed read left the record empty for the session")
+    Facts._now = os.time
+end)
+
+test("finished: no finish date is stored as none", function()
+    fresh()
+    Facts.putFinished("md5n", "/b/n.epub", nil)
+    Facts.flush(); Facts.close(); Facts.forgetMemo()
+    local r = Facts.finishedRow("md5n")
+    assert(r and r.fp == "/b/n.epub" and r.on == nil, "got " .. tostring(r and r.on))
+end)
+
+test("finished: the ledger counts a deleted book across a restart", function()
+    fresh()
+    local L = require("lib/bookshelf_finished_ledger")
+    L.seen("/b/gone.epub", "complete", "md5g", "2026-04-04")
+    L.seen("/b/here.epub", "complete", "md5h", "2026-04-05")
+    Facts.flush(); Facts.close(); Facts.forgetMemo()
+    local live = { { fp = "/b/here.epub", md5 = "md5h", on = "2026-04-05" } }
+    local got = L.counted(live, nil, function(fp) return fp == "/b/here.epub" end)
+    assert(#got == 2, "counted " .. #got .. ", not the live book and the deleted one")
+end)
+
 io.write(string.format("\n%d passed, %d failed\n", pass, fail))
 os.exit(fail == 0 and 0 or 1)

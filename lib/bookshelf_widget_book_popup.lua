@@ -1395,6 +1395,8 @@ function BookshelfWidget:_setBookReview(book, text)
     summary.note = (type(text) == "string" and text:match("%S")) and text or nil
     ds:saveSetting("summary", summary)
     ds:flush()
+    -- A parked reader of this book would write its old summary back.
+    require("lib/bookshelf_reader_park").adoptSummary(book.filepath)
 end
 
 -- _editBookReview(book, on_saved): the dialog that writes the reader's own
@@ -1436,6 +1438,8 @@ function BookshelfWidget:_setBookRating(book, new_rating, opts)
     summary.rating = new_rating  -- nil clears it
     ds:saveSetting("summary", summary)
     ds:flush()
+    -- A parked reader of this book would write its old summary back.
+    require("lib/bookshelf_reader_park").adoptSummary(book.filepath)
     -- Update the in-memory book record so the immediate rebuild reflects
     -- the new value without waiting for a fresh BIM read.
     book.rating = new_rating

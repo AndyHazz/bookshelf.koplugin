@@ -8,6 +8,7 @@ local eq = dofile("tests/_helpers.lua").eq
 local src = dofile("tests/_widget_source.lua")
 
 local sidecars = {}
+local adopted = {}
 local DocSettings = {
     hasSidecarFile = function(_s, fp) return sidecars[fp] ~= nil end,
     open = function(_s, fp)
@@ -24,7 +25,11 @@ local function method(name)
     local body = assert(src:match("\nfunction BookshelfWidget:" .. name .. "%(book(.-)\nend\n"),
         "could not find " .. name)
     local code = "return function(self, book" .. body .. "\nend"
-    local env = { require = function(m) assert(m == "docsettings"); return DocSettings end,
+    -- The parked reader is told about the new summary (Park.adoptSummary).
+    local Park = { adoptSummary = function(fp) adopted[#adopted + 1] = fp end }
+    local env = { require = function(m)
+                      if m == "lib/bookshelf_reader_park" then return Park end
+                      assert(m == "docsettings"); return DocSettings end,
                   pcall = pcall, type = type }
     local f
     if _G.setfenv then f = assert(loadstring(code)); setfenv(f, env)
@@ -47,6 +52,7 @@ t.test("the review is summary.note, and the rest of summary survives", function(
     eq(s.note, "Loved it."); eq(s.status, "complete"); eq(s.rating, 4)
     assert(sidecars["/a.epub"]._flushed)
     eq(get(bw, { filepath = "/a.epub" }), "Loved it.")
+    eq(adopted[#adopted], "/a.epub", "a parked reader of the book would write the old review back")
 end)
 
 t.test("an empty or blank review clears it", function()

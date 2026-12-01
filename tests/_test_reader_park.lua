@@ -7,6 +7,7 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local helpers = dofile("tests/_helpers.lua")
 local t = helpers.runner()
+local eq = helpers.eq
 
 -- Controllable stubs -------------------------------------------------------
 -- Fake clock: the module resolves its timer through socket.gettime, so
@@ -584,6 +585,72 @@ t.test("idleSeconds: the clock starts on first use and counts from the last inpu
     assert(Fresh.idleSeconds() == 0, "an input resets it")
     fake_now = 5150
     assert(Fresh.idleSeconds() == 60)
+end)
+
+t.test("adoptSummary: a summary written from the shelf reaches the parked reader", function()
+    -- Reddit report: a rating and review given from the shelf while the
+    -- book was parked were wiped by the parked reader's close a minute later.
+    reset()
+    local disk = { ["/books/a.epub"] = { rating = 4, note = "A fine read.", status = "complete" } }
+    package.loaded["docsettings"] = { open = function(_self, f)
+        return { readSetting = function(_s, k) return k == "summary" and disk[f] or nil end }
+    end }
+    local rui = makeRui("/books/a.epub")
+    local held = { summary = { status = "reading" } }
+    rui.doc_settings = {
+        readSetting = function(_s, k) return held[k] end,
+        saveSetting = function(_s, k, v) held[k] = v end,
+    }
+    ReaderUI.instance = rui
+    assert(Park.park(makePlugin(rui)) == true)
+    Park.adoptSummary("/books/b.epub")             -- another book: untouched
+    assert(held.summary.rating == nil)
+    Park.adoptSummary("/books/a.epub")
+    assert(held.summary.rating == 4 and held.summary.note == "A fine read.")
+    -- Not parked: nothing to do, and no error.
+    Park.noteRealClose()
+    ReaderUI.instance = nil
+    Park.adoptSummary("/books/a.epub")
+    package.loaded["docsettings"] = nil
+end)
+
+t.test("a parked reader's own saves take the sidecar's summary, until it is reopened", function()
+    -- Another plugin (or anything) writes the parked book's summary: the
+    -- reader's close, by whatever route, must not write its old one back.
+    reset()
+    local disk = { ["/books/a.epub"] = { rating = 5, status = "complete" } }
+    package.loaded["docsettings"] = { open = function(_self, f)
+        return { readSetting = function(_s, k) return k == "summary" and disk[f] or nil end }
+    end }
+    local saves = 0
+    local Class = {}
+    Class.__index = Class
+    function Class:saveSettings() saves = saves + 1; self.saved_summary = self.held.summary end
+    local rui = setmetatable(makeRui("/books/a.epub"), Class)
+    rui.saveSettings = nil                         -- the class's, as a real ReaderUI
+    rui.held = { summary = { status = "reading" } }
+    rui.doc_settings = {
+        readSetting = function(_s, k) return rui.held[k] end,
+        saveSetting = function(_s, k, v) rui.held[k] = v end,
+    }
+    ReaderUI.instance = rui
+    assert(Park.park(makePlugin(rui)) == true)
+    drainTicks()
+    -- The park's own flush kept the reader's summary (it was the newer then).
+    eq(saves, 1)
+    eq(rui.saved_summary.status, "reading")
+    -- A later save (the real close), the document already gone: the disk's.
+    rui.document = nil
+    rui:saveSettings()
+    eq(saves, 2)
+    eq(rui.saved_summary.rating, 5)
+    -- Reopened: guard lifted, the class's saveSettings again.
+    rui.document = { file = "/books/a.epub" }
+    UIManager._window_stack = { { widget = rui } }
+    Park.unpark(nil)
+    eq(rawget(rui, "saveSettings"), nil)
+    UIManager._window_stack = {}
+    package.loaded["docsettings"] = nil
 end)
 
 t.done()

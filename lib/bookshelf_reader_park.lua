@@ -96,6 +96,58 @@ function Park.parkedFile()
     return _parked.document and _parked.document.file or nil
 end
 
+-- adoptSummary(file): the book's summary (rating, review, status) was just
+-- written to its sidecar from outside the reader - the shelf's popup, its
+-- hero stars, a bulk edit. When that book is the one parked, its reader
+-- still holds the summary from before, and its real close (the idle finish,
+-- a minute or so later) wrote that back over the new one: a rating and
+-- review given from the shelf were wiped, and stuck only when given again
+-- once the park had finished (Reddit report). Copy the new summary into the
+-- parked reader's settings. Nothing in the reader writes summary on save,
+-- and a parked reader cannot be edited, so the sidecar's is the newer.
+-- _adopt(rui, file): file defaults to the open document's; the guard passes
+-- the one it was set for, as KOReader's last save on close comes after the
+-- document has gone (onFlushSettings).
+local function _adopt(rui, file)
+    file = file or (rui and rui.document and rui.document.file)
+    if not (file and rui and rui.doc_settings) then return end
+    pcall(function()
+        local fresh = require("docsettings"):open(file):readSetting("summary")
+        if type(fresh) == "table" then rui.doc_settings:saveSetting("summary", fresh) end
+    end)
+end
+
+function Park.adoptSummary(file)
+    if not (file and Park.isParked()) then return end
+    local rui = _parked
+    if not (rui.document and rui.document.file == file) then return end
+    _adopt(rui)
+end
+
+-- _guardSummary(rui): from here on, whatever closes the parked reader
+-- (the idle finish, a menu, KOReader tearing it down to open another book)
+-- takes the sidecar's summary first, so a rating or review another plugin
+-- wrote meanwhile is not overwritten either. Set after the park's own flush:
+-- until then the reader's summary is the newer one (a Mark as finished at
+-- the end of the book is held in memory). Lifted on unpark.
+local function _guardSummary(rui)
+    if rawget(rui, "saveSettings") then return end
+    local file = rui.document and rui.document.file
+    rui.saveSettings = function(self, ...)
+        _adopt(self, file)
+        local cls = getmetatable(self) and getmetatable(self).__index
+        local orig = type(cls) == "table" and cls.saveSettings
+        if orig then return orig(self, ...) end
+    end
+    rui._bookshelf_summary_guard = true
+end
+
+local function _unguardSummary(rui)
+    if rui and rui._bookshelf_summary_guard then
+        rui.saveSettings, rui._bookshelf_summary_guard = nil, nil
+    end
+end
+
 local function _cancelPendingProbe()
     if _pending_probe then
         UIManager:unschedule(_pending_probe)
@@ -282,6 +334,7 @@ function Park.park(plugin, widget)
         -- Flush progress so a crash while parked loses nothing AND the
         -- shelf refresh below reads fresh percent/status from the sidecar.
         pcall(function() rui:saveSettings() end)
+        _guardSummary(rui)
         -- Parity with ReaderUI:onClose's cache write so KOReader's own
         -- lists (History, CoverBrowser) do not show stale progress while
         -- the book is parked. pcall'd: BookList differs across versions.
@@ -324,6 +377,10 @@ function Park.unpark(live_widget, after_open_callback)
     _parked = nil
     _parked_plugin = nil
     _cancelPendingProbe()
+    -- Back in the reader's hands: take what was written while it was
+    -- parked, and let its own saves through unchanged again.
+    _adopt(rui)
+    _unguardSummary(rui)
     local stack = UIManager._window_stack
     if not stack then return false end
     local idx

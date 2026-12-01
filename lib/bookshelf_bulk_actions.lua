@@ -357,6 +357,14 @@ function BulkActions.show(opts)
                     end
                     if draft.status then
                         ok = safe("status", function()
+                            local Park = require("lib/bookshelf_reader_park")
+                            -- Unopened also clears the reading position, which
+                            -- a parked reader of this book would write back:
+                            -- finish the park first, as the popup's status
+                            -- change does.
+                            if draft.status == "new" and Park.isParked() and Park.parkedFile() == fp then
+                                pcall(Park.runInFileManager, function() end)
+                            end
                             local DocSettings = require("docsettings")
                             local ds = DocSettings:open(fp)
                             local summary = ds:readSetting("summary") or {}
@@ -368,6 +376,7 @@ function BulkActions.show(opts)
                                 ds:delSetting("last_page")
                             end
                             ds:flush()
+                            Park.adoptSummary(fp)
                         end, fp) and ok
                     end
                     if draft.rating ~= false then

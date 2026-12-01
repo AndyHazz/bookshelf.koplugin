@@ -141,14 +141,22 @@ end
 
 -- A restored box must not widen a folder/filter-local series to the whole
 -- library. Persist file identifiers only, then intersect fresh membership.
-function M.restore(group, files, title, light_meta)
-    local allowed, books = {}, {}
-    for _, fp in ipairs(files) do allowed[fp] = true end
-    for _, book in ipairs(group.books or {}) do
-        if allowed[book.filepath] then books[#books+1] = book end
+-- group: the library's series of that name, or nil when the library has
+-- none. record_for(fp) (optional): the shelf source's own record for a file
+-- the library does not hold (a Kindle Virtual Library book, issue 634);
+-- without it such a book was dropped, and the box reopened with only the
+-- books the library's Series shelf has.
+function M.restore(group, files, title, light_meta, record_for)
+    local by, books = {}, {}
+    for _, book in ipairs(group and group.books or {}) do
+        if book.filepath then by[book.filepath] = book end
+    end
+    for _, fp in ipairs(files) do
+        local book = by[fp] or (record_for and record_for(fp)) or nil
+        if book then books[#books+1] = book end
     end
     if #books == 0 then return nil end
-    return M.box(books, title, group, light_meta)
+    return M.box(books, title, group or {}, light_meta)
 end
 
 -- A member's spine width in px at full height, the way plan sizes a spine.

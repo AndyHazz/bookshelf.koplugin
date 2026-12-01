@@ -7266,6 +7266,30 @@ end
 -- books"). Under the library root it reuses the library's own walk and
 -- light-meta cache, so opening a folder costs no second pass over the disk;
 -- a folder outside it is walked on its own.
+-- Repo._walkReaches(lib_root, root, depth) -> does the library walk from
+-- lib_root (walkBooks) reach the folder root, so its books can be taken from
+-- that walk? Not when a folder on the way is one the walk passes over: a
+-- hidden one (a Kobo keeps KOReader in .adds), a system folder, one of
+-- KOReader's own in its data folder (Tomedown exports highlights to
+-- koreader/clipboard/tomedown, GitHub issue 632), or one deeper than the walk
+-- goes. root must lie under lib_root.
+function Repo._walkReaches(lib_root, root, depth)
+    local rel = root:sub(#lib_root + 2)
+    if rel == "" then return true end
+    local ko_dir = Repo._koreaderDataDir()
+    local parent, n = lib_root, 0
+    for part in rel:gmatch("[^/]+") do
+        n = n + 1
+        if n > depth then return false end
+        if part:sub(1, 1) == "." or part:sub(-4) == ".sdr" or _skipDir(parent, part) then
+            return false
+        end
+        if ko_dir and parent == ko_dir and Repo._KO_OWN_DIRS[part] then return false end
+        parent = parent .. "/" .. part
+    end
+    return true
+end
+
 function Repo.getFolderSections(limit, offset, sort_priority_override, filter, opts)
     local _t0 = _gettime()
     local lib_root = _resolveLibraryRoot()
@@ -7280,7 +7304,11 @@ function Repo.getFolderSections(limit, offset, sort_priority_override, filter, o
     if lib_root and root ~= lib_root then
         local lr = lib_root
         while #lr > 1 and lr:sub(-1) == "/" do lr = lr:sub(1, -2) end
-        if root:sub(1, #lr + 1) == lr .. "/" then walk_root = lr end
+        -- Inside the library: its books come from the library's own walk,
+        -- already cached, if that walk reaches the folder at all.
+        if root:sub(1, #lr + 1) == lr .. "/" and Repo._walkReaches(lr, root, depth) then
+            walk_root = lr
+        end
     end
     local walk = cachedWalk(walk_root, depth)
     if walk_root ~= root then

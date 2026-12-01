@@ -191,4 +191,58 @@ t.test("a home folder of /mnt on a Kindle finds each book once, not again under 
     eq(#walk(mine, "/books"), 1)
 end)
 
+-- GitHub issue 632: a Folder shelf on Spines takes its books from the
+-- library's walk when its folder is inside the library, and the walk never
+-- reaches some folders there: KOReader's own (Tomedown exports highlights to
+-- koreader/clipboard/tomedown), hidden ones (Kobo's .adds), deeper ones. The
+-- shelf came up empty. _walkReaches says whether the walk gets there, and it
+-- must agree with the walk itself.
+local REACH = assert(src:match("\nfunction Repo%._walkReaches%(lib_root, root, depth%)\n(.-)\nend\n"),
+    "Repo._walkReaches moved")
+local function reaches(lib_root, root, depth, data_dir)
+    local env = setmetatable({
+        _skipDir = skipDir({ proc = true }),
+        Repo = { _KO_OWN_DIRS = assert(load("return " .. assert(src:match("Repo%._KO_OWN_DIRS = (%b{})"))))(),
+                 _koreaderDataDir = function() return data_dir end },
+    }, { __index = _G })
+    local code = "return function(lib_root, root, depth)\n" .. REACH .. "\nend"
+    local f
+    if setfenv then f = assert(loadstring(code)); setfenv(f, env)
+    else f = assert(load(code, "reach", "t", env)) end
+    return f()(lib_root, root, depth)
+end
+
+t.test("a folder the library walk passes over is walked for itself (632)", function()
+    local tree = {
+        ["/m"] = { "koreader", ".adds", "Books" },
+        ["/m/koreader"] = { "clipboard", "news" },
+        ["/m/koreader/clipboard"] = { "tomedown" },
+        ["/m/koreader/clipboard/tomedown"] = { "a.html" },
+        ["/m/koreader/news"] = { "n.html" },
+        ["/m/.adds"] = { "x" },
+        ["/m/.adds/x"] = { "h.epub" },
+        ["/m/Books"] = { "Deep" },
+        ["/m/Books/Deep"] = { "Deeper", "c.epub" },
+        ["/m/Books/Deep/Deeper"] = { "d.epub" },
+    }
+    local found = {}
+    for _i, fp in ipairs(walk(tree, "/m", "/m/koreader", 2)) do found[fp] = true end
+    local cases = {
+        { "/m/koreader/clipboard/tomedown", "/m/koreader/clipboard/tomedown/a.html" },
+        { "/m/koreader/news", "/m/koreader/news/n.html" },
+        { "/m/.adds/x", "/m/.adds/x/h.epub" },
+        { "/m/Books/Deep", "/m/Books/Deep/c.epub" },
+        { "/m/Books/Deep/Deeper", "/m/Books/Deep/Deeper/d.epub" },
+    }
+    for _i, c in ipairs(cases) do
+        eq(reaches("/m", c[1], 2, "/m/koreader"), found[c[2]] == true, c[1])
+    end
+    eq(reaches("/m", "/m/koreader/clipboard/tomedown", 2, "/m/koreader"), false, "Tomedown's folder")
+    eq(reaches("/m", "/m/koreader/news", 2, "/m/koreader"), true, "the News folder is walked")
+    eq(reaches("/m", "/m/koreader/clipboard", 5, nil), true, "outside the data folder a clipboard is anyone's")
+    local fs_src = src:match("\nfunction Repo%.getFolderSections%(.-\nend\n")
+    assert(fs_src:find("and Repo._walkReaches(lr, root, depth) then", 1, true),
+        "a Folder shelf still takes the library walk wherever its folder is")
+end)
+
 t.done()

@@ -919,6 +919,28 @@ function BookshelfWidget:_flushNavStateNow()
     end
 end
 
+-- _shelfSourceRecordFor() -> function(filepath) -> record, or nil: the
+-- shelf's registered list-mode source's own record for a file (a Kindle
+-- Virtual Library book the library walk does not hold). Listed once, on the
+-- first file asked about.
+function BookshelfWidget:_shelfSourceRecordFor()
+    local tab = require("lib/bookshelf_tab_model").getById(self.chip)
+    local src = tab and tab.source
+    local Sources = require("lib/bookshelf_sources")
+    if not (type(src) == "table" and src.kind and Sources.get(src.kind)) then return nil end
+    if Sources.isPaged(src.kind) then return nil end
+    local by
+    return function(fp)
+        if not by then
+            by = {}
+            for _i, rec in ipairs(Sources.list(src.kind, src) or {}) do
+                if rec.filepath then by[rec.filepath] = rec end
+            end
+        end
+        return by[fp]
+    end
+end
+
 -- _restoreDrillPath(saved): rebuild drilldown_path from serialized entries.
 -- Walks the saved list and looks up each entry via Repo so the resulting
 -- payloads have fresh hydration. Entries whose target no longer exists
@@ -943,8 +965,11 @@ function BookshelfWidget:_restoreDrillPath(saved)
                 or e.kind == "rating" or e.kind == "language"
                 or e.kind == "decade" then
             local g = Repo.findGroup(e.kind, e.label, true)
-            if g and e.kind == "series" and type(e.series_box_files) == "table" then
-                g = require("lib/bookshelf_series_boxes").restore(g, e.series_box_files, e.label, Repo.lightMetaFor)
+            if e.kind == "series" and type(e.series_box_files) == "table" then
+                -- A box set: its own books, from the library's series or,
+                -- for a book only the shelf's source has, from the source.
+                g = require("lib/bookshelf_series_boxes").restore(g, e.series_box_files, e.label,
+                    Repo.lightMetaFor, self:_shelfSourceRecordFor())
             end
             if g then
                 self._drilldown_path[#self._drilldown_path + 1] = {

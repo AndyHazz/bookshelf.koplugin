@@ -49,6 +49,7 @@ local function widget(raw)
         _markOpdsNav=function() end, _rebuild=function() end,
         _fetchChipItems=function() return raw,#raw end,
         _jumpScanList=function() return raw,"title","test" end,
+        _shelfSourceRecordFor=function() return nil end,
     }
     for _,name in ipairs({"_seriesBoxesEnabled","_coverSeriesBoxes","_prepareSpineItems","_spineCachedFetch",
         "_spineItemsSig","_spineUpdateBookCounts","_serializeDrillPath","_restoreDrillPath",
@@ -186,6 +187,35 @@ t.test("restart intersects saved file identifiers with current membership and ne
     eq(#restored.books,1); eq(restored.books[1].series_num,"2"); assert(Boxes.isBox(restored))
     eq(#w:_serializeDrillPath()[1].series_box_files,1)
     Repo.findGroup=function() return {series_name="Saga",books={book(99,"Saga")}} end
+    w._drilldown_path={}; w:_restoreDrillPath(saved)
+    eq(#w._drilldown_path,0)
+    Repo.findGroup=nil
+end)
+
+t.test("a source's books in a box survive a restart (issue 634)", function()
+    -- A Kindle Virtual Library shelf: two of the series' books are in the
+    -- library, two only the source has. The library's Series group knows
+    -- only its own; the shelf's source supplies the rest.
+    tab={series_boxes=true}
+    local w=widget({})
+    local k3,k4=book(3,"Saga"),book(4,"Saga")
+    k3.filepath,k4.filepath="/kindle/3.kfx","/kindle/4.kfx"
+    w:_expandSeries(Boxes.box({book(1,"Saga"),book(2,"Saga"),k3,k4},"Saga"))
+    local saved=w:_serializeDrillPath()
+    eq(#saved[1].series_box_files,4)
+    local src={[k3.filepath]=k3,[k4.filepath]=k4}
+    w._shelfSourceRecordFor=function() return function(fp) return src[fp] end end
+    Repo.findGroup=function(_kind,label)
+        return {series_name=label,books={book(1,"Saga"),book(2,"Saga")}}
+    end
+    w._drilldown_path={}; w:_restoreDrillPath(saved)
+    eq(#w._drilldown_path[1].payload.books,4)
+    -- None of it in the library: the box still comes back, from the source.
+    Repo.findGroup=function() return nil end
+    w._drilldown_path={}; w:_restoreDrillPath(saved)
+    eq(#w._drilldown_path,1); eq(#w._drilldown_path[1].payload.books,2)
+    -- And a file neither has is still dropped (never widened).
+    src={}
     w._drilldown_path={}; w:_restoreDrillPath(saved)
     eq(#w._drilldown_path,0)
     Repo.findGroup=nil

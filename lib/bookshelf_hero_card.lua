@@ -398,6 +398,19 @@ local function buildText(text, region, width, max_height)
     }
 end
 
+-- titleCapH(title_lh, cover_h, top_used, reserve) -> the most height the
+-- title may take: two lines, three in a tall panel (a cover at least
+-- TALL_LINES title lines high), and never more than the room left
+-- above the author and metadata lines, nor less than one line. A very long
+-- title (four lines: Chronicles of an Aristocrat Reborn in Another World...)
+-- otherwise pushed the description and every pill out of the panel.
+local function titleCapH(title_lh, cover_h, top_used, reserve)
+    local TALL_LINES = 7
+    local lines = (cover_h >= TALL_LINES * title_lh) and 3 or 2
+    local room = math.max(math.floor(title_lh), cover_h - top_used - reserve)
+    return math.min(math.floor(lines * title_lh), room)
+end
+
 -- Forward declaration so HeroCard.buildStatusRow below can reference
 -- buildLine before the function body is parsed. Lua free-variable
 -- resolution captures by lexical position, so without this the call
@@ -1039,8 +1052,7 @@ function HeroCard:_buildRightColumn(book, regions, state, dimen)
             end
             local reserve = regionLineH(regions.author)
                 + regionLineH(regions.metadata) + Space.padding.default * 2
-            local max_title_h = math.max(math.floor(title_lh),
-                cover_h - top_used - reserve)
+            local max_title_h = titleCapH(title_lh, cover_h, top_used, reserve)
             right_top[#right_top + 1] =
                 buildLine(title_text, regions.title, right_w, book, max_title_h)
         end

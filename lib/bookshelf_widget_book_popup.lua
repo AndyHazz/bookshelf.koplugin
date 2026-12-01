@@ -1134,6 +1134,7 @@ function BookshelfWidget:_buildPillGroup(pill_specs, available_w, max_rows, base
     local VerticalSpan_    = require("ui/widget/verticalspan")
     local InputContainer_  = require("ui/widget/container/inputcontainer")
     local GestureRange_    = require("ui/gesturerange")
+    local PillFit          = require("lib/bookshelf_pill_fit")
 
     max_rows = max_rows or 2
     -- align controls horizontal placement of the pill block (#99). Rows
@@ -1166,23 +1167,51 @@ function BookshelfWidget:_buildPillGroup(pill_specs, available_w, max_rows, base
     -- so it reads as an action rather than another tag.
     -- trailing (optional) is a glyph after the label, inside the pill (the
     -- Tags tab's edit mode puts a remove cross there).
-    local function _buildPill(label_text, on_tap_cb, extra_pad, on_hold_cb, link_style, trailing)
+    -- max_w (optional) caps the whole pill tighter than the row, for the one
+    -- pill the "+N" squeeze cuts short to sit beside it.
+    local function _buildPill(label_text, on_tap_cb, extra_pad, on_hold_cb, link_style, trailing, max_w)
         local trail_w, trail_gap
         if trailing then
             trail_w = TextWidget_:new{ text = trailing, face = pill_face, bold = pill_bold,
                 fgcolor = ink }
             trail_gap = Space.px(10)
         end
+        local label_max = pill_label_max
+        if max_w then
+            label_max = math.min(label_max,
+                max_w - 2 * (pill_pad_h + (extra_pad or 0)) - 2 * pill_border)
+        end
+        label_max = math.max(1, label_max
+            - (trail_w and (trail_w:getSize().w + trail_gap) or 0))
+        local function labelWidget(text)
+            return TextWidget_:new{
+                text = text,
+                face = pill_face,
+                bold = pill_bold,
+                fgcolor = ink,  -- nil: TextWidget's own black
+                max_width = label_max,
+            }
+        end
+        local label_up = TextSegments.upper(label_text or "")
+        local label_w = labelWidget(label_up)
+        -- A label too long for the pill: TextWidget's own cut takes a series'
+        -- "#N" with it, so cut the name instead and keep the number
+        -- (lib/bookshelf_pill_fit). Only a truncated label pays for this.
+        if label_w.isTruncated and label_w:isTruncated() then
+            local fitted = PillFit.fitLabel(label_up, label_max, function(t)
+                local probe = TextWidget_:new{ text = t, face = pill_face, bold = pill_bold }
+                local tw = probe:getSize().w
+                probe:free()
+                return tw
+            end)
+            if fitted ~= label_up then
+                label_w:free()
+                label_w = labelWidget(fitted)
+            end
+        end
         -- Upper-case label: centre its capitals, not its line box
         -- (lib/bookshelf_cap_centre), as the shelf chips do.
-        local label_w = require("lib/bookshelf_cap_centre").centre(TextWidget_:new{
-            text = TextSegments.upper(label_text or ""),
-            face = pill_face,
-            bold = pill_bold,
-            fgcolor = ink,  -- nil: TextWidget's own black
-            max_width = math.max(1, pill_label_max
-                - (trail_w and (trail_w:getSize().w + trail_gap) or 0)),
-        })
+        label_w = require("lib/bookshelf_cap_centre").centre(label_w)
         local content = label_w
         if trail_w then
             content = HorizontalGroup_:new{ align = "center",
@@ -1283,7 +1312,7 @@ function BookshelfWidget:_buildPillGroup(pill_specs, available_w, max_rows, base
     for _i, spec in ipairs(pill_specs) do
         local on_tap = spec.on_tap
         local pill, pw = _buildPill(spec.label, on_tap, nil, spec.on_hold, spec.link, spec.trailing)
-        pill_widgets[#pill_widgets + 1] = { widget = pill, w = pw }
+        pill_widgets[#pill_widgets + 1] = { widget = pill, w = pw, spec = spec }
     end
 
     -- Greedy width-bounded pack into rows; stop at max_rows and track
@@ -1320,20 +1349,28 @@ function BookshelfWidget:_buildPillGroup(pill_specs, available_w, max_rows, base
         local more_cb = on_overflow
         local more_extra = Screen:scaleBySize(8)
         local hidden = #pill_widgets - stopped_at + 1
-        local more_pill, more_w = _buildPill("+" .. hidden, more_cb, more_extra)
+        local more_pill, more_w
+        local function moreW(n)
+            if more_pill and more_pill.free then more_pill:free() end
+            more_pill, more_w = _buildPill("+" .. n, more_cb, more_extra)
+            return more_w
+        end
+        -- Make room for the "+N" by dropping trailing pills, but never leave
+        -- it alone: a first pill as wide as the row (a long series name) is
+        -- cut short to fit beside it (lib/bookshelf_pill_fit).
         local last_row = rows[#rows]
-        local last_w = 0
-        for j, p in ipairs(last_row) do
-            last_w = last_w + ((j == 1) and p.w or (pill_gap + p.w))
+        local widths = {}
+        for j, p in ipairs(last_row) do widths[j] = p.w end
+        local keep, first_max
+        keep, hidden, first_max = PillFit.planOverflowRow(widths, pill_gap, available_w, moreW, hidden)
+        while #last_row > keep do table.remove(last_row) end
+        if first_max and last_row[1] and last_row[1].spec then
+            local s = last_row[1].spec
+            if last_row[1].widget.free then last_row[1].widget:free() end
+            local pill, pw = _buildPill(s.label, s.on_tap, nil, s.on_hold, s.link, s.trailing, first_max)
+            last_row[1] = { widget = pill, w = pw, spec = s }
         end
-        while #last_row > 0
-                and (last_w + pill_gap + more_w) > available_w do
-            local dropped = table.remove(last_row)
-            hidden = hidden + 1
-            last_w = last_w - dropped.w
-            if #last_row > 0 then last_w = last_w - pill_gap end
-            more_pill, more_w = _buildPill("+" .. hidden, more_cb, more_extra)
-        end
+        moreW(hidden)
         last_row[#last_row + 1] = { widget = more_pill, w = more_w }
     end
 

@@ -1190,11 +1190,12 @@ function Editor:editTab(tab_id, opts)
     local function renderBlocks(page, title_h)
         local max_h = Screen:getHeight() - Space.px(96) - Space.px(16) - title_h
             - 2 * Size.border.window
-        local strip, body_w, layout = EditorPage.render(page.spec.page(),
+        local strip, body_w, layout, n_pages = EditorPage.render(page.spec.page(),
             { width = dialog_w, inset = inset, font_size = FS, max_h = max_h,
               page = page.pg or 1,
               on_page = function(n) page.pg = n; rebuild() end })
         page.back = page.spec.on_back
+        page.n_pages = n_pages   -- for a swipe to turn (onSwipePage)
         local vg = VerticalGroup:new{ align = "left" }
         if strip then vg[#vg + 1] = strip end
         vg[#vg + 1] = body_w
@@ -2114,6 +2115,26 @@ function Editor:editTab(tab_id, opts)
     local function outside(ev)
         return ev and ev.pos and (not frame.dimen or ev.pos:notIntersectWith(frame.dimen))
     end
+    if Device:isTouchDevice() then
+        dialog.ges_events.SwipePage = {
+            GestureRange:new{ ges = "swipe", range = Geom:new{ x = 0, y = 0, w = sw, h = sh } },
+        }
+    end
+    -- A side swipe on the window turns the page it shows, when it has more
+    -- than one; anywhere else KOReader's gestures have it (handleEvent).
+    dialog.onSwipePage = function(_self_d, _arg, ges_ev)
+        if outside(ges_ev) then return false end
+        local page = pages[#pages]
+        local dir = ges_ev and ges_ev.direction
+        if page and (page.n_pages or 1) > 1 and (dir == "west" or dir == "east") then
+            local n = (page.pg or 1) + (dir == "west" and 1 or -1)
+            if n >= 1 and n <= page.n_pages then
+                page.pg = n
+                rebuild()
+            end
+        end
+        return true
+    end
     dialog.onTapClose = function(_self_d, _arg, ges_ev)
         if outside(ges_ev) then
             if GestureZones.tryLiveZones(ges_ev) then return true end
@@ -2150,9 +2171,13 @@ function Editor:editTab(tab_id, opts)
     --
     -- _highAnchor takes its width off the laid-out MovableContainer, so the
     -- container is held here for it to read rather than built inline.
+    -- A swipe turns a page of many (onSwipePage) rather than moving the
+    -- window; a drag still moves it (maintainer, PW5: swiping to page the
+    -- tag picker threw the whole window across).
     local movable = MovableContainer:new{
         frame,
         anchor = _highAnchor(function() return dialog end),
+        ignore_events = { "swipe" },
     }
     dialog.movable = movable
     -- Not centred: the anchor places it, from the screen's corner. Centred,

@@ -447,13 +447,25 @@ end
 -- progress tick swaps the strip in place. Drawn in the status region's face
 -- and the shelf's ink, and the bar is the %bar token's own, so it follows the
 -- reader's bar style and colours on every theme.
--- quoteOnly(template) -> true when a description area shows a highlight
--- (%quote, not its %quote_source / _page / _chapter alone) and not the
--- blurb: a tap there is about the quote (issue 599).
-function HeroCard.quoteOnly(template)
-    if type(template) ~= "string" then return false end
-    local quote = template:find("%%quote%f[^%w_]") or template:find("%%quote$")
-    return quote ~= nil and not template:find("%%description")
+-- quoteShown(template, text, book, blurb) -> true when the description area
+-- is showing this book's %quote and not its blurb: the template has %quote
+-- and the text it expanded to holds the highlight. What the template says is
+-- not enough: "[if:quote]%quote[/if][if:not quote]%description[/if]" shows
+-- one or the other, book by book (issue 599). blurb: the book's %description
+-- as expanded, when the template has that token too; the blurb on screen
+-- keeps the tap on the book's details, as before.
+function HeroCard.quoteShown(template, text, book, blurb)
+    if type(template) ~= "string" or type(text) ~= "string" then return false end
+    if not (template:find("%%quote%f[^%w_]") or template:find("%%quote$")) then return false end
+    if type(blurb) == "string" then
+        local head = blurb:gsub("^%s+", ""):sub(1, 40)
+        if head ~= "" and text:find(head, 1, true) then return false end
+    end
+    local ok, q = pcall(function()
+        return require("lib/bookshelf_quotes").forBook(book and book.filepath)
+    end)
+    if not (ok and type(q) == "table" and type(q.text) == "string" and q.text ~= "") then return false end
+    return text:find(q.text, 1, true) ~= nil
 end
 
 function HeroCard.buildJobRow(region, width)
@@ -1241,9 +1253,11 @@ function HeroCard:_buildRightColumn(book, regions, state, dimen)
     end
 
     -- Description (fills the slack between right_top and right_bottom)
-    local desc_text = ""
+    local desc_text, desc_quote = "", false
     if not regions.description.disabled then
         desc_text = Tokens.expand(regions.description.template, book, state)
+        desc_quote = HeroCard.quoteShown(regions.description.template, desc_text, book,
+            regions.description.template:find("%%description") and Tokens.expand("%description", book, state) or nil)
         desc_text = stripStyleTags(desc_text)
         -- Normalize line endings, then clamp any run of newlines mixed
         -- with whitespace-only lines down to a clean \n\n paragraph break.
@@ -1351,14 +1365,10 @@ function HeroCard:_buildRightColumn(book, regions, state, dimen)
                 if self.on_description_tap then
                     local DescTap = InputContainer:extend{}
                     local hero    = self
-                    -- What the area shows, for the tap: a %quote the area
-                    -- could not fit opens in full (issue 599); anything
-                    -- else, the book's details as before. A template that
-                    -- also has the blurb is about the blurb.
-                    local info = {
-                        quote = HeroCard.quoteOnly(regions.description.template),
-                        cut = cut,
-                    }
+                    -- What the area shows, for the tap: a highlight (%quote)
+                    -- opens in full, with where it is (issue 599); anything
+                    -- else, the book's details as before.
+                    local info = { quote = desc_quote, cut = cut }
                     function DescTap:onTap()
                         hero.on_description_tap(hero.book, info)
                         return true

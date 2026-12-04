@@ -1368,6 +1368,21 @@ end
 -- inside the reader). The caller can still queue a notification and
 -- forceRePaint; show() on the create path will land bookshelf on top
 -- naturally a tick later.
+-- _raiseSlot(stack) -> where a raised shelf goes in a window stack it has
+-- been taken out of: above every ordinary window, but under any modal one and
+-- any toast, the order UIManager:show keeps (toasts, then modals, then the
+-- rest). It used to go to the very top, so a show() while a lock screen was
+-- up (screenlockpin's PIN pad is modal; issue 635) could put the shelf over
+-- it, and so could any modal dialog. A field, not a local: tests run it.
+function Bookshelf._raiseSlot(stack)
+    local pos = #stack + 1
+    for i = #stack, 1, -1 do
+        local w = stack[i] and stack[i].widget
+        if w and (w.toast or w.modal) then pos = i else break end
+    end
+    return pos
+end
+
 function Bookshelf:_raiseInPlace()
     if not _live_widget then return false end
     local stack = UIManager._window_stack
@@ -1383,10 +1398,8 @@ function Bookshelf:_raiseInPlace()
     -- Returning to the shelf from the reader: lift any issue #172 transition
     -- paint suppression, or the raise below would repaint nothing.
     _live_widget._suppress_transition_paint = false
-    if idx ~= #stack then
-        local entry = table.remove(stack, idx)
-        table.insert(stack, entry)
-    end
+    local entry = table.remove(stack, idx)
+    table.insert(stack, Bookshelf._raiseSlot(stack), entry)
     -- "ui" rather than "partial": on Colorsoft, "partial" of a full-
     -- screen region gets promoted to a full flash refresh by the EPDC
     -- driver. "ui" uses a smoother waveform that doesn't get promoted.

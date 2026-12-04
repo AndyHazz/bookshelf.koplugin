@@ -997,6 +997,180 @@ function ChipBar:_paintGround(bb, x, y, w, h)
     end)
 end
 
+-- ── Rounded corners ───────────────────────────────────────────────────────
+-- Blitbuffer can round all of a rectangle's corners or none, and some of the
+-- bar's must stay square: a SELECTED currently-reading or micro-modules
+-- button has its roof standing on the strip's edge there. So the bar is
+-- painted square as ever and the corners wanted are cut afterwards: what
+-- lay under each corner square is kept before the paint, put back outside
+-- the arc, and the arc drawn in the strip's ink. That works over a solid
+-- ground, a see-through one and a wallpaper alike, and a few hundred pixels
+-- a paint costs nothing. (Shelf menu > Rounded corners, off by default.)
+
+local CORNERS = { "tl", "tr", "bl", "br" }
+
+-- cornerSquare(x, y, w, h, r, k) -> the r x r square of corner k, and the
+-- centre of its arc (on pixel edges).
+local function cornerSquare(x, y, w, h, r, k)
+    local left, top = (k == "tl" or k == "bl"), (k == "tl" or k == "tr")
+    local x0 = left and x or (x + w - r)
+    local y0 = top and y or (y + h - r)
+    local cx = left and (x + r) or (x + w - r)
+    local cy = top and (y + r) or (y + h - r)
+    return x0, y0, cx, cy
+end
+
+-- _snapCorners(bb, x, y, w, h, r, which) -> what is under those corners now.
+function ChipBar._snapCorners(bb, x, y, w, h, r, which)
+    -- getPixel hands back a REFERENCE into the buffer (a struct read
+    -- through a pointer), which the paint about to happen would change under
+    -- us: each pixel is copied.
+    local function get(i, j)
+        local c = bb:getPixel(i, j)
+        if type(c) == "cdata" then return c:getColorRGB32() end
+        return c
+    end
+    local snap = {}
+    for _i, k in ipairs(CORNERS) do
+        if which[k] then
+            local x0, y0 = cornerSquare(x, y, w, h, r, k)
+            for j = y0, y0 + r - 1 do
+                for i = x0, x0 + r - 1 do snap[i .. "," .. j] = get(i, j) end
+            end
+        end
+    end
+    return snap
+end
+
+-- _cutCorners(bb, x, y, w, h, r, bw, ink, snap, which): round those corners
+-- of the square just painted at x, y, w, h. bw: the arc's thickness, or a
+-- table of one per corner.
+function ChipBar._cutCorners(bb, x, y, w, h, r, bw_all, ink_all, snap, which)
+    for _i, k in ipairs(CORNERS) do
+        local bw = type(bw_all) == "table" and (bw_all[k] or 1) or bw_all
+        -- One colour, or a table of one per corner. type(), not a truth
+        -- test on the value: a colour is cdata (see has_custom).
+        local ink = ink_all
+        if type(ink_all) == "table" then ink = ink_all[k] end
+        if which[k] then
+            local x0, y0, cx, cy = cornerSquare(x, y, w, h, r, k)
+            for j = y0, y0 + r - 1 do
+                for i = x0, x0 + r - 1 do
+                    local dx, dy = (i + 0.5) - cx, (j + 0.5) - cy
+                    -- only the quadrant facing out of the corner
+                    local outward = ((k == "tl" or k == "bl") and dx < 0 or (k == "tr" or k == "br") and dx > 0)
+                        and ((k == "tl" or k == "tr") and dy < 0 or (k == "bl" or k == "br") and dy > 0)
+                    if outward then
+                        local d = math.sqrt(dx * dx + dy * dy)
+                        if d > r then
+                            -- type(), not ~= nil: a colour is cdata with an
+                            -- __eq that crashes on nil (see has_custom).
+                            local c = snap[i .. "," .. j]
+                            if type(c) ~= "nil" then bb:setPixel(i, j, c) end
+                        elseif d > r - bw then
+                            bb:setPixel(i, j, ink)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- A selected button with a roof (currently reading, micro modules).
+local function _roofed(c)
+    return c ~= nil and c.action and c.selected and not c._page_dir and true or false
+end
+
+-- _cornerSet() -> { tl=, tr=, bl=, br= } the corners to round, or nil when
+-- the bar keeps them all square (the setting is off).
+function ChipBar:_cornerSet()
+    if not self.round_corners then return nil end
+    if self._breadcrumb_zones then
+        -- Drilled in: the left end of the trail (its first button). The
+        -- right end is an arrow.
+        if self._crumb_left_roofed then return {} end
+        return { tl = true, bl = true }
+    end
+    local c = self._corner_chips or {}
+    return { tl = not _roofed(c.tl), tr = not _roofed(c.tr),
+             bl = not _roofed(c.bl), br = not _roofed(c.br) }
+end
+
+-- _cornerWidths() -> { tl=, tr=, bl=, br= } each corner's arc thickness:
+-- the strip's outline, or the tap's ring while it is up on the chip in that
+-- corner. The ring sits on the strip's edge, and a thin arc cut through it
+-- left its square corner showing as a ragged step (PW5).
+function ChipBar:_cornerWidths()
+    local out = {}
+    local c = self._corner_chips or {}
+    for _i, k in ipairs(CORNERS) do
+        local chip = c[k]
+        out[k] = (chip and self._pending_key ~= nil and chip.key == self._pending_key)
+            and Size.border.thick or Size.border.thin
+    end
+    return out
+end
+
+-- _cornerInks() -> { tl=, tr=, bl=, br= } each corner's arc colour: the
+-- edge that is there. A selected shelf in the corner is a button with its
+-- own outline (black for a custom colour, where the strip's ink on a dark
+-- bar is white); inked in the strip's, the arc ran white past that outline
+-- (PW5). The tap's ring is the strip's ink.
+ChipBar._activeColors = function() return _activeChipColors() end
+function ChipBar._stripInkForTests() return _stripInk() end
+function ChipBar:_cornerInks()
+    local out = {}
+    local c = self._corner_chips or {}
+    for _i, k in ipairs(CORNERS) do
+        local chip = c[k]
+        local ink = _stripInk()
+        if chip and not chip._page_dir and chip.key ~= self._pending_key then
+            local filled = (chip.action and chip.selected) or (not chip.action and chip.key == self.active)
+            if filled then
+                local fill = ChipBar._activeColors()
+                -- as the button builder: black round a custom fill
+                if type(fill) ~= "nil" then ink = Blitbuffer.COLOR_BLACK end
+            end
+        end
+        out[k] = ink
+    end
+    return out
+end
+
+-- _cornerBox(x, y) -> x, y, w, h, r of what to round, or nil.
+function ChipBar:_cornerBox(x, y)
+    local painted = self[1] and self[1].getSize and self[1]:getSize() or nil
+    if not painted then return nil end
+    local w, h
+    if self._breadcrumb_zones then
+        w, h = self._band_w, self._crumb_band_h
+        if not (w and h) then return nil end
+    else
+        w = math.max(self.width or 0, painted.w or 0)
+        h = math.max(self.dimen and self.dimen.h or 0, painted.h or 0)
+    end
+    local r = math.min(Space.radius.button, math.floor(h / 2), math.floor(w / 2))
+    if r < 2 then return nil end
+    return x, y, w, h, r
+end
+
+-- _paintRounded(bb, x, y, paint, under): paint() the bar, its corners cut.
+-- under: the buffer to take what lies under the corners from, when bb is not
+-- the screen (the page wipe's own buffer has the bare wallpaper there, not
+-- the panel's tint).
+function ChipBar:_paintRounded(bb, x, y, paint, under)
+    local which = self:_cornerSet()
+    local any = false
+    for _i, k in ipairs(CORNERS) do if which and which[k] then any = true end end
+    local cx, cy, cw, ch, r
+    if any then cx, cy, cw, ch, r = self:_cornerBox(x, y) end
+    if not cx then return paint() end
+    local snap = ChipBar._snapCorners(under or bb, cx, cy, cw, ch, r, which)
+    paint()
+    ChipBar._cutCorners(bb, cx, cy, cw, ch, r, self:_cornerWidths(), self:_cornerInks(), snap, which)
+end
+
 function ChipBar:paintTo(bb, x, y)
     -- Over what the strip PAINTS, not what it declares. The chips row sits
     -- inside a Size.border.thin FrameContainer, so the paint is 2*border
@@ -1007,17 +1181,32 @@ function ChipBar:paintTo(bb, x, y)
     -- wallpaper between an unfilled chip and the strip's bottom edge,
     -- spotted on a PW5.
     local painted = self[1] and self[1].getSize and self[1]:getSize() or nil
-    -- _band_w, when the breadcrumb layout set one, stops the ground at the
-    -- end of the pill trail: the deepest crumb is the name of where you are,
-    -- and it sits on the shelf rather than on a slab of its own.
-    self:_paintGround(bb, x, y,
-        self._band_w or math.max(self.width or 0, painted and painted.w or 0),
-        math.max(self.height or 0, painted and painted.h or 0))
-    InputContainer.paintTo(self, bb, x, y)
+    self:_paintRounded(bb, x, y, function()
+        -- _band_w, when the breadcrumb layout set one, stops the ground at the
+        -- end of the pill trail: the deepest crumb is the name of where you are,
+        -- and it sits on the shelf rather than on a slab of its own.
+        -- Drilled in on several rows, only the trail's own row: the name
+        -- below sits on the panel, in the panel's ink (white on a dark one),
+        -- and a ground reaching down to it hid it (PW5, three rows).
+        local ground_h = math.max(self.height or 0, painted and painted.h or 0)
+        if self._breadcrumb_zones and (self._rows_n or 1) > 1 and self._crumb_band_h then
+            ground_h = self._crumb_band_h
+        end
+        self:_paintGround(bb, x, y,
+            self._band_w or math.max(self.width or 0, painted and painted.w or 0),
+            ground_h)
+        InputContainer.paintTo(self, bb, x, y)
+    end)
 end
 
+-- bandHeight(row_h, rows) -> the strip's height with that many rows: the
+-- rows and the line between each. The layout reserves this; `height` is a
+-- row's.
+function ChipBar.bandHeight(row_h, rows) return BandMetrics.bandHeight(row_h, rows) end
+
 function ChipBar:init()
-    self.dimen = Geom:new{ w = self.width, h = self.height }
+    self._rows_n = math.max(1, math.floor(tonumber(self.rows) or 1))
+    self.dimen = Geom:new{ w = self.width, h = ChipBar.bandHeight(self.height, self._rows_n) }
     if self.breadcrumb_path and #self.breadcrumb_path > 0 then
         self:_initBreadcrumb()
     elseif self.chips and #self.chips > 0 then
@@ -1092,12 +1281,24 @@ function ChipBar:_initChips()
     -- pages with a neighbour and accounts for inter-chip spacing.
     local avail = self.width - action_w * action_count - separator_w * action_count
 
-    self._pages = Pages.paginate{
-        widths    = flex_naturals,
-        spacing   = separator_w,
-        avail     = avail,
-        chevron_w = chevron_w,
-    }
+    if (self._rows_n or 1) > 1 then
+        -- Several rows: only the first gives room to the buttons.
+        self._pages = Pages.paginateRows{
+            widths      = flex_naturals,
+            spacing     = separator_w,
+            avail_first = avail,
+            avail_rest  = self.width,
+            rows        = self._rows_n,
+            chevron_w   = chevron_w,
+        }
+    else
+        self._pages = Pages.paginate{
+            widths    = flex_naturals,
+            spacing   = separator_w,
+            avail     = avail,
+            chevron_w = chevron_w,
+        }
+    end
 
     -- Determine current page from selected_key (active chip key).
     -- Derive flex-order index of the selected chip.
@@ -1204,75 +1405,155 @@ function ChipBar:_buildChipRow(flex_indices, flex_naturals, action_w, separator_
         end
     end
 
-    -- Chevron cells are narrower than the action buttons (see _initChips).
-    local chevron_w = self._chevron_w or action_w
-    -- Sum the fixed (action + chevron) widths so the visible flex chips can
-    -- claim exactly the rest. Chevrons (chip._page_dir) use chevron_w; real
-    -- action chips use action_w.
-    local n_render  = #render_chips
-    local fixed_total = 0
-    for _, chip in ipairs(render_chips) do
-        if chip._page_dir then
-            fixed_total = fixed_total + chevron_w
-        elseif chip.action then
-            fixed_total = fixed_total + action_w
+    local row_specs
+    local nrows = self._rows_n or 1
+    if nrows <= 1 then
+        row_specs = { render_chips }
+    else
+        -- Several rows: the buttons on the first (the currently-reading and
+        -- modules buttons point up at the top panel, so they can only live
+        -- there), each row's shelves as the page spread them, the chevrons
+        -- on the last row whether or not it holds a shelf of its own.
+        local leading, trailing = {}, {}
+        for _i, chip in ipairs(render_chips) do
+            if chip.action and not chip._page_dir then
+                local idx = nil
+                for k, c in ipairs(self.chips) do if c == chip then idx = k break end end
+                if idx and idx < first_flex_idx then leading[#leading + 1] = chip
+                else trailing[#trailing + 1] = chip end
+            end
+        end
+        local pg = page_info.pages[cur_page] or { rows = {} }
+        row_specs = {}
+        for r = 1, nrows do
+            local spec = {}
+            if r == 1 then for _i, ch in ipairs(leading) do spec[#spec + 1] = ch end end
+            if r == nrows and show_prev then
+                spec[#spec + 1] = { key = "__chip_prevpage", nerd_glyph = CHEVRON_PREV,
+                                    action = true, _page_dir = "prev" }
+            end
+            local range = pg.rows and pg.rows[r]
+            if range then
+                for j = range.first, range.last do
+                    local chip_idx = flex_indices[j]
+                    if chip_idx then spec[#spec + 1] = self.chips[chip_idx] end
+                end
+            end
+            if r == nrows and show_next then
+                spec[#spec + 1] = { key = "__chip_nextpage", nerd_glyph = CHEVRON_NEXT,
+                                    action = true, _page_dir = "next" }
+            end
+            if r == 1 then for _i, ch in ipairs(trailing) do spec[#spec + 1] = ch end end
+            row_specs[r] = spec
         end
     end
 
-    -- Flex width available to visible flex chips in render_chips.
-    local sep_total_render = separator_w * (n_render - 1)
-    local flex_render_total = self.width - sep_total_render - fixed_total
-
-    -- Per-chip widths for rendered entries. Chevrons get chevron_w, other
-    -- action chips action_w; visible flex chips share flex_render_total using
-    -- the same equal-share / proportional logic as before.
-    local render_widths = {}
-    local flex_render_indices = {}  -- indices into render_chips of flex entries
-    for ri, chip in ipairs(render_chips) do
-        if chip._page_dir then
-            render_widths[ri] = chevron_w
-        elseif chip.action then
-            render_widths[ri] = action_w
-        else
-            flex_render_indices[#flex_render_indices + 1] = ri
-        end
+    -- The chips at the strip's four corners (for _cornerSet).
+    do
+        local first_row, last_row = row_specs[1] or {}, row_specs[#row_specs] or {}
+        self._corner_chips = { tl = first_row[1], tr = first_row[#first_row],
+                               bl = last_row[1], br = last_row[#last_row] }
     end
-
-    local use_flex = BookshelfSettings.isTrue("chip_flex_widths")
-    local n_flex_r = math.max(1, #flex_render_indices)
-
-    if use_flex and #flex_render_indices > 0 then
-        -- Proportional allocation using the natural widths of the visible
-        -- flex chips (already measured in flex_naturals).
-        local vis_naturals = {}
-        local total_nat = 0
-        for ri_pos, ri in ipairs(flex_render_indices) do
-            -- Find the flex_naturals index for this chip.
-            local chip_key = render_chips[ri].key
-            local nat = 0
-            for j, idx in ipairs(flex_indices) do
-                if self.chips[idx].key == chip_key then
-                    nat = flex_naturals[j] or 0
-                    break
-                end
+    self._chip_dimens = {}
+    -- buildRow(render_chips, row_y) -> one row of the strip, its chips' tap
+    -- boxes recorded at row_y.
+    local function buildRow(render_chips, row_y)
+        -- Chevron cells are narrower than the action buttons (see _initChips).
+        local chevron_w = self._chevron_w or action_w
+        -- Sum the fixed (action + chevron) widths so the visible flex chips can
+        -- claim exactly the rest. Chevrons (chip._page_dir) use chevron_w; real
+        -- action chips use action_w.
+        local n_render  = #render_chips
+        local fixed_total = 0
+        for _, chip in ipairs(render_chips) do
+            if chip._page_dir then
+                fixed_total = fixed_total + chevron_w
+            elseif chip.action then
+                fixed_total = fixed_total + action_w
             end
-            vis_naturals[ri_pos] = nat
-            total_nat = total_nat + nat
         end
-        if total_nat > 0 then
-            local scale = flex_render_total / total_nat
-            local accumulated = 0
-            for pos, ri in ipairs(flex_render_indices) do
-                if pos == #flex_render_indices then
-                    render_widths[ri] = flex_render_total - accumulated
-                else
-                    local w = math.floor(vis_naturals[pos] * scale + 0.5)
-                    render_widths[ri] = w
-                    accumulated = accumulated + w
+
+        -- Flex width available to visible flex chips in render_chips.
+        local sep_total_render = separator_w * (n_render - 1)
+        local flex_render_total = self.width - sep_total_render - fixed_total
+
+        -- Per-chip widths for rendered entries. Chevrons get chevron_w, other
+        -- action chips action_w; visible flex chips share flex_render_total using
+        -- the same equal-share / proportional logic as before.
+        local render_widths = {}
+        local flex_render_indices = {}  -- indices into render_chips of flex entries
+        for ri, chip in ipairs(render_chips) do
+            if chip._page_dir then
+                render_widths[ri] = chevron_w
+            elseif chip.action then
+                render_widths[ri] = action_w
+            else
+                flex_render_indices[#flex_render_indices + 1] = ri
+            end
+        end
+
+        local use_flex = BookshelfSettings.isTrue("chip_flex_widths")
+        local n_flex_r = math.max(1, #flex_render_indices)
+        if not use_flex and (self._rows_n or 1) > 1 and #flex_render_indices > 0 then
+            -- Several rows are packed to the shelves' natural widths, so an
+            -- equal share can come out narrower than a long name and cut it
+            -- ("ADVENT..."). Such a row is shared by width instead.
+            local share = flex_render_total / n_flex_r
+            for _pos, ri in ipairs(flex_render_indices) do
+                local key = render_chips[ri].key
+                for j, idx in ipairs(flex_indices) do
+                    if self.chips[idx].key == key then
+                        if (flex_naturals[j] or 0) > share then use_flex = true end
+                        break
+                    end
+                end
+                if use_flex then break end
+            end
+        end
+
+        if use_flex and #flex_render_indices > 0 then
+            -- Proportional allocation using the natural widths of the visible
+            -- flex chips (already measured in flex_naturals).
+            local vis_naturals = {}
+            local total_nat = 0
+            for ri_pos, ri in ipairs(flex_render_indices) do
+                -- Find the flex_naturals index for this chip.
+                local chip_key = render_chips[ri].key
+                local nat = 0
+                for j, idx in ipairs(flex_indices) do
+                    if self.chips[idx].key == chip_key then
+                        nat = flex_naturals[j] or 0
+                        break
+                    end
+                end
+                vis_naturals[ri_pos] = nat
+                total_nat = total_nat + nat
+            end
+            if total_nat > 0 then
+                local scale = flex_render_total / total_nat
+                local accumulated = 0
+                for pos, ri in ipairs(flex_render_indices) do
+                    if pos == #flex_render_indices then
+                        render_widths[ri] = flex_render_total - accumulated
+                    else
+                        local w = math.floor(vis_naturals[pos] * scale + 0.5)
+                        render_widths[ri] = w
+                        accumulated = accumulated + w
+                    end
+                end
+            else
+                -- Fallback to equal share.
+                local equal = math.floor(flex_render_total / n_flex_r)
+                for pos, ri in ipairs(flex_render_indices) do
+                    if pos == #flex_render_indices then
+                        render_widths[ri] = flex_render_total - equal * (n_flex_r - 1)
+                    else
+                        render_widths[ri] = equal
+                    end
                 end
             end
         else
-            -- Fallback to equal share.
+            -- Equal share.
             local equal = math.floor(flex_render_total / n_flex_r)
             for pos, ri in ipairs(flex_render_indices) do
                 if pos == #flex_render_indices then
@@ -1282,327 +1563,339 @@ function ChipBar:_buildChipRow(flex_indices, flex_naturals, action_w, separator_
                 end
             end
         end
-    else
-        -- Equal share.
-        local equal = math.floor(flex_render_total / n_flex_r)
-        for pos, ri in ipairs(flex_render_indices) do
-            if pos == #flex_render_indices then
-                render_widths[ri] = flex_render_total - equal * (n_flex_r - 1)
-            else
-                render_widths[ri] = equal
-            end
+
+        -- Resolve a chip's fill-state — action chips invert via .selected,
+        -- navigable chips via key-equals-active. Used to color separators
+        -- between adjacent inverted chips (otherwise a black separator
+        -- between two black chips is invisible and they merge).
+        -- Chevron chips are never filled.
+        local function isFilled(c)
+            if c._page_dir then return false end  -- chevrons never fill
+            if c.action then return c.selected and true or false end
+            return c.key == self.active
         end
-    end
 
-    -- Resolve a chip's fill-state — action chips invert via .selected,
-    -- navigable chips via key-equals-active. Used to color separators
-    -- between adjacent inverted chips (otherwise a black separator
-    -- between two black chips is invisible and they merge).
-    -- Chevron chips are never filled.
-    local function isFilled(c)
-        if c._page_dir then return false end  -- chevrons never fill
-        if c.action then return c.selected and true or false end
-        return c.key == self.active
-    end
+        -- Left to right whatever the language. KOReader reverses a HorizontalGroup
+        -- in a right-to-left UI (Arabic), but a tap is matched to a chip by the
+        -- offsets recorded below, and so are the pending flash, the roof and the
+        -- focus ring: mirrored, a tap opened the chip across the bar (issue 559).
+        local row = HorizontalGroup:new{ allow_mirroring = false }
 
-    -- Left to right whatever the language. KOReader reverses a HorizontalGroup
-    -- in a right-to-left UI (Arabic), but a tap is matched to a chip by the
-    -- offsets recorded below, and so are the pending flash, the roof and the
-    -- focus ring: mirrored, a tap opened the chip across the bar (issue 559).
-    local row = HorizontalGroup:new{ allow_mirroring = false }
-    self._chip_dimens = {}
-
-    -- A chip that draws an outline of its own. Its neighbours need to know:
-    -- two of them meeting would otherwise draw two outlines and a separator
-    -- into the one boundary.
-    local function _isButton(c)
-        return (c and isFilled(c) and not c._page_dir) and true or false
-    end
-    for i, chip in ipairs(render_chips) do
-        if i > 1 then
-            -- Between two filled chips the separator has to contrast with
-            -- the FILL, which is not always black (see _separatorOnFill);
-            -- anywhere else it sits on paper and is black.
-            local prev_filled = isFilled(render_chips[i - 1])
-            local cur_filled  = isFilled(chip)
-            -- THREE CASES, because a 1px column between two chips can only
-            -- be one colour and its neighbours are not always the same.
+        -- A chip that draws an outline of its own. Its neighbours need to know:
+        -- two of them meeting would otherwise draw two outlines and a separator
+        -- into the one boundary.
+        local function _isButton(c)
+            return (c and isFilled(c) and not c._page_dir) and true or false
+        end
+        for i, chip in ipairs(render_chips) do
+            if i > 1 then
+                -- Between two filled chips the separator has to contrast with
+                -- the FILL, which is not always black (see _separatorOnFill);
+                -- anywhere else it sits on paper and is black.
+                local prev_filled = isFilled(render_chips[i - 1])
+                local cur_filled  = isFilled(chip)
+                -- THREE CASES, because a 1px column between two chips can only
+                -- be one colour and its neighbours are not always the same.
+                --
+                --   both filled   contrast with the FILL (see _separatorOnFill).
+                --   neither       contrast with the STRIP: a white rule on a dark
+                --                 bar, black on a light one.
+                --   one of each   the strip's OWN colour. The active chip is an
+                --                 inversion of the frame, so it is always the
+                --                 opposite of the strip. A strip-coloured line
+                --                 merges into the unfilled neighbour -- which IS
+                --                 the strip, so there is nothing to divide there
+                --                 -- and shows against the filled one, which is
+                --                 where the edge is actually wanted. Taking the
+                --                 ink here painted white onto the white active
+                --                 chip, and the border beside Home went missing
+                --                 (maintainer, on device).
+                -- A separator next to the chip being tapped is part of that
+                -- tap's ring, not a division. The ring already reaches over the
+                -- column on both sides, but the separator BEFORE a chip is
+                -- painted before it and the one after is painted after -- so on
+                -- the right the separator won and showed as a second edge beside
+                -- the ring. Only when selecting leftwards, which is how it came
+                -- in (maintainer, on a PW5). Colouring it settles it whichever
+                -- way round the two are painted.
+                local function _touchesTap(c)
+                    if not c then return false end
+                    -- Only the loading ring: the key focus is a ring set inside
+                    -- the chip, clear of the column.
+                    return c.key == self._pending_key
+                end
+                local sep_color
+                if _touchesTap(render_chips[i - 1]) or _touchesTap(chip) then
+                    sep_color = _stripInk()
+                elseif prev_filled and cur_filled then
+                    -- _separatorOnFill answers WHITE for a nil fill, which is the
+                    -- DEFAULT case: no custom chip colour set. That was right
+                    -- while a filled chip could only be black, and wrong the
+                    -- moment the shelf could be dark -- on device it painted a
+                    -- white rule between two white chips, which is where the
+                    -- border beside Home went (maintainer; the probe read
+                    -- sep_lum=255 with strip_ground_lum=0).
+                    --
+                    -- With no custom colour the fill is an INVERSION of the
+                    -- frame, so it is always the opposite of the strip -- which
+                    -- makes the strip's own colour the line that shows on it,
+                    -- the same answer the one-filled case reaches.
+                    --
+                    -- Both are BUTTONS since 2026-09-19 and neither draws the
+                    -- side facing this column (no_l / no_r below), so this one
+                    -- pixel IS the line between them. It still has to CONTRAST
+                    -- with the fill rather than match the outline: taking the
+                    -- outline's black put black between two inverted chips,
+                    -- which are black themselves, and the line vanished
+                    -- (maintainer, on a PW5). The two answers below already
+                    -- solve exactly that, one per kind of fill.
+                    local custom = _selectedChipColors()
+                    sep_color = (type(custom) ~= "nil")
+                                and _lineOnFill(custom, _stripInk())
+                                or  _stripGround()
+                elseif prev_filled or cur_filled then
+                    sep_color = _stripGround()
+                else
+                    sep_color = _stripInk()
+                end
+                row[#row + 1] = LineWidget:new{
+                    background = sep_color,
+                    dimen = Geom:new{ w = separator_w, h = self.height },
+                }
+            end
+            local is_active  = isFilled(chip)
+            local is_pending = self._pending_key == chip.key
+            local w = render_widths[i]
+            local cell_content
+            -- Custom colour (#294) only applies to the SELECTED state -- that is
+            -- the black fill the request is about; unselected chips already render
+            -- as plain black-on-paper and need no colour work.
+            -- The keys' cursor is a ring inside the chip (below), drawn over its
+            -- look: the selected chip keeps its fill under it. It used to clear
+            -- that fill and draw the thick loading ring, so the selected chip
+            -- went white under the cursor (maintainer).
+            local has_focus = (self.focused_key == chip.key)
+            local fill_c, ink_c
+            if is_active then fill_c, ink_c = _activeChipColors() end
+            -- Plain boolean, NOT `fill_c == nil`: Blitbuffer colours are ffi cdata
+            -- with an __eq metamethod, and comparing one to nil routes through it
+            -- and crashes indexing the nil operand (same trap bookshelf_color's
+            -- parseColorValue documents).
+            local has_custom = (type(fill_c) ~= "nil")
+            -- _chipInk(), not hard black: on a manually dark shelf the strip below
+            -- is filled with chrome_bg, which the theme flips to black, and a
+            -- black label on it is invisible. Only the ACTIVE chip showed, because
+            -- that one inverts itself; every other chip, the currently-reading
+            -- glyph and the search icon were painted and unreadable.
+            local ink = ink_c or _chipInk()
+            if chip.nerd_glyph then
+                local cc_face, cc_bold = _iconFace(_scaled(18))
+                cell_content = TextWidget:new{
+                    text    = chip.nerd_glyph,
+                    face    = cc_face,
+                    bold    = cc_bold,
+                    fgcolor = ink,
+                }
+            elseif chip.icon then
+                local IconWidget = require("ui/widget/iconwidget")
+                local icon_size  = math.floor(self.height * 0.75)
+                cell_content = IconWidget:new{
+                    icon   = chip.icon,
+                    width  = icon_size,
+                    height = icon_size,
+                }
+            else
+                cell_content = _buildLabelContent(
+                    chip.label or "",
+                    _scaled(16),
+                    w - 2 * Space.padding.small,
+                    ink,
+                    -- The default selected chip inverts itself (InvertedFrame below).
+                    is_active and not has_custom)
+            end
+            -- An action chip that points at the hero (currently reading, micro
+            -- modules) is a BUTTON, and the breadcrumb layout draws that same
+            -- button inside a frame of its own. Here it had none: on a
+            -- wallpapered shelf, where the strip's own edge is the theme's
+            -- near-white ink, the filled cell simply ended -- a white block with
+            -- no edge, next to a drilled-in copy of itself that was cleanly
+            -- outlined. Reported from a PW5 with both on screen.
             --
-            --   both filled   contrast with the FILL (see _separatorOnFill).
-            --   neither       contrast with the STRIP: a white rule on a dark
-            --                 bar, black on a light one.
-            --   one of each   the strip's OWN colour. The active chip is an
-            --                 inversion of the frame, so it is always the
-            --                 opposite of the strip. A strip-coloured line
-            --                 merges into the unfilled neighbour -- which IS
-            --                 the strip, so there is nothing to divide there
-            --                 -- and shows against the filled one, which is
-            --                 where the edge is actually wanted. Taking the
-            --                 ink here painted white onto the white active
-            --                 chip, and the border beside Home went missing
-            --                 (maintainer, on device).
-            -- A separator next to the chip being tapped is part of that
-            -- tap's ring, not a division. The ring already reaches over the
-            -- column on both sides, but the separator BEFORE a chip is
-            -- painted before it and the one after is painted after -- so on
-            -- the right the separator won and showed as a second edge beside
-            -- the ring. Only when selecting leftwards, which is how it came
-            -- in (maintainer, on a PW5). Colouring it settles it whichever
-            -- way round the two are painted.
-            local function _touchesTap(c)
-                if not c then return false end
-                -- Only the loading ring: the key focus is a ring set inside
-                -- the chip, clear of the column.
-                return c.key == self._pending_key
-            end
-            local sep_color
-            if _touchesTap(render_chips[i - 1]) or _touchesTap(chip) then
-                sep_color = _stripInk()
-            elseif prev_filled and cur_filled then
-                -- _separatorOnFill answers WHITE for a nil fill, which is the
-                -- DEFAULT case: no custom chip colour set. That was right
-                -- while a filled chip could only be black, and wrong the
-                -- moment the shelf could be dark -- on device it painted a
-                -- white rule between two white chips, which is where the
-                -- border beside Home went (maintainer; the probe read
-                -- sep_lum=255 with strip_ground_lum=0).
-                --
-                -- With no custom colour the fill is an INVERSION of the
-                -- frame, so it is always the opposite of the strip -- which
-                -- makes the strip's own colour the line that shows on it,
-                -- the same answer the one-filled case reaches.
-                --
-                -- Both are BUTTONS since 2026-09-19 and neither draws the
-                -- side facing this column (no_l / no_r below), so this one
-                -- pixel IS the line between them. It still has to CONTRAST
-                -- with the fill rather than match the outline: taking the
-                -- outline's black put black between two inverted chips,
-                -- which are black themselves, and the line vanished
-                -- (maintainer, on a PW5). The two answers below already
-                -- solve exactly that, one per kind of fill.
-                local custom = _selectedChipColors()
-                sep_color = (type(custom) ~= "nil")
-                            and _lineOnFill(custom, _stripInk())
-                            or  _stripGround()
-            elseif prev_filled or cur_filled then
-                sep_color = _stripGround()
+            -- Same frame, same colour rule, so the two cannot drift: black once
+            -- the cell is painted for real, the strip's own ink otherwise.
+            -- An action chip that points at the hero (currently reading, micro
+            -- modules) is a BUTTON, and the breadcrumb layout draws that same
+            -- button with a frame of its own. Here the cell had none and leaned
+            -- on the strip's outline for its edge -- which on a wallpapered
+            -- shelf is the theme's near-white ink, so a filled cell simply
+            -- ended. Reported from a PW5 with the drilled-in copy, cleanly
+            -- outlined, on the same screen.
+            --
+            -- Same builder, so there is nothing left to drift. It is placed a
+            -- border OUTSIDE the cell, over the strip's own edge, rather than
+            -- inside it: a frame within the cell leaves that edge showing as a
+            -- second, lighter line around the first -- "a white border outside
+            -- the black border". Landing on the edge replaces it, and the body
+            -- inside still measures exactly w by self.height.
+            -- EVERY filled chip, not just the ones with a roof. The selected
+            -- shelf reads as a button in exactly the way the currently-reading
+            -- one does, and the maintainer asked for the same border on it.
+            local wants_button = is_active and not chip._page_dir
+            local chip_body
+            if wants_button then
+                local bb = Size.border.thin
+                chip_body = _actionButton{
+                    content = cell_content,
+                    w       = w,
+                    h       = self.height,
+                    fill    = has_custom and fill_c
+                              or (is_active and paper or nil),
+                    invert  = is_active and not has_custom,
+                    border  = has_custom and Blitbuffer.COLOR_BLACK or _stripInk(),
+                    -- Top and bottom always touch the strip's edge; left only for
+                    -- the first chip and right only for the last. Anywhere else a
+                    -- SEPARATOR lies beyond, and it has to keep its contrasting
+                    -- line -- without that the button and the chip beside it run
+                    -- together whenever both are filled the same way (maintainer,
+                    -- currently reading against a selected shelf on a PW5).
+                    out     = {
+                        t = bb, b = bb,
+                        l = (i == 1) and bb or 0,
+                        r = (i == #render_chips) and bb or 0,
+                        -- and where the neighbour is another button, leave the
+                        -- facing side to the separator between them
+                        no_l = _isButton(render_chips[i - 1]),
+                        no_r = _isButton(render_chips[i + 1]),
+                    },
+                    -- ...but only an ACTION chip points at the hero. A shelf chip
+                    -- is a destination, not a control over what is above.
+                    pointer = chip.action and {
+                        -- The pointer is an extension of the chip's silhouette,
+                        -- so it follows the chip's own fill (#294). Black is what
+                        -- the invert path produces, hence the default.
+                        color   = has_custom and fill_c or Blitbuffer.COLOR_BLACK,
+                        -- Only for a custom fill: the default fill is the same
+                        -- black as the border, so an outline would draw black on
+                        -- black and change nothing.
+                        outline = has_custom and Blitbuffer.COLOR_BLACK or nil,
+                    } or nil,
+                }
             else
-                sep_color = _stripInk()
+                chip_body = InvertedFrame:new{
+                    -- A custom colour is painted for real, so the inversion that
+                    -- normally produces the selected look must be off for this chip.
+                    _invert    = is_active and not has_custom,
+                    bordersize = 0,
+                    margin     = 0,
+                    padding    = 0,
+                    -- An inactive chip has no fill: the strip's ground shows
+                    -- through, a wallpaper included. The ACTIVE chip keeps a real
+                    -- one: its selected look is an INVERSION of the frame, so it
+                    -- needs an opaque ground to invert -- inverting the wallpaper
+                    -- would give a negative-photo chip. A custom colour is kept
+                    -- for the same reason.
+                    --
+                    -- (a99989f meant inactive chips to stay white off a wallpaper,
+                    -- through a local of _initChips; the split into _buildChipRow
+                    -- in 95e7496 left it out of scope, so since v5.1.2 they have
+                    -- had no fill everywhere, and later work was tuned to that.)
+                    background = has_custom and fill_c
+                                 or (is_active and paper or nil),
+                    CenterContainer:new{
+                        dimen = Geom:new{ w = w, h = self.height },
+                        cell_content,
+                    },
+                }
             end
-            row[#row + 1] = LineWidget:new{
-                background = sep_color,
-                dimen = Geom:new{ w = separator_w, h = self.height },
-            }
-        end
-        local is_active  = isFilled(chip)
-        local is_pending = self._pending_key == chip.key
-        local w = render_widths[i]
-        local cell_content
-        -- Custom colour (#294) only applies to the SELECTED state -- that is
-        -- the black fill the request is about; unselected chips already render
-        -- as plain black-on-paper and need no colour work.
-        -- The keys' cursor is a ring inside the chip (below), drawn over its
-        -- look: the selected chip keeps its fill under it. It used to clear
-        -- that fill and draw the thick loading ring, so the selected chip
-        -- went white under the cursor (maintainer).
-        local has_focus = (self.focused_key == chip.key)
-        local fill_c, ink_c
-        if is_active then fill_c, ink_c = _activeChipColors() end
-        -- Plain boolean, NOT `fill_c == nil`: Blitbuffer colours are ffi cdata
-        -- with an __eq metamethod, and comparing one to nil routes through it
-        -- and crashes indexing the nil operand (same trap bookshelf_color's
-        -- parseColorValue documents).
-        local has_custom = (type(fill_c) ~= "nil")
-        -- _chipInk(), not hard black: on a manually dark shelf the strip below
-        -- is filled with chrome_bg, which the theme flips to black, and a
-        -- black label on it is invisible. Only the ACTIVE chip showed, because
-        -- that one inverts itself; every other chip, the currently-reading
-        -- glyph and the search icon were painted and unreadable.
-        local ink = ink_c or _chipInk()
-        if chip.nerd_glyph then
-            local cc_face, cc_bold = _iconFace(_scaled(18))
-            cell_content = TextWidget:new{
-                text    = chip.nerd_glyph,
-                face    = cc_face,
-                bold    = cc_bold,
-                fgcolor = ink,
-            }
-        elseif chip.icon then
-            local IconWidget = require("ui/widget/iconwidget")
-            local icon_size  = math.floor(self.height * 0.75)
-            cell_content = IconWidget:new{
-                icon   = chip.icon,
-                width  = icon_size,
-                height = icon_size,
-            }
-        else
-            cell_content = _buildLabelContent(
-                chip.label or "",
-                _scaled(16),
-                w - 2 * Space.padding.small,
-                ink,
-                -- The default selected chip inverts itself (InvertedFrame below).
-                is_active and not has_custom)
-        end
-        -- An action chip that points at the hero (currently reading, micro
-        -- modules) is a BUTTON, and the breadcrumb layout draws that same
-        -- button inside a frame of its own. Here it had none: on a
-        -- wallpapered shelf, where the strip's own edge is the theme's
-        -- near-white ink, the filled cell simply ended -- a white block with
-        -- no edge, next to a drilled-in copy of itself that was cleanly
-        -- outlined. Reported from a PW5 with both on screen.
-        --
-        -- Same frame, same colour rule, so the two cannot drift: black once
-        -- the cell is painted for real, the strip's own ink otherwise.
-        -- An action chip that points at the hero (currently reading, micro
-        -- modules) is a BUTTON, and the breadcrumb layout draws that same
-        -- button with a frame of its own. Here the cell had none and leaned
-        -- on the strip's outline for its edge -- which on a wallpapered
-        -- shelf is the theme's near-white ink, so a filled cell simply
-        -- ended. Reported from a PW5 with the drilled-in copy, cleanly
-        -- outlined, on the same screen.
-        --
-        -- Same builder, so there is nothing left to drift. It is placed a
-        -- border OUTSIDE the cell, over the strip's own edge, rather than
-        -- inside it: a frame within the cell leaves that edge showing as a
-        -- second, lighter line around the first -- "a white border outside
-        -- the black border". Landing on the edge replaces it, and the body
-        -- inside still measures exactly w by self.height.
-        -- EVERY filled chip, not just the ones with a roof. The selected
-        -- shelf reads as a button in exactly the way the currently-reading
-        -- one does, and the maintainer asked for the same border on it.
-        local wants_button = is_active and not chip._page_dir
-        local chip_body
-        if wants_button then
-            local bb = Size.border.thin
-            chip_body = _actionButton{
-                content = cell_content,
-                w       = w,
-                h       = self.height,
-                fill    = has_custom and fill_c
-                          or (is_active and paper or nil),
-                invert  = is_active and not has_custom,
-                border  = has_custom and Blitbuffer.COLOR_BLACK or _stripInk(),
-                -- Top and bottom always touch the strip's edge; left only for
-                -- the first chip and right only for the last. Anywhere else a
-                -- SEPARATOR lies beyond, and it has to keep its contrasting
-                -- line -- without that the button and the chip beside it run
-                -- together whenever both are filled the same way (maintainer,
-                -- currently reading against a selected shelf on a PW5).
-                out     = {
-                    t = bb, b = bb,
-                    l = (i == 1) and bb or 0,
-                    r = (i == #render_chips) and bb or 0,
-                    -- and where the neighbour is another button, leave the
-                    -- facing side to the separator between them
-                    no_l = _isButton(render_chips[i - 1]),
-                    no_r = _isButton(render_chips[i + 1]),
-                },
-                -- ...but only an ACTION chip points at the hero. A shelf chip
-                -- is a destination, not a control over what is above.
-                pointer = chip.action and {
-                    -- The pointer is an extension of the chip's silhouette,
-                    -- so it follows the chip's own fill (#294). Black is what
-                    -- the invert path produces, hence the default.
-                    color   = has_custom and fill_c or Blitbuffer.COLOR_BLACK,
-                    -- Only for a custom fill: the default fill is the same
-                    -- black as the border, so an outline would draw black on
-                    -- black and change nothing.
-                    outline = has_custom and Blitbuffer.COLOR_BLACK or nil,
-                } or nil,
-            }
-        else
-            chip_body = InvertedFrame:new{
-                -- A custom colour is painted for real, so the inversion that
-                -- normally produces the selected look must be off for this chip.
-                _invert    = is_active and not has_custom,
-                bordersize = 0,
-                margin     = 0,
-                padding    = 0,
-                -- An inactive chip has no fill: the strip's ground shows
-                -- through, a wallpaper included. The ACTIVE chip keeps a real
-                -- one: its selected look is an INVERSION of the frame, so it
-                -- needs an opaque ground to invert -- inverting the wallpaper
-                -- would give a negative-photo chip. A custom colour is kept
-                -- for the same reason.
-                --
-                -- (a99989f meant inactive chips to stay white off a wallpaper,
-                -- through a local of _initChips; the split into _buildChipRow
-                -- in 95e7496 left it out of scope, so since v5.1.2 they have
-                -- had no fill everywhere, and later work was tuned to that.)
-                background = has_custom and fill_c
-                             or (is_active and paper or nil),
-                CenterContainer:new{
+            local chip_slot = chip_body
+            if has_focus and not is_pending then
+                local Kit = require("lib/bookshelf_popup_kit")
+                local Color = require("lib/bookshelf_color")
+                local inset = Size.border.thin + Space.px(3)
+                -- In the chip's own text colour, which always stands out on its
+                -- fill: a coloured selected chip's ink, the inverse of the
+                -- strip's ink on the default selected chip (it inverts itself),
+                -- else the strip's ink. Inverting what is under the ring gave a
+                -- green ring on a purple chip (rig, Macabre).
+                local ring_c
+                if is_active and has_custom then ring_c = ink_c
+                elseif is_active then ring_c = ink:invert()
+                else ring_c = ink end
+                local ring = Widget:new{ dimen = Geom:new{ w = w, h = self.height } }
+                function ring:paintTo(bb, x, y)
+                    -- As the book popup's tabs (STYLE.md): set in, rounded.
+                    Color.paintBorder(bb, x + inset, y + inset, w - 2 * inset, self.dimen.h - 2 * inset,
+                        Kit.focusWidth(), ring_c, Space.px(4))
+                end
+                chip_slot = OverlapGroup:new{
                     dimen = Geom:new{ w = w, h = self.height },
-                    cell_content,
-                },
-            }
-        end
-        local chip_slot = chip_body
-        if has_focus and not is_pending then
-            local Kit = require("lib/bookshelf_popup_kit")
-            local Color = require("lib/bookshelf_color")
-            local inset = Size.border.thin + Space.px(3)
-            -- In the chip's own text colour, which always stands out on its
-            -- fill: a coloured selected chip's ink, the inverse of the
-            -- strip's ink on the default selected chip (it inverts itself),
-            -- else the strip's ink. Inverting what is under the ring gave a
-            -- green ring on a purple chip (rig, Macabre).
-            local ring_c
-            if is_active and has_custom then ring_c = ink_c
-            elseif is_active then ring_c = ink:invert()
-            else ring_c = ink end
-            local ring = Widget:new{ dimen = Geom:new{ w = w, h = self.height } }
-            function ring:paintTo(bb, x, y)
-                -- As the book popup's tabs (STYLE.md): set in, rounded.
-                Color.paintBorder(bb, x + inset, y + inset, w - 2 * inset, self.dimen.h - 2 * inset,
-                    Kit.focusWidth(), ring_c, Space.px(4))
+                    chip_body,
+                    ring,
+                }
+            elseif is_pending then
+                local pb = Size.border.thick
+                local rb = Size.border.thin
+                -- The "we heard you" ring while a chip loads. It has to be seen,
+                -- and black on a dark strip is not: it was drawing, it just
+                -- matched the bar (maintainer). _stripInk is black on a light
+                -- strip, which is what it always was.
+                --
+                -- Laid on the strip's own edge, like a button's outline, rather
+                -- than inside the cell. Inside it, drawn flush, its top and
+                -- bottom ran into that edge and the two read as one fat line;
+                -- held a border clear of it instead, the gap between them showed
+                -- as a thin light line all the way round. Landing on the edge
+                -- REPLACES it, which is neither.
+                local ring = EdgeRing:new{
+                    width  = w,
+                    height = self.height,
+                    color  = _stripInk(),
+                    bw     = pb,
+                    out_t  = rb, out_b = rb,
+                    -- Out to the strip's edge at the ends of the row, and over
+                    -- the SEPARATOR everywhere else. Stopped at the cell, the
+                    -- separator stayed visible as an extra line between the ring
+                    -- and the chip before it -- two edges where the tap should
+                    -- read as one (maintainer, on a PW5). Taking the column in
+                    -- butts the ring straight up against the neighbour.
+                    out_l  = (i == 1) and rb or separator_w,
+                    out_r  = (i == #render_chips) and rb or separator_w,
+                }
+                chip_slot = OverlapGroup:new{
+                    dimen = Geom:new{ w = w, h = self.height },
+                    chip_body,
+                    ring,
+                }
             end
-            chip_slot = OverlapGroup:new{
-                dimen = Geom:new{ w = w, h = self.height },
-                chip_body,
-                ring,
-            }
-        elseif is_pending then
-            local pb = Size.border.thick
-            local rb = Size.border.thin
-            -- The "we heard you" ring while a chip loads. It has to be seen,
-            -- and black on a dark strip is not: it was drawing, it just
-            -- matched the bar (maintainer). _stripInk is black on a light
-            -- strip, which is what it always was.
-            --
-            -- Laid on the strip's own edge, like a button's outline, rather
-            -- than inside the cell. Inside it, drawn flush, its top and
-            -- bottom ran into that edge and the two read as one fat line;
-            -- held a border clear of it instead, the gap between them showed
-            -- as a thin light line all the way round. Landing on the edge
-            -- REPLACES it, which is neither.
-            local ring = EdgeRing:new{
-                width  = w,
-                height = self.height,
-                color  = _stripInk(),
-                bw     = pb,
-                out_t  = rb, out_b = rb,
-                -- Out to the strip's edge at the ends of the row, and over
-                -- the SEPARATOR everywhere else. Stopped at the cell, the
-                -- separator stayed visible as an extra line between the ring
-                -- and the chip before it -- two edges where the tap should
-                -- read as one (maintainer, on a PW5). Taking the column in
-                -- butts the ring straight up against the neighbour.
-                out_l  = (i == 1) and rb or separator_w,
-                out_r  = (i == #render_chips) and rb or separator_w,
-            }
-            chip_slot = OverlapGroup:new{
-                dimen = Geom:new{ w = w, h = self.height },
-                chip_body,
-                ring,
-            }
+            row[#row + 1] = chip_slot
+            local prev_chip = render_chips[i - 1]
+            local prev_d = prev_chip and self._chip_dimens[prev_chip.key]
+            local x = prev_d and (prev_d.x + prev_d.w + separator_w) or 0
+            self._chip_dimens[chip.key] = { x = x, w = w, y = row_y, h = self.height }
         end
-        row[#row + 1] = chip_slot
-        local prev_chip = render_chips[i - 1]
-        local prev_d = prev_chip and self._chip_dimens[prev_chip.key]
-        local x = prev_d and (prev_d.x + prev_d.w + separator_w) or 0
-        self._chip_dimens[chip.key] = { x = x, w = w }
+        return row
+    end
+    local content
+    if #row_specs == 1 then
+        content = buildRow(row_specs[1], 0)
+    else
+        local VerticalGroup = require("ui/widget/verticalgroup")
+        content = VerticalGroup:new{ align = "left" }
+        for r, spec in ipairs(row_specs) do
+            if r > 1 then
+                -- The line between rows: the strip's ink, as its outline.
+                content[#content + 1] = LineWidget:new{
+                    background = _stripInk(),
+                    dimen = Geom:new{ w = self.width, h = separator_w },
+                }
+            end
+            local row_y = (r - 1) * (self.height + separator_w)
+            if #spec == 0 then
+                content[#content + 1] = Widget:new{ dimen = Geom:new{ w = self.width, h = self.height } }
+            else
+                content[#content + 1] = buildRow(spec, row_y)
+            end
+        end
     end
     -- The strip's outline. FrameContainer defaults its border to BLACK,
     -- which on a manually dark shelf is a black line on a black ground --
@@ -1612,7 +1905,7 @@ function ChipBar:_buildChipRow(flex_indices, flex_naturals, action_w, separator_
         color      = _stripInk(),
         margin     = 0,
         padding    = 0,
-        row,
+        content,
     }
 end
 
@@ -1676,8 +1969,12 @@ function ChipBar:_gotoPage(p)
             -- across bare picture. Over the whole REGION, not just the strip:
             -- the region runs 2*border wider on each side, and filling only
             -- the strip would leave that band a different colour mid-wipe.
-            self:_paintGround(new_bb, region.x, region.y, region.w, region.h)
-            self[1]:paintTo(new_bb, self.dimen.x, self.dimen.y)
+            -- The corners from the SCREEN, which still has what lies under
+            -- them; new_bb has the bare wallpaper there, not the panel.
+            self:_paintRounded(new_bb, self.dimen.x, self.dimen.y, function()
+                self:_paintGround(new_bb, region.x, region.y, region.w, region.h)
+                self[1]:paintTo(new_bb, self.dimen.x, self.dimen.y)
+            end, Screen.bb)
             PageWipe.run(Screen, new_bb, region, p > old_page, anim_steps)
             new_bb:free()
         end)
@@ -1903,6 +2200,20 @@ function ChipBar:_initBreadcrumb()
             end)(),
         }
         deepest_w = deepest_widget:getSize().w
+        if (self._rows_n or 1) > 1 then
+            -- On a row of its own: as wide as the row lets it be.
+            local room = self.width - 2 * Space.padding.large
+            if deepest_w > room and room > 0 then
+                deepest_widget.max_width = room
+                if deepest_widget.free then deepest_widget:free() end
+                deepest_widget = TextWidget:new{
+                    text = deepest_widget.text, face = deepest_widget.face,
+                    bold = deepest_widget.bold, fgcolor = deepest_widget.fgcolor,
+                    max_width = room,
+                }
+                deepest_w = deepest_widget:getSize().w
+            end
+        end
     end
     if n >= 1 then buildDeepest() end
 
@@ -1946,6 +2257,25 @@ function ChipBar:_initBreadcrumb()
         end
         local band_w = cursor             -- where the trail ends
         local outer = HorizontalGroup:new{ allow_mirroring = false, band }
+        if deepest_widget and (self._rows_n or 1) > 1 then
+            -- Several rows: the bar keeps its height when drilled in, and
+            -- the second row names where you are (maintainer), so the trail
+            -- above has the whole width for its pills.
+            for _i, z in ipairs(zones) do z.y, z.h = 0, band_h end
+            local inset = Space.padding.large
+            local name_row = HorizontalGroup:new{ allow_mirroring = false,
+                HorizontalSpan:new{ width = inset },
+                CenterContainer:new{
+                    dimen = Geom:new{ w = deepest_w, h = self.height },
+                    deepest_widget,
+                },
+            }
+            zones[#zones + 1] = { x = inset, w = deepest_w, y = band_h, h = self.height,
+                                  depth = n, plain = true }
+            local VerticalGroup = require("ui/widget/verticalgroup")
+            outer = VerticalGroup:new{ align = "left", outer, name_row }
+            return outer, zones, band_w, band_w
+        end
         if deepest_widget then
             -- Plain text for the active folder. Gap = tip_w + large
             -- inset so the text sits well clear of the last pill's
@@ -2028,7 +2358,7 @@ function ChipBar:_initBreadcrumb()
                     Kit.invertRing(bb, x, y + inset, zw, band_h - 2 * inset,
                         Kit.focusWidth(), Space.px(4))
                 end
-                ring.overlap_offset = { z.x + dx, 0 }
+                ring.overlap_offset = { z.x + dx, z.y or 0 }
                 row = OverlapGroup:new{
                     dimen = Geom:new{ w = self.width, h = band_h },
                     row, ring,
@@ -2038,6 +2368,10 @@ function ChipBar:_initBreadcrumb()
         end
     end
     self._breadcrumb_zones = zones
+    -- What _cornerSet / _cornerBox need: the band's height, and whether a
+    -- roofed button stands at its left end.
+    self._crumb_band_h = band_h
+    self._crumb_left_roofed = current_widget ~= nil and _roofed(current_chip)
     -- How far the ground reaches. Chips mode fills the strip; here it stops
     -- at the end of the trail so the deepest crumb keeps the shelf behind it.
     self._band_w = band_w
@@ -2106,9 +2440,17 @@ function ChipBar:flashPending(key)
         end
         if not plain then mode = "ui" end
     end
+    -- A shelf in a rounded corner: outside the arc is the page (a
+    -- wallpaper), which A2 turned white for the length of the flash.
+    if mode == "fast" then
+        local which = self:_cornerSet()
+        for k, chip in pairs(self._corner_chips or {}) do
+            if which and which[k] and chip and chip.key == key then mode = "ui" end
+        end
+    end
     local region = Geom:new{
         x = self.dimen.x + d.x,          -- cell x, less the outline's border
-        y = self.dimen.y,                -- the strip's own top edge
+        y = self.dimen.y + (d.y or 0),   -- the chip's row's top edge
         w = d.w + 2 * b,
         h = self.height + 2 * b,         -- ...to its painted bottom
     }
@@ -2184,11 +2526,20 @@ end
 
 -- ─── Unified tap dispatch ───────────────────────────────────────────────────
 
+-- inBox(d, x, y) -> the point is in the chip box d (a box with no row, as
+-- breadcrumb zones are, spans the strip's height).
+local function inBox(d, x, y)
+    if not (d and x >= d.x and x < d.x + d.w) then return false end
+    if d.y == nil or y == nil then return true end
+    return y >= d.y and y < d.y + (d.h or 0)
+end
+
 function ChipBar:onTapStrip(_, ges)
     local x = ges.pos.x - self.dimen.x
+    local y = ges.pos.y and self.dimen.y and (ges.pos.y - self.dimen.y) or nil
     if self._breadcrumb_zones then
         for _i, zone in ipairs(self._breadcrumb_zones) do
-            if x >= zone.x and x < zone.x + zone.w then
+            if inBox(zone, x, y) then
                 -- depth = -2 is the currently-reading action sentinel;
                 -- route through on_change so the chip behaves the same
                 -- way it does in chips mode (clear preview, restore
@@ -2207,12 +2558,12 @@ function ChipBar:onTapStrip(_, ges)
     -- Chips mode: check page-chevron hits first.
     if self._chip_dimens then
         local prev_d = self._chip_dimens["__chip_prevpage"]
-        if prev_d and x >= prev_d.x and x < prev_d.x + prev_d.w then
+        if inBox(prev_d, x, y) then
             self:_gotoPage(self._page - 1)
             return true
         end
         local next_d = self._chip_dimens["__chip_nextpage"]
-        if next_d and x >= next_d.x and x < next_d.x + next_d.w then
+        if inBox(next_d, x, y) then
             self:_gotoPage(self._page + 1)
             return true
         end
@@ -2220,7 +2571,7 @@ function ChipBar:onTapStrip(_, ges)
         -- only ever dispatch on real chips — not synthetic chevrons).
         for _i, chip in ipairs(self.chips) do
             local d = self._chip_dimens[chip.key]
-            if d and x >= d.x and x < d.x + d.w then
+            if inBox(d, x, y) then
                 if chip.action then
                     -- Action chips (current, search): single-tap fires
                     -- on_change unconditionally; they handle their own
@@ -2269,13 +2620,14 @@ end
 
 function ChipBar:onHoldStrip(_, ges)
     local x = ges.pos.x - self.dimen.x
+    local y = ges.pos.y and self.dimen.y and (ges.pos.y - self.dimen.y) or nil
     -- Breadcrumb mode: the chip pill (depth 0) is the one holdable element --
     -- in search mode it opens the results' view-mode picker. Other crumbs
     -- have no hold behaviour, and the miss falls through to nothing rather
     -- than to the chips-mode path below (those dimens are stale here).
     if self._breadcrumb_zones then
         for _i, zone in ipairs(self._breadcrumb_zones) do
-            if x >= zone.x and x < zone.x + zone.w then
+            if inBox(zone, x, y) then
                 if zone.depth == 0 and self.on_pill_hold then
                     self.on_pill_hold()
                     return true
@@ -2288,7 +2640,7 @@ function ChipBar:onHoldStrip(_, ges)
     if self._chip_dimens then
         for _i, chip in ipairs(self.chips) do
             local d = self._chip_dimens[chip.key]
-            if d and x >= d.x and x < d.x + d.w then
+            if inBox(d, x, y) then
                 -- Skip action chips (search, currently-reading) -- they have
                 -- no editable settings; long-press there is a no-op. An action
                 -- chip can opt back in with chip.holdable (e.g. the modules

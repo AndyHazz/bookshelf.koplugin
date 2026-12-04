@@ -30,7 +30,8 @@ local function run(source_kind, tip, filtered)
     else
         f = assert(load("local self = ...\n" .. body, "_emptyShelfText", "t", env))
     end
-    local self = { chip = "all", _drilldown_path = { tip }, _chipLabel = function() return "Home" end }
+    local self = { chip = "all", _drilldown_path = { tip }, _chipLabel = function() return "Home" end,
+                   _sourceEmptyText = function() return nil end }
     return f(self)
 end
 

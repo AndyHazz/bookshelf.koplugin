@@ -148,6 +148,23 @@ t.test("applySourceDefaults relabels an untouched 'New chip' to the source label
     eq(draft.label, "Genres")
 end)
 
+t.test("autoLabel: the name a shelf gets of itself, for the name dialog's Default", function()
+    -- What applySourceDefaults gives a new shelf, whatever its label now.
+    eq(Editor.autoLabel({ source = { kind = "genres" }, label = "My Genres" }), "Genres")
+    eq(Editor.autoLabel({ source = { kind = "author", id = "Ursula K. Le Guin" }, label = "x" }), "Ursula K. Le Guin")
+    eq(Editor.autoLabel({ source = { kind = "folder", id = "/books/Sci-Fi/" }, label = "x" }), "Sci-Fi")
+    -- A registered source names its own shelves (its shelf_name).
+    local Sources = require("lib/bookshelf_sources")
+    local real = Sources.get
+    Sources.get = function(id)
+        if id == "zzsrc" then return { shelf_name = function(src) return "Shelf of " .. tostring(src.list) end } end
+        return real(id)
+    end
+    eq(Editor.autoLabel({ source = { kind = "zzsrc", list = "popular" }, label = "x" }), "Shelf of popular")
+    Sources.get = real
+    eq(Editor.autoLabel({ label = "x" }), nil, "no source: none")
+end)
+
 t.test("applySourceDefaults uses a specific source id as the label", function()
     local draft = { source = { kind = "author", id = "Ursula K. Le Guin" }, label = "New shelf" }
     D.applySourceDefaults(draft)
@@ -617,6 +634,20 @@ t.test("face out: All and None are the whole-shelf answers", function()
     eq(draft.spine_face_out, "unread", "a reason picked after None is not stored on its own")
 end)
 
+t.test("face out: a reason picked over Choose for each book drops its flat books", function()
+    -- Recently added is stored as a set even alone, so whatever the reason
+    -- leaves on the spec is stored with it.
+    local draft = { spine_face_out = { chosen = true, spine = { ["/a"] = true },
+                                       flat = { ["/b"] = true } } }
+    local p = openFaceOut(draft)
+    p.chip("Recently added").callback()
+    local sp = draft.spine_face_out
+    eq(type(sp), "table")
+    assert(sp.recent, "the reason was not stored")
+    eq(sp.chosen, nil); eq(sp.spine, nil)
+    eq(sp.flat, nil, "the books laid flat are kept beside a reason that never reads them")
+end)
+
 t.test("face out: no tap closes the page", function()
     local body = bodyOf("_openFaceOut")
     assert(not body:find("Editor._closeMenu(", 1, true), "a toggle closes and reopens the page")
@@ -728,6 +759,35 @@ t.test("shelf style: series boxes can be Spines, stored as its own value", funct
     eq(openStyle(draft, nil, "Spines").find("Series boxes").active, "spines")
     p.find("Series boxes").on_pick("cover")
     eq(draft.series_boxes, true)
+end)
+
+-- Lay flat boxes are off for now (lib/bookshelf_series_boxes FLAT_BOXES):
+-- not offered, and a shelf already set to it shows as Cover.
+t.test("editor_hides_lay_flat_while_off", function()
+    local draft = { view_mode = "spines", series_boxes = "flat" }
+    local row = openStyle(draft, nil, "Spines").find("Series boxes")
+    for _i, it in ipairs(row.items) do
+        assert(it.key ~= "flat", "Lay flat offered while off")
+    end
+    eq(row.active, "cover")
+end)
+
+t.test("editor_offers_lay_flat", function()
+    local Boxes = require("lib/bookshelf_series_boxes")
+    local was = Boxes.FLAT_BOXES
+    Boxes.FLAT_BOXES = true
+    local draft = { view_mode = "spines" }
+    local p = openStyle(draft, nil, "Spines")
+    local row = p.find("Series boxes")
+    local label
+    for _i, it in ipairs(row.items) do if it.key == "flat" then label = it.label end end
+    eq(label, "Lay flat")
+    row.on_pick("flat")
+    eq(draft.series_boxes, "flat")
+    eq(openStyle(draft, nil, "Spines").find("Series boxes").active, "flat")
+    p.find("Series boxes").on_pick("spines")
+    eq(draft.series_boxes, "spines")
+    Boxes.FLAT_BOXES = was
 end)
 
 t.test("shelf style: Book sizes stores only Equal height and Same", function()
@@ -1083,7 +1143,7 @@ t.test("Face out: Choose for each book reads as that, and a reason replaces it",
         eq(Editor._faceOutText({ spine_face_out = { chosen = true, spine = { ["/a"] = true } } }), "Choose for each book")
     end
     local page = SRC:match("\nfunction Editor:_openFaceOut%b()(.-)\nend\n")
-    assert(page:find("n.chosen, n.spine = nil, nil", 1, true),
+    assert(page:find("n.chosen, n.spine, n.flat = nil, nil, nil", 1, true),
         "a reason ticked on top of Choose for each book is stored but never read")
     assert(page:find("if can_choose or sp.chosen then", 1, true),
         "offered on a shelf with no way to turn a book")

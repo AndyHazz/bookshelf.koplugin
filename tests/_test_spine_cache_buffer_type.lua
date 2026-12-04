@@ -33,7 +33,7 @@ local BB = {
 
 -- anchored on the rule's own comment: there are three `has_wallpaper`
 -- branches in the file and only this one picks a buffer type
-local block = src:match("(local colour = .-\n                        or Blitbuffer%.TYPE_BB8A)")
+local block = src:match("(local colour = .-\n%s+or Blitbuffer%.TYPE_BB8A)")
 assert(block, "the wallpaper buffer-type branch moved or was renamed")
 local pick = assert(load("local btype = ...\n" .. block .. "\nreturn btype",
                          "pick", "t", { Blitbuffer = BB }))

@@ -79,6 +79,14 @@ local ADDED_COLUMNS = {
     -- the file's mtime when it was read. "" means looked, found none.
     "pubdate TEXT",
     "pubdate_mtime INTEGER",
+    -- Read right to left (manga): 1 or 0, read out of the book file with its
+    -- date (lib/bookshelf_file_facts: ComicInfo's Manga, the EPUB spine's
+    -- page-progression-direction). NULL: not read yet.
+    "rtl INTEGER",
+    -- A comic archive's ComicInfo.xml fields (issue 482), packed by
+    -- lib/bookshelf_file_facts encodeComic, read with the date and the
+    -- direction. "" means read, none found; NULL not read yet.
+    "comic TEXT",
 }
 
 local _db
@@ -90,6 +98,8 @@ local _memo  = {}
 -- Every stored publication date, read in one query the first time one is
 -- asked for (publishedMap), and kept current by put and drop.
 local _pd_map = nil
+-- Every stored ComicInfo field string, read the same way (comicMap).
+local _ci_map = nil
 local _dirty = {}
 -- The books seen finished (lib/bookshelf_finished_ledger): key -> { key, fp,
 -- on }, read whole the first time it is asked for (a row per finished book,
@@ -146,6 +156,7 @@ function M.forgetMemo()
     _pd_map = nil
     _fin, _fin_fp, _fin_dirty = nil, nil, {}
     _fin_retry_at = nil
+    _ci_map = nil
 end
 
 -- A store that will not open must degrade to "we know nothing", never to an
@@ -181,12 +192,15 @@ local function _rowToFacts(row)
     e.rpm  = tonumber(row[14])
     e.pd   = row[15] ~= nil and tostring(row[15]) or nil
     e.pdm  = tonumber(row[16])
+    -- 1 or 0, kept as a number: put() takes false to mean "clear".
+    e.rtl  = tonumber(row[17])
+    e.ci   = row[18] ~= nil and tostring(row[18]) or nil
     return e
 end
 
 local SELECT_COLS =
     "fp, pages, pages_src, r, g, b, aspect, status, status_known, sidecar_mtime, "
-    .. "highlights, highlights_mtime, rprog, rprog_mtime, pubdate, pubdate_mtime"
+    .. "highlights, highlights_mtime, rprog, rprog_mtime, pubdate, pubdate_mtime, rtl, comic"
 
 -- get(fp) -> facts | nil
 -- Keys match the entries the settings store used, so the call sites that read
@@ -207,8 +221,9 @@ function M.get(fp)
     return e
 end
 
--- publishedMap() -> { [fp] = { pd = "YYYY-MM-DD" | "", pdm = mtime } } for every
--- book whose file has been read for a date ("" = read, none found), or nil
+-- publishedMap() -> { [fp] = { pd = "YYYY-MM-DD" | "", pdm = mtime, rtl = 1|0 } }
+-- for every book whose file has been read for a date ("" = read, none found)
+-- or its reading direction (rtl: 1 right to left, 0 not, nil not read), or nil
 -- when the store cannot be read. One statement, once a session: the
 -- Publication year sort asks for every book on the shelf, and a query per
 -- book was 5.9 s for 1,615 books on a PW5 in each new session.
@@ -216,11 +231,14 @@ function M.publishedMap()
     if _pd_map then return _pd_map end
     local map = with(function(db)
         local out = {}
-        local st = db:prepare("SELECT fp, pubdate, pubdate_mtime FROM book_facts WHERE pubdate IS NOT NULL")
+        local st = db:prepare("SELECT fp, pubdate, pubdate_mtime, rtl FROM book_facts"
+            .. " WHERE pubdate IS NOT NULL OR rtl IS NOT NULL")
         st:reset()
         local row = st:step()
         while row do
-            out[tostring(row[1])] = { pd = tostring(row[2]), pdm = tonumber(row[3]) }
+            out[tostring(row[1])] = { pd = row[2] ~= nil and tostring(row[2]) or nil,
+                                      pdm = tonumber(row[3]),
+                                      rtl = tonumber(row[4]) }
             row = st:step()
         end
         return out
@@ -228,9 +246,34 @@ function M.publishedMap()
     if not map then return nil end
     -- Writes this session made that are not flushed yet.
     for fp, e in pairs(_memo) do
-        if e and e.pd ~= nil then map[fp] = { pd = e.pd, pdm = e.pdm } end
+        if e and (e.pd ~= nil or e.rtl ~= nil) then map[fp] = { pd = e.pd, pdm = e.pdm, rtl = e.rtl } end
     end
     _pd_map = map
+    return map
+end
+
+-- comicMap() -> { [fp] = packed ComicInfo fields | "" } for every comic whose
+-- file has been read (lib/bookshelf_file_facts encodeComic; "" = none found),
+-- or nil when the store cannot be read. One statement a session: the shelf's
+-- records ask for it for every comic they build.
+function M.comicMap()
+    if _ci_map then return _ci_map end
+    local map = with(function(db)
+        local out = {}
+        local st = db:prepare("SELECT fp, comic FROM book_facts WHERE comic IS NOT NULL")
+        st:reset()
+        local row = st:step()
+        while row do
+            out[tostring(row[1])] = tostring(row[2])
+            row = st:step()
+        end
+        return out
+    end, nil)
+    if not map then return nil end
+    for fp, e in pairs(_memo) do
+        if e and e.ci ~= nil then map[fp] = e.ci end
+    end
+    _ci_map = map
     return map
 end
 
@@ -297,7 +340,7 @@ function M.put(fp, facts)
     -- distinction matters: writing a look must not disturb a page count, and
     -- a sidecar that changed under us clears the cached status without
     -- touching the count, which is not the sidecar's to invalidate.
-    for _, k in ipairs({ "p", "psrc", "r", "g", "b", "a", "s", "sk", "m", "hl", "hm", "rp", "rpm", "pd", "pdm" }) do
+    for _, k in ipairs({ "p", "psrc", "r", "g", "b", "a", "s", "sk", "m", "hl", "hm", "rp", "rpm", "pd", "pdm", "rtl", "ci" }) do
         local v = facts[k]
         if v ~= nil then
             if v == false then e[k] = nil else e[k] = v end
@@ -305,9 +348,10 @@ function M.put(fp, facts)
     end
     _memo[fp] = e
     _dirty[fp] = true
-    if _pd_map and facts.pd ~= nil then
-        _pd_map[fp] = e.pd ~= nil and { pd = e.pd, pdm = e.pdm } or nil
+    if _pd_map and (facts.pd ~= nil or facts.rtl ~= nil) then
+        _pd_map[fp] = (e.pd ~= nil or e.rtl ~= nil) and { pd = e.pd, pdm = e.pdm, rtl = e.rtl } or nil
     end
+    if _ci_map and facts.ci ~= nil then _ci_map[fp] = e.ci end
 end
 
 -- highlightBooks() -> { [fp] = count } for every book known to have
@@ -427,6 +471,7 @@ function M.drop(fp)
     _memo[fp] = false
     _dirty[fp] = "delete"
     if _pd_map then _pd_map[fp] = nil end
+    if _ci_map then _ci_map[fp] = nil end
 end
 
 -- flush() -> number of rows written
@@ -440,7 +485,7 @@ function M.flush()
         local ok = pcall(function()
             local ins = db:prepare(
                 "INSERT INTO book_facts (" .. SELECT_COLS .. ") "
-                .. "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                .. "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                 .. "ON CONFLICT(fp) DO UPDATE SET "
                 .. "pages=excluded.pages, pages_src=excluded.pages_src, "
                 .. "r=excluded.r, g=excluded.g, b=excluded.b, "
@@ -449,7 +494,8 @@ function M.flush()
                 .. "sidecar_mtime=excluded.sidecar_mtime, "
                 .. "highlights=excluded.highlights, highlights_mtime=excluded.highlights_mtime, "
                 .. "rprog=excluded.rprog, rprog_mtime=excluded.rprog_mtime, "
-                .. "pubdate=excluded.pubdate, pubdate_mtime=excluded.pubdate_mtime")
+                .. "pubdate=excluded.pubdate, pubdate_mtime=excluded.pubdate_mtime, "
+                .. "rtl=excluded.rtl, comic=excluded.comic")
             local del = db:prepare("DELETE FROM book_facts WHERE fp=?")
             local fin_put = db:prepare(
                 "INSERT INTO finished_books (key, fp, finished_on) VALUES (?,?,?) "
@@ -471,7 +517,7 @@ function M.flush()
                     if type(e) == "table" then
                         ins:reset():bind(fp, e.p, e.psrc, e.r, e.g, e.b, e.a,
                                          e.s, e.sk and 1 or nil, e.m, e.hl, e.hm,
-                                         e.rp, e.rpm, e.pd, e.pdm):step()
+                                         e.rp, e.rpm, e.pd, e.pdm, e.rtl, e.ci):step()
                         n = n + 1
                     end
                 end

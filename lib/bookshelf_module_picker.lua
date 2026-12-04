@@ -216,6 +216,20 @@ function ModulePicker._renderCell(item, dimen)
     return card
 end
 
+-- _offered(def, for_hero) -> true when the picker lists this module.
+-- hero_only modules only make sense in the hero grid; they are hidden from
+-- the start-menu picker unless it was opened for the hero. A module whose
+-- available() says false (MangaDex modules while MangaDex is off) is not
+-- offered at all; one whose available() fails still is.
+function ModulePicker._offered(def, for_hero)
+    if def and def.hero_only and not for_hero then return false end
+    if def and type(def.available) == "function" then
+        local ok, v = pcall(def.available)
+        if ok and v == false then return false end
+    end
+    return true
+end
+
 --- Open the module picker. on_select(key) is called with the chosen
 --- module key when the user taps a card. opts.for_hero shows hero-only
 --- modules (the Action card); the start-menu picker omits opts and hides
@@ -228,12 +242,9 @@ function ModulePicker:show(on_select, opts)
         if on_select then on_select(opts.key) end
         return
     end
-    -- hero_only modules only make sense in the hero grid; hide them from the
-    -- start-menu picker unless this picker was opened for the hero.
     local keys = {}
     for _i, key in ipairs(Modules.keys()) do
-        local def = Modules.get(key)
-        if opts.for_hero or not (def and def.hero_only) then
+        if ModulePicker._offered(Modules.get(key), opts.for_hero) then
             keys[#keys + 1] = key
         end
     end

@@ -1,0 +1,92 @@
+package.path = "./?.lua;" .. package.path
+local H = dofile("tests/_helpers.lua")
+local t, eq = H.runner(), H.eq
+local F = dofile("tests/_binding_fixture.lua")
+local Store = package.loaded["lib/bookshelf_settings_store"]
+local pending = 0
+Store.saveDeferred = function(k, v) F.settings[k] = v; pending = pending + 1 end
+Store.flushPending = function() F.flushes = F.flushes + 1; pending = 0 end
+local M = require("lib/bookshelf_box_looks")
+
+local function reset() for k in pairs(F.settings) do F.settings[k] = nil end; F.flushes = 0 end
+
+t.test("nothing stored reads nil and writes nothing", function()
+    reset()
+    eq(M.get("Saga"), nil); eq(M.style("Saga"), nil)
+    local bg, fg = M.colors("Saga"); eq(bg, nil); eq(fg, nil)
+    eq(next(F.settings), nil); eq(F.flushes, 0)
+end)
+
+t.test("setStyle stores and clears", function()
+    reset()
+    eq(M.setStyle("Saga", "flat"), true); eq(M.style("Saga"), "flat")
+    eq(M.setStyle("Saga", "flat"), false)
+    eq(M.setStyle("Saga", nil), true); eq(M.get("Saga"), nil)
+    eq(next(F.settings.series_box_looks), nil)
+    eq(M.setStyle("Saga", "bogus"), false); eq(M.get("Saga"), nil)
+    eq(M.setStyle("", "flat"), false)
+end)
+
+t.test("store adapter round trip", function()
+    reset()
+    local s = M.store("Saga")
+    s.partSave("bg", {hex="#112233"})
+    local bg, fg = M.colors("Saga")
+    eq(bg.hex, "#112233"); eq(fg, nil)
+    local snap = s.partSnapshot("fg")
+    s.partSave("fg", {hex="#FFFFFF"})
+    eq(s.partRead("fg").hex, "#FFFFFF")
+    s.partRestore("fg", snap)
+    eq(s.partRead("fg"), nil)
+    local snap2 = s.partSnapshot("bg")
+    s.partDelete("bg"); eq(s.partRead("bg"), nil)
+    s.partRestore("bg", snap2); eq(s.partRead("bg").hex, "#112233")
+    s.partDelete("bg")
+    eq(M.get("Saga"), nil); eq(next(F.settings.series_box_looks), nil)
+    s.partSave("fg", {grey=40}); eq(s.partRead("fg").grey, 40)
+end)
+
+t.test("style and colours are independent", function()
+    reset()
+    local s = M.store("Saga")
+    M.setStyle("Saga", "plain"); s.partSave("bg", {grey=200})
+    s.partDelete("bg"); eq(M.style("Saga"), "plain")
+    s.partSave("fg", {hex="#000000"}); M.setStyle("Saga", nil)
+    eq(s.partRead("fg").hex, "#000000"); eq(M.style("Saga"), nil)
+end)
+
+t.test("get returns a copy", function()
+    reset()
+    M.setStyle("Saga", "flat")
+    M.get("Saga").style = "plain"
+    eq(M.style("Saga"), "flat")
+end)
+
+t.test("signature", function()
+    reset()
+    eq(M.signature("Saga"), "")
+    M.setStyle("Saga", "flat"); local a = M.signature("Saga")
+    M.setStyle("Other", "plain")
+    assert(a ~= M.signature("Other"))
+    M.setStyle("Other", "flat"); eq(M.signature("Other"), a)
+    M.store("Other").partSave("bg", {hex="#112233"})
+    assert(M.signature("Other") ~= a)
+end)
+t.test("colour writes are deferred until flush", function()
+    reset()
+    local s = M.store("Saga")
+    s.partSave("bg", {hex="#111111"}); s.partSave("bg", {hex="#222222"}); s.partSave("fg", {grey=10})
+    eq(F.flushes, 0)
+    eq(s.partRead("bg").hex, "#222222"); eq(s.partRead("fg").grey, 10)
+    s.flush(); eq(F.flushes, 1)
+    M.setStyle("Saga", "flat")  -- immediate save, no extra flush call
+    eq(F.flushes, 1)
+end)
+
+t.test("an invalid colour clears the slot", function()
+    reset()
+    local s = M.store("Saga")
+    s.partSave("bg", {hex="#111111"}); s.partSave("bg", "junk")
+    eq(s.partRead("bg"), nil); eq(M.get("Saga"), nil)
+end)
+t.done()

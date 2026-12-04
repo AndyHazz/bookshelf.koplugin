@@ -35,7 +35,8 @@ function M.install(TouchMenu, deps)
         -- may open a dialog that asks for no refresh of its own, during its
         -- callback or on the next tick (other plugins' do), and only a
         -- whole-screen refresh in this pass reaches it (572).
-        UIManager:setDirty(nil, "ui")
+        -- Ghostbusters (Anti-ghosting): KOReader's own flash after all.
+        UIManager:setDirty(nil, (deps.Ghost or require("lib/bookshelf_anti_ghost")).refresh("ui"))
     end
 end
 

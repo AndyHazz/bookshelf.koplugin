@@ -177,13 +177,15 @@ t.test("the accent list is banded, so it does not read as one long run", functio
     -- Count rows and the bands they fall into, by walking the list in order.
     local rows, bands, run = 0, 1, 0
     for line in body:gmatch("[^\n]+") do
-        if line:find("valueLabel(", 1, true) and line:find("return ", 1, true) then
+        -- A row: its text_func returns a valueLabel, or (a pair row) a "%1: %2 on %3".
+        if line:find("return ", 1, true)
+            and (line:find("valueLabel(", 1, true) or line:find('"%1: %2 on %3"', 1, true)) then
             rows, run = rows + 1, run + 1
         elseif line:find("separator = true", 1, true) and run > 0 then
             bands, run = bands + 1, 0
         end
     end
-    assert(rows > 12, "expected the full colour list, counted " .. rows)
+    assert(rows >= 15, "expected the full colour list, counted " .. rows)
     assert(bands >= 7,
         "the colour rows fall into " .. bands .. " bands; they were banded to "
         .. "stop the list reading as one undifferentiated run")

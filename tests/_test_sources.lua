@@ -47,6 +47,13 @@ t.test("a good spec registers; a bad one is refused with a reason", function()
     assert(not ok and why:match("open"), "an optional hook must be a function when given")
 end)
 
+t.test("search: an optional hook, a function when given", function()
+    Sources._reset()
+    assert(Sources.register("srch", spec({ search = function() return true end })))
+    local ok, why = Sources.register("srch2", spec({ search = "yes" }))
+    assert(not ok and why:match("search"), why)
+end)
+
 t.test("every kind the shelf editor names itself is reserved (5.4: shelves, none)", function()
     Sources._reset()
     local f = assert(io.open("lib/bookshelf_chip_editor.lua"))

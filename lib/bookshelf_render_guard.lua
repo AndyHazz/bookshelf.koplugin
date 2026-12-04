@@ -101,6 +101,21 @@ function M.pickLimit(release, vmsize, vmdata, available)
     return nil
 end
 
+-- limitWanted(android) -> whether the child caps its memory (setrlimit).
+-- Not on Android (GitHub issue 633): its allocator (Scudo) reserves address
+-- space in very large blocks, which a data or address-space limit counts,
+-- so with hundreds of megabytes free every render's first allocation failed
+-- and every book came back "Could not be paginated". The child still goes
+-- first under memory pressure (oom_score_adj) and still has its deadline.
+-- android: nil asks KOReader (ffi/util isAndroid).
+function M.limitWanted(android)
+    if android == nil then
+        local ok, v = pcall(function() return require("ffi/util").isAndroid() end)
+        android = ok and v or false
+    end
+    return not android
+end
+
 -- childLimits() -> room, available (bytes, either nil when unknown): what it
 -- set, for the scan's log when a render fails.
 function M.childLimits()
@@ -124,6 +139,7 @@ function M.childLimits()
         avail = M.memAvailableBytes(readFile("/proc/meminfo"))
         local status = readFile("/proc/self/status")
         local data_kb = status and tonumber(status:match("VmData:%s*(%d+)%s*kB"))
+        if not M.limitWanted() then return end
         local res, limit, room = M.pickLimit(readFile("/proc/sys/kernel/osrelease"),
             pages and pages * page, data_kb and data_kb * 1024, avail)
         -- unsigned long is 32 bits on the Kobos and Kindles: stay under it.

@@ -132,8 +132,14 @@ end
 -- with any other tokens they'd never support?)". %bar turns out to be the only
 -- one that needed naming: the rest are text, and text that resolves to nothing
 -- is already what packRow drops a line for.
+-- Shared with the top panel as Sources.noPosition: an online book (OPDS, or
+-- a source's book not on the device) keeps the bar only when it carries
+-- progress above 0.
 local function isRemote(record)
-    return type(record) == "table" and record.is_remote == true
+    if type(record) ~= "table" then return false end
+    local Sources = package.loaded["lib/bookshelf_sources"]
+    if Sources and Sources.noPosition then return Sources.noPosition(record) end
+    return record.is_remote == true
 end
 
 -- ── The row's type and height: the chip bar's shape, on its OWN key ────────

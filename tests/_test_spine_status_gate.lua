@@ -310,12 +310,18 @@ t.test("the series pill is gated on the same flag", function()
         "the series pill still renders on a face-out")
 end)
 
-t.test("the face-out tile asks for both pills to go", function()
+t.test("the face-out tile asks for both pills to go, except inside a box set", function()
     local src = assert(io.open("lib/bookshelf_spine_shelf.lua")):read("*a")
     local tile = src:match("CoverTile:new{(.-)}")
     assert(tile, "the face-out tile construction moved")
-    assert(tile:find("suppress_number_badges%s*=%s*true"),
+    -- Beside spines the pills go (the spines number the series). Inside a box
+    -- set every book faces out and the covers can be identical (a MangaDex
+    -- volume's chapters), so there, and only there, the number stays.
+    assert(tile:find("suppress_number_badges%s*=%s*not opts%.number_face_outs"),
         "the shelf stopped asking, so the pills are back")
+    local w = assert(io.open("lib/bookshelf_widget.lua")):read("*a")
+    assert(w:find("number_face_outs%s*=%s*self:_inBoxSet%(%)"),
+        "numbered face-outs are no longer limited to box sets")
 end)
 
 -- ── Per-surface switches (issue 597) ───────────────────────────────────────

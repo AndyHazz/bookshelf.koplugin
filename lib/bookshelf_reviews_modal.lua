@@ -425,6 +425,12 @@ local ReviewsModal = FocusManager:extend{
     header_builder = nil,
     on_refresh = nil,   -- optional callback fired by the Refresh button
     on_open    = nil,   -- optional; wires an "Open" footer button (opens the book)
+    book       = nil,   -- optional; the book the header shows (its opening flex)
+    open_text  = nil,   -- optional; that button's label ("Open" when nil)
+    extra_buttons = nil, -- optional { { text, callback }, ... }: a row above
+                        -- the footer's (a source's record: Download and open,
+                        -- Download in the background). Each closes the popup,
+                        -- then acts.
     on_close   = nil,   -- optional callback fired once when the modal is
                         -- genuinely dismissed (NOT on Refresh, which reopens).
                         -- Used to return to the caller (e.g. the book menu)
@@ -537,7 +543,7 @@ function ReviewsModal:init()
     -- keeps showing the popup until the reader's first paint replaces it.
     if self.on_open then
         button_row[#button_row + 1] = {
-            text = _("Open"),
+            text = self.open_text or _("Open"),
             id   = "open",
             callback = function()
                 local cb = self.on_open
@@ -727,9 +733,21 @@ end
 -- Build a FRESH footer ButtonTable (zoom -/+, Close, optional Refresh) from the
 -- stored row spec. Fresh each assemble so its focus layout survives merging.
 function ReviewsModal:_buildButtons()
+    local rows = { self._button_row }
+    if type(self.extra_buttons) == "table" and #self.extra_buttons > 0 then
+        local extra = {}
+        for i, b in ipairs(self.extra_buttons) do
+            local cb = b.callback
+            extra[i] = { text = b.text, enabled = b.enabled, callback = function()
+                self:onClose()
+                if cb then cb() end
+            end }
+        end
+        rows = { extra, self._button_row }
+    end
     local bt = ButtonTable:new{
         width       = self.width,
-        buttons     = require("lib/bookshelf_popup_kit").uiFontButtons({ self._button_row }),
+        buttons     = require("lib/bookshelf_popup_kit").uiFontButtons(rows),
         show_parent = self,
     }
     -- Keep a handle on the live table so the Open flow can find the Open
@@ -1329,8 +1347,9 @@ function ReviewsModal:onCloseWidget()
         local ok, BW = pcall(require, "lib/bookshelf_widget")
         if ok and BW and BW.collectSoon then BW.collectSoon() end
     end)
+    -- Ghostbusters (Anti-ghosting): a flash of just where it was.
     UIManager:setDirty(nil, function()
-        return "ui", self.frame.dimen
+        return require("lib/bookshelf_anti_ghost").refresh("ui"), self.frame.dimen
     end)
 end
 
@@ -1480,7 +1499,8 @@ function ReviewsModal:_paintOpenFeedback()
     local r = cover and cover.dimen
     if r and r.x and r.w and r.w > 8 and Store.nilOrTrue("open_cover_effect") then
         pcall(function()
-            require("lib/bookshelf_widget").flexCoverOpen(r)
+            require("lib/bookshelf_widget").flexCoverOpen(r,
+                { rtl = require("lib/bookshelf_manga").rtl(self.book) })
         end)
     end
 end

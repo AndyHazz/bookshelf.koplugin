@@ -98,6 +98,11 @@ function Bookshelf:showColorPicker(...)
     require("lib/bookshelf_color_palette").attach(Bookshelf)
     return Bookshelf.showColorPicker(self, ...)
 end
+-- The pair picker's, the same way: it may be a session's first picker.
+function Bookshelf:showColorPairPicker(...)
+    require("lib/bookshelf_color_palette").attach(Bookshelf)
+    return Bookshelf.showColorPairPicker(self, ...)
+end
 
 -- Tracks the live BookshelfWidget singleton across plugin instances. Two
 -- Bookshelf instances exist — one attached to FM, one to Reader — but the
@@ -871,7 +876,7 @@ function Bookshelf:buildMenuItems(menu_items)
 
     menu_items.bookshelf_shelf_tabs = {
         text                = MenuIcons.label(MenuIcons.SHELVES,
-                                  _("Edit shelves\xE2\x80\xA6")),
+                                  _("Edit shelf menu\xE2\x80\xA6")),
         sub_item_table_func = function()
             S._bw = _live_widget
             return S:_tabsMenuItems()
@@ -921,6 +926,7 @@ function Bookshelf:buildMenuItems(menu_items)
         end,
     }
 
+    -- MangaDex shelves: off until switched on here (lib/bookshelf_mangadex_ui).
     menu_items.bookshelf_settings = {
         text                = MenuIcons.label(MenuIcons.SETTINGS, _("Settings")),
         sub_item_table_func = function()
@@ -1368,6 +1374,21 @@ end
 -- inside the reader). The caller can still queue a notification and
 -- forceRePaint; show() on the create path will land bookshelf on top
 -- naturally a tick later.
+-- _raiseSlot(stack) -> where a raised shelf goes in a window stack it has
+-- been taken out of: above every ordinary window, but under any modal one and
+-- any toast, the order UIManager:show keeps (toasts, then modals, then the
+-- rest). It used to go to the very top, so a show() while a lock screen was
+-- up (screenlockpin's PIN pad is modal; issue 635) could put the shelf over
+-- it, and so could any modal dialog. A field, not a local: tests run it.
+function Bookshelf._raiseSlot(stack)
+    local pos = #stack + 1
+    for i = #stack, 1, -1 do
+        local w = stack[i] and stack[i].widget
+        if w and (w.toast or w.modal) then pos = i else break end
+    end
+    return pos
+end
+
 function Bookshelf:_raiseInPlace()
     if not _live_widget then return false end
     local stack = UIManager._window_stack
@@ -1383,10 +1404,8 @@ function Bookshelf:_raiseInPlace()
     -- Returning to the shelf from the reader: lift any issue #172 transition
     -- paint suppression, or the raise below would repaint nothing.
     _live_widget._suppress_transition_paint = false
-    if idx ~= #stack then
-        local entry = table.remove(stack, idx)
-        table.insert(stack, entry)
-    end
+    local entry = table.remove(stack, idx)
+    table.insert(stack, Bookshelf._raiseSlot(stack), entry)
     -- "ui" rather than "partial": on Colorsoft, "partial" of a full-
     -- screen region gets promoted to a full flash refresh by the EPDC
     -- driver. "ui" uses a smoother waveform that doesn't get promoted.
@@ -2250,6 +2269,20 @@ function Bookshelf:onCloseDocument()
         -- Same reasoning for the progress cache: percent_finished /
         -- summary.status are now stale for this file specifically.
         if Repo.invalidateProgressCache then Repo.invalidateProgressCache(fp) end
+        -- A MangaDex chapter read to the end is marked read there, for a
+        -- signed-in reader (lib/bookshelf_mangadex_source). A CBZ only, and
+        -- only with MangaDex switched on, so no other close pays for it.
+        if fp:lower():match("%.cbz$") then
+            pcall(function()
+                if require("lib/bookshelf_settings_store").read("mangadex_enabled") ~= true then return end
+                local ds = self.ui.doc_settings
+                local summary = ds and ds:readSetting("summary")
+                local pct = ds and ds:readSetting("percent_finished")
+                local finished = (type(summary) == "table" and summary.status == "complete")
+                    or (type(pct) == "number" and pct >= 0.99)
+                require("lib/bookshelf_mangadex_source").bookClosed(fp, finished)
+            end)
+        end
     end
     -- The just-closed book jumped to the top of ReadHistory and its progress
     -- moved, so any chip whose SORT depends on read state has a stale cached
@@ -2427,8 +2460,24 @@ function Bookshelf:onExit()
     pcall(function() require("lib/bookshelf_render_guard").clear() end)
     -- Nor did a start that ends in a clean exit (lib/bookshelf_start_guard).
     pcall(function() require("lib/bookshelf_start_guard").settle() end)
+    -- MangaDex downloads run in children of their own: stop them with us.
+    local jobs = package.loaded["lib/bookshelf_mangadex_jobs"]
+    if jobs then pcall(jobs.shutdown) end
+    -- And its databases written, checkpointed and closed.
+    local mdx_store = package.loaded["lib/bookshelf_mangadex_store"]
+    if mdx_store then pcall(mdx_store.close) end
 end
 Bookshelf.onRestart = Bookshelf.onExit
+
+-- Going to sleep, or powering off: the MangaDex databases are checkpointed
+-- and closed, as on exit (a battery that dies asleep loses nothing committed).
+-- Must NOT return true: other handlers still have to see the event.
+function Bookshelf:onSuspend()
+    local mdx_store = package.loaded["lib/bookshelf_mangadex_store"]
+    if mdx_store then pcall(mdx_store.close) end
+end
+Bookshelf.onPowerOff = Bookshelf.onSuspend
+Bookshelf.onReboot = Bookshelf.onSuspend
 
 -- KOReader broadcasts ShowingReader just before ANY reader spins up (from
 -- the shelf, History, Collections, another plugin). If the shelf is on the
@@ -2475,6 +2524,17 @@ end
 -- widget is the shared singleton, so clearing it here unblocks the eventual
 -- return-to-shelf paint when this book is closed.
 function Bookshelf:onReaderReady()
+    -- A MangaDex download opened, by any route: download ahead (the setting).
+    -- After the first page is up, and only for a CBZ with MangaDex on.
+    local fp = self.ui and self.ui.document and self.ui.document.file
+    if type(fp) == "string" and fp:lower():match("%.cbz$") then
+        UIManager:scheduleIn(5, function()
+            pcall(function()
+                if require("lib/bookshelf_settings_store").read("mangadex_enabled") ~= true then return end
+                require("lib/bookshelf_mangadex_source").bookOpened(fp)
+            end)
+        end)
+    end
     local MF = package.loaded["lib/bookshelf_micro_fullscreen"]
     if type(MF) == "table" then MF.hold_paint = nil end
     -- The page-count scan lays books out as the reader does; the status bar's
@@ -3683,12 +3743,27 @@ function Bookshelf:deletePluginSettings()
     -- left, as before; so are other plugins' files (the Hardcover sync
     -- plugin's settings, which bookshelf only reads and adds to).
     local sdir = Paths.settingsDir()
+    -- MangaDex's databases may be open in this session: closed first, and
+    -- the store told to write nothing more (a job finishing later would
+    -- otherwise make them again).
+    pcall(function() require("lib/bookshelf_mangadex_db").closeAll() end)
+    local mdx_store = package.loaded["lib/bookshelf_mangadex_store"]
+    if mdx_store and mdx_store.detachStorage then pcall(mdx_store.detachStorage) end
     for _i, f in ipairs({ "settings.lua", "micromodule_data.lua", "hardcover_links.lua",
-                          "book_facts.sqlite3", "hardcover.sqlite3" }) do
-        for _j, c in ipairs({ "", ".old", "-wal", "-shm", "-journal" }) do
+                          "book_facts.sqlite3", "hardcover.sqlite3",
+                          -- MangaDex: the download index and sync queue, the
+                          -- sign-in, and files test builds left. Its cache
+                          -- database goes with the cache folder below.
+                          -- mangadex.txt is the reader's own and stays.
+                          "mangadex.sqlite3", "mangadex_downloads.lua", "mangadex_downloads.lua.migrated",
+                          "mangadex_pending.lua", "mangadex_account.lua" }) do
+        for _j, c in ipairs({ "", ".old", ".tmp", "-wal", "-shm", "-journal" }) do
             os.remove(sdir .. "/" .. f .. c)
         end
     end
+    -- And the cache database by name, for where the folder cannot be purged.
+    local mdx_cache = Paths.cacheDir() .. "/mangadex/mangadex_cache.sqlite3"
+    for _j, c in ipairs({ "", "-wal", "-shm", "-journal" }) do os.remove(mdx_cache .. c) end
     local ok_ffi, ffiutil = pcall(require, "ffi/util")
     if ok_ffi and ffiutil and type(ffiutil.purgeDir) == "function" then
         pcall(ffiutil.purgeDir, Paths.cacheDir())

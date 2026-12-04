@@ -34,7 +34,10 @@ local env = setmetatable({
         return require(n)
     end,
 }, { __index = _G })
-local src = "local self, bb, x, y = ...\n" .. BODY
+-- The swatch paints its fill through shownColour (shared with the pair
+-- picker's preview strip): run the two together.
+local HELPER = assert(SRC:match("\n(local function shownColour%(c, seen, bb%)\n.-\nend)\n"), "shownColour moved")
+local src = HELPER .. "\nlocal self, bb, x, y = ...\n" .. BODY
 local paint
 if setfenv then paint = assert(loadstring(src)); setfenv(paint, env)
 else paint = assert(load(src, "swatch", "t", env)) end

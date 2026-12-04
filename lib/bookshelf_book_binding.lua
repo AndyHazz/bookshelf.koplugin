@@ -59,10 +59,19 @@ function M.applyOptions(opts, chip, path)
     return opts
 end
 
+-- A series' own binding wins; then the record's own hint (binding_hint: a
+-- source that knows how its books are bound, MangaDex's paperbacks), its
+-- own or its group's; then a book that reads right to left (manga,
+-- lib/bookshelf_manga) is a paperback, as manga volumes are; then the shelf's.
 function M.resolve(book, source, opts)
     local name = book.series_name or source.series_name or opts.binding_series_name
     local choices = opts.series_bindings or {}
-    return M.normalize(choices[name]) or M.normalize(opts.book_binding) or "hardcover"
+    local own = M.normalize(choices[name])
+    if own then return own end
+    local hint = M.normalize(book.binding_hint) or M.normalize(source and source.binding_hint)
+    if hint then return hint end
+    if require("lib/bookshelf_manga").rtl(book) then return "paperback" end
+    return M.normalize(opts.book_binding) or "hardcover"
 end
 
 return M

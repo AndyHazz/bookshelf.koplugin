@@ -143,7 +143,7 @@ t.test("the glyph size is DP: the call sites pass the spine's DP width", functio
     local rest = (src:gsub("local function _glyphSizeDp%(.-\nend\n", "", 1))
     local calls = {}
     for args in rest:gmatch("_glyphSizeDp%((.-)%)") do calls[#calls + 1] = args end
-    eq(#calls, 2, "expected the status glyph and the favourite star")
+    eq(#calls, 3, "expected the status glyph, the favourite star and the downloaded tick")
     for _i, args in ipairs(calls) do
         local first = args:match("^%s*([%w_%.]+)")
         eq(first, "w_dp", "a glyph size must come from the DP width, got: " .. args)

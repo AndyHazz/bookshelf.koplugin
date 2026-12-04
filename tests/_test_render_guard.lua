@@ -180,6 +180,13 @@ test("withoutForcedCollect: collectgarbage is put back when the work fails, and 
     eq(ok, false); eq(err, "no such book"); eq(same, true, "collectgarbage was left replaced")
 end)
 
+test("no memory cap on Android (issue 633), a cap everywhere else", function()
+    -- Android's allocator reserves address space in very large blocks, which
+    -- the cap counts: every render failed its first allocation.
+    eq(G.limitWanted(true), false)
+    eq(G.limitWanted(false), true)
+end)
+
 os.execute("rm -rf " .. dir)
 print(string.format("PASS %d  FAIL %d", pass, fail))
 os.exit(fail == 0 and 0 or 1)

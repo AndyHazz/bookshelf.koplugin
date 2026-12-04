@@ -161,7 +161,7 @@ package.loaded["lib/bookshelf_spine_shelf"]={
     textHeight=function(size) return math.floor(size*1.5) end,
     cachedProgress=function() return nil end,
     bookLook=function() return {r=90,g=120,b=80,aspect=1.5} end,
-    shownLook=function() return {r=90,g=120,b=80,aspect=1.5} end,
+    shownLook=function() return {r=90,g=120,b=80,aspect=1.5} end, shownTitle=function(t) return t end, seriesNamedAround=function() return false end,
     boardColor=function() return "board" end,
     _SpineBookSlot=Slot,
 }
@@ -487,6 +487,75 @@ H.test("a slipcase is as wide as its books, up to a face-out cover", function()
     H.eq(Boxes.geometry(Boxes.box(members(2,huge),huge),BASE,SLIP).w,BASE.w,"a long name widened it past a cover")
 end)
 
+H.test("a slipcase measures its series name once, not on every build", function()
+    if not Boxes.SLIPCASE_NAME_FIT then return end
+    local made=0
+    local init=Text.init
+    Text.init=function(self) made=made+1; return init(self) end
+    local name="Measured Once Elsewhere"
+    local first=Boxes.geometry(Boxes.box(members(2,name),name),BASE,SLIP)
+    assert(made>0, "the name was never measured")
+    made=0
+    local again=Boxes.geometry(Boxes.box(members(3,name),name),BASE,SLIP)
+    H.eq(made,0,"the same name at the same size was measured again")
+    H.eq(again.name_lines[1],first.name_lines[1]); H.eq(again.w,first.w)
+    -- Another UI font is another measurement.
+    local Fonts=package.loaded["lib/bookshelf_fonts"]
+    local face=Fonts.getUIFontFace
+    Fonts.getUIFontFace=function() return "otherfont" end
+    Boxes.geometry(Boxes.box(members(2,name),name),BASE,SLIP)
+    Fonts.getUIFontFace=face
+    Text.init=init
+    assert(made>0, "a changed UI font kept the old font's widths")
+end)
+
+H.test("a long series name finds its best break without measuring every one", function()
+    if not Boxes.SLIPCASE_NAME_FIT then return end
+    local made=0
+    local init=Text.init
+    Text.init=function(self) made=made+1; return init(self) end
+    -- Words of uneven length, so the best break is not the middle word.
+    local words={"A","Tale","Of","Extraordinarily","Long","Names","Told","In","Nine"}
+    local name=table.concat(words," ")
+    local g=Boxes.geometry(Boxes.box(members(2,name),name),BASE,SLIP)
+    Text.init=init
+    -- The best break by exhaustive search: the shorter longer line, the
+    -- earlier break on a tie.
+    local best,best_w
+    for k=1,#words-1 do
+        local a=table.concat(words," ",1,k)
+        local b=table.concat(words," ",k+1)
+        local lw=math.max(#a,#b)
+        if not best_w or lw<best_w then best,best_w={a,b},lw end
+    end
+    assert(g.name_lines, "a long name did not wrap")
+    H.eq(g.name_lines[1],best[1]); H.eq(g.name_lines[2],best[2])
+    assert(made<=1+2*3, "measured "..made.." widths for one name; every break is "..(1+2*(#words-1)))
+    -- The same break as trying every one, over names of every shape.
+    local seed,wrapped=12345,0
+    local function rnd(n) seed=(seed*1103515245+12345)%2147483648; return seed%n+1 end
+    for case=1,300 do
+        local ws={}
+        for i=1,rnd(9)+1 do ws[i]=("x"):rep(rnd(14)) end
+        ws[1]="n"..case..ws[1]
+        local nm=table.concat(ws," ")
+        local exp,exp_w
+        for k=1,#ws-1 do
+            local a=table.concat(ws," ",1,k)
+            local b=table.concat(ws," ",k+1)
+            local lw=math.max(#a,#b)
+            if not exp_w or lw<exp_w then exp,exp_w={a,b},lw end
+        end
+        local got=Boxes.geometry(Boxes.box(members(2,nm),nm),BASE,SLIP)
+        if got.name_lines then
+            wrapped=wrapped+1
+            H.eq(got.name_lines[1],exp[1],"case "..case.." ("..nm..")")
+            H.eq(got.name_lines[2],exp[2],"case "..case.." ("..nm..")")
+        end
+    end
+    assert(wrapped>250, "too few of the names wrapped to test the break: "..wrapped)
+end)
+
 H.test("a slipcase of more than eight is filled with eight; its label says how many", function()
     for k in pairs(finished) do finished[k]=nil end
     local box=Boxes.box(members(20,"Saga"),"Saga")
@@ -571,7 +640,7 @@ end)
 
 -- nativePlan(faces) -> plan(items, opts): SpineShelf.plan compiled over a
 -- stub shelf. Every book faces out unless faces is false.
-local function nativePlan(faces)
+local function nativePlan(faces, hooks)
     local SL=require("lib/bookshelf_spine_layout")
     local shelf={_flattenItems=native_flatten,VIEW_SIN=.2,FACE_GAP_DP=8,
         faceOutSpec=function() return {all=true} end,recentSet=function() end,
@@ -580,6 +649,10 @@ local function nativePlan(faces)
         markSeriesHeads=function() end,thicknessPages=function() return 300 end,textThicken=function() return 1 end,
         -- Every book faces out (faceOutSpec above), as SpineShelf.facesOut answers it.
         facesOut=function(_spec,_f,src) return src.filepath ~= nil and faces ~= false end,
+        liesFlat=function() return false end,
+        -- The real "2 - Title" rule (pure string work).
+        seriesPrefix=compile("return function(label, series_num)\n"..assert(shelf_source:match(
+            "function SpineShelf%.seriesPrefix%(label, series_num%)\n(.-)\nend")).."\nend",{})(),
         -- SpineShelf.faceOutCover, as plan() sizes a face-out's cover.
         faceOutCover=function(row_h,aspect,ha)
             local Scr=package.loaded.device.screen
@@ -590,8 +663,9 @@ local function nativePlan(faces)
         end,
         bookShape=function(look,pages) return look.aspect,look,pages end,
         bookLook=function() return {r=90,g=120,b=80,aspect=1.5} end,
-    shownLook=function() return {r=90,g=120,b=80,aspect=1.5} end,
+    shownLook=function() return {r=90,g=120,b=80,aspect=1.5} end, shownTitle=function(t) return t end, seriesNamedAround=function() return false end,
     }
+    for k,v in pairs(hooks or {}) do shelf[k]=v end
     local plan_body=assert(shelf_source:match("function SpineShelf%.plan%(items, opts%)\n(.-)\nend"))
     local pe={SpineShelf=shelf,SpineLayout=SL,Screen=package.loaded.device.screen,
         BookBinding=require("lib/bookshelf_book_binding"),
@@ -642,12 +716,28 @@ H.test("the native planner paginates boxes as single slots and resumes inside co
     H.eq(next_page.entries[1].book,groups[1]._series_display_books[seen+1])
 end)
 
+H.test("the plan reads a box's members' stored facts in its one prefetch", function()
+    local asked={}
+    local plan=nativePlan(nil,{prefetchFacts=function(fps)
+        for _,fp in ipairs(fps) do asked[fp]=true end
+    end})
+    local list={}
+    for i=1,4 do list[#list+1]={series_name="Saga "..i,books=members(3,"Saga "..i,"/p"..i)} end
+    local items=Boxes.prepare(list)
+    plan(items,{row_h=240,content_w=550,n_rows=2,gap=10,balance=false})
+    for _,box in ipairs(items) do
+        for _,m in ipairs(box.books) do
+            assert(asked[m.filepath], "a member's facts were left to one query each: "..m.filepath)
+        end
+    end
+end)
+
 H.test("native row construction routes taps and projected shadows through the series widget", function()
     local box=Boxes.box(members(3,"Saga"),"Saga")
     local shape=Boxes.geometry(box,{w=160,face_h=240,depth=8,h=248},{content_w=800})
     local entry={book=box,item=box,w=shape.w,h=shape.h,series_box=shape,face_out=true}
     local columns
-    local shelf={bookLook=function() return {r=90,g=120,b=80} end, shownLook=function() return {r=90,g=120,b=80} end,
+    local shelf={bookLook=function() return {r=90,g=120,b=80} end, shownLook=function() return {r=90,g=120,b=80} end, shownTitle=function(t) return t end, seriesNamedAround=function() return false end,
         plankUnit=function() return 10 end,plankFace=function() return 20 end,
         plankInset=function() return 5 end,plankSurface=function() return 10 end,
         plankDesignWidget=function() end,endMargin=function() return 10 end,
@@ -710,7 +800,7 @@ end)
 H.test("a box inside an author's run sits under the author's label; a box of its own gets none (620)", function()
     local box=Boxes.box(members(3,"Saga"),"Saga")
     local shape=Boxes.geometry(box,{w=160,face_h=240,depth=8,h=248},{content_w=800})
-    local shelf={bookLook=function() return {r=90,g=120,b=80} end, shownLook=function() return {r=90,g=120,b=80} end,
+    local shelf={bookLook=function() return {r=90,g=120,b=80} end, shownLook=function() return {r=90,g=120,b=80} end, shownTitle=function(t) return t end, seriesNamedAround=function() return false end,
         plankUnit=function() return 10 end,plankFace=function() return 20 end,
         plankInset=function() return 5 end,plankSurface=function() return 10 end,
         plankDesignWidget=function() end,endMargin=function() return 10 end,
@@ -837,6 +927,16 @@ H.test("a count a paint left on a book's record does not size its box", function
     for _,m in ipairs(painted) do m.page_count=900; m._page_src="paint" end
     H.eq(Boxes.geometry(Boxes.box(painted,"Saga"),BASE,{content_w=2000}).w,base,
         "a box made after its books were painted sized from the paint's counts")
+end)
+
+-- A source's series whose count is not known yet (MangaDex, before a long
+-- title is opened) prints no count rather than a wrong one.
+H.test("a box whose count is unknown prints none", function()
+    local HAIR = "\xE2\x80\x8A"
+    H.eq(BoxWidget.countText({ source_series = true, book_count = 7, finished_count = 2, books = {} }),
+        "2" .. HAIR .. "/" .. HAIR .. "7")
+    H.eq(BoxWidget.countText({ source_series = true, count_unknown = true, finished_count = 0,
+        books = { {}, {} } }), "")
 end)
 
 H.finish()

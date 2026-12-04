@@ -64,7 +64,10 @@ end
 package.loaded["ui/widget/menu"]         = {}
 package.loaded["ui/widget/notification"] = {}
 package.loaded["ui/widget/spinwidget"]   = {}
-package.loaded["ffi/util"]               = { template = function(s) return s end }
+package.loaded["ffi/util"]               = { template = function(s, ...)
+    local a = { ... }
+    return (s:gsub("%%(%d)", function(i) return tostring(a[tonumber(i)]) end))
+end }
 package.loaded["lib/bookshelf_i18n"]     = {
     gettext = function(s) return s end,
     ngettext = function(s, p, n) return n == 1 and s or p end,
@@ -162,6 +165,8 @@ local function makePlugin(opts)
         self.picker = { title = title, current = current_hex, apply = on_apply, default = on_default,
                         revert = on_revert, opts = popts or {} }
     end
+    -- The pair picker (a background and a text in one dialog): recorded the same way.
+    plugin.showColorPairPicker = function(self, spec) self.pair_picker = spec end
     plugin._openReaderStartMenu = function(self)
         self.reader_open_count = self.reader_open_count + 1
         StartMenuStub._live = makePreview()
@@ -551,7 +556,10 @@ local function makeBwWithChipBar()
     return bw
 end
 
-local function openChipColourDialog(row_label)
+-- The selected shelf's pair picker, as a dialog the old single-picker tests can
+-- drive: slot = "bg" | "fg" picks which of its two slots apply() writes.
+local function openChipColourDialog(slot)
+    local row_label = "Selected shelf colors"
     resetStore()
     ui_calls = {}
     local bw, tm = makeBwWithChipBar(), makeTouchMenu()
@@ -562,13 +570,14 @@ local function openChipColourDialog(row_label)
     end
     assert(row, "no colour row matching " .. row_label)
     row.callback(tm)
-    local dialog = Settings._plugin.picker
-    assert(dialog, row_label .. ": no colour picker was shown")
+    local spec = Settings._plugin.pair_picker
+    assert(spec, row_label .. ": no colour picker was shown")
+    local dialog = { apply = spec.slots[slot].on_apply, opts = { anchor = spec.anchor } }
     return dialog, bw, row, tm
 end
 
-for _, row_label in ipairs({ "Selected shelf background", "Selected shelf text" }) do
-    t.test(row_label .. ": nudging recolours the strip, never rebuilds the shelf",
+for _, row_label in ipairs({ "bg", "fg" }) do
+    t.test("Selected shelf colors, " .. row_label .. " slot: nudging recolours the strip, never rebuilds the shelf",
     function()
         local dialog, bw = openChipColourDialog(row_label)
         dialog.apply("#808080")
@@ -578,7 +587,7 @@ for _, row_label in ipairs({ "Selected shelf background", "Selected shelf text" 
             "a colour change must NOT regrid the shelf -- that is the slowness")
     end)
 
-    t.test(row_label .. ": the refresh is scoped to the strip's rect", function()
+    t.test("Selected shelf colors, " .. row_label .. " slot: the refresh is scoped to the strip's rect", function()
         local dialog, _bw = openChipColourDialog(row_label)
         dialog.apply("#808080")
         local scoped
@@ -592,7 +601,7 @@ for _, row_label in ipairs({ "Selected shelf background", "Selected shelf text" 
         eq(scoped.y, CHIP_RECT.y)
     end)
 
-    t.test(row_label .. ": the dialog opens below the strip, not over it", function()
+    t.test("Selected shelf colors, " .. row_label .. " slot: the dialog opens below the strip, not over it", function()
         local dialog = openChipColourDialog(row_label)
         assert(type(dialog.opts.anchor) == "function",
             "the picker must anchor to the chip bar rather than centring")
@@ -602,7 +611,7 @@ for _, row_label in ipairs({ "Selected shelf background", "Selected shelf text" 
             "must ask MovableContainer to open BELOW -- above the bar is the bar")
     end)
 
-    t.test(row_label .. ": long-press clear also stays off the shelf rebuild", function()
+    t.test("Selected shelf colors, " .. row_label .. " slot: long-press clear also stays off the shelf rebuild", function()
         local _dialog, bw, row, tm = openChipColourDialog(row_label)
         local before = bw._chip_bar.recolour_count
         row.hold_callback(tm)
@@ -634,12 +643,13 @@ t.test("a colour nudge with no live chip bar falls back to a shelf rebuild", fun
     Settings._bw, Settings._plugin = bw, makePlugin()
     local row
     for _, item in ipairs(Settings:_colorsSubItems()) do
-        if item.text_func and item.text_func():find("Selected shelf background", 1, true) then
+        if item.text_func and item.text_func():find("Selected shelf colors", 1, true) then
             row = item
         end
     end
     row.callback(makeTouchMenu())
-    Settings._plugin.picker.apply("#808080")
+    Settings._plugin.pair_picker.slots.bg.on_apply("#808080")
+    Settings._plugin.pair_picker.on_closed()
     assert(bw.rebuild_count > 0,
         "with nothing to recolour in place, the shelf rebuild is the fallback")
 end)
@@ -656,6 +666,8 @@ t.test("Reset to default colors clears every key a colour row can write", functi
 
     local written = {}
     for key in src:gmatch('pickColor%("([%w_]+)"') do written[key] = true end
+    -- The pair rows name their keys in the pair's slots.
+    for key in src:gmatch('raw_key = "([%w_]+)"') do written[key] = true end
     assert(next(written), "found no pickColor call sites -- has the helper moved?")
 
     local block = src:match("Reset to default colors.-local keys = {(.-)}")
@@ -697,21 +709,22 @@ end)
 -- is now a choice in Shelf menu background's picker (2026-10-09). Panel color
 -- and Panel text made it 22, a third page, which the maintainer allowed
 -- (2026-10-24), with the same two rows beside the shading too. Rating stars
--- (issue 594) makes 23, still three pages.
-t.test("Colors: Reset first and set apart, twenty-three rows, the shelf menu rows together", function()
+-- (issue 594) makes 23. Each pair (panels, badges, folder labels, selected
+-- shelf) is one row now, so 19, two pages.
+t.test("Colors: Reset first and set apart, nineteen rows, the shelf menu rows together", function()
     resetStore()
     Settings._bw, Settings._plugin = makeBwWithChipBar(), makePlugin()
     local items = Settings:_colorsSubItems()
     local function label(it) return it.text or (it.text_func and it.text_func()) or "" end
     assert(label(items[1]):find("Reset to default colors", 1, true), "Reset is not the first row")
     eq(items[1].separator, true, "Reset is not set apart")
-    eq(#items, 23, "Colors has gained or lost a row")
+    eq(#items, 19, "Colors has gained or lost a row")
     for _i, it in ipairs(items) do
         assert(not label(it):find("Transparent shelf menu", 1, true), "Transparent is a row again")
     end
     local n = #items
-    assert(label(items[n - 2]):find("Shelf menu background", 1, true) and label(items[n - 1]):find("Selected shelf background", 1, true)
-        and label(items[n]):find("Selected shelf text", 1, true), "the shelf menu's colour rows are not together at the end")
+    assert(label(items[n - 1]):find("Shelf menu background", 1, true)
+        and label(items[n]):find("Selected shelf colors", 1, true), "the shelf menu's colour rows are not together at the end")
 end)
 
 -- ── The Text size band ─────────────────────────────────────────────────────

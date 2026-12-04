@@ -16,8 +16,9 @@ t.test("_rebuild names the shelf first and refreshes the whole screen when the l
     assert(at < body:find("dropPlanCache", 1, true), "the shelf is named after the plan cache work began")
     local sync = w:match("\nfunction BookshelfWidget:_syncShelfTheme%(%)\n(.-)\nend\n")
     assert(sync and sync:find("TP.setShelf(self.chip)", 1, true), "_syncShelfTheme does not set the shelf")
-    -- The whole screen, without a flash (maintainer, PW5 trial): "ui".
-    assert(sync:find('UIManager:setDirty("all", "ui")', 1, true),
+    -- The whole screen, without a flash (maintainer, PW5 trial): "ui",
+    -- unless Anti-ghosting is Ghostbusters (a full flash then).
+    assert(sync:find('UIManager:setDirty("all", (AntiGhost and AntiGhost.refreshFull("ui") or "ui"))', 1, true),
         "a change of look is not a whole-screen refresh without a flash")
 end)
 

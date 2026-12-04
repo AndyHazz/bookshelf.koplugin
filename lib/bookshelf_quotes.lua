@@ -659,6 +659,9 @@ function Quotes.ofTheDay()
         _last_text = pick.text
         data = {
             text = truncateQuote(pick.text), title = pick.title,
+            -- The whole highlight, when text above is shortened: tapping a
+            -- shortened %quote shows it all (issue 599).
+            full = (#pick.text > MAX_CHARS) and pick.text or nil,
             author = pick.author,
             filepath = pick.filepath, page = pick.page, pos0 = pick.pos0,
             legacy = pick.legacy, chapter = pick.chapter,
@@ -707,6 +710,9 @@ function Quotes.forBook(filepath)
         local pick = quotes[math.random(#quotes)]
         data = {
             text = truncateQuote(pick.text), title = pick.title,
+            -- The whole highlight, when text above is shortened: tapping a
+            -- shortened %quote shows it all (issue 599).
+            full = (#pick.text > MAX_CHARS) and pick.text or nil,
             author = pick.author,
             filepath = pick.filepath, page = pick.page, pos0 = pick.pos0,
             legacy = pick.legacy, chapter = pick.chapter,

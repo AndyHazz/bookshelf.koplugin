@@ -27,6 +27,10 @@ M.Z0        = 4.5      -- the camera distance, as a share of the height
 --   gap        how far past its own width the posed book may reach (the
 --              face-out gap either side); it is scaled down only past that
 --   pitch, yaw, lift, pull   override the defaults (degrees; shares of H)
+--   mirror     a book bound on the right (manga): the whole pose mirrored
+--              about the cover's centre, so the hand takes the left edge
+--              and the fore-edge shows on the left. x = 0 is still the
+--              spine; the painter reads the cover from its right edge.
 -- info: { k = the fit scale, lift = pixels, minx, maxx, miny, maxy }.
 function M.pose(W, H, T, opts)
     opts = opts or {}
@@ -69,12 +73,15 @@ function M.pose(W, H, T, opts)
     local lift = math.floor((opts.lift or M.LIFT) * H)
     local base_y = (opts.base_y or 0) - lift
     local mid = (minx + maxx) / 2
+    local sgn = opts.mirror and -1 or 1
     local function P(x, y, z)
         local a, b = raw(x, y, z)
-        return cx + k * (a - mid), base_y + k * (b - maxy)
+        return cx + sgn * k * (a - mid), base_y + k * (b - maxy)
     end
+    local x_lo, x_hi = cx + k * (minx - mid), cx + k * (maxx - mid)
+    if opts.mirror then x_lo, x_hi = 2 * cx - x_hi, 2 * cx - x_lo end
     return P, { k = k, lift = lift,
-                minx = cx + k * (minx - mid), maxx = cx + k * (maxx - mid),
+                minx = x_lo, maxx = x_hi,
                 miny = base_y + k * (miny - maxy), maxy = base_y }
 end
 

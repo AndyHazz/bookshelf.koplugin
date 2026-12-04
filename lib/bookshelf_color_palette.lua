@@ -67,6 +67,23 @@ end
 local SWATCH_SIDE  = Screen:scaleBySize(60)
 local SWATCH_GAP   = Space.px(8)
 
+-- shownColour(c, seen, bb) -> the colour to paint so c shows as itself: a
+-- grey (seen) as it looks on an inverted buffer, a colour pre-inverted under
+-- night mode. Night mode inverts what is painted (the panel, the paint or
+-- the whole frame, by device), so a colour painted as it is showed as its
+-- opposite: the tile that looked green was #8B008B, and picking it gave the
+-- shelf purple text. Pre-inverted, it shows as itself. A swatch's fill and
+-- the pair picker's strip both paint through it.
+local function shownColour(c, seen, bb)
+    if seen and bb.getInverse and bb:getInverse() == 1 then
+        local v = 0xFF - c:getR()
+        return Blitbuffer.ColorRGB32(v, v, v, 0xFF)
+    elseif not seen and require("lib/bookshelf_night_mode_sync").active() then
+        return Blitbuffer.ColorRGB32(0xFF - c.r, 0xFF - c.g, 0xFF - c.b, 0xFF)
+    end
+    return c
+end
+
 -- Swatch: a rounded colored square that renders via paintRoundedRectRGB32.
 -- A WidgetContainer subclass — owns its own dimen, not a CenterContainer.
 local Swatch = WidgetContainer:extend{
@@ -102,18 +119,7 @@ function Swatch:paintTo(bb, x, y)
         self.selected and Blitbuffer.COLOR_BLACK or Kit.STRIP_BG, r)
     local m = Space.px(6)
     local inner = side - 2 * m
-    local fill = self._fill
-    if self.seen and bb.getInverse and bb:getInverse() == 1 then
-        local v = 0xFF - fill:getR()
-        fill = Blitbuffer.ColorRGB32(v, v, v, 0xFF)
-    elseif not self.seen and require("lib/bookshelf_night_mode_sync").active() then
-        -- Night mode inverts what is painted (the panel, the paint or the
-        -- whole frame, by device), so a colour painted as it is showed as its
-        -- opposite: the tile that looked green was #8B008B, and picking it
-        -- gave the shelf purple text. Pre-inverted, it shows as itself.
-        fill = Blitbuffer.ColorRGB32(0xFF - self._fill.r, 0xFF - self._fill.g,
-            0xFF - self._fill.b, 0xFF)
-    end
+    local fill = shownColour(self._fill, self.seen, bb)
     -- The guarded helper: a direct paintRoundedRectRGB32 gave the swatch
     -- corners in the opposite colour in Android's night mode.
     require("lib/bookshelf_color").paintRoundedRect(bb, x + m, y + m, inner, inner, fill,
@@ -212,6 +218,52 @@ local function swatchTile(hex, selected, side, on_tap, seen)
     return cell
 end
 
+-- hexRGB("#RRGGBB") -> r, g, b, or nil for anything else.
+local function hexRGB(hex)
+    if type(hex) ~= "string" or not hex:match("^#%x%x%x%x%x%x$") then return nil end
+    return tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+end
+
+-- contrastHex(bg_hex) -> black or white, whichever reads on bg (Rec. 601
+-- luma, threshold 128): what a box's Auto text is drawn in.
+local function contrastHex(bg_hex)
+    local r, g, b = hexRGB(bg_hex)
+    if not r then return "#000000" end
+    return (0.299 * r + 0.587 * g + 0.114 * b >= 128) and "#000000" or "#FFFFFF"
+end
+
+-- PairPreview: the pair picker's strip of sample text, the text colour on
+-- the background colour in a hairline frame. bg and fg are RGB32, set again
+-- as either changes.
+local PairPreview = WidgetContainer:extend{
+    width       = nil,
+    height      = nil,
+    bg          = nil,
+    fg          = nil,
+    seen        = false,
+    text_widget = nil,
+}
+
+function PairPreview:init()
+    self[1] = self.text_widget  -- freed with the strip
+end
+
+function PairPreview:getSize()
+    return Geom:new{ w = self.width, h = self.height }
+end
+
+function PairPreview:paintTo(bb, x, y)
+    self.dimen = Geom:new{ x = x, y = y, w = self.width, h = self.height }
+    local r = require("lib/bookshelf_popup_kit").RADIUS
+    require("lib/bookshelf_color").paintRoundedRect(bb, x, y, self.width, self.height,
+        shownColour(self.bg, self.seen, bb), r)
+    bb:paintBorder(x, y, self.width, self.height, Size.border.thin, Blitbuffer.COLOR_DARK_GRAY, r)
+    local tw = self.text_widget
+    tw.fgcolor = shownColour(self.fg, self.seen, bb)
+    local ts = tw:getSize()
+    tw:paintTo(bb, x + math.floor((self.width - ts.w) / 2), y + math.floor((self.height - ts.h) / 2))
+end
+
 -- Footer button: plain text in a kit tap cell, matching the
 -- preset-library modal's Close | Manage… | Apply row (no bezel, just text
 -- plus a vertical LineWidget divider between buttons — see preset_manager_modal.lua).
@@ -266,6 +318,14 @@ local ColorPaletteWidget = FocusManager:extend{
     -- selected-chip colours so the strip being coloured stays in view;
     -- centred when nil.
     anchor           = nil,
+    -- pair: a pair picker's spec (showColorPairPicker): a box's background
+    -- and text, a Background / Text tab over the one grid and a strip of
+    -- sample text in the two. active: the tab shown ("bg" | "fg").
+    pair             = nil,
+    active           = nil,
+    -- auto_tile { label, selected, on_tap }: the active pair slot's Auto,
+    -- a word tile in the hex row as special_tile is.
+    auto_tile        = nil,
 }
 
 function ColorPaletteWidget:init()
@@ -306,7 +366,113 @@ function ColorPaletteWidget:init()
         }
     end
 
+    if self.pair then self:_pairInit() end
     self:update()
+end
+
+-- The pair picker's own state: each slot's colour shown (_shown, a hex or
+-- nil: its painted default), and copies of its tiles whose taps keep the
+-- picker open. The spec's tables are left as given.
+function ColorPaletteWidget:_pairInit()
+    local spec = self.pair
+    self.active = (spec.start == "fg") and "fg" or "bg"
+    self._shown, self._slots = {}, {}
+    for _i, key in ipairs({ "bg", "fg" }) do
+        local src = spec.slots and spec.slots[key] or {}
+        local s = { src = src, hex_text = src.hex_text,
+            label = src.label or (key == "bg" and _("Background") or _("Text")) }
+        self._shown[key] = src.current_hex
+        local st = src.special_tile
+        if st then
+            s.special_tile = { label = st.label, image = st.image, selected = st.selected and true or false,
+                on_tap = function() self:_tapTile(key, "special_tile") end }
+        end
+        local at = src.auto_tile
+        if at then
+            s.auto_tile = { label = at.label, selected = at.selected and true or false,
+                on_tap = function() self:_tapTile(key, "auto_tile") end }
+        end
+        self._slots[key] = s
+    end
+    -- A swatch or a typed hex goes to the tab shown.
+    self.apply_callback = function(hex)
+        local key = self.active
+        local s = self._slots[key]
+        self._shown[key] = hex
+        self._tile_cleared = (s.special_tile and s.special_tile.selected)
+            or (s.auto_tile and s.auto_tile.selected) or false
+        if s.special_tile then s.special_tile.selected = false end
+        if s.auto_tile then s.auto_tile.selected = false end
+        if s.src.on_apply then s.src.on_apply(hex) end
+    end
+    self:_syncActive()
+end
+
+-- The single picker's fields from the tab shown: what the grid marks, what
+-- the hex field holds, the tiles in the hex row.
+function ColorPaletteWidget:_syncActive()
+    local s = self._slots[self.active]
+    self.special_tile = s.special_tile
+    self.auto_tile = s.auto_tile
+    self.hex_text = s.hex_text
+    local tile_on = (s.special_tile and s.special_tile.selected) or (s.auto_tile and s.auto_tile.selected)
+    self.selected_hex = (not tile_on) and self._shown[self.active] or nil
+end
+
+function ColorPaletteWidget:_switchTab(key)
+    if key == self.active or not (self._slots and self._slots[key]) then return end
+    self._rebuild_after_kb = nil
+    self:_closeKeyboard()
+    self.active = key
+    self:_syncActive()
+    self:update()
+end
+
+-- A slot's word tile tapped: its own action, the tile marked, the picker
+-- left open. Auto drops the colour shown, so the preview draws Auto's text;
+-- the plank's wood keeps the last colour in the preview.
+function ColorPaletteWidget:_tapTile(key, which)
+    local s = self._slots[key]
+    if which == "auto_tile" then self._shown[key] = nil end
+    if s.special_tile then s.special_tile.selected = (which == "special_tile") end
+    if s.auto_tile then s.auto_tile.selected = (which == "auto_tile") end
+    local src = s.src[which]
+    if src and src.on_tap then src.on_tap() end
+    self._rebuild_after_kb = nil
+    self:_closeKeyboard()
+    self:_syncActive()
+    self:update()
+end
+
+-- _previewColors() -> bgRGB32, fgRGB32: what the strip draws. A slot left
+-- unset shows its painted default (hex_text). Text left unset over a picked
+-- background is Auto's black or white when it has an Auto tile; otherwise (or
+-- over an unset background) its default.
+function ColorPaletteWidget:_previewColors()
+    local bg_hex = self._shown.bg
+    if not hexRGB(bg_hex) then bg_hex = self._slots.bg.hex_text end
+    if not hexRGB(bg_hex) then bg_hex = "#FFFFFF" end
+    local fg_hex = self._shown.fg
+    if not hexRGB(fg_hex) then
+        local slot = self._slots.fg
+        -- Only a slot with an Auto tile paints by contrast; any other paints
+        -- its fixed default text whatever the background.
+        if slot.auto_tile and self._shown.bg then fg_hex = nil
+        else fg_hex = slot.hex_text end
+        if not hexRGB(fg_hex) then fg_hex = contrastHex(bg_hex) end
+    end
+    local br, bg_, bb = hexRGB(bg_hex)
+    local fr, fg_, fb = hexRGB(fg_hex)
+    return Blitbuffer.ColorRGB32(br, bg_, bb, 0xFF), Blitbuffer.ColorRGB32(fr, fg_, fb, 0xFF)
+end
+
+-- The strip redrawn in place, for a typed hex (a tap rebuilds the picker).
+function ColorPaletteWidget:_refreshPreview()
+    local p = self._preview
+    if not p then return end
+    p.bg, p.fg = self:_previewColors()
+    local d = p.dimen
+    if d and d.x then UIManager:setDirty(self, function() return "ui", d end) end
 end
 
 -- Returns true if the on-screen keyboard is currently up for our hex_input.
@@ -321,6 +487,12 @@ end
 function ColorPaletteWidget:_closeKeyboard()
     if self:_keyboardVisible() then
         self.hex_input:onCloseKeyboard()
+    end
+    -- A pair picker's tile unmarked by typing is drawn again once the
+    -- keyboard is away (_updatePreview).
+    if self._rebuild_after_kb then
+        self._rebuild_after_kb = nil
+        self:update()
     end
 end
 
@@ -356,6 +528,7 @@ end
 -- close the picker via UIManager:close, but the InputText's keyboard is a
 -- separate top-level widget that needs explicit cleanup.
 function ColorPaletteWidget:onCloseWidget()
+    self._rebuild_after_kb = nil  -- closing: nothing to draw again
     self:_closeKeyboard()
     if FocusManager.onCloseWidget then
         return FocusManager.onCloseWidget(self)
@@ -368,12 +541,25 @@ end
 function ColorPaletteWidget:_box(prev)
     return function()
         local d = self._frame and self._frame.dimen
+        -- Run after the paint, so d is where the new frame is. A rebuild that
+        -- left the picker smaller (Background after Text, whose Auto chip
+        -- makes it taller) leaves part of the old frame showing: only the
+        -- picker was painted again, nothing under it. What the old frame
+        -- covered is painted again from below, on the next pass.
+        if prev and d and d.x and not d:contains(prev) then
+            UIManager:nextTick(function()
+                if UIManager:isWidgetShown(self) then
+                    UIManager:setDirty("all", function() return "ui", prev end)
+                end
+            end)
+        end
         if d and d.x and prev then d = d:combine(prev) end
         return "ui", (d and d.x) and d or prev
     end
 end
 
 function ColorPaletteWidget:update()
+    local Kit = require("lib/bookshelf_popup_kit")
     local d0 = self._frame and self._frame.dimen
     local prev = d0 and d0.x and Geom:new{ x = d0.x, y = d0.y, w = d0.w, h = d0.h } or nil
     local side = SWATCH_SIDE
@@ -494,12 +680,20 @@ function ColorPaletteWidget:update()
         -- so the "#" prefix aligns with the leftmost column of swatches.
         HorizontalSpan:new{ width = Space.padding.fullscreen },
     }
-    local special_cell
-    if self.special_tile then
-        local st = self.special_tile
-        special_cell = nullTile(st.label, st.selected, side, function() st.on_tap() end, st.image, true)
-        hex_row[#hex_row + 1] = special_cell
-        hex_row[#hex_row + 1] = HorizontalSpan:new{ width = Space.padding.large }
+    -- The word tiles before the field: the plank's wood (special_tile) and,
+    -- in a pair picker, the text's Auto. One row for the keys.
+    local tile_cells = {}
+    for _i, st in ipairs({ self.special_tile or false, self.auto_tile or false }) do
+        if st then
+            tile_cells[#tile_cells + 1] = nullTile(st.label, st.selected, side,
+                function() st.on_tap() end, st.image, true)
+        end
+    end
+    if #tile_cells > 0 then
+        for _i, cell in ipairs(tile_cells) do
+            hex_row[#hex_row + 1] = cell
+            hex_row[#hex_row + 1] = HorizontalSpan:new{ width = Space.padding.large }
+        end
         hex_row[#hex_row + 1] = TextWidget:new{ text = _("or"), face = hex_face,
                                                 fgcolor = Blitbuffer.COLOR_BLACK }
         hex_row[#hex_row + 1] = HorizontalSpan:new{ width = Space.padding.large }
@@ -569,15 +763,46 @@ function ColorPaletteWidget:update()
         align = "center",
         title_bar,
     }
+    -- A pair picker: the sample text in the two colours, then the
+    -- Background / Text tabs, both the grid's width.
+    local tab_cells
+    if self.pair then
+        local s_face = BFont:getFace("cfont", 20)
+        local sample = self.pair.sample or self.title or ""
+        local bg_c, fg_c = self:_previewColors()
+        self._preview = PairPreview:new{
+            width = self.palette_width, height = Screen:scaleBySize(56),
+            bg = bg_c, fg = fg_c, seen = self.greys,
+            text_widget = TextWidget:new{ text = sample, face = s_face,
+                max_width = self.palette_width - 2 * Space.padding.large },
+        }
+        local seg_face = BFont:getFace("cfont", 18)
+        local seg, seg_rows = Kit.segmented{
+            items = { { key = "bg", label = self._slots.bg.label },
+                      { key = "fg", label = self._slots.fg.label } },
+            active = self.active, face = seg_face, width = self.palette_width,
+            pad_v = Space.px(8),
+            on_pick = function(key) self:_switchTab(key) end,
+        }
+        tab_cells = seg_rows[1]
+        for _i, w in ipairs({
+            VerticalSpan:new{ width = Space.padding.large },
+            CenterContainer:new{ dimen = Geom:new{ w = iw, h = self._preview:getSize().h }, self._preview },
+            VerticalSpan:new{ width = Space.padding.large },
+            CenterContainer:new{ dimen = Geom:new{ w = iw, h = seg:getSize().h }, seg },
+        }) do vgroup[#vgroup + 1] = w end
+    end
     -- Greys: no hex field (a grey is picked by eye); the plank's wood tile
     -- alone, when there is one.
     if self.greys then
         hex_row = nil
-        if self.special_tile then
-            local st = self.special_tile
-            special_cell = nullTile(st.label, st.selected, side, function() st.on_tap() end, st.image, true)
+        if #tile_cells > 0 then
             hex_row = HorizontalGroup:new{ align = "center",
-                HorizontalSpan:new{ width = Space.padding.fullscreen }, special_cell }
+                HorizontalSpan:new{ width = Space.padding.fullscreen } }
+            for i, cell in ipairs(tile_cells) do
+                if i > 1 then hex_row[#hex_row + 1] = HorizontalSpan:new{ width = Space.padding.large } end
+                hex_row[#hex_row + 1] = cell
+            end
         end
     end
     if hex_row then
@@ -612,10 +837,11 @@ function ColorPaletteWidget:update()
 
     self._frame = frame   -- its painted box: where a tap is outside (onTapOutside)
 
-    -- The keys: the plank's tile (when there is one), the grid row by row,
-    -- then the footer; seeded on the grid. The hex field is left to touch
+    -- The keys: a pair's tabs, the word tiles (when there are any), the
+    -- grid row by row, then the footer; seeded on the grid. The hex field is left to touch
     -- (a keys-only device types through KOReader's own keyboard there).
-    if special_cell then layout[#layout + 1] = { special_cell } end
+    if tab_cells then layout[#layout + 1] = tab_cells end
+    if #tile_cells > 0 then layout[#layout + 1] = tile_cells end
     grid_from = #layout + 1
     for _i, r in ipairs(grid_rows) do layout[#layout + 1] = r end
     local foot = { cancel_btn, default_btn }
@@ -623,7 +849,6 @@ function ColorPaletteWidget:update()
     foot[#foot + 1] = apply_btn
     layout[#layout + 1] = foot
     self.layout = layout
-    local Kit = require("lib/bookshelf_popup_kit")
     Kit.keyFocus(self, self._key_state, grid_from, "palette")
     local movable = MovableContainer:new{ frame, anchor = self.anchor }
 
@@ -659,6 +884,17 @@ function ColorPaletteWidget:_updatePreview()
     local b = tonumber(hex:sub(6, 7), 16)
     self.preview_swatch._fill = Blitbuffer.ColorRGB32(r, g, b, 0xFF)
     if self.apply_callback then self.apply_callback(hex) end
+    if self.pair then
+        self:_refreshPreview()
+        -- A tile it unmarked (Auto, the wood) is drawn again: at once with
+        -- no keyboard up, else once the keyboard goes (a rebuild under it
+        -- would leave the keyboard on a field no longer in the picker).
+        if self._tile_cleared then
+            self._tile_cleared = nil
+            if self:_keyboardVisible() then self._rebuild_after_kb = true
+            else self:update() end
+        end
+    end
 end
 
 function ColorPaletteWidget:onHexSubmit()
@@ -679,6 +915,7 @@ function ColorPaletteWidget:onHexSubmit()
     -- footer-row buttons rather than being stuck in the keyboard. update()
     -- below rebuilds the widget tree; without this, the keyboard widget
     -- leaks across the rebuild and continues to capture taps.
+    self._rebuild_after_kb = nil
     self:_closeKeyboard()
     self:update()
 end
@@ -761,10 +998,68 @@ local function showColorPicker(bookshelf, title, current_hex, default_hex, on_ap
     UIManager:show(widget)
 end
 
+-- A picker for a pair of colours: a box's background and its text.
+-- spec: { title, sample, start = "bg"|"fg", greys, anchor, on_closed,
+--   touchmenu_instance, slots = { bg = slot, fg = slot } }
+-- slot: { label, current_hex, hex_text, on_apply(hex), on_default(),
+--   on_revert(), special_tile = { label, selected, on_tap, image } | nil,
+--   auto_tile = { label, selected, on_tap } | nil }
+-- A swatch tap applies to the tab shown. Default calls both slots'
+-- on_default, Cancel (and Back) both on_revert, then it closes; Apply or a
+-- tap outside only closes. A slot's tiles run on_tap and keep it open. The
+-- picker writes nothing itself.
+local function showColorPairPicker(bookshelf, spec)
+    local restoreMenu = bookshelf:hideMenu(spec.touchmenu_instance)
+
+    local closed = false
+    local function finish()
+        if closed then return end
+        closed = true
+        if spec.on_closed then spec.on_closed() end
+        restoreMenu()
+    end
+
+    local widget
+    local function closeIt()
+        local d = widget._frame and widget._frame.dimen
+        UIManager:close(widget, "ui", (d and d.x) and d or nil)
+    end
+    local function both(name)
+        for _i, key in ipairs({ "bg", "fg" }) do
+            local slot = spec.slots and spec.slots[key]
+            if slot and slot[name] then slot[name]() end
+        end
+    end
+    widget = ColorPaletteWidget:new{
+        title            = spec.title or _("Pick a color"),
+        pair             = spec,
+        greys            = spec.greys and true or false,
+        anchor           = spec.anchor,
+        default_callback = function()
+            closeIt()
+            both("on_default")
+            finish()
+        end,
+        revert_callback  = function()
+            closeIt()
+            both("on_revert")
+            finish()
+        end,
+        ok_callback      = function()
+            closeIt()
+            finish()
+        end,
+    }
+    UIManager:show(widget)
+end
+
 local M = {}
 function M.attach(Bookshelf)
     function Bookshelf:showColorPicker(title, current_hex, default_hex, on_apply, on_default, on_revert, touchmenu_instance, null_tile_label, white_hex, special_tile, hex_text, opts)
         showColorPicker(self, title, current_hex, default_hex, on_apply, on_default, on_revert, touchmenu_instance, null_tile_label, white_hex, special_tile, hex_text, opts)
+    end
+    function Bookshelf:showColorPairPicker(spec)
+        showColorPairPicker(self, spec)
     end
 end
 -- KOReader's own gestures (the menu, brightness) keep working around it,

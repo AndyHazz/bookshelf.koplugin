@@ -21,24 +21,6 @@ LUA="${LUA:-lua}"
 # widget now loads cleanly under the stub set, so it runs like the rest.)
 skip_reason() {
     case "$1" in
-        # Drives REAL SQLite (stubbing a database would only assert my own
-        # assumptions back at me), so it needs KOReader's luajit and its
-        # ffi/loadlib shim. It self-skips under a plain interpreter, but a
-        # silent skip reported as "ok" is worse than no test - name it here so
-        # the default run says so out loud. To actually run it:
-        #   /usr/lib/koreader/luajit tests/_test_opds_db.lua
-        _test_opds_db.lua)        echo "needs KOReader luajit for sqlite";;
-        # Same reason: the per-book facts store is driven against REAL SQLite,
-        # because every claim worth making about it is a claim about what
-        # SQLite does. Run it with:
-        #   /usr/lib/koreader/luajit tests/_test_book_facts_db.lua
-        _test_book_facts_db.lua)  echo "needs KOReader luajit for sqlite";;
-        # The ornament decks' store, the same way:
-        #   /usr/lib/koreader/luajit tests/_test_ornament_decks_db.lua
-        _test_ornament_decks_db.lua) echo "needs KOReader luajit for sqlite";;
-        # Reading time against KOReader's own page_stat view and today query:
-        #   /usr/lib/koreader/luajit tests/_test_reading_time_db.lua
-        _test_reading_time_db.lua) echo "needs KOReader luajit for sqlite";;
         # Slow, not broken: these fake the filesystem with one shell process
         # per call (thousands of them; ~80s a run between them, most of the
         # whole suite's time). Skipped by default so the gate stays quick;
@@ -50,6 +32,24 @@ skip_reason() {
             if [ "${BOOKSHELF_SLOW_TESTS:-}" = "1" ]; then echo ""
             else echo "slow (shell-faked filesystem): BOOKSHELF_SLOW_TESTS=1 runs it"; fi;;
         *)                        echo "";;
+    esac
+}
+
+# Suites that drive REAL SQLite or KOReader's lfs (stubbing a database would
+# only assert my own assumptions back at me), so they need KOReader's luajit
+# and its ffi/loadlib shim: the book facts, OPDS and ornament deck stores, the
+# MangaDex stores and the MangaDex cache prune. They run under KOReader's
+# luajit when it is installed ($KOREADER_LUAJIT, default the AUR/desktop
+# path), so the local gate and a release run them; without it they are named
+# as skipped out loud (each also self-skips, but a silent "ok" is worse than
+# no test). CI has no KOReader tree, so these only run here. By hand:
+#   /usr/lib/koreader/luajit tests/_test_mangadex_db.lua
+KO_LUAJIT="${KOREADER_LUAJIT:-/usr/lib/koreader/luajit}"
+needs_koreader() {
+    case "$1" in
+        _test_opds_db.lua|_test_book_facts_db.lua|_test_ornament_decks_db.lua|\
+        _test_mangadex_db.lua|_test_mangadex_prune.lua|_test_reading_time_db.lua) return 0;;
+        *)                          return 1;;
     esac
 }
 
@@ -79,7 +79,15 @@ for f in tests/_test_*.lua; do
         continue
     fi
     interp="$LUA"
-    if needs_luajit "$base"; then
+    if needs_koreader "$base"; then
+        if [ -x "$KO_LUAJIT" ]; then
+            interp="$KO_LUAJIT"
+        else
+            printf "SKIP  %-32s (%s)\n" "$base" "needs KOReader luajit (KOREADER_LUAJIT) for sqlite/lfs"
+            skip_total=$((skip_total + 1))
+            continue
+        fi
+    elif needs_luajit "$base"; then
         if command -v luajit >/dev/null 2>&1; then
             interp=luajit
         else

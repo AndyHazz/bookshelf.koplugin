@@ -92,4 +92,53 @@ return function(Sources)
         owns      = function(book) return book.is_kobo and true or false end,
         open      = function(book, ctx) return ctx.widget:_openKoboBook(book, ctx.after_open) end,
     })
+
+    -- MangaDex shelves (lib/bookshelf_mangadex_source), off until the reader
+    -- switches them on under Bookshelf > Settings > MangaDex. Only that one setting is
+    -- read until then: the modules behind it load on first use, so a reader
+    -- who never turns it on never pays for them.
+    local function mdx() return require("lib/bookshelf_mangadex_source") end
+    local _mdx_spec
+    local function mdxSpec()
+        if not _mdx_spec then _mdx_spec = mdx().spec() end
+        return _mdx_spec
+    end
+    local function via(name)
+        return function(...) return mdxSpec()[name](...) end
+    end
+    local function mdxOn()
+        local ok, on = pcall(function()
+            return require("lib/bookshelf_settings_store").read("mangadex_enabled") == true
+        end)
+        return ok and on or false
+    end
+    -- Asked about books on EVERY shelf (a book changed, whose book is this):
+    -- answered without loading anything unless MangaDex is on and the book
+    -- is a CBZ, the only kind it downloads.
+    local function mdxCbz(fp)
+        return type(fp) == "string" and fp:sub(-4):lower() == ".cbz" and mdxOn()
+    end
+    Sources.register("mangadex", {
+        api       = 1,
+        label     = function() return _("MangaDex") end,
+        available = mdxOn,
+        invalidate = function(fp) if mdxCbz(fp) then return mdxSpec().invalidate(fp) end end,
+        owns = function(book) return type(book) == "table" and (book.md_chapter ~= nil or book.md_volume_book == true or book.md_skeleton == true) end,
+        empty = via("empty"),
+        fetch       = via("fetch"),
+        open_folder = via("open_folder"),
+        open        = via("open"),
+        info        = via("info"),
+        detail      = via("detail"),
+        local_detail = via("local_detail"),
+        shelf_name  = via("shelf_name"),
+        search      = via("search"),
+        folder_info = via("folder_info"),
+        refresh     = via("refresh"),
+        pick        = via("pick"),
+        editor_rows = via("editor_rows"),
+        new_shelf   = via("new_shelf"),
+        spines        = true,
+        remote_prefix = "mangadex://",
+    })
 end

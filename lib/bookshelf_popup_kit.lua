@@ -302,8 +302,10 @@ function Kit.segmented(o)
     end
     for i, it in ipairs(items) do
         local on = it.key == o.active
+        -- it.enabled == false: shown greyed, and a tap on it does nothing.
         labels[i] = TextWidget:new{ text = it.label or "", face = o.face, bold = on,
-            fgcolor = on and Blitbuffer.COLOR_WHITE or Blitbuffer.COLOR_BLACK,
+            fgcolor = on and Blitbuffer.COLOR_WHITE
+                or (it.enabled == false and Blitbuffer.COLOR_GRAY) or Blitbuffer.COLOR_BLACK,
             max_width = widths[i] and (widths[i] - 2 * Space.px(6)) or nil }
         label_h = math.max(label_h, labels[i]:getSize().h)
     end
@@ -325,10 +327,11 @@ function Kit.segmented(o)
     for i, it in ipairs(items) do
         if it.key == o.active then sel = i end
         local key = it.key
+        local disabled = it.enabled == false
         local cell = Kit.tapCell(
             CenterContainer:new{ dimen = Geom:new{ w = widths[i], h = h }, labels[i] },
             widths[i], h, function()
-                if not o.on_pick then return end
+                if not o.on_pick or disabled then return end
                 if key ~= o.active then o.on_pick(key)
                 elseif o.allow_none then o.on_pick(nil) end
             end)

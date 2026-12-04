@@ -46,7 +46,10 @@ t.test("a greyscale screen opens the palette's greys, anchored as the dialog was
 end)
 
 t.test("in night mode a chip is painted to look the grey it stands for", function()
-    assert(pal:find("if self.seen and bb.getInverse and bb:getInverse() == 1 then", 1, true))
+    local helper = assert(pal:match("\nlocal function shownColour%(c, seen, bb%)\n(.-)\nend\n"), "shownColour moved")
+    assert(helper:find("if seen and bb.getInverse and bb:getInverse() == 1 then", 1, true))
+    assert(pal:find("local fill = shownColour(self._fill, self.seen, bb)", 1, true),
+        "a swatch does not paint through shownColour")
 end)
 
 t.test("Panel text left on Auto opens on the text colour drawn, not on black", function()

@@ -2,7 +2,7 @@
 
 Bookshelf shelves normally show books from the device's own library. A **shelf source** lets another plugin put its own books on a shelf instead: a server's catalogue, a store's library, anything that is not files Bookshelf walks. The reader adds a shelf, picks your source under **Source / grouping**, and from then on it behaves like any other shelf: it can be renamed, moved, hidden, and (for most sources) sorted and filtered.
 
-Bookshelf's own Kindle library and Kobo library shelves are built this way, through the same interface described here (`lib/bookshelf_builtin_sources.lua`), so it is used every day and not just offered.
+Bookshelf's own Kindle library, Kobo library and MangaDex shelves are built this way, through the same interface described here (`lib/bookshelf_builtin_sources.lua`), so it is used every day and not just offered.
 
 This is **version 1** of the interface. The reference that code is checked against is the comment at the top of `lib/bookshelf_sources.lua`; this guide is the friendlier walk through it.
 
@@ -114,6 +114,10 @@ A folder can carry its own badge numbers, since there are no files for Bookshelf
 | `finished_total` | The total to show it against, if not `book_count`. |
 
 They follow the reader's own badge settings, exactly as a local folder's do: no badge unless folder badges are on, and the finished count only with the "finished of total" format. For a Komga series, `book_count = 12, finished_count = 12 - unread` gives "8/12".
+
+A folder with `series = true` is a series (a manga, a comic run, a Komga series). It behaves as any folder does, and on a shelf with series boxes switched on, one that carries `books` (its member records, see [Spines](#spines-fetch-mode)) stands as a box set of them, the way Bookshelf's own series do. Tapping the box drills in, exactly as tapping the folder does, so `fetch` is asked for the level as usual.
+
+Long-press on a folder calls `folder_info(record, ctx)` if you give it, for your own details dialog (a series' description, its downloads). Without it, a long-press on a folder does nothing.
 
 Tapping it drills in. Bookshelf asks `open_folder(record)` for a **drill entry**, or uses the record's own `drill` field if you don't give the hook:
 
@@ -229,6 +233,8 @@ When the reader swipes down on your shelf, Bookshelf calls `refresh(source, dril
 | `sort_default` | list | `{ { key = "title", reverse = false } }`, the sort a new shelf starts with. |
 | `new_shelf(draft)` | both | Adjust a new shelf's defaults (a starting filter, say). |
 | `editor_rows(draft)` | fetch | Your own shelf-editor buttons in place of "Server order". See [Editor rows](#editor-rows-fetch-mode). |
+| `folder_info(record, ctx)` | fetch | Long-press on a folder record (or its box set). See [Folders](#folders-fetch-mode). |
+| `empty(source, drill)` | fetch | Return `title, hint` for a level with nothing on it (offline, signed out, nothing yet), shown in place of the generic "No books". Add a third value `{ loading = true }` while the level is still on its way: it is drawn as a quiet line on the page instead of the empty-shelf card. |
 | `spines` | fetch | `true` to offer the Spines view for your shelves. See [Spines](#spines-fetch-mode). |
 | `library` | list | `true` to count your books as part of the library for search, the finished-books tallies and the Random book module's All books, once the reader has a shelf of your source. Off unless you set it. |
 | `cover(record)` | both | Return `bb, w, h`, a fresh blitbuffer for a record with no cover file. Called for the visible page only. The grid frees it after painting, so return a new one each call. |

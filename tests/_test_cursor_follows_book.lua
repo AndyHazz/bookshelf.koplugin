@@ -402,4 +402,21 @@ t.test("every book on the page is mapped to its row", function()
     eq(r.row_of["/a"], 1); eq(r.row_of["/b"], 1); eq(r.row_of["/c"], 2)
 end)
 
+t.test("every book of a stack is mapped to its row", function()
+    -- Lay flat: one entry holds a pile of books (entry.stack.books, bottom
+    -- first), its .book the top one. The keys step through the pile one book
+    -- at a time, so each needs its row, or the page's rows stop at the
+    -- stack's first book (_spineItemRows breaks at an unnoted one).
+    local p = planOf({ { { 1, "/a" } }, { { 4, "/d" } } })
+    local stack = { item_idx = 2, item_idx_last = 3, book = { filepath = "/top" },
+                    stack = { books = { { book = { filepath = "/low" } },
+                                        { book = { filepath = "/top" } } } } }
+    table.insert(p.entries, 2, stack)
+    p.rows = { { first = 1, last = 2 }, { first = 3, last = 3 } }
+    local r = noted(p, 35)
+    eq(r.row_of["/low"], 1, "a lower book of the stack has no row")
+    eq(r.row_of["/top"], 1)
+    eq(r.row_of["/d"], 2)
+end)
+
 t.done()

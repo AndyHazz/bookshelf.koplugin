@@ -329,6 +329,10 @@ msgstr ""
 msgid "Rate %1"
 msgstr ""
 
+#: lib/bookshelf_mangadex_ui.lua:34
+msgid "Canceled"
+msgstr "Cancelled"
+
 #: lib/bookshelf_bulk_actions.lua:545
 msgid "Add to Favorites"
 msgstr "Add to Favourites"
@@ -4095,6 +4099,14 @@ msgstr ""
 msgid "The color of text and icons on the top and bottom panels. Left unset with a panel color, it is black or white, whichever reads on it. Long-press to clear."
 msgstr "The colour of text and icons on the top and bottom panels. Left unset with a panel colour, it is black or white, whichever reads on it. Long-press to clear."
 
+#: lib/bookshelf_settings.lua:2276 lib/bookshelf_settings.lua:2291
+msgid "Panel colors"
+msgstr "Panel colours"
+
+#: lib/bookshelf_settings.lua:2278
+msgid "The color of the top and bottom panels, blended over the wallpaper as strongly as the shading says, and the color of the text and icons on them. Left unset with a panel color, the text is black or white, whichever reads on it. Long-press to clear."
+msgstr "The colour of the top and bottom panels, blended over the wallpaper as strongly as the shading says, and the colour of the text and icons on them. Left unset with a panel colour, the text is black or white, whichever reads on it. Long-press to clear."
+
 #: lib/bookshelf_settings.lua:2398
 msgid "Light gray"
 msgstr "Light grey"
@@ -4214,6 +4226,10 @@ msgstr ""
 msgid "The rating stars in the top panel and in list rows. Left unset they follow the text color. Long-press to clear."
 msgstr "The rating stars in the top panel and in list rows. Left unset they follow the text colour. Long-press to clear."
 
+#: lib/bookshelf_settings.lua:3236 lib/bookshelf_settings.lua:3248
+msgid "Badge colors"
+msgstr "Badge colours"
+
 #: lib/bookshelf_settings.lua:3098 lib/bookshelf_settings.lua:3103
 msgid "Badge foreground"
 msgstr ""
@@ -4270,6 +4286,14 @@ msgstr ""
 msgid "Folder text color"
 msgstr "Folder text colour"
 
+#: lib/bookshelf_settings.lua:3350 lib/bookshelf_settings.lua:3366
+msgid "Folder label colors"
+msgstr "Folder label colours"
+
+#: lib/bookshelf_settings.lua:3353
+msgid "The label inside folder / series / author / genre / tag cards: its background and its text. The cardboard outline around the card itself follows the Border color setting above. Long-press to clear."
+msgstr "The label inside folder / series / author / genre / tag cards: its background and its text. The cardboard outline around the card itself follows the Border colour setting above. Long-press to clear."
+
 #: lib/bookshelf_settings.lua:3237
 msgid "Color of the label text inside folder / series / author / genre / tag cards. The cardboard outline around the card itself follows the Border color setting above."
 msgstr "Colour of the label text inside folder / series / author / genre / tag cards. The cardboard outline around the card itself follows the Border colour setting above."
@@ -4294,6 +4318,14 @@ msgstr "Fill behind the selected shelf in the shelf menu. Left unset, the select
 #: lib/bookshelf_settings.lua:3323 lib/bookshelf_settings.lua:3330
 msgid "Selected shelf text"
 msgstr ""
+
+#: lib/bookshelf_settings.lua:3424 lib/bookshelf_settings.lua:3441
+msgid "Selected shelf colors"
+msgstr "Selected shelf colours"
+
+#: lib/bookshelf_settings.lua:3427
+msgid "The selected shelf in the shelf menu: its fill and its label. Left unset, the selected shelf is drawn by inverting it, the fastest path and identical on every device; setting a color paints it instead. The label defaults to paper white over the fill. Long-press to clear."
+msgstr "The selected shelf in the shelf menu: its fill and its label. Left unset, the selected shelf is drawn by inverting it, the fastest path and identical on every device; setting a colour paints it instead. The label defaults to paper white over the fill. Long-press to clear."
 
 #: lib/bookshelf_settings.lua:3325
 msgid "Label color on the selected shelf. Defaults to paper white over the fill. Long-press to clear."
@@ -6721,6 +6753,18 @@ msgstr ""
 #: lib/bookshelf_widget.lua:20876
 msgid "Choose folder image"
 msgstr ""
+
+#: lib/bookshelf_widget.lua:20888
+msgid "Box colors…"
+msgstr "Box colours…"
+
+#: lib/bookshelf_widget.lua:20889
+msgid "The box's background and the color of its name."
+msgstr "The box's background and the colour of its name."
+
+#: lib/bookshelf_widget.lua:20909
+msgid "Box colors"
+msgstr "Box colours"
 
 #: lib/bookshelf_widget.lua:20915
 msgid "Choose image"

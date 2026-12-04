@@ -304,27 +304,46 @@ local function _applySourceDefaults(draft)
     -- every locale for a label the reader can change in two taps.
     if (draft.label == _("New shelf") or draft.label == "New chip")
             and draft.source then
-        local fresh
-        if draft.source.id and draft.source.id ~= "" then
-            -- Specific-X sources (folder, single_series, etc.): use the
-            -- id as the label, with folder basename special-cased so
-            -- long paths don't blow out the chip pill.
-            if draft.source.kind == "folder" or draft.source.kind == "folder_flat" then
-                fresh = draft.source.id:match("([^/]+)/?$") or draft.source.id
-            elseif draft.source.kind == "opds" then
-                -- The id is an opaque server-key hash (bookshelf_opds_source's
-                -- djb2 digest of the feed URL), not human-readable -- use the
-                -- configured title instead, falling back to the raw key only
-                -- if the server has since vanished.
-                fresh = _resolveOpdsTitle(draft.source.id) or draft.source.id
-            else
-                fresh = draft.source.id
-            end
-        elseif kind and SOURCE_LABEL and SOURCE_LABEL[kind] then
-            fresh = SOURCE_LABEL[kind]()
-        end
+        local fresh = Editor.autoLabel(draft)
         if fresh and fresh ~= "" then draft.label = fresh end
     end
+end
+
+-- autoLabel(draft) -> the name the shelf's source gives it (what a new shelf
+-- is called once its source is picked), or nil. The name dialog's Default
+-- puts it back after the reader renamed the shelf.
+function Editor.autoLabel(draft)
+    local src = draft and draft.source
+    if type(src) ~= "table" then return nil end
+    local kind = src.kind
+    -- A registered source names its shelves itself (MangaDex: "Popular
+    -- manga: Shounen").
+    local Sources = require("lib/bookshelf_sources")
+    local spec = kind and Sources.get(kind)
+    if spec and spec.shelf_name then
+        local ok, name = Sources.call(spec, "shelf_name", src)
+        if ok and type(name) == "string" and name ~= "" then return name end
+    end
+    local fresh
+    if src.id and src.id ~= "" then
+        -- Specific-X sources (folder, single_series, etc.): use the
+        -- id as the label, with folder basename special-cased so
+        -- long paths don't blow out the chip pill.
+        if kind == "folder" or kind == "folder_flat" then
+            fresh = src.id:match("([^/]+)/?$") or src.id
+        elseif kind == "opds" then
+            -- The id is an opaque server-key hash (bookshelf_opds_source's
+            -- djb2 digest of the feed URL), not human-readable -- use the
+            -- configured title instead, falling back to the raw key only
+            -- if the server has since vanished.
+            fresh = _resolveOpdsTitle(src.id) or src.id
+        else
+            fresh = src.id
+        end
+    elseif kind and SOURCE_LABEL and SOURCE_LABEL[kind] then
+        fresh = SOURCE_LABEL[kind]()
+    end
+    return (fresh and fresh ~= "") and fresh or nil
 end
 
 -- _useCollection(draft, name): point the shelf at a KOReader collection, as
@@ -707,8 +726,15 @@ function Editor:editTab(tab_id, opts)
     -- ticks, left by the X before its Apply: kept, as Back keeps them. Then
     -- the flush, and the shelf's rebuild if the last change has not had it
     -- yet. A new shelf that never got a source is not kept (see is_new).
+    -- unwindPages(): leave every page still open as its Back would (set
+    -- once the pages exist, below). A page left open is a question not
+    -- answered: a source's list page (MangaDex) holds the shelf's source
+    -- cleared until it hears back, so closing the editor over it saved the
+    -- shelf with no list.
+    local unwindPages
     local function finish()
         if closed then return end
+        if unwindPages then unwindPages() end
         if is_new and not hasSource() then return discardNew() end
         if not Editor._sameValue(draft, committed) then commit() end
         closed = true
@@ -1109,6 +1135,18 @@ function Editor:editTab(tab_id, opts)
     -- Close, Back or Cancel is that chevron (its callback runs).
     local pages = {}
     local renderPage
+    unwindPages = function()
+        -- Bounded: a Back may open a page of its own (a picker's parent).
+        for _n = 1, 20 do
+            local page = table.remove(pages)
+            if not page then return end
+            if page.back then
+                pcall(page.back)
+            elseif page.spec.tap_close_callback then
+                pcall(page.spec.tap_close_callback)
+            end
+        end
+    end
     local function goBack()
         local page = pages[#pages]
         if not page then return end
@@ -1333,6 +1371,16 @@ function Editor:editTab(tab_id, opts)
                         end, { dynamic = false, svg = true })
                     end,
                 },
+            }
+            -- Default: the name the shelf's source gives it, into the field
+            -- (still to be OK'd), after the reader renamed it.
+            local auto = Editor.autoLabel(draft)
+            row[#row + 1] = {
+                text     = _("Default"),
+                enabled  = auto ~= nil and auto ~= draft.label,
+                callback = function()
+                    if label_dialog and auto then label_dialog:setInputText(auto, true) end
+                end,
             }
             row[#row + 1] = {
                 text             = _("OK"),
@@ -2159,8 +2207,9 @@ function Editor:editTab(tab_id, opts)
         -- BookshelfWidget below gives UIManager a tree to paint before
         -- the flush. Falls back to a tree-less flush if bw isn't
         -- attached (caller didn't pass opts.bw).
+        -- Ghostbusters (Anti-ghosting): a flash of just where it was.
         UIManager:setDirty(bw or nil, function()
-            return "ui", frame.dimen
+            return require("lib/bookshelf_anti_ghost").refresh("ui"), frame.dimen
         end)
     end
 
@@ -2604,20 +2653,23 @@ function Editor:_pickGroupDisplay(draft, on_change, chrome)
                 draft.book_binding = (v == "paperback") and "paperback" or nil
             end)() end })
         -- Series boxes: off, with the first cover (or the series' own image)
-        -- on the front, Plain, a bare front with the name (issue 577), or
-        -- Spines, the books spine-out with the cover across them. Stored as
-        -- true, "plain" or "spines"; any other old value is with a cover.
+        -- on the front, Plain, a bare front with the name (issue 577),
+        -- Spines, the books spine-out with the cover across them, or Lay
+        -- flat, a pile of its books. Stored as true, "plain", "spines" or
+        -- "flat"; any other old value is with a cover.
+        local flat_on = require("lib/bookshelf_series_boxes").FLAT_BOXES
+        local BOX_STYLES = { plain = true, spines = true, flat = flat_on or nil }
+        local box_items = { { key = "off",    label = _("Off") },
+                            { key = "cover",  label = _("Cover") },
+                            { key = "plain",  label = _("Plain") },
+                            { key = "spines", label = _("Spines") } }
+        if flat_on then box_items[#box_items + 1] = { key = "flat", label = _("Lay flat") } end
         add({ type = "segmented", label = _("Series boxes"),
-            items = { { key = "off",    label = _("Off") },
-                      { key = "cover",  label = _("Cover") },
-                      { key = "plain",  label = _("Plain") },
-                      { key = "spines", label = _("Spines") } },
+            items = box_items,
             active = (not draft.series_boxes and "off")
-                or ((draft.series_boxes == "plain" or draft.series_boxes == "spines")
-                    and draft.series_boxes) or "cover",
+                or (BOX_STYLES[draft.series_boxes] and draft.series_boxes) or "cover",
             on_pick = function(v) pick(function()
-                draft.series_boxes = ((v == "plain" or v == "spines") and v)
-                    or (v == "cover") or nil
+                draft.series_boxes = (BOX_STYLES[v] and v) or (v == "cover") or nil
             end)() end })
         -- Stored as false only, nil meaning the default (on). Not
         -- `on and false or nil`: in Lua that is always nil (#439).
@@ -2649,6 +2701,8 @@ function Editor:_pickGroupDisplay(draft, on_change, chrome)
         if draft.book_binding == "paperback" then parts[#parts + 1] = _("paperbacks") end
         if draft.series_boxes == "plain" then parts[#parts + 1] = _("plain series boxes")
         elseif draft.series_boxes == "spines" then parts[#parts + 1] = _("series boxes of spines")
+        elseif draft.series_boxes == "flat" and require("lib/bookshelf_series_boxes").FLAT_BOXES then
+            parts[#parts + 1] = _("series boxes laid flat")
         elseif draft.series_boxes then parts[#parts + 1] = _("series boxes") end
         if not authorOn() then parts[#parts + 1] = _("no author on spines") end
         local ORN_STOPS, best = ornamentStop()
@@ -2837,9 +2891,17 @@ local function _faceLabels()
         standalone = _("Unread standalone"),
         collection = _("In a collection"),
         recent    = _("Recently added"),
+        random    = _("Random"),
         all       = _("All books"),
         chosen    = _("Choose for each book"),
     }
+end
+
+-- _newSeed(old) -> a seed for Face out's Random pick, never the old one.
+function Editor._newSeed(old)
+    local seed = (os.time() * 7919 + math.floor((os.clock() or 0) * 1000)) % 1000003
+    if seed == old then seed = (seed + 1) % 1000003 end
+    return seed
 end
 
 -- _faceOutText(draft, full) -> the set, for the Shelf style row: "Favorites +
@@ -2857,6 +2919,8 @@ function Editor._faceOutText(draft, full)
             if spec.recent then parts[#parts + 1] = T(_("Newest %1"), spec.recent) end
         elseif k == "collection" then
             if spec.collection then parts[#parts + 1] = spec.collection end
+        elseif k == "random" then
+            if spec.random then parts[#parts + 1] = T(_("Random, 1 in %1"), spec.random) end
         elseif spec[k] then
             parts[#parts + 1] = L[k]
         end
@@ -2886,7 +2950,7 @@ function Editor:_openFaceOut(draft, on_change)
             if sp[k] then n = n + 1; only = k end
         end
         if n == 0 then draft.spine_face_out = false
-        elseif n == 1 and only ~= "recent" and only ~= "collection" then
+        elseif n == 1 and only ~= "recent" and only ~= "collection" and only ~= "random" then
             draft.spine_face_out = (only == "favorites") and nil or only
         else
             draft.spine_face_out = sp
@@ -2899,6 +2963,7 @@ function Editor:_openFaceOut(draft, on_change)
     local function isOn(sp, k)
         if k == "recent" then return sp.recent ~= nil end
         if k == "collection" then return sp.collection ~= nil end
+        if k == "random" then return sp.random ~= nil end
         return sp[k] == true
     end
     local function pickCollection()
@@ -2913,10 +2978,19 @@ function Editor:_openFaceOut(draft, on_change)
             -- Switching the collection reason ON needs a name first.
             if k == "collection" and not n.collection then return pickCollection() end
             n.all = nil     -- a reason un-picks "All"
-            -- ...and "Choose for each book", whose turned books it drops.
-            n.chosen, n.spine = nil, nil
+            -- ...and "Choose for each book", whose turned and flat books
+            -- it drops.
+            n.chosen, n.spine, n.flat = nil, nil, nil
             if k == "recent" then
                 n.recent = (n.recent == nil) and SS.FACE_RECENT_DEFAULT or nil
+            elseif k == "random" then
+                -- A seed of its own, so two shelves with Random do not pick
+                -- the same books; kept until Shuffle.
+                if n.random == nil then
+                    n.random, n.random_seed = SS.FACE_RANDOM_DEFAULT, Editor._newSeed()
+                else
+                    n.random, n.random_seed = nil, nil
+                end
             elseif k == "collection" then
                 n.collection = nil
             else
@@ -2950,7 +3024,7 @@ function Editor:_openFaceOut(draft, on_change)
             { type = "chips", items = { toggle("first"), toggle("first_unread"), toggle("standalone") } },
             { type = "heading", text = _("Other") },
             { type = "chips", items = { toggle("favorites", Editor._favGlyph()),
-                toggle("recent"), toggle("collection") } },
+                toggle("recent"), toggle("collection"), toggle("random") } },
         }
         if sp.recent and not sp.all then
             -- How many count as recently added: a 20-book shelf and a
@@ -2960,6 +3034,22 @@ function Editor:_openFaceOut(draft, on_change)
             blocks[#blocks + 1] = { type = "segmented", label = _("How many of the newest"), items = items,
                 active = sp.recent, on_pick = function(n)
                     local x = spec(); x.recent = n; x.all = nil; save(x); changed()
+                end }
+        end
+        if sp.random and not sp.all then
+            -- How many face out at random (issue 626). The same books stay
+            -- picked, page after page and after a restart, until Shuffle.
+            local items = {}
+            for _i, n in ipairs({ 4, 8, 12, 20 }) do
+                items[#items + 1] = { key = n, label = T(_("1 in %1"), n) }
+            end
+            blocks[#blocks + 1] = { type = "segmented", label = _("How many at random"), items = items,
+                active = sp.random, on_pick = function(n)
+                    local x = spec(); x.random = n; x.all = nil; save(x); changed()
+                end }
+            blocks[#blocks + 1] = { type = "row", label = _("Pick other books"), value = _("Shuffle"),
+                callback = function()
+                    local x = spec(); x.random_seed = Editor._newSeed(x.random_seed); save(x); changed()
                 end }
         end
         if sp.collection and not sp.all then
@@ -2989,7 +3079,7 @@ function Editor:_openFaceOut(draft, on_change)
         blocks[#blocks + 1] = { type = "chips", items = whole }
         if sp.chosen then
             blocks[#blocks + 1] = { type = "hint",
-                text = _("Every book faces out until you turn it. Long-press a book on the shelf, then tap 'Face out'.") }
+                text = _("Every book faces out until you turn it. Long-press a book on the shelf, then tap 'Face out' or 'Lay flat'.") }
         end
         return { strip = { { type = "summary", text = summary } }, blocks = blocks }
     end
@@ -3648,7 +3738,10 @@ function Editor:_pickSource(draft, on_close)
                 end
             end
             more = more or {}
-            more[#more + 1] = { text = Sources.label(id) or id, on = cur == id, callback = on_tap }
+            -- A source that asks its own question opens a page, as the
+            -- catalog's row does: the same chevron says so.
+            more[#more + 1] = { text = (Sources.label(id) or id) .. (spec.pick and CHEV or ""),
+                                on = cur == id, callback = on_tap }
         end
         if more then
             if card_only then add({ type = "heading", text = _("More") }) end

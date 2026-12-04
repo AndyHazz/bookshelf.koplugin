@@ -227,6 +227,56 @@ test("downloadedTickOffset: a glyph too big for the card clamps to the border", 
     eq(y, 1, "clamped to CARD_BORDER")
 end)
 
+-- A folder or series stack's cover (mark_downloaded: a MangaDex title with
+-- something downloaded) takes the tick top-left: its bottom is under the
+-- folder's cardboard and its top-right holds the count.
+test("downloadedTickTopLeft: top-left, at the grid tick's insets", function()
+    local x, y = SpineWidget.downloadedTickTopLeft()
+    eq(x, 1 + 3, "CARD_BORDER + the bar's side margin")
+    eq(y, 1 + 3, "CARD_BORDER + the bar's bottom padding")
+end)
+
+test("wantsDownloadedMark: on the device, unless the shelf is all downloads", function()
+    eq(SpineWidget.wantsDownloadedMark({ downloaded = true }), true)
+    eq(SpineWidget.wantsDownloadedMark({ downloaded = true, downloaded_mark_off = true }), false, "Downloaded shelf")
+    eq(SpineWidget.wantsDownloadedMark({}), false)
+    eq(SpineWidget.wantsDownloadedMark(nil), false)
+end)
+
+local function src(p) local f = assert(io.open(p)); local s = f:read("*a"); f:close(); return s end
+
+test("every surface asks wantsDownloadedMark: covers, list rows, stacks, spines, boxes", function()
+    local sw = src("lib/bookshelf_spine_widget.lua")
+    assert(sw:find("%(self%.show_progress or list_badges%) and SpineWidget%.wantsDownloadedMark%(self%.book%)"),
+        "grid cells, face-outs (show_progress) and list thumbnails (list_badges)")
+    assert(sw:find("or self%.mark_downloaded%)"), "a stack's front cover")
+    assert(src("lib/bookshelf_series_stack.lua"):find("mark_downloaded%s*=%s*SpineWidget%.wantsDownloadedMark%(self%.series%)"),
+        "series stack")
+    assert(src("lib/bookshelf_folder_stack.lua"):find("mark_downloaded%s*=%s*SpineWidget%.wantsDownloadedMark%(self%.folder%)"),
+        "folder stack")
+    local ss = src("lib/bookshelf_spine_shelf.lua")
+    assert(ss:find("not e%.face_out and DownloadedMark%.wanted%(self%.book%)"),
+        "a spine (a face-out wears the cover's)")
+    assert(ss:find("CoverProgress%.GLYPH_DOWNLOADED, face, night"), "the spine paints the tick")
+    -- And the cloud (not on the device), the other way round.
+    assert(ss:find("wanted%(self%.book%) and \"D\"%s+or %(DownloadedMark%.cloud%(self%.book%) and %(self%.book%.downloading and \"c\" or \"C\"%) or \"%-\"%)"),
+        "a spine's cached render knows whether it wears the tick or the cloud (one file, two shelves)")
+    local bx = src("lib/bookshelf_series_box_widget.lua")
+    assert(bx:find("downloaded_mark\"%)%.wanted%(self%.book%) then return end"), "a series box")
+    assert(bx:find("self:_paintDownloaded%(bb, x, y%)"), "both box styles paint it")
+end)
+
+test("Box.markOrigin: inside the frame of a spine-out box, inside a slipcase's walls", function()
+    local body = assert(src("lib/bookshelf_series_box_widget.lua"):match(
+        "\nfunction Box%.markOrigin%(shape, top%)\n(.-)\nend\n"))
+    local f = assert(load("return function(shape, top)\n" .. body .. "\nend", "markOrigin", "t",
+        { math = math, Screen = { scaleBySize = function(_s, v) return v end } }))()
+    local x, y = f({ style = "spines", border = 4, lid = 10 }, 20)
+    eq(x, 4 + 3); eq(y, 20 + 10 + 4 + 3)
+    x, y = f({ style = "slipcase", wall = 5, rise = 30 }, 20)
+    eq(x, 5 + 3); eq(y, 20 + 30 + 3)
+end)
+
 -- _cardDimensions: the LAYOUT half of the drop shadow. The shadow paints into
 -- an L of pixels on the right and bottom edges, and those pixels are taken off
 -- the card here -- so "no drop shadow" and "give the cover its slot back" are

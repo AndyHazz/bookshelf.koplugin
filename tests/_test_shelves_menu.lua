@@ -24,8 +24,11 @@ local settings = io.open("lib/bookshelf_settings.lua"):read("*a")
 t.test("the menu is named for the job, not the noun", function()
     -- The label now travels through MenuIcons.label, so match the string
     -- itself rather than the assignment it used to sit in.
-    assert(main:find('_("Edit shelves', 1, true), "the shelves entry should read Edit shelves")
-    assert(not main:find("Bookshelf shelves", 1, true), "the old label is still there")
+    -- "Edit shelf menu" since it also holds the menu's own look (rows,
+    -- rounded corners, widths, case), not just the shelves in it.
+    assert(main:find('_("Edit shelf menu', 1, true), "the shelves entry should read Edit shelf menu")
+    assert(not main:find('_("Edit shelves', 1, true), "the old label is still there")
+    assert(not main:find("Bookshelf shelves", 1, true), "the older label is still there")
 end)
 
 t.test("the size editor says what it adjusts, panel included", function()

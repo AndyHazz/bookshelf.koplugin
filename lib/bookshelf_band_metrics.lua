@@ -58,7 +58,15 @@ BandMetrics.DEFAULT_SCALE = 100
 -- settings file might hold, reads as 100.
 function BandMetrics.scale(key)
     local v = Store.read(key)
-    if type(v) ~= "number" then return BandMetrics.DEFAULT_SCALE end
+    if type(v) ~= "number" then -- bandHeight(row_h, rows) -> the shelf menu's height with that many rows:
+-- the rows and a line between each. The layout reserves this; a row is
+-- row_h (cellHeight), which is what the strip is given as its height.
+function BandMetrics.bandHeight(row_h, rows)
+    rows = math.max(1, math.floor(tonumber(rows) or 1))
+    return rows * row_h + (rows - 1) * Size.border.thin
+end
+
+return BandMetrics.DEFAULT_SCALE end
     return v
 end
 
@@ -118,6 +126,14 @@ end
 -- point size.
 function BandMetrics.scaled(n, key)
     return ListGeom.scalePercent(n, BandMetrics.scale(key))
+end
+
+-- bandHeight(row_h, rows) -> the shelf menu's height with that many rows:
+-- the rows and a line between each. The layout reserves this; a row is
+-- row_h (cellHeight), which is what the strip is given as its height.
+function BandMetrics.bandHeight(row_h, rows)
+    rows = math.max(1, math.floor(tonumber(rows) or 1))
+    return rows * row_h + (rows - 1) * Size.border.thin
 end
 
 return BandMetrics

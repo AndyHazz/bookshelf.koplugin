@@ -778,8 +778,10 @@ test("the hero drops %bar{rel} when it drops %bar", function()
     -- one-line version it ran on and swallowed unrelated source that happened
     -- to contain a brace pattern -- so the test passed the check it was
     -- supposed to fail and reported the wrong reason for failing the next one.
+    -- (pbook: the book as the progress line expands it, without a position
+    -- when Sources.noPosition says it has none.)
     local block = src:match(
-        "if not %(book and book%.book_pct%) then(.-)if not Tokens%.isEmpty")
+        "if not %(pbook and pbook%.book_pct%) then(.-)if not Tokens%.isEmpty")
     assert(block, "the unopened-book strip is gone or was renamed")
     -- COMMENTS OUT FIRST, the same precaution _test_list_row_budget takes on
     -- its own source read: the comment beside this code quotes the pattern it

@@ -35,8 +35,33 @@ local function shelf(depth_chain, drills)
     s._drillBackTo = function(self, d) self.went = "drill" .. d end
     s._openSearchDialog = function(self, q) self.dialog = q end
     s._afterChipEdit = function() end
+    s._sourceSearchDrill = function() return nil end
     return s
 end
+
+-- A registered source's own search (MangaDex): the pill and the list edit the
+-- search, Back leaves it, a crumb below it climbs.
+t.test("a source's search: pill and list edit it, Back leaves, deeper crumbs climb", function()
+    local drill = { search = "MangaDex search", list_source = { list = "search", query = "berserk" } }
+    local function src(drills)
+        local s = shelf(0, drills)
+        s._sourceSearchDrill = function() return drill end
+        s._sourceSearch = function(self, q) self.searched = q or false end
+        return s
+    end
+    local s = src({ { kind = "source_nav" } })
+    method()(s, 0, false); eq(s.searched, "berserk")
+    s = src({ { kind = "source_nav" } })
+    method()(s, 1, false); eq(s.searched, "berserk", "the list crumb")
+    s = src({ { kind = "source_nav" }, { kind = "source_nav" } })
+    method()(s, 1, false); eq(s.searched, nil); eq(s.went, 1)
+    s = src({ { kind = "source_nav" } })
+    method()(s, -1, false); eq(s.went, "drill0")
+    -- A tag's list: no text to start from.
+    drill = { search = "MangaDex search", list_source = { list = "genre" } }
+    s = src({ { kind = "source_nav" } })
+    method()(s, 0, false); eq(s.searched, false)
+end)
 
 t.test("the crumb of the shelf on screen opens its settings", function()
     edited = nil; switch_on = true

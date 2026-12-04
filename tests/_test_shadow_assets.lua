@@ -176,6 +176,45 @@ do
     ok(spines >= 2, "the spines either side keep theirs: " .. spines)
 end
 
+-- a stack with a book turned out: its columns replaced by those of the
+-- books still lying (empty for a book alone), so its neighbour's wedge runs
+-- on into where it stood and nothing marks it; books raised off the foot
+-- (lying on the turned one) get no contact line and their wedge no plank
+-- part (it tapers to their foot)
+do
+    SA._cache["dg100"] = set()
+    local bb = fakeBB()
+    local cols = { { x = 0, w = 5, h = 8 }, { x = 7, w = 5, h = 8, replace = {} } }
+    SA.paintRow(bb, 0, 0, cols, { stand_h = 20, width = 40, below = 2 })
+    local reach, at_gone = 0, false
+    for _i, b in ipairs(bb.blits) do
+        local wedge = type(b.src) == "table" and b.src.name == "wedge"
+        if wedge and b.dx >= 5 then reach = math.max(reach, b.dx + b.w) end
+        if wedge and (b.dx == 12 or b.dx + b.w == 7) then at_gone = true end
+        if b.src == "FL" and b.dx >= 7 then at_gone = true end
+        if b.src == "TOP" and b.dx == 7 then at_gone = true end
+    end
+    ok(reach == 9, "the neighbour's wedge runs its whole width into the empty spot: " .. reach)
+    ok(not at_gone, "a replaced column still painted")
+    ok(#SA.flatten(cols) == 1 and SA.flatten({ cols[1] })[1] == cols[1], "flatten")
+    SA._cache["dg100"] = set()
+    bb = fakeBB()
+    cols = { { x = 10, w = 5, h = 12, foot = 6, raised = true } }
+    SA.paintRow(bb, 0, 0, cols, { stand_h = 20, width = 40, below = 2, wall = 3 })
+    local feet, low_rows = 0, false
+    for _i, b in ipairs(bb.blits) do
+        if b.src == "FL" or b.src == "FR" then feet = feet + 1 end
+        if type(b.src) == "table" and b.src.name == "wedge" and b.dy + b.h > 14 + 2 then low_rows = true end
+    end
+    ok(feet == 0, "a contact line under raised books")
+    ok(not low_rows, "a raised column's wedge reaches below its foot")
+    local joined
+    for _i, b in ipairs(bb.blits) do if type(b.src) == "table" and b.src.name == "wedge" then joined = b.src end end
+    ok(joined and joined.copies[2] and joined.copies[2].src.name:match("^LOWL?@4x3$"),
+       "a raised column's wedge has a plank part of more than its one row: "
+       .. tostring(joined and joined.copies[2] and joined.copies[2].src.name))
+end
+
 -- the halo runs on over the spine's top row: the page block leaves that
 -- row unpainted between its boards for the shadow behind to show
 do

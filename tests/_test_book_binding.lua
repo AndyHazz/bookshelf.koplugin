@@ -35,6 +35,16 @@ t.test("series overrides win on every shelf; Follow shelf removes only that choi
     eq(book.binding, nil); eq(book.cover_bb, "borrowed")
 end)
 
+t.test("a record's binding hint beats the shelf, not its series' own choice", function()
+    local hinted = {series_name="Hinted", binding_hint="paperback"}
+    eq(M.resolve(hinted, hinted, {book_binding="hardcover"}), "paperback")
+    eq(M.resolve({}, hinted, {book_binding="hardcover"}), "paperback", "a group's hint reaches its light members")
+    assert(M.setSeries("Hinted", "hardcover"))
+    eq(M.resolve(hinted, hinted, M.applyOptions({}, "plain")), "hardcover")
+    assert(M.setSeries("Hinted", nil))
+    eq(M.resolve({binding_hint="bogus"}, {}, {book_binding="hardcover"}), "hardcover")
+end)
+
 t.test("invalid values fall back without rewriting or dropping unrelated preferences", function()
     F.settings.series_bindings.Bad = "future"
     local old, count = F.settings.series_bindings, F.flushes
@@ -96,6 +106,7 @@ local function groupMenu(mode, kind)
         _selection={stackState=function() return "none" end, contains=function() return false end},
         _resolveStackPaths=function() return {} end,
         _viewMode=function() return mode end, _isSpineMode=method("_isSpineMode", ""),
+        _seriesBoxesEnabled=function() return false end,
         _rebuild=function() state.rebuilds=state.rebuilds+1; Shelf.dropPlanCache() end,
     }
     method("_openGroupMenu", ", group, kind")(w, {series_name="Saga",path="/library"}, kind)

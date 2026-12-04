@@ -18,6 +18,11 @@ local function load_due(opts)
         BookshelfWidget = BW,
         BookshelfSettings = { isTrue = function(k)
             return k == "shelf_full_refresh" and opts.on or false end },
+        -- Anti-ghosting: "auto" is what the old toggle on was.
+        AntiGhost = {
+            busting = function() return opts.bust and opts.eink ~= false or false end,
+            mode = function() return opts.bust and "ghostbusters" or (opts.on and "auto" or "off") end,
+        },
         Device = { hasEinkScreen = function() return opts.eink ~= false end },
         UIManager = { FULL_REFRESH_COUNT = opts.rate },
     }, { __index = _G })
@@ -35,6 +40,12 @@ end
 
 t.test("off by default: never flashes", function()
     assert(pattern(load_due{ on = false, rate = 1 }, 4) == "....")
+end)
+
+t.test("Ghostbusters flashes every turn, whatever KOReader's rate", function()
+    assert(pattern(load_due{ bust = true, rate = 0 }, 4) == "FFFF")
+    assert(pattern(load_due{ bust = true, rate = 6 }, 3) == "FFF")
+    assert(pattern(load_due{ bust = true, eink = false, rate = 1 }, 2) == "..", "e-ink only")
 end)
 
 t.test("Every page flashes every turn", function()

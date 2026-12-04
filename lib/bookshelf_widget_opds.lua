@@ -3429,7 +3429,11 @@ end
 -- to clear it. Offered from any row of the catalogue, which is where a reader
 -- who wants out of a too-deep start will be standing.
 function BookshelfWidget:_openOpdsNavMenu(rec)
-    if rec and rec.source_nav then return end
+    if rec and rec.source_nav then
+        -- A registered source's folder: its own details, if it has any.
+        require("lib/bookshelf_sources").folderInfo(rec, { widget = self })
+        return
+    end
     if not (rec and rec.opds and rec.opds.feed_url) then return end
     local tab = require("lib/bookshelf_tab_model").getById(self.chip)
     if not (tab and tab.source and tab.source.kind == "opds") then return end

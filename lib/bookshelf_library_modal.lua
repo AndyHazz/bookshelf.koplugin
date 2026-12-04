@@ -179,10 +179,12 @@ function LibraryModal:onCloseWidget()
     if input and input.isKeyboardVisible and input:isKeyboardVisible() then
         input:onCloseKeyboard()
     end
+    -- Ghostbusters (Anti-ghosting): a flash of where it was.
+    local mode = require("lib/bookshelf_anti_ghost").refresh("ui")
     if self.config and self.config.over and self._shown_rect then
-        UIManager:setDirty("all", "ui", Geom:new(self._shown_rect))
+        UIManager:setDirty("all", mode, Geom:new(self._shown_rect))
     else
-        UIManager:setDirty("all", "ui")
+        UIManager:setDirty("all", mode)
     end
     -- config.on_closed: the caller's once-per-close hook, however the modal
     -- was closed (a footer button, the title's X, Back).

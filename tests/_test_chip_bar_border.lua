@@ -315,7 +315,7 @@ t.test("the outline reaches out per side, not all round", function()
 end)
 
 t.test("the strip asks for it on the sides that touch its edge", function()
-    local call = src:match("(local wants_button.-\n        local chip_slot)")
+    local call = src:match("(local wants_button.-\n%s*local chip_slot)")
     assert(call, "the chips-mode button block moved or was renamed")
     local out = call:match("out%s*=%s*{(.-)}")
     assert(out, "the chips-mode button no longer says where its edges go")
@@ -344,7 +344,7 @@ t.test("every FILLED chip is a button, but only an action chip gets a roof", fun
     local call = src:match("local wants_button = ([^\n]+)")
     assert(call and call:match("^is_active") and not call:find("chip.action", 1, true),
         "wants_button reads: " .. tostring(call))
-    local body = src:match("(local wants_button.-\n        local chip_slot)")
+    local body = src:match("(local wants_button.-\n%s*local chip_slot)")
     assert(body:match("pointer = chip%.action and"),
         "the roof must still be an action chip's alone")
     -- every unfilled chip keeps the plain cell it always had
@@ -381,7 +381,7 @@ t.test("neither button draws the side facing another button", function()
     assert(body, "EdgeRing:paintTo moved or was renamed")
     assert(body:match("if not self%.no_l then") and body:match("if not self%.no_r then"),
         "a side must be skippable, or two buttons meeting draw two outlines")
-    local call = src:match("(local wants_button.-\n        local chip_slot)")
+    local call = src:match("(local wants_button.-\n%s*local chip_slot)")
     assert(call:match("no_l = _isButton%(render_chips%[i %- 1%]%)")
        and call:match("no_r = _isButton%(render_chips%[i %+ 1%]%)"),
         "each button must skip the side whose neighbour is another button")
@@ -485,7 +485,8 @@ t.test("the pending flash does not reach above the strip", function()
     assert(body, "flashPending moved or was renamed")
     assert(body:find('"fast"', 1, true), "the flash is meant to be quick")
     local y = body:match("\n%s*y = ([^,\n]+),")
-    assert(y and y:match("^self%.dimen%.y$"),
+    -- the strip's top, or (several rows) its row's top: never above it
+    assert(y and (y:match("^self%.dimen%.y$") or y:match("^self%.dimen%.y %+ %(d%.y or 0%)$")),
         "y is " .. tostring(y) .. "; anything above the strip is not solid "
         .. "ground and A2 will crush it")
     local h = body:match("\n%s*h = ([^,\n]+),")

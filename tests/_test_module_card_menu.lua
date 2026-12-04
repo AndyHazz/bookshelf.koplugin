@@ -6,7 +6,7 @@ package.path = "./?.lua;" .. package.path
 local t = dofile("tests/_helpers.lua").runner()
 
 local suffix = ""
-local shown, closed, picked = nil, 0, nil
+local shown, closed, picked, pickedPair = nil, 0, nil, nil
 local function c8(v) return { a = v, getColor8 = function(self) return self end } end
 package.loaded["ffi/blitbuffer"] = { Color8 = c8 }
 package.loaded["lib/bookshelf_i18n"] = { gettext = function(s) return s end }
@@ -23,6 +23,9 @@ package.loaded["lib/bookshelf_cover_progress"] = {
 package.loaded["lib/bookshelf_color"] = { invertValue = function(r) return r end }
 package.loaded["lib/bookshelf_settings"] = {
     valueText = function(raw) return raw and ("grey " .. raw.grey) or "default" end,
+    _pickColorPair = function(_self, pair, title, menu, refresh, anchor, store)
+        pickedPair = { pair = pair, title = title, menu = menu, refresh = refresh, store = store }
+    end,
     _pickColor = function(_self, key, field, _pct, _title, _menu, refresh, _anchor, wood)
         picked = { key = key, field = field, store = wood and wood.store, refresh = refresh }
     end,
@@ -67,13 +70,34 @@ t.test("its rows: the card's four, then the spec's, labelled for the look on scr
         for _i, b in ipairs(row) do ids[#ids + 1] = b.id or b.text end
     end
     -- Close is the title's X (withClose), not a row.
-    assert(table.concat(ids, ",") == "bg,border,border_color,ink,bar,Reset", table.concat(ids, ","))
-    assert(shown:getButtonById("bg").text == "Card background: default", shown:getButtonById("bg").text)
+    assert(table.concat(ids, ",") == "colors,border,border_color,bar,Reset", table.concat(ids, ","))
+    assert(shown:getButtonById("colors").text == "Colors: default on default", shown:getButtonById("colors").text)
     assert(shown:getButtonById("border").text == "Card border: On")
     -- No background of its own: the text is the shared ink, so "default".
-    assert(shown:getButtonById("ink").text == "Card text: default", shown:getButtonById("ink").text)
     Menu.show(ctxFor({ id = "q", module = "quote", colors = { bg = { grey = 3 } } }))
-    assert(shown:getButtonById("ink").text == "Card text: Auto", "its own background: Auto")
+    assert(shown:getButtonById("colors").text == "Colors: Auto on grey 3", "its own background: Auto, "
+        .. shown:getButtonById("colors").text)
+    Menu.show(ctxFor({ id = "q", module = "quote", colors = { bg = { grey = 3 }, ink = { grey = 9 } } }))
+    assert(shown:getButtonById("colors").text == "Colors: grey 9 on grey 3")
+end)
+
+t.test("the Colors row opens the pair picker on bg and ink, sampled with the module's title", function()
+    suffix = ""
+    pickedPair, picked = nil, nil
+    local ctx = ctxFor({ id = "q", module = "quote" })
+    Menu.show(ctx)
+    shown:getButtonById("colors").callback()
+    assert(pickedPair and not picked, "not the pair picker")
+    assert(pickedPair.pair.bg.raw_key == "bg" and pickedPair.pair.fg.raw_key == "ink")
+    assert(pickedPair.pair.fg.auto == true and pickedPair.pair.sample == "Quote")
+    assert(pickedPair.store and pickedPair.store.themed, "not the module's store")
+    pickedPair.store.partSave("bg", { grey = 5 })
+    pickedPair.refresh()
+    assert(ctx.entry.colors.bg.grey == 5 and ctx.saves == 1)
+    assert(shown:getButtonById("colors").text == "Colors: Auto on grey 5", shown:getButtonById("colors").text)
+    shown:getButtonById("border").callback()
+    shown:getButtonById("border_color").callback()
+    assert(picked and picked.key == "border_color", "the border color row stays single")
 end)
 
 t.test("Card border switches off and on, saved on the module", function()

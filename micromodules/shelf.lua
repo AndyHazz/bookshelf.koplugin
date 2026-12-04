@@ -76,7 +76,7 @@ local function shelfCoverRowH(bw)
     local ok, cw, ch = pcall(bw._currentSlotDims, bw)
     if not (ok and cw and ch) then return nil end
     local SpineWidget = require("lib/bookshelf_spine_widget")
-    return ch + 2 * SpineWidget.badgeOverhang(cw)
+    return ch + 2 * SpineWidget.badgeOverhang(cw, ch)
 end
 
 -- The source to fetch a shelf's BOOKS from: a folder shelf's top level can be

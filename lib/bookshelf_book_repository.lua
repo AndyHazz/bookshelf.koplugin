@@ -401,13 +401,49 @@ local function genreData(filepath, cb, info, cp)
     return resolved, { calibre = calibre, embedded = embedded }
 end
 
+-- ─── a comic's ComicInfo.xml (issue 482) ────────────────────────────────────
+-- What KOReader knows of a CBZ is its file name: no title, writers, series
+-- or blurb. A comic archive that carries a ComicInfo.xml has all of those,
+-- read in the background with its date (lib/bookshelf_published comic), and
+-- they stand in for KOReader's own here. Custom metadata and Calibre still
+-- come first (_resolveTextMeta): this only replaces what BIM would have said.
+--
+-- Repo._withComicInfo(fp, info) -> info, or a copy of it with the comic's
+-- fields. A field, not a local: this file is at Lua's 200-local limit.
+function Repo._withComicInfo(fp, info)
+    local ok, ci = pcall(function() return require("lib/bookshelf_published").comic(fp) end)
+    if not (ok and type(ci) == "table") then return info end
+    local out = {}
+    for k, v in pairs(info or {}) do out[k] = v end
+    local num = ci.number and tonumber(ci.number)
+    local vol = ci.volume and tonumber(ci.volume)
+    if ci.title then
+        out.title = ci.title
+    elseif ci.series then
+        -- No title of its own: an issue is named by its series and number.
+        out.title = ci.series .. ((ci.number and (" #" .. ci.number))
+                                 or (ci.volume and (", Vol. " .. ci.volume)) or "")
+    end
+    local who = ci.writer or ci.penciller
+    if who then out.authors = who:gsub("%s*[,;]%s*", "\n") end
+    if ci.series then
+        out.series = ci.series
+        out.series_index = num or vol
+    end
+    if ci.summary then out.description = ci.summary end
+    if ci.genre or ci.tags then out.keywords = ci.genre or ci.tags end
+    if ci.language then out.language = ci.language end
+    return out
+end
+
 -- ─── textual metadata resolution ─────────────────────────────────────────────
 -- One place where a book's title / authors / series / language are decided,
 -- for BOTH record builders (buildBookMeta and _buildLightMetaFromInfo). They
 -- carried a copy of this chain each, and a copy that drifts is exactly how the
 -- shelf and the chips built from it end up disagreeing about the same book.
 --
--- Priority: KOReader custom metadata > Calibre > BIM > filename.
+-- Priority: KOReader custom metadata > Calibre > BIM (a comic's ComicInfo.xml
+-- over it, Repo._withComicInfo) > filename.
 --
 --   * custom metadata is the user (or a plugin acting for them) saying what
 --     this book IS -- the only source here that is a statement rather than an
@@ -1480,6 +1516,8 @@ function Repo.buildBookMeta(filepath, opts)
     -- fields Calibre doesn't track: cover_bb (binary), has_cover,
     -- page_count. Where Calibre has no entry for a book (non-Calibre
     -- libraries, or new books not yet imported), we fall back to BIM.
+    -- A comic's own ComicInfo.xml over what KOReader read of it (issue 482).
+    info = Repo._withComicInfo(filepath, info)
     local cb = _calibreMetadataFor(filepath)
     -- One read of the book's custom metadata, shared by the text resolution
     -- and the genre source below (the genre path used to make this read on
@@ -1700,7 +1738,7 @@ end
 -- per-book entry point (used when a caller doesn't want to materialize
 -- the whole map, and as the fallback path inside the cache builder).
 local function _buildLightMetaFromInfo(fp, info)
-    info = info or {}
+    info = Repo._withComicInfo(fp, info or {})
     local cb = _calibreMetadataFor(fp)
     local cp = _customPropsFor(fp)
 
@@ -3043,6 +3081,21 @@ function Repo.lightMetaReady(fps)
     _bumpDataGeneration()
 end
 
+-- Repo.comicInfoReady(fps): comics whose ComicInfo.xml was just read
+-- (lib/bookshelf_published on_comic). Their records were built from the file
+-- name: drop them, light and full, and the groups built from them, so the
+-- next lookup takes the comic's own title, writers and series.
+function Repo.comicInfoReady(fps)
+    for _k, entry in pairs(_light_meta_cache) do
+        for _i, fp in ipairs(fps or {}) do
+            if entry.map then rawset(entry.map, fp, nil) end
+        end
+    end
+    for _i, fp in ipairs(fps or {}) do _meta_record_cache[fp] = nil end
+    Repo.invalidateBookCache("comicinfo")
+    _bumpDataGeneration()
+end
+
 function Repo.invalidateLightMeta()
     _bumpDataGeneration()
     _light_meta_cache = {}
@@ -3544,6 +3597,45 @@ local function _dirsChanged(dirs)
     return false
 end
 
+-- Repo._listingsChanged(listings) -> true when a directory the walk listed
+-- now holds a name it did not, or lost one (or is gone).
+--
+-- _dirsChanged trusts a directory's mtime to move when its contents do. A
+-- book copied from a computer over USB can break that: calibre writing to a
+-- FAT reader from Windows (and likely macOS) leaves the folder's modified
+-- time as it was, so the walk saved last session was taken as current and
+-- the new books never showed (Reddit report: "I end up having to run the
+-- indexing and it scans all 1000+ books"). Reading each listed directory's
+-- names asks the contents themselves, with no stat per entry. Too slow for
+-- every shelf build, and kept off the start-up path the saved walk exists to
+-- make quick: the shelf asks Repo.verifyWalk in the background a few seconds
+-- after it opens, and after a USB unplug. Sidecars (.sdr) and hidden names
+-- are left out: opening a book makes one, and that is not a new book.
+-- A field, not a local: this file is at Lua's 200-local limit.
+function Repo._listingsChanged(listings)
+    if type(listings) ~= "table" then return true end
+    local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
+    if not (ok_lfs and lfs and lfs.dir) then return true end
+    local function counts(name)
+        return name:sub(1, 1) ~= "." and name:sub(-4) ~= ".sdr"
+    end
+    for dir, set in pairs(listings) do
+        local want = 0
+        for name in pairs(set) do if counts(name) then want = want + 1 end end
+        local have, extra = 0, false
+        local ok = pcall(function()
+            for name in lfs.dir(dir) do
+                if counts(name) then
+                    have = have + 1
+                    if not set[name] then extra = true; break end
+                end
+            end
+        end)
+        if not ok or extra or have ~= want then return true end
+    end
+    return false
+end
+
 -- ─── walk disk snapshot ──────────────────────────────────────────────────────
 -- _walk_cache is memory-only, so the recursive directory walk ran on every
 -- cold start: 135ms for 247 files across 29 directories on a PW5, and it
@@ -3790,6 +3882,21 @@ local function cachedWalk(home, depth)
     local copy = {}
     for i = 1, #entry.list do copy[i] = entry.list[i] end
     return copy
+end
+
+-- Repo.verifyWalk() -> true when a walk this session holds (from this
+-- session or the saved one from the last) no longer matches its
+-- directories' contents (Repo._listingsChanged), which it then drops so the
+-- next build walks again. A copy over USB may have left every folder's mtime
+-- as it was. Nothing to do (false) before the session's first walk.
+function Repo.verifyWalk()
+    for _key, entry in pairs(_walk_cache) do
+        if entry and entry.listings and Repo._listingsChanged(entry.listings) then
+            Repo.invalidateWalkCache()
+            return true
+        end
+    end
+    return false
 end
 
 -- Repo.countFinishedBooks() -> how many books in the library are Finished.

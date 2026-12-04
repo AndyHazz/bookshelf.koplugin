@@ -30,9 +30,17 @@ local _asked = {}         -- fp -> true: queued or read this session
 local _running = false
 local _armed = false
 local _broken = false     -- a fork failed: stop asking for the session
+local _comic_memo = {}    -- fp -> decoded ComicInfo fields, or false (none)
 
 -- Set by the shelf: function(fps) repaints those books where they show.
 M.on_filled = nil
+-- Set by the shelf: function(fps) for books just found to read right to
+-- left (manga), which are drawn differently (lib/bookshelf_manga).
+M.on_direction = nil
+-- Set by the shelf: function(fps) for comics whose ComicInfo.xml was just
+-- read and gave them a title, writers or series (issue 482): their records
+-- are built again.
+M.on_comic = nil
 
 local function facts()
     local ok, F = pcall(require, "lib/bookshelf_book_facts_db")
@@ -57,7 +65,8 @@ end
 -- ── The background read ────────────────────────────────────────────────────
 
 -- spawn(batch, done): reads every file in batch in a forked child and calls
--- done({ [fp] = { date = "YYYY..." | "", mtime = n } }) on the main process,
+-- done({ [fp] = { date = "YYYY..." | "", rtl = 1|0, mtime = n, ci = packed | nil } })
+-- on the main process (ci: a comic's ComicInfo fields, "" for none),
 -- or done(nil) when the child could not be started. Replaced in tests.
 function M._spawn(batch, done)
     local ok_u, util = pcall(require, "ffi/util")
@@ -67,12 +76,15 @@ function M._spawn(batch, done)
     end
     local pid, fd = util.runInSubProcess(function(_pid, write_fd)
         local lfs = require("libs/libkoreader-lfs")
-        local P = require("lib/bookshelf_pubdate")
+        local FileFacts = require("lib/bookshelf_file_facts")
         local lines = {}
         for i, fp in ipairs(batch) do
-            local date = P.read(fp) or ""
+            local date, rtl, ci = FileFacts.read(fp)
             local mtime = lfs.attributes(fp, "modification") or 0
-            lines[i] = date .. "\t" .. tostring(mtime)
+            -- The comic field last, and only for comics: it carries no tab
+            -- or newline (encodeComic), and "-" marks "not a comic".
+            lines[i] = (date or "") .. "\t" .. (rtl and "1" or "0") .. "\t" .. tostring(mtime)
+                .. "\t" .. (ci or "-")
         end
         util.writeToFD(write_fd, table.concat(lines, "\n") .. "\n", true)
     end, true)
@@ -85,9 +97,11 @@ function M._spawn(batch, done)
             for line in out:gmatch("([^\n]*)\n") do
                 k = k + 1
                 local fp = batch[k]
-                local date, mtime = line:match("^([^\t]*)\t(%d+)$")
+                local date, rtl, mtime, ci = line:match("^([^\t]*)\t([01])\t(%d+)\t?([^\t]*)$")
                 if fp and date then
-                    res[fp] = { date = date, mtime = tonumber(mtime) }
+                    res[fp] = { date = date, rtl = tonumber(rtl), mtime = tonumber(mtime),
+                                ci = (ci ~= "-" and ci ~= nil and require("lib/bookshelf_file_facts").isComic(fp))
+                                     and ci or nil }
                 end
             end
             return done(res)
@@ -125,11 +139,21 @@ local function finish(res)
         for fp in pairs(res) do fps[#fps + 1] = fp end
         pcall(F.prefetch, fps)
     end
+    local turned, comics = {}, {}
     for fp, r in pairs(res) do
-        -- A date the reader set while this batch was being read stands.
+        -- A date the reader set while this batch was being read stands; the
+        -- reading direction and a comic's fields are the file's either way.
         local e = F and F.get(fp)
-        if F and not (e and e.pdm == M.USER_MTIME) then F.put(fp, { pd = r.date, pdm = r.mtime }) end
+        if F then
+            if e and e.pdm == M.USER_MTIME then
+                F.put(fp, { rtl = r.rtl or 0, ci = r.ci })
+            else
+                F.put(fp, { pd = r.date, pdm = r.mtime, rtl = r.rtl or 0, ci = r.ci })
+            end
+        end
         if r.date ~= "" then filled[#filled + 1] = fp end
+        if r.rtl == 1 then turned[#turned + 1] = fp end
+        if r.ci and r.ci ~= "" then comics[#comics + 1] = fp end
     end
     if F and next(res) and F.flushSoon then F.flushSoon() end
     -- The Published sort remembers each record's year; new dates void that.
@@ -138,6 +162,13 @@ local function finish(res)
     end
     if #filled > 0 and M.on_filled then
         pcall(M.on_filled, filled)
+    end
+    if #turned > 0 and M.on_direction then
+        pcall(M.on_direction, turned)
+    end
+    if #comics > 0 then
+        for _i, fp in ipairs(comics) do _comic_memo[fp] = nil end
+        if M.on_comic then pcall(M.on_comic, comics) end
     end
     if #_order > 0 then run() end
 end
@@ -256,6 +287,44 @@ function M.info(b, opts)
     return nil, "none"
 end
 
+-- rtl(book) -> true (reads right to left), false, or nil (not read yet:
+-- now queued, read with its date). Only the formats that can say so
+-- (FileFacts.tellsDirection) are ever read for it; every other book is false.
+-- From the stored map, so a shelf asking for every book costs one query a
+-- session.
+function M.rtl(b)
+    local fp = localPath(b)
+    if not fp then return false end
+    if not require("lib/bookshelf_file_facts").tellsDirection(fp) then return false end
+    local e = stored(fp)
+    if e and e.rtl ~= nil then return e.rtl == 1 end
+    M.enqueue(fp)
+    return nil
+end
+
+-- comic(fp) -> a comic archive's ComicInfo fields ({ title=, series=,
+-- number=, writer=, ... }, lib/bookshelf_file_facts comicInfo), or nil: not a
+-- comic, none in the file, or not read yet (now queued; on_comic says when
+-- it lands). From one map a session, so building every record of a large
+-- comic library costs one query, not one a book.
+function M.comic(fp)
+    if type(fp) ~= "string" then return nil end
+    local hit = _comic_memo[fp]
+    if hit ~= nil then return hit or nil end
+    local FileFacts = require("lib/bookshelf_file_facts")
+    if not FileFacts.isComic(fp) then return nil end
+    local F = facts()
+    local map = F and F.comicMap and F.comicMap()
+    local packed = map and map[fp]
+    if packed == nil then
+        M.enqueue(fp)
+        return nil
+    end
+    local t = FileFacts.decodeComic(packed)
+    _comic_memo[fp] = t or false
+    return t
+end
+
 -- forRecord(book) -> "YYYY" | ""
 function M.forRecord(b)
     local date = M.info(b)
@@ -311,23 +380,32 @@ function M.forget(fp, mtime)
     local F = facts()
     if not (F and type(fp) == "string") then return end
     local e = F.get(fp)
-    if not (e and e.pd ~= nil) then return end
-    if e.pdm == M.USER_MTIME then return end
+    if not (e and (e.pd ~= nil or e.rtl ~= nil or e.ci ~= nil)) then return end
+    _comic_memo[fp] = nil
+    if e.pdm == M.USER_MTIME then
+        -- The reader's date stays; the direction and the comic's fields are
+        -- read again.
+        if e.rtl ~= nil or e.ci ~= nil then F.put(fp, { rtl = false, ci = false }); _asked[fp] = nil end
+        return
+    end
     if mtime == nil then
         local ok, lfs = pcall(require, "libs/libkoreader-lfs")
         mtime = ok and lfs and lfs.attributes(fp, "modification") or nil
     end
     if e.pdm and mtime and e.pdm == mtime then return end
-    F.put(fp, { pd = false, pdm = false })
+    F.put(fp, { pd = false, pdm = false, rtl = false, ci = false })
     _asked[fp] = nil
 end
 
 -- For the tests.
 function M._reset()
     _pending, _order, _asked = {}, {}, {}
+    _comic_memo = {}
+    M.on_comic = nil
     _migrated = false
     _running, _armed, _broken = false, false, false
     M.on_filled = nil
+    M.on_direction = nil
 end
 
 return M

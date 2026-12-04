@@ -178,7 +178,7 @@ t.test("the bundled font actually has them", function()
     eq(out, "ok", "codepoints missing from the bundled symbols face: " .. out)
 end)
 
-t.test("the theme is a top-level row, after Edit shelves, with the image glyph", function()
+t.test("the theme is a top-level row, after Edit shelf menu, with the image glyph", function()
     -- Maintainer, 2026-10-02: the theme got a row of its own; 2026-10-09: it
     -- is the ONE theme menu, its editing rows included, so the palette
     -- glyph of the old editing menu went with it.
@@ -190,7 +190,7 @@ t.test("the theme is a top-level row, after Edit shelves, with the image glyph",
     local at
     for i, k in ipairs(keys) do if k == "bookshelf_theme" then at = i end end
     assert(at, "no bookshelf_theme in MENU_ORDER")
-    eq(keys[at - 1], "bookshelf_shelf_tabs", "the theme row is not just after Edit shelves")
+    eq(keys[at - 1], "bookshelf_shelf_tabs", "the theme row is not just after Edit shelf menu")
     local row = main:match("(menu_items%.bookshelf_theme = {.-\n    }\n)")
     assert(row and row:find("ThemeMenu.items(S)", 1, true), "the row does not open the Theme menu")
     assert(row:find("MenuIcons.THEME", 1, true), "the row's glyph is not THEME")

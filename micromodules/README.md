@@ -26,6 +26,7 @@ return {
     min_h        = 1,                 -- smallest size in grid cells (height)
     network      = { "api.example.com" }, -- data-source domains; flags network-required
     hero_only    = true,              -- hide from the start-menu picker
+    available    = function() return true end, -- optional: false hides it from the Add picker
     tap_feedback = true,              -- instant pressed border on tap (launchers)
     self_sized   = true,              -- you size yourself: one render, no fit search
     -- Where it's listed in the Add picker (both optional) -- see "Picker chips":
@@ -354,6 +355,11 @@ omit them and you get the sensible default (a flex/text card offered everywhere)
   that ends in "Needs internet."
 - `hero_only = true` — the module only makes sense in the hero grid (e.g.
   `action`, a launcher); it's hidden from the start-menu module picker.
+- `available = function() return bool end` - asked each time the Add picker
+  opens; while it returns false the module is not offered (the MangaDex modules
+  while MangaDex is off). Cards already placed stay and keep rendering, so show
+  an "off" state rather than nothing. Keep it cheap: read a setting, don't load
+  libraries. An error counts as available.
 - `tap_feedback = true` (or `function(ctx) -> bool`, asked when the card is built) - draw an instant pressed border when the card is tapped,
   for launcher-style cards that *do* something on tap. Leave it off for passive
   cards (a tap that only re-rolls or does nothing shouldn't flash a border).

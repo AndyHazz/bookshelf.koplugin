@@ -208,4 +208,23 @@ t.test("the printable page comes from the annotation, not the location", functio
         "page_display is no longer forced to a number")
 end)
 
+
+-- The top panel's series line: "#%series_num" reads "Vol. 4" / "Ch. 153" for
+-- a MangaDex book (lib/bookshelf_series_badge), "#4" for any other.
+t.test("#%series_num: Vol./Ch. for MangaDex books, # for the rest", function()
+    local tpl = "[if:series]%series_name[if:series_num] / #%series_num[/if][/if]"
+    local HAIR = "\xE2\x80\x8A"
+    -- A plain book never needs KOReader's template helper; a MangaDex one does.
+    eq(Tokens.expand(tpl, { series = "Dune", series_name = "Dune", series_num = "2" }, {}), "Dune / #2")
+    package.loaded["ffi/util"] = package.loaded["ffi/util"] or { template = function(f, ...)
+        local a = { ... }
+        return (f:gsub("%%(%d)", function(i) return tostring(a[tonumber(i)]) end))
+    end }
+    eq(Tokens.expand(tpl, { series = "Dune", series_name = "Dune", series_num = "2" }, {}), "Dune / #2")
+    eq(Tokens.expand(tpl, { series = "SL", series_name = "SL", series_num = "4", md_volume_book = true }, {}),
+        "SL / Vol." .. HAIR .. "4")
+    eq(Tokens.expand(tpl, { series = "SL", series_name = "SL", series_num = "153", md_chapter = "c" }, {}),
+        "SL / Ch." .. HAIR .. "153")
+end)
+
 t.done()

@@ -168,4 +168,30 @@ t.test("swapPlaces leaves the lists it was given alone", function()
     assert(books[1] == "A" and mods[1].after == 1, "changed in place")
 end)
 
+t.test("a stack of flat books is passed whole, never split", function()
+    -- Books 3, 4 and 5 lie flat: one stack. A piece after book 2 steps right
+    -- to after book 5, not after 3 or 4; back left it lands after book 2.
+    local flat = { [3] = true, [4] = true, [5] = true }
+    local function lies(k) return flat[k] == true end
+    local mods = { { id = "p", after = 2 } }
+    local l = SM.stepPastStacks(mods, "p", 1, lies)
+    assert(l[1].after == 5, "after " .. tostring(l[1].after))
+    l = SM.stepPastStacks(l, "p", -1, lies)
+    assert(l[1].after == 2, "after " .. tostring(l[1].after))
+    -- Beside the stack, not in it: one book at a time as before.
+    l = SM.stepPastStacks({ { id = "p", after = 5 } }, "p", 1, lies)
+    assert(l[1].after == 6)
+    -- Another piece already splits it there: stopping beside that piece is
+    -- no new split.
+    l = SM.stepPastStacks({ { id = "p", after = 2 }, { id = "q", after = 3 } }, "p", 1, lies)
+    local p
+    for _i, m in ipairs(l) do if m.id == "p" then p = m end end
+    assert(p.after == 3, "after " .. tostring(p.after))
+    -- No flat books: plain steps.
+    l = SM.stepPastStacks({ { id = "p", after = 2 } }, "p", 1, nil)
+    assert(l[1].after == 3)
+    assert(SM.inStack({ { id = "p", after = 4 } }, "p", lies) == true)
+    assert(SM.inStack({ { id = "p", after = 5 } }, "p", lies) == false)
+end)
+
 t.done()

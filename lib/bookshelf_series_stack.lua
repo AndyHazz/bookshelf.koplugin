@@ -251,6 +251,8 @@ function SeriesStack:init()
                 min_cover_h      = show_cardboard and cover_floor or nil,
                 is_selected      = self.is_selected,
                 is_bulk_selected = self.is_bulk_selected,
+                -- A source's title with something of it downloaded.
+                mark_downloaded  = SpineWidget.wantsDownloadedMark(self.series) or nil,
             }
         else
             -- Empty group: SpineWidget's fallback path with the group name

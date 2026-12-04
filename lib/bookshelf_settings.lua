@@ -2250,11 +2250,11 @@ function Settings:_scrimSubItems()
 end
 
 
--- _panelColorItems(outside) -> Panel color and Panel text, the rows the
--- Colors menu and Wallpaper > Panel colors and shading both show (the
--- maintainer wanted them beside the shading as well). outside: not in Colors,
--- so they edit the look on screen (_shelfSlot), not Colors' Light | Dark
--- switch. The second row ends its band (separator).
+-- _panelColorItems(outside) -> Panel colors, the one row the Colors menu and
+-- Wallpaper > Panel colors and shading both show (the maintainer wanted it
+-- beside the shading as well): the panels' tint and their text, in one pair
+-- picker. outside: not in Colors, so it edits the look on screen (_shelfSlot),
+-- not Colors' Light | Dark switch. The row ends its band (separator).
 function Settings:_panelColorItems(outside)
     local CoverProgress = require("lib/bookshelf_cover_progress")
     local function slot() if outside then self:_shelfSlot() end end
@@ -2262,51 +2262,43 @@ function Settings:_panelColorItems(outside)
         slot()
         return Settings.valueText(CoverProgress.rawColors()[field])
     end
-    local function clear(base, touchmenu_instance)
-        slot()
-        require("lib/bookshelf_theme_pack").partDelete(base .. CoverProgress.editSuffix())
-        self:_markDirty()
-        if touchmenu_instance then touchmenu_instance:updateItems() end
-    end
     return {
         {
             -- The top and footer panels' tint (Panel shading sets how much of
-            -- it). Unset: white or black from the theme, as before.
+            -- it) and their text. Unset: white or black from the theme, as
+            -- before; text unset with a color is Auto, black or white.
             text_func = function()
-                return _("Panel color") .. ": " .. shown("panel_color")
-            end,
-            help_text = _("The color of the top and bottom panels, blended over "
-                .. "the wallpaper as strongly as the shading says. Text on the "
-                .. "panels turns black or white to suit it, unless Panel text is "
-                .. "set. Long-press to clear."),
-            keep_menu_open = true,
-            callback = function(touchmenu_instance)
-                slot()
-                self:_pickColor("panel_color", "panel_color", 0,
-                    _("Panel color"), touchmenu_instance)
-            end,
-            hold_callback = function(touchmenu_instance) clear("panel_color", touchmenu_instance) end,
-        },
-        {
-            -- Auto (black or white for the panel color) until picked.
-            text_func = function()
-                local v = shown("panel_ink")
+                local fg = shown("panel_ink")
                 local raw = CoverProgress.rawColors()
                 if type(raw.panel_ink) == "nil" and type(raw.panel_color) ~= "nil" then
-                    v = _("Auto")
+                    fg = _("Auto")
                 end
-                return _("Panel text") .. ": " .. v
+                return T(_("%1: %2 on %3"), _("Panel colors"), fg, shown("panel_color"))
             end,
-            help_text = _("The color of text and icons on the top and bottom panels. "
-                .. "Left unset with a panel color, it is black or white, whichever "
-                .. "reads on it. Long-press to clear."),
+            help_text = _("The color of the top and bottom panels, blended over "
+                .. "the wallpaper as strongly as the shading says, and the color "
+                .. "of the text and icons on them. Left unset with a panel color, "
+                .. "the text is black or white, whichever reads on it. "
+                .. "Long-press to clear."),
             keep_menu_open = true,
             callback = function(touchmenu_instance)
                 slot()
-                self:_pickColor("panel_ink", "panel_ink", 100,
-                    _("Panel text"), touchmenu_instance)
+                self:_pickColorPair({
+                    bg = { raw_key = "panel_color", field = "panel_color", default_pct = 0 },
+                    fg = { raw_key = "panel_ink", field = "panel_ink", default_pct = 100, auto = true },
+                    sample = "12:30  85%",
+                    start = "bg",
+                }, _("Panel colors"), touchmenu_instance)
             end,
-            hold_callback = function(touchmenu_instance) clear("panel_ink", touchmenu_instance) end,
+            hold_callback = function(touchmenu_instance)
+                slot()
+                local TP = require("lib/bookshelf_theme_pack")
+                local suffix = CoverProgress.editSuffix()
+                TP.partDelete("panel_color" .. suffix)
+                TP.partDelete("panel_ink" .. suffix)
+                self:_markDirty()
+                if touchmenu_instance then touchmenu_instance:updateItems() end
+            end,
             separator = true,   -- end of the panel band
         },
     }
@@ -2730,6 +2722,144 @@ function Settings:_pickColor(raw_key, field, default_pct, title,
             { greys = true, anchor = anchor, on_closed = onClosed })
     end
 
+-- The pair picker's slots (Settings:_pickColorPair), in a table to keep the
+-- chunk's locals few. PairSlot.build(name, def, TP, store, colour, refresh) -> a
+-- slot for showColorPairPicker, its writes through TP. def: { raw_key, field,
+-- default_pct, auto, special_tile, default_hex }. default_hex (optional): the
+-- colour shown for the slot left unset (hex field and preview), as the reader
+-- sees it, in place of what _paintedRaw(field) says. Without a store a slot is _pickColor's:
+-- the edit slot's key, the night slot pre-inverted, a grey stored as the byte
+-- that paints it. With one (a series' box look) the key is the slot's name,
+-- "bg" or "fg", and the colour is stored as picked: night mode inverts it as
+-- it inverts a spine. A store with `themed = true` is kept as the theme is
+-- (see PairSlot.build); its keys are the pair's raw_keys.
+local PairSlot = {}
+-- A stored colour as "#RRGGBB" as it is stored, not turned back for the night
+-- slot (a store's colours are kept as picked).
+function PairSlot.hexAsStored(v)
+    if type(v) ~= "table" then return nil end
+    if type(v.hex) == "string" then return v.hex:upper() end
+    if v.grey then
+        local g = string.format("%02X", math.max(0, math.min(255, math.floor(v.grey + 0.5))))
+        return "#" .. g .. g .. g
+    end
+    return nil
+end
+-- Keep in step with its twin, Settings:_pickColor (the single colour's slot).
+function PairSlot.build(name, def, TP, store, colour, refresh)
+    -- A store with `themed` set keeps its colours as the theme does (the
+    -- edit slot's key, night pre-inverted, a grey as its byte): a module
+    -- card's. Any other store keeps them as picked, under "bg" / "fg".
+    local plain = store and not store.themed
+    local key = name
+    if not plain then key = def.raw_key .. require("lib/bookshelf_cover_progress").editSuffix() end
+    local raw = TP.partRead(key)
+    local before = TP.partSnapshot(key)
+    local slot = { special_tile = def.special_tile }
+    function slot.on_default() TP.partDelete(key); refresh() end
+    function slot.on_revert() TP.partRestore(key, before); refresh() end
+    if def.auto then
+        slot.auto_tile = { label = _("Auto"), selected = type(raw) == "nil",
+            on_tap = function() TP.partDelete(key); refresh() end }
+    end
+    local special_on = def.special_tile and def.special_tile.selected
+    local tile_on = special_on or (slot.auto_tile and slot.auto_tile.selected)
+    if colour then
+        local Color = require("lib/bookshelf_color")
+        local night = not plain and _isNight() and def.raw_key ~= "spine_plank_color"
+        local function shown(v)
+            if plain then return PairSlot.hexAsStored(v) end
+            return _shownHex(v, def.raw_key)
+        end
+        if not tile_on then slot.current_hex = shown(raw) end
+        if not slot.current_hex and not special_on then
+            slot.hex_text = def.default_hex and def.default_hex:upper() or shown(_paintedRaw(def.field))
+        end
+        function slot.on_apply(new_hex)
+            local stored = Color.toStorageShape(new_hex)
+            if night then stored = Color.invertValue(stored) end
+            TP.partSave(key, stored)
+            refresh()
+        end
+        return slot
+    end
+    -- Greys: what the shelf paints when nothing is stored, as _pickColor.
+    local function pct(v)
+        local p = _rawToScreenPct(v)
+        if p and plain and _isNight() then p = 100 - p end  -- a store's is as stored
+        return p
+    end
+    local function seenHex(p)
+        local v = math.floor(0xFF * (100 - p) / 100 + 0.5)
+        return string.format("#%02X%02X%02X", v, v, v)
+    end
+    -- default_hex is as seen, so its grey is not turned back for the night slot.
+    local seen_default = def.default_hex and _rawToScreenPct({ hex = def.default_hex })
+    if seen_default and _isNight() then seen_default = 100 - seen_default end
+    local shown_default = seen_default or pct(_paintedRaw(def.field)) or def.default_pct or 0
+    if not tile_on then slot.current_hex = seenHex(pct(raw) or shown_default) end
+    if not slot.current_hex and not special_on then slot.hex_text = seenHex(shown_default) end
+    function slot.on_apply(seen_hex)
+        local v = tonumber(seen_hex:sub(2, 3), 16) or 0
+        if plain then
+            TP.partSave(key, { grey = v })
+        else
+            TP.partSave(key, { grey = _screenPctToByte(math.floor((0xFF - v) * 100 / 0xFF + 0.5)) })
+        end
+        refresh()
+    end
+    return slot
+end
+
+-- A box's background and text in one picker (showColorPairPicker).
+-- pair: { bg = def, fg = def, sample, start = "bg"|"fg" }, def as
+-- PairSlot.build's. store (optional): the five calls of _pickColor's
+-- wood.store, for both slots, plus flush(), run once as the picker closes.
+-- As _pickColor: the writes held in memory while it is open, the shelf
+-- refreshed once 0.35 s after the last tap, Default clears both and Cancel
+-- restores both (the picker calls both slots).
+-- The default colour for a field with nothing painted raw, as a hex the pair
+-- picker shows for the slot left unset. Colour screens only: a grey screen
+-- keeps its default_pct.
+function Settings:_defaultHexOnColour(field)
+    if not _colorScreen() then return nil end
+    return require("lib/bookshelf_color").defaultHexFor(field)
+end
+
+function Settings:_pickColorPair(pair, title, touchmenu_instance, refresh, anchor, store)
+    refresh = refresh or function() self:_markDirty() end
+    local ok_o, Orn = pcall(require, "lib/bookshelf_ornaments")
+    local own_defer = ok_o and Orn and Orn.beginDeferred and not Orn._defer
+    if own_defer then Orn.beginDeferred() end
+    local now_refresh, pending = refresh, false
+    local function fire()
+        pending = false
+        now_refresh()
+    end
+    local function later()
+        pending = true
+        UIManager:unschedule(fire)
+        UIManager:scheduleIn(0.35, fire)
+    end
+    local function onClosed()
+        UIManager:unschedule(fire)
+        if pending then fire() end
+        if store and store.flush then store.flush() end
+        if own_defer then Orn.endDeferred() end
+    end
+    local TP = store or require("lib/bookshelf_theme_pack")
+    local colour = _colorScreen()
+    local bg = PairSlot.build("bg", pair.bg, TP, store, colour, later)
+    local fg = PairSlot.build("fg", pair.fg, TP, store, colour, later)
+    bg.label, fg.label = _("Background"), _("Text")
+    self._plugin:showColorPairPicker{
+        title = title, sample = pair.sample, start = pair.start,
+        greys = not colour, anchor = anchor, on_closed = onClosed,
+        touchmenu_instance = touchmenu_instance,
+        slots = { bg = bg, fg = fg },
+    }
+end
+
 -- Ornaments: where the pieces come from, and how many are installed. There is
 -- no frequency here on purpose -- that is a PER-SHELF pin, set in the shelf
 -- style dialog where the mode it affects is on screen, and a library default
@@ -2895,8 +3025,8 @@ function Settings:_colorsSubItems()
         return require("lib/bookshelf_theme_pack").partRead(TRANSPARENT_KEY) == true
     end
 
-    -- Panel color and Panel text, built where the Wallpaper menu's panel
-    -- rows are built too (_panelColorItems).
+    -- Panel colors, built where the Wallpaper menu's panel row is built too
+    -- (_panelColorItems).
     local panel_rows = self:_panelColorItems()
     local items = {
         {
@@ -3103,37 +3233,29 @@ function Settings:_colorsSubItems()
         },
         {
             text_func = function()
-                return _("Badge foreground") .. ": " .. valueLabel("badge_fg")
+                return T(_("%1: %2 on %3"), _("Badge colors"),
+                    valueLabel("badge_fg"), valueLabel("badge_bg"))
             end,
+            help_text = _("The page-count badge on a cover: its background and "
+                .. "its text. Long-press to clear."),
             keep_menu_open = true,
             callback = function(touchmenu_instance)
-                pickColor("badge_fg", "badge_fg", 100,
-                    _("Badge foreground"), touchmenu_instance)
-            end,
-            hold_callback = function(touchmenu_instance)
-                deleteModeKey("badge_fg")
-                markDirty()
-                if touchmenu_instance then touchmenu_instance:updateItems() end
-            end,
-        },
-        {
-            text_func = function()
-                return _("Badge background") .. ": " .. valueLabel("badge_bg")
-            end,
-            keep_menu_open = true,
-            callback = function(touchmenu_instance)
-                pickColor("badge_bg", "badge_bg", 0,
-                    _("Badge background"), touchmenu_instance)
+                self:_pickColorPair({
+                    bg = { raw_key = "badge_bg", field = "badge_bg", default_pct = 0 },
+                    fg = { raw_key = "badge_fg", field = "badge_fg", default_pct = 100 },
+                    sample = "3/12",
+                    start = "bg",
+                }, _("Badge colors"), touchmenu_instance, markDirty)
             end,
             hold_callback = function(touchmenu_instance)
                 deleteModeKey("badge_bg")
+                deleteModeKey("badge_fg")
                 markDirty()
                 if touchmenu_instance then touchmenu_instance:updateItems() end
             end,
             separator = true,   -- end of the page-count badge band
         },
         panel_rows[1],
-        panel_rows[2],
         {
             text_func = function()
                 return _("Module background") .. ": " .. valueLabel("module_bg")
@@ -3225,33 +3347,26 @@ function Settings:_colorsSubItems()
         },
         {
             text_func = function()
-                return _("Folder overlay background") .. ": " .. valueLabel("folder_bg")
+                return T(_("%1: %2 on %3"), _("Folder label colors"),
+                    valueLabel("folder_fg"), valueLabel("folder_bg"))
             end,
+            help_text = _("The label inside folder / series / author / genre / "
+                .. "tag cards: its background and its text. The cardboard "
+                .. "outline around the card itself follows the Border color "
+                .. "setting above. Long-press to clear."),
             keep_menu_open = true,
             callback = function(touchmenu_instance)
-                pickColor("folder_overlay_bg", "folder_bg", 20,
-                    _("Folder overlay background"), touchmenu_instance)
+                self:_pickColorPair({
+                    bg = { raw_key = "folder_overlay_bg", field = "folder_bg", default_pct = 20,
+                           default_hex = self:_defaultHexOnColour("folder_bg") },
+                    fg = { raw_key = "folder_overlay_fg", field = "folder_fg", default_pct = 100,
+                           default_hex = self:_defaultHexOnColour("folder_fg") },
+                    sample = _("Folder"),
+                    start = "bg",
+                }, _("Folder label colors"), touchmenu_instance, markDirty)
             end,
             hold_callback = function(touchmenu_instance)
                 deleteModeKey("folder_overlay_bg")
-                markDirty()
-                if touchmenu_instance then touchmenu_instance:updateItems() end
-            end,
-        },
-        {
-            text_func = function()
-                return _("Folder text color") .. ": " .. valueLabel("folder_fg")
-            end,
-            help_text = _("Color of the label text inside folder / series"
-                .. " / author / genre / tag cards. The cardboard outline"
-                .. " around the card itself follows the Border color"
-                .. " setting above."),
-            keep_menu_open = true,
-            callback = function(touchmenu_instance)
-                pickColor("folder_overlay_fg", "folder_fg", 100,
-                    _("Folder text color"), touchmenu_instance)
-            end,
-            hold_callback = function(touchmenu_instance)
                 deleteModeKey("folder_overlay_fg")
                 markDirty()
                 if touchmenu_instance then touchmenu_instance:updateItems() end
@@ -3305,40 +3420,29 @@ function Settings:_colorsSubItems()
             end,
         },
         {
-            -- "background", as the rows beside it say (Shelf menu
-            -- background), not "fill".
             text_func = function()
-                return _("Selected shelf background") .. ": " .. valueLabel("chip_selected_bg")
+                return T(_("%1: %2 on %3"), _("Selected shelf colors"),
+                    valueLabel("chip_selected_fg"), valueLabel("chip_selected_bg"))
             end,
-            help_text = _("Fill behind the selected shelf in the shelf menu."
-                .. " Left unset, the selected shelf is drawn by inverting"
-                .. " it -- the fastest path and identical on every device."
-                .. " Setting a color paints it instead. Long-press to clear."),
+            help_text = _("The selected shelf in the shelf menu: its fill and "
+                .. "its label. Left unset, the selected shelf is drawn by "
+                .. "inverting it, the fastest path and identical on every "
+                .. "device; setting a color paints it instead. The label "
+                .. "defaults to paper white over the fill. Long-press to clear."),
             keep_menu_open = true,
             callback = function(touchmenu_instance)
-                pickColor("chip_selected_bg", "chip_selected_bg", 100,
-                    _("Selected shelf background"), touchmenu_instance,
+                self:_pickColorPair({
+                    bg = { raw_key = "chip_selected_bg", field = "chip_selected_bg", default_pct = 100,
+                           default_hex = self:_defaultHexOnColour("chip_selected_bg") },
+                    fg = { raw_key = "chip_selected_fg", field = "chip_selected_fg", default_pct = 0,
+                           default_hex = self:_defaultHexOnColour("chip_selected_fg") },
+                    sample = _("Shelf"),
+                    start = "bg",
+                }, _("Selected shelf colors"), touchmenu_instance,
                     refreshChipBar, chipBarAnchor)
             end,
             hold_callback = function(touchmenu_instance)
                 deleteModeKey("chip_selected_bg")
-                refreshChipBar()
-                if touchmenu_instance then touchmenu_instance:updateItems() end
-            end,
-        },
-        {
-            text_func = function()
-                return _("Selected shelf text") .. ": " .. valueLabel("chip_selected_fg")
-            end,
-            help_text = _("Label color on the selected shelf. Defaults to"
-                .. " paper white over the fill. Long-press to clear."),
-            keep_menu_open = true,
-            callback = function(touchmenu_instance)
-                pickColor("chip_selected_fg", "chip_selected_fg", 0,
-                    _("Selected shelf text"), touchmenu_instance,
-                    refreshChipBar, chipBarAnchor)
-            end,
-            hold_callback = function(touchmenu_instance)
                 deleteModeKey("chip_selected_fg")
                 refreshChipBar()
                 if touchmenu_instance then touchmenu_instance:updateItems() end
@@ -3692,6 +3796,14 @@ function Settings:_settingsSubItems()
         text                = _("Library & search"),
         sub_item_table_func = function()
             return self:_librarySubItems()
+        end,
+    }
+    -- MangaDex: a source most readers will not use, so a row in Settings
+    -- rather than one in Bookshelf's own menu (maintainer).
+    items[#items + 1] = {
+        text                = _("MangaDex"),
+        sub_item_table_func = function()
+            return require("lib/bookshelf_mangadex_ui").menuItems()
         end,
     }
     items[#items + 1] = {
@@ -4249,22 +4361,35 @@ function Settings:_performanceSubItems()
             end,
         },
         {
-            -- Issue 529: shelf page turns refresh in "ui" mode, which KOReader
-            -- never promotes to a flash, so "Full refresh rate: Every page"
-            -- left the shelf ghosting. Off by default: a flash costs time.
-            text = _("Use E-ink refresh rate for shelf pages"),
-            help_text = _("Flash the shelf clean on page turns as often as "
-                .. "KOReader's own Full refresh rate (Screen > E-ink settings) "
-                .. "does for book pages, to clear ghosting. A page that "
-                .. "flashes skips its animation and takes a little longer. "
-                .. "E-ink only."),
-            checked_func = function()
-                return BookshelfSettings.isTrue("shelf_full_refresh")
+            -- lib/bookshelf_anti_ghost. Was "Use E-ink refresh rate for shelf
+            -- pages" (issue 529), which is Auto here; that setting reads as
+            -- Auto when it was on. Off by default: a flash costs time.
+            text_func = function()
+                local Ghost = require("lib/bookshelf_anti_ghost")
+                local names = { off = _("Off"), auto = _("Auto"), ghostbusters = _("Ghostbusters") }
+                return T(_("Anti-ghosting: %1"), names[Ghost.mode()] or Ghost.mode())
             end,
-            keep_menu_open = true,
-            callback = function()
-                BookshelfSettings.save("shelf_full_refresh",
-                    not BookshelfSettings.isTrue("shelf_full_refresh"))
+            help_text = _("Flashes that clear e-ink ghosting, colour screens most of all. "
+                .. "Off: no flashes of Bookshelf's own. "
+                .. "Auto: shelf page turns flash as often as KOReader's own Full refresh "
+                .. "rate (Screen > E-ink settings) does for book pages. "
+                .. "Ghostbusters: everything that can leave a ghost flashes: page turns "
+                .. "and shelf switches (just the shelf's area), showing and hiding the "
+                .. "top panel, closing a menu or a popup, and the whole screen on a "
+                .. "change of theme. A flash takes a little longer. E-ink only."),
+            sub_item_table_func = function()
+                local Ghost = require("lib/bookshelf_anti_ghost")
+                local out = {}
+                for _i, m in ipairs({ { "off", _("Off") },
+                                       { "auto", _("Auto (follow KOReader's refresh rate)") },
+                                       { "ghostbusters", _("Ghostbusters") } }) do
+                    out[#out + 1] = {
+                        text = m[2], radio = true, keep_menu_open = true,
+                        checked_func = function() return Ghost.mode() == m[1] end,
+                        callback = function() Ghost.set(m[1]) end,
+                    }
+                end
+                return out
             end,
         },
         {
@@ -5282,6 +5407,31 @@ function Settings:_advancedSubItems()
                     self._bw:_rebuild()
                     UIManager:setDirty(self._bw, "ui")
                 end
+            end,
+        },
+        {
+            text = _("Detect manga"),
+            help_text = _("Read each comic and EPUB's own metadata, in the "
+                .. "background, for whether it reads right to left. Manga "
+                .. "found this way are mirrored: paperbacks with the spine on "
+                .. "the right, facing out the other way and opening from the "
+                .. "right. Off: the files are not read for it, and every book "
+                .. "opens from the left."),
+            checked_func = function()
+                return BookshelfSettings.nilOrTrue("manga_detect")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                BookshelfSettings.save("manga_detect", not BookshelfSettings.nilOrTrue("manga_detect"))
+                pcall(function()
+                    local SpineShelf = require("lib/bookshelf_spine_shelf")
+                    if SpineShelf.dropPlanCache then SpineShelf.dropPlanCache() end
+                end)
+                if self._bw and self._bw._rebuild then
+                    if self._bw._spine_fetch_cache then self._bw._spine_fetch_cache.at = 0 end
+                    self._bw:_rebuild()
+                end
+                UIManager:setDirty("all", "ui")
             end,
         },
     }
@@ -6344,6 +6494,50 @@ function Settings:_tabsMenuItems()
             callback = function()
                 local on = BookshelfSettings.nilOrTrue("chip_uppercase_labels")
                 BookshelfSettings.save("chip_uppercase_labels", not on)
+                rebuild()
+            end,
+        },
+        {
+            -- Issue 514: every shelf one tap away, rather than paging.
+            text_func = function()
+                local n = require("lib/bookshelf_widget").chipRows()
+                return T(_("Rows: %1"), n)
+            end,
+            help_text = _("One row turns pages when the shelves do not fit."
+                .. " Two or three rows spread the shelves over them; the"
+                .. " menu only pages if they still do not fit."),
+            sub_item_table_func = function()
+                local out = {}
+                for n = 1, require("lib/bookshelf_widget").CHIP_ROWS_MAX do
+                    out[#out + 1] = {
+                        text = tostring(n),
+                        radio = true,
+                        keep_menu_open = true,
+                        checked_func = function()
+                            return require("lib/bookshelf_widget").chipRows() == n
+                        end,
+                        callback = function()
+                            BookshelfSettings.save("chip_rows", n)
+                            rebuild()
+                        end,
+                    }
+                end
+                return out
+            end,
+        },
+        {
+            text = _("Rounded corners"),
+            help_text = _("Rounds the shelf menu's corners. A selected"
+                .. " currently reading or micro modules button keeps its"
+                .. " corner square. Drilled into a shelf, the left end of"
+                .. " the breadcrumb is rounded."),
+            checked_func   = function()
+                return BookshelfSettings.isTrue("chip_round_corners")
+            end,
+            keep_menu_open = true,
+            callback = function()
+                local on = BookshelfSettings.isTrue("chip_round_corners")
+                BookshelfSettings.save("chip_round_corners", not on)
                 rebuild()
             end,
             separator = true,

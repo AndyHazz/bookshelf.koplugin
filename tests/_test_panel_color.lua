@@ -57,10 +57,11 @@ t.test("the palette resolves the tint from its own key, apart from the paper", f
            and tp:find('["panel text"]           = "panel_ink",', 1, true), "not theme parts / pack names")
 end)
 
-t.test("the Colors menu has both rows, and Reset clears them", function()
+t.test("the Colors menu has the one Panel colors row, and Reset clears both keys", function()
     local st = io.open("lib/bookshelf_settings.lua"):read("*a")
-    assert(st:find('pickColor("panel_color", "panel_color"', 1, true), "no Panel color row")
-    assert(st:find('pickColor("panel_ink", "panel_ink"', 1, true), "no Panel text row")
+    assert(st:find('raw_key = "panel_color", field = "panel_color"', 1, true), "no panel color slot")
+    assert(st:find('raw_key = "panel_ink", field = "panel_ink"', 1, true), "no panel text slot")
+    assert(st:find('_pickColorPair', 1, true) and st:find('_("Panel colors")', 1, true), "no Panel colors row")
     assert(st:find('"panel_color", "panel_ink",', 1, true), "Reset misses them")
 end)
 

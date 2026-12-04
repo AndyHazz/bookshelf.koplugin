@@ -239,6 +239,28 @@ function M.side(bb, a, edge_x, dir, book_top, floor, parts, wall_h, fit, n)
     end
 end
 
+-- edgeFill(bb, a, x0, x1, book_top, floor, y0, y1, wall_h): the wedge's
+-- edge column (its darkest, at the book's end: M.side's wedge for a book
+-- top at book_top on the floor, wall line wall_h above it) laid over every
+-- column of [x0, x1), rows [y0, y1): the wall in under an overhang, as dark
+-- across as the wedge is where it leaves the overhang's end, so it joins
+-- the wedge outside. One 1 px blit a column. Absolute bb coordinates.
+function M.edgeFill(bb, a, x0, x1, book_top, floor, y0, y1, wall_h)
+    if x1 <= x0 then return end
+    wall_h = math.max(1, math.floor(tonumber(wall_h) or a.wall))
+    local top  = book_top - a.above
+    local wall = floor - wall_h
+    local bot  = floor + a.below
+    local up_h = wall - top
+    local up_b = up_h > 0 and (math.ceil(up_h / M.BUCKET) * M.BUCKET) or 0
+    local src  = wedge(a, up_b, bot - wall, "right", a.side_w)
+    if not src then return end
+    local origin = wall - up_b
+    local r0, r1 = math.max(y0, top, origin), math.min(y1, bot)
+    if r1 <= r0 then return end
+    for x = x0, x1 - 1 do blit(bb, src, x, r0, 0, r0 - origin, 1, r1 - r0) end
+end
+
 -- across(bb, src, tile, sx, x0, x1, y, sy, h): src columns [sx, sx+tile)
 -- tiled over [x0, x1).
 local function across(bb, src, tile, sx, x0, x1, y, sy, h)
@@ -293,6 +315,59 @@ function M.foot(bb, a, x0, x1, y, h, lcap, rcap)
     if rcap > 0 then blit(bb, fr, x1, y, a.tile, 0, rcap, h) end
 end
 
+-- drop(bb, a, x0, x1, y, h, lcap, rcap, passes): a soft drop shadow under
+-- an overhang, from the contact line's mask stretched to h rows (taller or
+-- shorter than the file, once per height) and laid passes times (default
+-- 1), each pass multiplying the last: two give a peak of about 0.65 where
+-- one gives 0.41, still fading to nothing at the far row.
+function M.drop(bb, a, x0, x1, y, h, lcap, rcap, passes)
+    if h <= 0 or x1 <= x0 then return end
+    local fl, fr
+    if h == a.foot then
+        fl, fr = a.foot_l, a.foot_r
+    else
+        a.drops = a.drops or {}
+        local f = a.drops[h]
+        if not f then
+            local ok, l, r = pcall(function()
+                return scaled(a.foot_l, a.foot_l:getWidth(), h),
+                       scaled(a.foot_r, a.foot_r:getWidth(), h)
+            end)
+            if not ok or not l then return end
+            f = { l, r }
+            a.drops[h] = f
+        end
+        fl, fr = f[1], f[2]
+    end
+    lcap = math.min(lcap or a.cap, a.cap); rcap = math.min(rcap or a.cap, a.cap)
+    for _ = 1, passes or 1 do
+        if lcap > 0 then blit(bb, fl, x0 - lcap, y, a.cap - lcap, 0, lcap, h) end
+        across(bb, fl, a.tile, a.cap, x0, x1, y, 0, h)
+        if rcap > 0 then blit(bb, fr, x1, y, a.tile, 0, rcap, h) end
+    end
+end
+
+-- flatten(cols) -> cols with each column's replace list (maybe empty) in
+-- its place: a column standing in for others while they change (a stack
+-- with a book turned out has the recess of the books still lying, none
+-- under the turned one). cols itself when none has one.
+function M.flatten(cols)
+    for k = 1, #cols do
+        if cols[k].replace then
+            local flat = {}
+            for _, c in ipairs(cols) do
+                if c.replace then
+                    for _, r in ipairs(c.replace) do flat[#flat + 1] = r end
+                else
+                    flat[#flat + 1] = c
+                end
+            end
+            return flat
+        end
+    end
+    return cols
+end
+
 local DIRS  = { "right", "left" }
 local PARTS = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 } }
 
@@ -311,12 +386,15 @@ function M.paintRow(bb, ox, oy, cols, opts)
     if not a then return false end
     local stand_h, width = opts.stand_h, opts.width
     local below = math.max(0, opts.below or 0)
+    cols = M.flatten(cols)
     local n = #cols
     for i = 1, n do
         local c = cols[i]
         local book_top = stand_h - math.min(c.h, stand_h)
         local floor = stand_h - (c.foot or 0)
-        M.top(bb, a, ox + c.x, c.w, oy + book_top)
+        -- no_halo: a stack paints its own halo (it moves it with a turned
+        -- book in a frame that repaints no recess).
+        if not c.no_halo then M.top(bb, a, ox + c.x, c.w, oy + book_top) end
         -- Each side: the whole wedge in the gap before the next book; over
         -- that book, only what shows above it when it is shorter (under it
         -- the contact line is the shadow). Wedges from both sides of a gap
@@ -324,6 +402,12 @@ function M.paintRow(bb, ox, oy, cols, opts)
         local plank_end = oy + stand_h + below
         for _s = 1, 2 do
             local dir = DIRS[_s]
+            -- left_h / right_h: a column whose two corners stand at
+            -- different heights (a stack's turned book), each side's wedge
+            -- from its own corner.
+            local side_top = book_top
+            local sh = (dir == "left") and c.left_h or c.right_h
+            if sh then side_top = stand_h - math.min(sh, stand_h) end
             -- not `and cols[i + 1] or cols[i - 1]`: with no book to the
             -- right that picks the one to the LEFT
             local nb
@@ -340,14 +424,18 @@ function M.paintRow(bb, ox, oy, cols, opts)
             local p1, np = PARTS[1], 1
             p1[1], p1[2], p1[3], p1[4] = 0, room, 0, plank_end
             if nb then
-                local nb_top = stand_h - math.min(nb.h, stand_h)
-                if nb_top > book_top then
+                local nbh = ((dir == "right") and nb.left_h or nb.right_h) or nb.h
+                local nb_top = stand_h - math.min(nbh, stand_h)
+                if nb_top > side_top then
                     local p2 = PARTS[2]
                     p2[1], p2[2], p2[3], p2[4] = room, room + nb.w, 0, oy + nb_top
                     np = 2
                 end
             end
-            M.side(bb, a, ox + edge, dir, oy + book_top, oy + floor, PARTS, opts.wall,
+            -- raised: books lying on nothing that casts (the turned book
+            -- under them): their wedge tapers to their foot, no plank part
+            -- in mid air.
+            M.side(bb, a, ox + edge, dir, oy + side_top, oy + floor, PARTS, c.raised and 1 or opts.wall,
                    (not nb) and room or nil, np)
         end
     end
@@ -361,12 +449,13 @@ function M.paintRow(bb, ox, oy, cols, opts)
         local c = cols[i]
         local foot = c.foot or 0
         local j = i
-        while j < n and (cols[j + 1].foot or 0) == foot
+        while j < n and (cols[j + 1].foot or 0) == foot and not cols[j + 1].raised == not c.raised
                 and cols[j + 1].x <= cols[j].x + cols[j].w do
             j = j + 1
         end
         local rows = (foot > 0) and foot or below
-        if rows > 0 then
+        -- Nothing under raised books: no contact line.
+        if rows > 0 and not c.raised then
             local x0, x1 = c.x, cols[j].x + cols[j].w
             local lroom = (i > 1) and (x0 - (cols[i - 1].x + cols[i - 1].w)) or x0
             local rroom = (j < n) and (cols[j + 1].x - x1) or (width - x1)

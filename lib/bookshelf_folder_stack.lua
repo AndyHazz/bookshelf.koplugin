@@ -269,6 +269,8 @@ function FolderStack:init()
                 book             = self.folder.first_book,
                 width            = art_w,
                 height           = art_h,
+                -- A source's title with something of it downloaded.
+                mark_downloaded  = SpineWidget.wantsDownloadedMark(self.folder) or nil,
                 -- ONLY under the cardboard. cover_align_top top-anchors a
                 -- shorter-than-box cover and background-fills the remainder,
                 -- and that remainder is invisible only because the cardboard

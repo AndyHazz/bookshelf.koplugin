@@ -48,7 +48,7 @@ t.test("before this page's start: the page that holds it", function()
 end)
 
 t.test("a nudge follows its module", function()
-    assert(src:find("change(function(l)\n            local moved = SM.step(l, id, dir)", 1, true), "nudge moved")
+    assert(src:find("local moved = SM.stepPastStacks(l, id, dir, bw:_spineLiesFlatAt())", 1, true), "nudge moved")
     assert(src:find("bw:_spineFollowModule(id)", 1, true), "the nudge doesn't take the view along")
 end)
 

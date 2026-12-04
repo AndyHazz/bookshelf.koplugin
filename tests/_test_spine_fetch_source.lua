@@ -53,6 +53,43 @@ t.test("a record's downloaded cover colours its spine", function()
     eq(look.aspect, 1.6, "the shape came from the small decode, not the file")
 end)
 
+-- A MangaDex cover is sampled by the worker that downloads it, so the
+-- shelf's rebuild never decodes it just for a spine colour (a PW5 spent
+-- about four seconds on a new list page's covers).
+t.test("a cover sampled in the background colours its spine without a decode", function()
+    loaded = {}
+    SS.noteCoverLook("/covers/9.jpg", 200, 40, 40, 1.42)
+    local look = realBookLook({ filepath = "demo://book/9", title = "Nine",
+                                cover_image_path = "/covers/9.jpg" })
+    eq(#loaded, 0, "the cover was decoded again")
+    eq(look.sampled, true)
+    eq(look.aspect, 1.42)
+    eq(look.r > look.g, true, "not the noted colour")
+end)
+
+t.test("noteCoverLook ignores a sample with no colour", function()
+    SS.noteCoverLook("/covers/10.jpg", nil, nil, nil, 1.5)
+    eq(SS._cover_looks["/covers/10.jpg"], nil)
+end)
+
+t.test("sampleCoverFile gives the colour bookLook would and the file's shape", function()
+    local freed = false
+    package.loaded["ui/renderimage"] = { renderImageFile = function(_self, path, _a, w, h)
+        eq(path, "/covers/11.jpg")
+        local bb = F.surface(w, h)
+        function bb:getPixel()
+            return { getColorRGB32 = function() return { r = 20, g = 80, b = 30 } end }
+        end
+        function bb:free() freed = true end
+        return bb
+    end }
+    local r, g, b, a = SS.sampleCoverFile("/covers/11.jpg")
+    package.loaded["ui/renderimage"] = nil
+    eq(r, 20); eq(g, 80); eq(b, 30)
+    eq(a, 1.6, "the shape is the file's (probeSize), not the small decode's")
+    eq(freed, true, "the small decode was not freed")
+end)
+
 -- A folder record carries a pseudo-path (demo://nav/1) so the shelf can tell
 -- records apart. The tap router checked "has a file path" first and sent a
 -- tap on the folder tile to open it as a book (rig, a real tap).

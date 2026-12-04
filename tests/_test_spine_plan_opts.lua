@@ -68,6 +68,8 @@ local shelf = {
     _ornDrill        = function() return nil end,   -- the shelf's top level
     _spineSameSize   = function() return true end,
     _seriesBoxStyle  = function() return "spines" end,
+    -- Off at a shelf's top level: the option is left out, not false.
+    _spineInSeries   = function() return false end,
 }
 
 t.test("it produces exactly the options the two passes must agree on", function()
@@ -78,6 +80,11 @@ t.test("it produces exactly the options the two passes must agree on", function(
     local n = 0
     for _k in pairs(o) do n = n + 1 end
     eq(n, #SHARED, "the base carries an option only one pass should set")
+end)
+
+t.test("inside a series the plan is told so", function()
+    local inside = setmetatable({ _spineInSeries = function() return true end }, { __index = shelf })
+    eq(base(inside, 1000, 300, {}).in_series, true)
 end)
 
 t.test("the fill budget is the width less both end margins", function()

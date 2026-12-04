@@ -75,6 +75,37 @@ function M.step(mods, id, dir)
     return list
 end
 
+-- inStack(list, id, lies_flat) -> true when module `id` stands between two
+-- books that lie flat (lies_flat(k): book k, 1-based, lies flat) with no
+-- other module there: a place inside a stack, which a piece standing in it
+-- would split in two.
+function M.inStack(list, id, lies_flat)
+    local me
+    for _i, m in ipairs(list) do if m.id == id then me = m end end
+    if not me then return false end
+    local a = after(me)
+    if a < 1 or not (lies_flat(a) and lies_flat(a + 1)) then return false end
+    for _i, m in ipairs(list) do
+        if m.id ~= id and after(m) == a then return false end
+    end
+    return true
+end
+
+-- stepPastStacks(mods, id, dir, lies_flat) -> as step, but a module that
+-- would land inside a stack of flat books keeps going the same way to its
+-- far side: a stack is passed whole (maintainer). nil when it cannot move.
+function M.stepPastStacks(mods, id, dir, lies_flat)
+    local list = M.step(mods, id, dir)
+    if not (list and lies_flat) then return list end
+    for _n = 1, 10000 do
+        if not M.inStack(list, id, lies_flat) then break end
+        local nxt = M.step(list, id, dir)
+        if not nxt then break end
+        list = nxt
+    end
+    return list
+end
+
 -- canStep(mods, id, dir) -> whether step would move it; changes nothing.
 function M.canStep(mods, id, dir)
     return stepTo(M.ordered(mods), id, dir) ~= nil

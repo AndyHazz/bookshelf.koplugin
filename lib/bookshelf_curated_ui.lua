@@ -19,6 +19,7 @@ UI.ICON_ADD    = "\u{ECDA}"   -- book-plus
 UI.ICON_REMOVE = "\u{ECD8}"   -- book-minus
 UI.ICON_SHELF  = "\u{E7BA}"   -- book-multiple
 UI.ICON_FACE   = "\u{E7B9}"   -- book: cover forward
+UI.ICON_FLAT   = "\u{E7BB}"   -- book-multiple-variant: a stack, lying flat
 -- The shelf's very start and end, for a book's and a pinned piece's menus;
 -- the double chevrons beside them are a page (module_grid_session).
 UI.ICON_FIRST  = "\u{ECFF}"   -- page-first

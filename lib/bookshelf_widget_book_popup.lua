@@ -1652,17 +1652,16 @@ function BookshelfWidget:_showFullDescription(book)
     return self:_showBookDetail(book)
 end
 
--- _showFullQuote(book, cut) -> true when it showed the highlight the top
--- panel's %quote is showing, whole, with where it is and a way to it (issue
--- 599: a quote too long for the panel had no way to be read). Only for one
--- not shown whole: cut (the panel ran out of room) or shortened by the quote
--- token itself. False otherwise, and with no highlight to show: the caller
--- shows the book's details.
-function BookshelfWidget:_showFullQuote(book, cut)
+-- _showFullQuote(book) -> true when it showed the highlight the top panel's
+-- %quote is showing, whole, with where it is and a way to it (issue 599: a
+-- quote too long for the panel had no way to be read). Whether or not the
+-- panel fitted it: which random highlight is on show must not decide what a
+-- tap opens. False with no highlight to show: the caller shows the book's
+-- details.
+function BookshelfWidget:_showFullQuote(book)
     if not (book and book.filepath) then return false end
     local ok, q = pcall(function() return require("lib/bookshelf_quotes").forBook(book.filepath) end)
     if not (ok and type(q) == "table" and q.text and q.text ~= "") then return false end
-    if not (cut or q.full) then return false end
     local text = q.full or q.text
     local where = {}
     if q.chapter then where[#where + 1] = q.chapter end

@@ -5759,10 +5759,10 @@ function BookshelfWidget:_buildHero(content_w, hero_cover_w, hero_cover_h, hero_
         end,
         on_description_tap = function(b, info)
             if not Gestures.on("description") then return end
-            -- A highlight (%quote) the area cut short, or one too long to
-            -- show whole, opens in full (issue 599); everything else, the
+            -- A highlight (%quote) on show opens in full, with its chapter,
+            -- page and a way to it (issue 599); everything else, the
             -- book's details.
-            if info and info.quote and self:_showFullQuote(b, info.cut) then return end
+            if info and info.quote and self:_showFullQuote(b) then return end
             self:_showFullDescription(b)
         end,
         on_rating_change   = function(b, r)

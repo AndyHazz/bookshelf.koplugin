@@ -4,6 +4,7 @@ statistics plugin database. See README.md in this directory for the
 module spec contract.
 ]]
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 local T = require("ffi/util").template
 
 -- Shared formatter (Kit.fmtDuration). One deliberate display change from the
@@ -38,8 +39,7 @@ end
 -- pagesText(n) -> "1 page" or "12 pages": one page is singular, as the
 -- other page counts say it (lib/bookshelf_hardcover_picker).
 local function pagesText(n)
-    if tonumber(n) == 1 then return _("1 page") end
-    return T(_("%1 pages"), n)
+    return T(N_("%1 page", "%1 pages", tonumber(n) or 0), n)
 end
 
 local function readStats()

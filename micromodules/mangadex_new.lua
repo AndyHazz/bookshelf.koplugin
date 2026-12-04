@@ -18,6 +18,7 @@ See lib/bookshelf_mangadex_modules for the off card and the watcher that
 redraws the card when what it shows changes.
 ]]
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 local T = require("ffi/util").template
 
 local COUNTS = { "fit", 0, 3, 5 }
@@ -153,7 +154,7 @@ end
 -- Drawing -------------------------------------------------------------------
 
 local function titlesText(n)
-    return n == 1 and _("In 1 title") or T(_("In %1 titles"), n)
+    return T(N_("In %1 title", "In %1 titles", n), n)
 end
 
 -- footerText(m[, short]) gives the bubble's words: short leaves out the

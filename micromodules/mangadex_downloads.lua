@@ -20,6 +20,7 @@ is redrawn once, at the end, not once a step. Until then the size reads "+"
 and says it is counting.
 ]]
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 local T = require("ffi/util").template
 
 local SIZE_BATCH = 10      -- files stat'ed per step
@@ -149,10 +150,10 @@ end
 
 -- Drawing -------------------------------------------------------------------
 
-local function booksWord(n) return n == 1 and _("book") or _("books") end
+local function booksWord(n) return N_("book", "books", n) end
 
 local function subText(m)
-    local titles = m.titles == 1 and _("1 title") or T(_("%1 titles"), m.titles)
+    local titles = T(N_("%1 title", "%1 titles", m.titles), m.titles)
     local sz = size(m.bytes)
     if (m.unknown or 0) > 0 then sz = T(_("%1+, counting"), sz) end
     return T(_("%1, %2"), titles, sz)
@@ -161,8 +162,8 @@ end
 -- syncText(n[, short]), queueText(n[, short]): the bubbles' words; short
 -- for a bubble with no room for the long ones.
 local function syncText(n, short)
-    if short then return n == 1 and _("Send 1 update") or T(_("Send %1 updates"), n) end
-    return n == 1 and _("Tap to send 1 reading update") or T(_("Tap to send %1 reading updates"), n)
+    if short then return T(N_("Send %1 update", "Send %1 updates", n), n) end
+    return T(N_("Tap to send %1 reading update", "Tap to send %1 reading updates", n), n)
 end
 
 local function queueText(n, short)
@@ -174,10 +175,10 @@ end
 local function rowNote(r, now)
     local parts = {}
     if r.chapters > 0 then
-        parts[#parts + 1] = r.chapters == 1 and _("1 chapter") or T(_("%1 chapters"), r.chapters)
+        parts[#parts + 1] = T(N_("%1 chapter", "%1 chapters", r.chapters), r.chapters)
     end
     if r.volumes > 0 then
-        parts[#parts + 1] = r.volumes == 1 and _("1 volume") or T(_("%1 volumes"), r.volumes)
+        parts[#parts + 1] = T(N_("%1 volume", "%1 volumes", r.volumes), r.volumes)
     end
     local what = table.concat(parts, ", ")
     local ago = r.at > 0 and Shared().ago(r.at, now) or nil

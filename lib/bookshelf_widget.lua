@@ -21030,8 +21030,8 @@ function BookshelfWidget:_openGroupMenu(group, kind)
     local remaining_count = n_for_prompt - in_sel_count
     -- The strip's summary: what the stack holds, and how much of it is
     -- already selected (the headings below say what each action does).
-    local books_text = n_for_prompt == 1 and _("1 book")
-        or T(_("%1 books"), n_for_prompt)
+    local N_ = require("lib/bookshelf_plural").ngettext
+    local books_text = T(N_("%1 book", "%1 books", n_for_prompt), n_for_prompt)
     local prompt = in_sel_count > 0
         and T(_("%1, %2 selected"), books_text, in_sel_count) or books_text
 

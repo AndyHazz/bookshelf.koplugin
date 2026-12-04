@@ -20,6 +20,7 @@ queries run after the screen has painted, and the card redraws itself through
 ctx.refresh when a number moved.
 ]]
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 local T = require("ffi/util").template
 
 -- ─── Settings keys ───────────────────────────────────────────────────────────
@@ -638,7 +639,7 @@ local function computeGoal(goal, data, t)
         header_text  = T(_("%1 challenge"), MONTH_NAMES[t.month] or "")
         big_text     = tostring(data.month_books)
         suffix       = " / " .. tostring(target) .. " "
-            .. (target == 1 and _("book") or _("books"))
+            .. N_("book", "books", target)
         if met then suffix = suffix .. " \xE2\x9C\x93" end
         pct          = math.min(1, data.month_books / math.max(1, target))
         local left   = math.max(0, target - data.month_books)
@@ -651,7 +652,7 @@ local function computeGoal(goal, data, t)
         header_text  = T(_("%1 challenge"), tostring(t.year))
         big_text     = tostring(data.year_books)
         suffix       = " / " .. tostring(target) .. " "
-            .. (target == 1 and _("book") or _("books"))
+            .. N_("book", "books", target)
         if met then suffix = suffix .. " \xE2\x9C\x93" end
         pct          = math.min(1, data.year_books / math.max(1, target))
         context_text = met and _("Goal met!")

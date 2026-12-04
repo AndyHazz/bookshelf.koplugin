@@ -57,6 +57,7 @@ local CoverProgress  = require("lib/bookshelf_cover_progress")
 local BookshelfSettings = require("lib/bookshelf_settings_store")
 local Repo           = require("lib/bookshelf_book_repository")
 local _              = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 
 local Group = {}
 
@@ -120,8 +121,7 @@ function Group.countText(item, selection)
     if item.is_opds_nav then
         local n = tonumber(item.nav_item_count)
         if not n or n < 1 then return nil end
-        if n == 1 then return _("1 book") end
-        return string.format(_("%d books"), n)
+        return string.format(N_("%d book", "%d books", n), n)
     end
 
     local paths = memberPaths(item)
@@ -149,8 +149,7 @@ function Group.countText(item, selection)
         return string.format(_("%d of %d finished"), f, total)
     end
 
-    if total == 1 then return _("1 book") end
-    return string.format(_("%d books"), total)
+    return string.format(N_("%d book", "%d books", total), total)
 end
 
 -- ── The deck ───────────────────────────────────────────────────────────────

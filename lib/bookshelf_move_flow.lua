@@ -5,6 +5,7 @@
 -- the confirm/report logic exists exactly once.
 
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 
 local MoveFlow = {}
 
@@ -202,8 +203,7 @@ end
 
 local function summaryToast(summary)
     local n = #summary.moved
-    local bits = { n == 1 and _("Moved 1 book.")
-        or string.format(_("Moved %d books."), n) }
+    local bits = { string.format(N_("Moved %d book.", "Moved %d books.", n), n) }
     local skip_n = 0
     for _r, n in pairs(summary.skipped) do skip_n = skip_n + n end
     if skip_n > 0 then
@@ -258,8 +258,7 @@ function MoveFlow.moveBooks(opts)
                 lines[#lines + 1] = warn
             end
             showMoveConfirm{
-                title       = #plan.moves == 1 and _("Move 1 book")
-                    or string.format(_("Move %d books"), #plan.moves),
+                title       = string.format(N_("Move %d book", "Move %d books", #plan.moves), #plan.moves),
                 prompt      = table.concat(lines, "\n"),
                 ok_text     = _("Move"),
                 ok_callback = function()
@@ -419,7 +418,7 @@ function MoveFlow.deleteFolder(opts)
     local ok_b, books = pcall(FileOps.listBooksUnder, folder)
     local n = ok_b and books and #books or 0
     local T = require("ffi/util").template
-    local count = n == 1 and _("1 book") or T(_("%1 books"), n)
+    local count = T(N_("%1 book", "%1 books", n), n)
     showMoveConfirm{
         title   = _("Delete folder?"),
         prompt  = T(_("%1 and everything in it, including %2.\n\nThis cannot be undone."),

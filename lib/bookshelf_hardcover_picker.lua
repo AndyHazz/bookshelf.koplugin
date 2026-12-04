@@ -21,6 +21,7 @@
 
 local T = require("ffi/util").template
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 
 local M = {}
 
@@ -90,14 +91,14 @@ function M.describe(rec)
     local stats = {}
     local pages = tonumber(rec.pages)
     if pages and pages > 0 then
-        stats[#stats + 1] = pages == 1 and _("1 page") or T(_("%1 pages"), count(pages))
+        stats[#stats + 1] = T(N_("%1 page", "%1 pages", pages), count(pages))
     end
     local n = tonumber(rec.edition_id and rec.users_count or rec.users_read_count)
     if n and n > 0 then
         if rec.edition_id then
-            stats[#stats + 1] = n == 1 and _("1 reader") or T(_("%1 readers"), count(n))
+            stats[#stats + 1] = T(N_("%1 reader", "%1 readers", n), count(n))
         else
-            stats[#stats + 1] = n == 1 and _("1 read") or T(_("%1 reads"), count(n))
+            stats[#stats + 1] = T(N_("%1 read", "%1 reads", n), count(n))
         end
     end
     return label, #parts > 0 and table.concat(parts, SEP) or nil,

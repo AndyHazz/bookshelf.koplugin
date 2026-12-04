@@ -26,6 +26,11 @@ local _base = (_dir:gsub("lib/$", ""))
 -- A msgctxt entry is keyed as context .. "\4" .. msgid, gettext's own
 -- convention, so it never overwrites the plain msgid's translation.
 local CTX_SEP = "\4"
+-- A plural entry's forms are kept flat (the bytecode cache keeps only flat
+-- tables): msgid .. "\5" .. index for each msgstr[index], and the header's
+-- Plural-Forms expression under PLURAL_KEY.
+local PLURAL_SEP = "\5"
+local PLURAL_KEY = "\6plural"
 
 -- Minimal .po parser
 local function parsePO(path)
@@ -34,12 +39,24 @@ local function parsePO(path)
 
     local map = {}
     local msgctxt, msgid, msgstr, in_ctx, in_id, in_str = nil, nil, nil, false, false, false
+    local plural_id, forms, form_i, in_plural = nil, nil, nil, false
 
     local function flush()
-        if msgid and msgstr and msgid ~= "" and msgstr ~= "" then
+        if msgid == "" and msgstr and not msgctxt then
+            -- The header: only its Plural-Forms is wanted.
+            local _np, expr = require("lib/bookshelf_plural").header(msgstr)
+            if expr then map[PLURAL_KEY] = expr end
+        elseif msgid and msgid ~= "" and forms then
+            local key = msgctxt and (msgctxt .. CTX_SEP .. msgid) or msgid
+            for i, s in pairs(forms) do
+                if s ~= "" then map[key .. PLURAL_SEP .. i] = s end
+            end
+            if forms[0] and forms[0] ~= "" then map[key] = forms[0] end
+        elseif msgid and msgstr and msgid ~= "" and msgstr ~= "" then
             map[msgctxt and (msgctxt .. CTX_SEP .. msgid) or msgid] = msgstr
         end
         msgctxt, msgid, msgstr, in_ctx, in_id, in_str = nil, nil, nil, false, false, false
+        plural_id, forms, form_i, in_plural = nil, nil, nil, false
     end
 
     local function unescape(s)
@@ -58,14 +75,27 @@ local function parsePO(path)
             if not msgctxt then flush() end
             msgid  = unescape(line:match('^msgid%s+"(.*)"') or "")
             in_id  = true; in_str = false; in_ctx = false
+        elseif line:match('^msgid_plural%s+"') then
+            plural_id = unescape(line:match('^msgid_plural%s+"(.*)"') or "")
+            forms = forms or {}
+            in_plural = true; in_id = false; in_str = false; in_ctx = false
+        elseif line:match('^msgstr%[%d+%]%s+"') then
+            form_i = tonumber(line:match('^msgstr%[(%d+)%]'))
+            forms = forms or {}
+            forms[form_i] = unescape(line:match('^msgstr%[%d+%]%s+"(.*)"') or "")
+            in_str = true; in_id = false; in_ctx = false; in_plural = false
         elseif line:match('^msgstr%s+"') then
             msgstr = unescape(line:match('^msgstr%s+"(.*)"') or "")
-            in_str = true; in_id  = false; in_ctx = false
+            in_str = true; in_id  = false; in_ctx = false; form_i = nil
         elseif line:match('^"') then
             local cont = unescape(line:match('^"(.*)"') or "")
             if in_ctx and msgctxt then msgctxt = msgctxt .. cont end
             if in_id  and msgid  then msgid  = msgid  .. cont end
-            if in_str and msgstr then msgstr = msgstr .. cont end
+            if in_plural and plural_id then plural_id = plural_id .. cont end
+            if in_str then
+                if form_i and forms then forms[form_i] = (forms[form_i] or "") .. cont
+                elseif msgstr then msgstr = msgstr .. cont end
+            end
         end
     end
     flush()
@@ -131,13 +161,25 @@ local function pgettext(msgctxt, msgid)
     return msgid
 end
 
--- ngettext: bookshelf doesn't currently use plural forms, but keep the
--- interface symmetric so callers can switch to it without a wrapper.
-local function ngettext(s, _p, _n)
-    return ko_gettext(s)  -- plural support not yet implemented
+-- ngettext(singular, plural, n): the form for n, by the language's
+-- Plural-Forms. A form missing from the .po (or no .po) gives the English
+-- one. Use it through lib/bookshelf_plural (N_), which tests can stub out.
+local _plural_fn
+local function ngettext(s, p, n)
+    n = tonumber(n) or 0
+    if translations then
+        if _plural_fn == nil then
+            _plural_fn = require("lib/bookshelf_plural").compile(translations[PLURAL_KEY]) or false
+        end
+        local idx = _plural_fn and _plural_fn(n) or ((n == 1) and 0 or 1)
+        local t = translations[s .. PLURAL_SEP .. idx]
+        if t then return t end
+    end
+    return (n == 1) and s or p
 end
 
 return {
+    _parsePO = parsePO,
     gettext  = gettext,
     pgettext = pgettext,
     ngettext = ngettext,

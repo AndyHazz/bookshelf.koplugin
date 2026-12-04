@@ -340,7 +340,8 @@ function BookshelfWidget:_buildBookMenuHeader(book, override_width, pill_specs, 
     local bm_link, bm_reserve = nil, 0
     if bookmark_action then
         local n = bookmark_action.count
-        local bm_text = n == 1 and _("1 bookmark") or T(_("%1 bookmarks"), n)
+        local N_ = require("lib/bookshelf_plural").ngettext
+        local bm_text = T(N_("%1 bookmark", "%1 bookmarks", n), n)
         local bm_face, bm_bold = BFont:getFace("cfont", 16, { bold = true })
         -- The chevron is a real glyph (U+E841 mdi-chevron-right) from the
         -- symbols/nerdfont face -- NOT an ASCII ">" -- so it's its own widget:
@@ -3010,11 +3011,13 @@ function BookshelfWidget:_buildReviewsHeader(tab, modal, avail_w, refreshReviews
     end
     if data and tonumber(data.ratings_count) and tonumber(data.ratings_count) > 0 then
         local n = tonumber(data.ratings_count)
-        addStat(n == 1 and _("1 rating") or string.format(_("%d ratings"), n))
+        local N_ = require("lib/bookshelf_plural").ngettext
+        addStat(string.format(N_("%d rating", "%d ratings", n), n))
     end
     if data and tonumber(data.reviews_count) and tonumber(data.reviews_count) > 0 then
         local n = tonumber(data.reviews_count)
-        addStat(n == 1 and _("1 review") or string.format(_("%d reviews"), n))
+        local N_ = require("lib/bookshelf_plural").ngettext
+        addStat(string.format(N_("%d review", "%d reviews", n), n))
     end
 
     -- Refresh chip: sized to the summary text's own line height so it reads as

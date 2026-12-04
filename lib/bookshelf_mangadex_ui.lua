@@ -677,7 +677,8 @@ local function deleteMany(ids, label)
         or T(_("Delete %1 downloaded chapters of %2 from the device?"), #ids, label)
     confirm(q, _("Delete"), function()
         for _i, id in ipairs(ids) do Src.deleteDownload(id) end
-        Src.notify(#ids == 1 and _("Deleted 1 chapter.") or T(_("Deleted %1 chapters."), #ids))
+        local N_ = require("lib/bookshelf_plural").ngettext
+        Src.notify(T(N_("Deleted %1 chapter.", "Deleted %1 chapters.", #ids), #ids))
     end)
 end
 
@@ -784,7 +785,8 @@ function M.folderDialog(rec, ctx)
         if label then add(T(_("On your MangaDex list: %1"), label())) end
         local new = rec.new_chapters or manga.new_chapters
         if new and new > 0 then
-            add(new == 1 and _("1 new chapter") or T(_("%1 new chapters"), new))
+            local N_ = require("lib/bookshelf_plural").ngettext
+            add(T(N_("%1 new chapter", "%1 new chapters", new), new))
         end
     end
     local dl = downloadedOf(manga_id, volume)
@@ -1937,11 +1939,11 @@ local function allItems()
                 local n = tonumber(Src.setting("ahead", 0)) or 0
                 if n == 0 then return _("Download ahead: off") end
                 if Src.volumeBooks() then
-                    if n == 1 then return _("Download ahead: 1 volume") end
-                    return T(_("Download ahead: %1 volumes"), n)
+                    local N_ = require("lib/bookshelf_plural").ngettext
+                    return T(N_("Download ahead: %1 volume", "Download ahead: %1 volumes", n), n)
                 end
-                if n == 1 then return _("Download ahead: 1 chapter") end
-                return T(_("Download ahead: %1 chapters"), n)
+                local N_ = require("lib/bookshelf_plural").ngettext
+                return T(N_("Download ahead: %1 chapter", "Download ahead: %1 chapters", n), n)
             end,
             help_text = _("When you open a downloaded chapter or volume, however you open it, also download the next ones in the background, so they are ready without Wi-Fi."),
             enabled_func = on,

@@ -4,6 +4,7 @@ Shows the current consecutive-day and best reading streak from KOReader's
 statistics plugin database (statistics.sqlite3).
 ]]
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 local T = require("ffi/util").template
 
 local STREAK_TTL_S = 30
@@ -310,7 +311,7 @@ local function buildCard(Kit, mw, scale_pct, shape, s)
                 scale_pct = scale_pct,
                 heading   = _("Streak"),
                 value     = tostring(s.current),
-                suffix    = " " .. (s.current == 1 and _("day") or _("days")),
+                suffix    = " " .. N_("day", "days", s.current),
                 sub       = weekText(s.current_weeks),
             },
             HorizontalSpan:new{ width = gap },
@@ -319,7 +320,7 @@ local function buildCard(Kit, mw, scale_pct, shape, s)
                 scale_pct = scale_pct,
                 heading   = _("Best streak"),
                 value     = tostring(s.best),
-                suffix    = " " .. (s.best == 1 and _("day") or _("days")),
+                suffix    = " " .. N_("day", "days", s.best),
                 sub       = weekText(s.best_weeks),
             },
         }
@@ -329,7 +330,7 @@ local function buildCard(Kit, mw, scale_pct, shape, s)
         scale_pct = scale_pct,
         heading   = _("Reading streak"),
         value     = tostring(s.current),
-        suffix    = " " .. (s.current == 1 and _("day") or _("days")),
+        suffix    = " " .. N_("day", "days", s.current),
         sub       = weekText(s.current_weeks),
         context   = T(_("Best: %1 · %2"), dayText(s.best), weekText(s.best_weeks)),
     }

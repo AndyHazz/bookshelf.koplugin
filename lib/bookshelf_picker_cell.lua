@@ -32,6 +32,7 @@ local Space           = require("lib/bookshelf_space")
 local Screen          = Device.screen
 
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 
 local PickerCell = {}
 
@@ -88,7 +89,7 @@ function PickerCell.render(item, dimen, opts)
         sub_text = item.subtitle
     elseif item.count and item.count > 0 then
         sub_text = "(" .. tostring(item.count) .. " "
-            .. (item.count == 1 and _("book") or _("books")) .. ")"
+            .. N_("book", "books", item.count) .. ")"
     end
     if sub_text then
         -- Tight 1px vertical span between label and subtitle -- with both

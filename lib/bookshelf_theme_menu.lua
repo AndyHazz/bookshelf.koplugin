@@ -16,6 +16,7 @@
 -- they share with the rest of Settings; items(S) asks the Settings instance
 -- S for them, and for its menu plumbing (S._bw, the shelf on screen;
 -- _hidePickerMenu, _reopenSubMenu, _markDirty).
+local N_ = require("lib/bookshelf_plural").ngettext
 local ok_i, I18n = pcall(require, "lib/bookshelf_i18n")
 local _ = (ok_i and I18n and I18n.gettext) or function(s) return s end
 local ok_u, FUtil = pcall(require, "ffi/util")
@@ -162,11 +163,9 @@ function M.otherShelvesRow(S)
             for _i, t in ipairs(others()) do
                 if TP.ownChoice(t.id) ~= nil then n = n + 1 end
             end
-            -- Two msgids, one and many: the plugin's
-            -- translations have no plural forms.
+            -- One plural (N_): each language picks its form for n.
             if n == 0 then return _("Other shelves: all default") end
-            if n == 1 then return _("Other shelves: 1 with own theme") end
-            return T(_("Other shelves: %1 with own themes"), n)
+            return T(N_("Other shelves: %1 with own theme", "Other shelves: %1 with own themes", n), n)
         end,
         enabled_func = function() return #others() > 0 end,
         sub_item_table_func = function()

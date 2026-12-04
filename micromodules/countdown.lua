@@ -10,6 +10,7 @@ Only gettext is required at load; every KOReader widget is required inside a
 function so the file loads cleanly in standalone Lua (the contract test).
 ]]
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 
 -- "YYYY-MM-DD" -> y, m, d numbers (or nil if absent/malformed).
 local function parseDate(s)
@@ -122,7 +123,7 @@ return {
                 value = _("Today"), sub = label }
         end
         local abs     = math.abs(n)
-        local dayword = (abs == 1) and _("day") or _("days")
+        local dayword = N_("day", "days", abs)
         local T       = require("ffi/util").template
         local sub     = (n > 0) and T(_("until %1"), label)
                                 or  T(_("since %1"), label)

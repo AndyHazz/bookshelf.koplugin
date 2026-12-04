@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: bookshelf\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-04 20:19+0000\n"
+"POT-Creation-Date: 2026-12-04 22:40+0000\n"
 "PO-Revision-Date: 2026-08-17 13:51+0200\n"
 "Last-Translator: advokatb <igor.butsky@gmail.com>\n"
 "Language-Team: \n"
@@ -66,8 +66,7 @@ msgstr "Меню Bookshelf"
 msgid "Choose an action"
 msgstr "Виберіть дію"
 
-#: lib/bookshelf_author_images_flow.lua:42
-#: lib/bookshelf_author_images_flow.lua:151
+#: lib/bookshelf_author_images_flow.lua:42 lib/bookshelf_author_images_flow.lua:151
 msgid "Couldn't reach Open Library or Wikipedia."
 msgstr "Не вдалося з'єднатися з Open Library або Вікіпедією."
 
@@ -83,8 +82,7 @@ msgstr "Не знайдено фото для %1."
 msgid "Looking for a photo of %1…"
 msgstr "Пошук фото для %1…"
 
-#: lib/bookshelf_author_images_flow.lua:105
-#: lib/bookshelf_hardcover_autolink.lua:95
+#: lib/bookshelf_author_images_flow.lua:105 lib/bookshelf_hardcover_autolink.lua:95
 msgid "Another job is running. Try again when it has finished."
 msgstr "Виконується інше завдання. Спробуйте ще раз, коли воно завершиться."
 
@@ -128,9 +126,7 @@ msgstr "Тверда палітурка"
 msgid "Paperback"
 msgstr "М'яка обкладинка"
 
-#: lib/bookshelf_book_highlights.lua:161 lib/bookshelf_book_highlights.lua:172
-#: lib/bookshelf_module_grid_session.lua:391
-#: lib/bookshelf_widget_book_popup.lua:1670
+#: lib/bookshelf_book_highlights.lua:161 lib/bookshelf_book_highlights.lua:172 lib/bookshelf_module_grid_session.lua:391 lib/bookshelf_widget_book_popup.lua:1670
 msgid "Page %1"
 msgstr "Сторінка %1"
 
@@ -138,39 +134,23 @@ msgstr "Сторінка %1"
 msgid "Bookmark"
 msgstr "Закладка"
 
-#: lib/bookshelf_book_highlights.lua:188
-#: lib/bookshelf_widget_book_popup.lua:1680
+#: lib/bookshelf_book_highlights.lua:188 lib/bookshelf_widget_book_popup.lua:1680
 msgid "Highlight"
 msgstr "Виділення"
 
-#: lib/bookshelf_book_highlights.lua:192
-#: lib/bookshelf_widget_book_popup.lua:1684
+#: lib/bookshelf_book_highlights.lua:192 lib/bookshelf_widget_book_popup.lua:1684
 msgid "View in book"
 msgstr "Переглянути в книзі"
 
-#: lib/bookshelf_book_highlights.lua:197 lib/bookshelf_changelog.lua:148
-#: lib/bookshelf_chip_editor.lua:1249 lib/bookshelf_chip_editor.lua:2043
-#: lib/bookshelf_chip_editor.lua:3359 lib/bookshelf_collection_manager.lua:548
-#: lib/bookshelf_folder_picker.lua:178 lib/bookshelf_hardcover_key_ui.lua:165
-#: lib/bookshelf_hardcover_picker.lua:214 lib/bookshelf_icons_library.lua:500
-#: lib/bookshelf_library_modal.lua:653 lib/bookshelf_line_editor.lua:178
-#: lib/bookshelf_module_kit.lua:114 lib/bookshelf_module_picker.lua:330
-#: lib/bookshelf_ornament_browser.lua:390 lib/bookshelf_plank_browser.lua:278
-#: lib/bookshelf_reviews_modal.lua:600 lib/bookshelf_settings.lua:340
-#: lib/bookshelf_theme_library.lua:726 lib/bookshelf_updater.lua:483
-#: lib/bookshelf_updater.lua:715 lib/bookshelf_wallpaper_browser.lua:397
-#: lib/bookshelf_widget_book_popup.lua:1688 lib/bookshelf_widget_opds.lua:2781
+#: lib/bookshelf_book_highlights.lua:197 lib/bookshelf_changelog.lua:148 lib/bookshelf_chip_editor.lua:1249 lib/bookshelf_chip_editor.lua:2043 lib/bookshelf_chip_editor.lua:3359 lib/bookshelf_collection_manager.lua:548 lib/bookshelf_folder_picker.lua:178 lib/bookshelf_hardcover_key_ui.lua:165 lib/bookshelf_hardcover_picker.lua:215 lib/bookshelf_icons_library.lua:500 lib/bookshelf_library_modal.lua:653 lib/bookshelf_line_editor.lua:178 lib/bookshelf_module_kit.lua:114 lib/bookshelf_module_picker.lua:330 lib/bookshelf_ornament_browser.lua:390 lib/bookshelf_plank_browser.lua:278 lib/bookshelf_reviews_modal.lua:600 lib/bookshelf_settings.lua:340 lib/bookshelf_theme_library.lua:726 lib/bookshelf_updater.lua:483 lib/bookshelf_updater.lua:715 lib/bookshelf_wallpaper_browser.lua:397 lib/bookshelf_widget_book_popup.lua:1688 lib/bookshelf_widget_opds.lua:2781
 msgid "Close"
 msgstr "Закрити"
 
-#: lib/bookshelf_book_repository.lua:7021
-#: lib/bookshelf_book_repository.lua:8115
-#: lib/bookshelf_book_repository.lua:9740 micromodules/weather.lua:62
+#: lib/bookshelf_book_repository.lua:7021 lib/bookshelf_book_repository.lua:8115 lib/bookshelf_book_repository.lua:9740 micromodules/weather.lua:62
 msgid "Unknown"
 msgstr "Невідомо"
 
-#: lib/bookshelf_book_repository.lua:8234 lib/bookshelf_chip_editor.lua:3415
-#: lib/bookshelf_filter.lua:343
+#: lib/bookshelf_book_repository.lua:8234 lib/bookshelf_chip_editor.lua:3415 lib/bookshelf_filter.lua:343
 msgid "Unrated"
 msgstr "Без оцінки"
 
@@ -182,205 +162,148 @@ msgstr "Віртуальна бібліотека Kindle"
 msgid "Kobo library"
 msgstr "Бібліотека Kobo"
 
-#: lib/bookshelf_builtin_sources.lua:123 lib/bookshelf_mangadex_source.lua:2564
-#: lib/bookshelf_mangadex_ui.lua:85 lib/bookshelf_mangadex_ui.lua:134
-#: lib/bookshelf_mangadex_ui.lua:1614 lib/bookshelf_mangadex_ui.lua:2030
-#: lib/bookshelf_settings.lua:3804
+#: lib/bookshelf_builtin_sources.lua:123 lib/bookshelf_mangadex_source.lua:2564 lib/bookshelf_mangadex_ui.lua:85 lib/bookshelf_mangadex_ui.lua:134 lib/bookshelf_mangadex_ui.lua:1614 lib/bookshelf_mangadex_ui.lua:2028 lib/bookshelf_settings.lua:3804
 msgid "MangaDex"
 msgstr "MangaDex"
 
-#: lib/bookshelf_bulk_actions.lua:23
+#: lib/bookshelf_bulk_actions.lua:24
 #, lua-format
 msgid "Edit selected (%d)"
 msgstr "Редагувати вибрані (%d)"
 
-#: lib/bookshelf_bulk_actions.lua:78 lib/bookshelf_bulk_actions.lua:83
-#: lib/bookshelf_bulk_actions.lua:612 lib/bookshelf_bulk_actions.lua:617
-#: lib/bookshelf_chip_editor.lua:426 lib/bookshelf_chip_editor.lua:3686
-#: lib/bookshelf_settings.lua:667 lib/bookshelf_widget_book_popup.lua:3786
-#: lib/bookshelf_widget_book_popup.lua:3909
+#: lib/bookshelf_bulk_actions.lua:79 lib/bookshelf_bulk_actions.lua:84 lib/bookshelf_bulk_actions.lua:613 lib/bookshelf_bulk_actions.lua:618 lib/bookshelf_chip_editor.lua:426 lib/bookshelf_chip_editor.lua:3686 lib/bookshelf_settings.lua:667 lib/bookshelf_widget_book_popup.lua:3786 lib/bookshelf_widget_book_popup.lua:3909
 msgid "Collections"
 msgstr "Колекції"
 
-#: lib/bookshelf_bulk_actions.lua:107 lib/bookshelf_widget_book_popup.lua:2022
+#: lib/bookshelf_bulk_actions.lua:108 lib/bookshelf_widget_book_popup.lua:2022
 msgid "Reset book data…"
 msgstr "Скинути дані книги…"
 
-#: lib/bookshelf_bulk_actions.lua:113
+#: lib/bookshelf_bulk_actions.lua:114
 #, lua-format
 msgid "Reset %d books?"
 msgstr "Скинути %d книг(и)?"
 
-#: lib/bookshelf_bulk_actions.lua:114 lib/bookshelf_module_card_menu.lua:146
-#: lib/bookshelf_ornament_menu.lua:385 lib/bookshelf_settings.lua:5291
-#: lib/bookshelf_settings.lua:5334 lib/bookshelf_theme_pack.lua:1395
-#: lib/bookshelf_widget_book_popup.lua:2894 main.lua:3360
+#: lib/bookshelf_bulk_actions.lua:115 lib/bookshelf_module_card_menu.lua:146 lib/bookshelf_ornament_menu.lua:385 lib/bookshelf_settings.lua:5291 lib/bookshelf_settings.lua:5334 lib/bookshelf_theme_pack.lua:1395 lib/bookshelf_widget_book_popup.lua:2894 main.lua:3360
 msgid "Reset"
 msgstr "Скинути"
 
-#: lib/bookshelf_bulk_actions.lua:144 lib/bookshelf_bulk_actions.lua:196
-#: lib/bookshelf_bulk_actions.lua:240
+#: lib/bookshelf_bulk_actions.lua:145 lib/bookshelf_bulk_actions.lua:197 lib/bookshelf_bulk_actions.lua:241
 msgid "Pending changes discarded"
 msgstr "Незбережені зміни скасовано"
 
-#: lib/bookshelf_bulk_actions.lua:158 lib/bookshelf_bulk_actions.lua:174
-#: lib/bookshelf_chip_editor.lua:1828 lib/bookshelf_chip_editor.lua:1839
-#: lib/bookshelf_chip_editor.lua:3511 lib/bookshelf_collection_manager.lua:326
-#: lib/bookshelf_collection_manager.lua:355 lib/bookshelf_mangadex_ui.lua:678
-#: lib/bookshelf_mangadex_ui.lua:1362 lib/bookshelf_mangadex_ui.lua:1364
-#: lib/bookshelf_mangadex_ui.lua:1422 lib/bookshelf_mangadex_ui.lua:1424
-#: lib/bookshelf_mangadex_ui.lua:1522 lib/bookshelf_mangadex_ui.lua:1523
-#: lib/bookshelf_mangadex_ui.lua:1548 lib/bookshelf_mangadex_ui.lua:1549
-#: lib/bookshelf_move_flow.lua:427 lib/bookshelf_opds_catalog_editor.lua:104
-#: lib/bookshelf_ornament_browser.lua:293
-#: lib/bookshelf_page_count_dialog.lua:72 lib/bookshelf_settings.lua:1764
-#: lib/bookshelf_start_menu_edit.lua:382 lib/bookshelf_widget.lua:21336
-#: lib/bookshelf_widget_book_popup.lua:2026
-#: lib/bookshelf_widget_book_popup.lua:2045
-#: lib/bookshelf_widget_book_popup.lua:4402
+#: lib/bookshelf_bulk_actions.lua:159 lib/bookshelf_bulk_actions.lua:175 lib/bookshelf_chip_editor.lua:1828 lib/bookshelf_chip_editor.lua:1839 lib/bookshelf_chip_editor.lua:3511 lib/bookshelf_collection_manager.lua:326 lib/bookshelf_collection_manager.lua:355 lib/bookshelf_mangadex_ui.lua:678 lib/bookshelf_mangadex_ui.lua:1362 lib/bookshelf_mangadex_ui.lua:1364 lib/bookshelf_mangadex_ui.lua:1422 lib/bookshelf_mangadex_ui.lua:1424 lib/bookshelf_mangadex_ui.lua:1522 lib/bookshelf_mangadex_ui.lua:1523 lib/bookshelf_mangadex_ui.lua:1548 lib/bookshelf_mangadex_ui.lua:1549 lib/bookshelf_move_flow.lua:426 lib/bookshelf_opds_catalog_editor.lua:104 lib/bookshelf_ornament_browser.lua:293 lib/bookshelf_page_count_dialog.lua:72 lib/bookshelf_settings.lua:1764 lib/bookshelf_start_menu_edit.lua:382 lib/bookshelf_widget.lua:21335 lib/bookshelf_widget_book_popup.lua:2026 lib/bookshelf_widget_book_popup.lua:2045 lib/bookshelf_widget_book_popup.lua:4402
 msgid "Delete"
 msgstr "Видалити"
 
-#: lib/bookshelf_bulk_actions.lua:167 lib/bookshelf_move_flow.lua:240
+#: lib/bookshelf_bulk_actions.lua:168 lib/bookshelf_move_flow.lua:240
 #, lua-format
 msgid "… and %d more"
 msgstr "… і ще %d"
 
-#: lib/bookshelf_bulk_actions.lua:173
+#: lib/bookshelf_bulk_actions.lua:174
 #, lua-format
 msgid "Delete %d books?"
 msgstr "Видалити %d книг(и)?"
 
-#: lib/bookshelf_bulk_actions.lua:212 lib/bookshelf_start_menu_edit.lua:278
+#: lib/bookshelf_bulk_actions.lua:213 lib/bookshelf_start_menu_edit.lua:278
 msgid "Move to folder…"
 msgstr "Перемістити до папки…"
 
-#: lib/bookshelf_bulk_actions.lua:253 lib/bookshelf_chip_editor.lua:1249
-#: lib/bookshelf_chip_editor.lua:1323 lib/bookshelf_collection_manager.lua:281
-#: lib/bookshelf_collection_manager.lua:357
-#: lib/bookshelf_collection_manager.lua:364
-#: lib/bookshelf_collection_manager.lua:398
-#: lib/bookshelf_collection_manager.lua:539 lib/bookshelf_color_palette.lua:719
-#: lib/bookshelf_curated_ui.lua:232 lib/bookshelf_folder_picker.lua:64
-#: lib/bookshelf_font_picker.lua:274 lib/bookshelf_hardcover_key_ui.lua:76
-#: lib/bookshelf_library_modal.lua:667 lib/bookshelf_line_editor.lua:553
-#: lib/bookshelf_mangadex_ui.lua:151 lib/bookshelf_mangadex_ui.lua:1093
-#: lib/bookshelf_mangadex_ui.lua:1148 lib/bookshelf_mangadex_ui.lua:1709
-#: lib/bookshelf_move_flow.lua:34 lib/bookshelf_move_flow.lua:387
-#: lib/bookshelf_opds_catalog_editor.lua:45
-#: lib/bookshelf_ornament_browser.lua:390
-#: lib/bookshelf_page_count_dialog.lua:188 lib/bookshelf_settings.lua:1772
-#: lib/bookshelf_settings.lua:3549 lib/bookshelf_settings.lua:3955
-#: lib/bookshelf_settings.lua:5627 lib/bookshelf_settings.lua:5950
-#: lib/bookshelf_start_menu_edit.lua:57 lib/bookshelf_widget.lua:10736
-#: lib/bookshelf_widget.lua:22224 lib/bookshelf_widget_book_popup.lua:1498
-#: lib/bookshelf_widget_book_popup.lua:4160
-#: lib/bookshelf_widget_book_popup.lua:4240
-#: lib/bookshelf_widget_book_popup.lua:4287
-#: lib/bookshelf_widget_book_popup.lua:4355
-#: lib/bookshelf_widget_book_popup.lua:4403
-#: lib/bookshelf_widget_book_popup.lua:4409 lib/bookshelf_widget_opds.lua:2136
-#: main.lua:2636 micromodules/action.lua:240 micromodules/countdown.lua:73
-#: micromodules/reading_goal.lua:485 micromodules/reading_goal.lua:530
-#: micromodules/shelf.lua:396 micromodules/weather.lua:254
+#: lib/bookshelf_bulk_actions.lua:254 lib/bookshelf_chip_editor.lua:1249 lib/bookshelf_chip_editor.lua:1323 lib/bookshelf_collection_manager.lua:281 lib/bookshelf_collection_manager.lua:357 lib/bookshelf_collection_manager.lua:364 lib/bookshelf_collection_manager.lua:398 lib/bookshelf_collection_manager.lua:539 lib/bookshelf_color_palette.lua:719 lib/bookshelf_curated_ui.lua:232 lib/bookshelf_folder_picker.lua:64 lib/bookshelf_font_picker.lua:274 lib/bookshelf_hardcover_key_ui.lua:76 lib/bookshelf_library_modal.lua:667 lib/bookshelf_line_editor.lua:553 lib/bookshelf_mangadex_ui.lua:151 lib/bookshelf_mangadex_ui.lua:1093 lib/bookshelf_mangadex_ui.lua:1148 lib/bookshelf_mangadex_ui.lua:1709 lib/bookshelf_move_flow.lua:35 lib/bookshelf_move_flow.lua:386 lib/bookshelf_opds_catalog_editor.lua:45 lib/bookshelf_ornament_browser.lua:390 lib/bookshelf_page_count_dialog.lua:188 lib/bookshelf_settings.lua:1772 lib/bookshelf_settings.lua:3549 lib/bookshelf_settings.lua:3955 lib/bookshelf_settings.lua:5627 lib/bookshelf_settings.lua:5950 lib/bookshelf_start_menu_edit.lua:57 lib/bookshelf_widget.lua:10736 lib/bookshelf_widget.lua:22223 lib/bookshelf_widget_book_popup.lua:1498 lib/bookshelf_widget_book_popup.lua:4160 lib/bookshelf_widget_book_popup.lua:4240 lib/bookshelf_widget_book_popup.lua:4287 lib/bookshelf_widget_book_popup.lua:4355 lib/bookshelf_widget_book_popup.lua:4403 lib/bookshelf_widget_book_popup.lua:4409 lib/bookshelf_widget_opds.lua:2136 main.lua:2636 micromodules/action.lua:240 micromodules/countdown.lua:74 micromodules/reading_goal.lua:486 micromodules/reading_goal.lua:531 micromodules/shelf.lua:396 micromodules/weather.lua:254
 msgid "Cancel"
 msgstr "Скасувати"
 
-#: lib/bookshelf_bulk_actions.lua:289 lib/bookshelf_chip_editor.lua:3960
-#: lib/bookshelf_color_palette.lua:723 lib/bookshelf_settings.lua:5964
+#: lib/bookshelf_bulk_actions.lua:290 lib/bookshelf_chip_editor.lua:3960 lib/bookshelf_color_palette.lua:723 lib/bookshelf_settings.lua:5964
 msgid "Apply"
 msgstr "Застосувати"
 
-#: lib/bookshelf_bulk_actions.lua:299
+#: lib/bookshelf_bulk_actions.lua:300
 #, lua-format
 msgid "%d files no longer exist; skipped."
 msgstr "%d файлів більше не існує; пропущено."
 
-#: lib/bookshelf_bulk_actions.lua:486
+#: lib/bookshelf_bulk_actions.lua:487
 #, lua-format
 msgid "Applied to %d of %d books · %d failed"
 msgstr "Застосовано до %d з %d книг · %d невдало"
 
-#: lib/bookshelf_bulk_actions.lua:495
+#: lib/bookshelf_bulk_actions.lua:496
 #, lua-format
 msgid "Apply changes to %d books?"
 msgstr "Застосувати зміни до %d книг?"
 
-#: lib/bookshelf_bulk_actions.lua:512
+#: lib/bookshelf_bulk_actions.lua:513
 msgid "Select all in this shelf"
 msgstr "Вибрати всі книги на цій полиці"
 
-#: lib/bookshelf_bulk_actions.lua:530
+#: lib/bookshelf_bulk_actions.lua:531
 msgid "Leave as is"
 msgstr "Залишити як є"
 
-#: lib/bookshelf_bulk_actions.lua:534
-msgid "Add to %1 collections"
-msgstr "Додати до колекцій: %1"
+#: lib/bookshelf_bulk_actions.lua:535
+msgid "Add to %1 collection"
+msgid_plural "Add to %1 collections"
+msgstr[0] "Додати до %1 колекції"
+msgstr[1] "Додати до %1 колекцій"
+msgstr[2] "Додати до %1 колекцій"
 
-#: lib/bookshelf_bulk_actions.lua:534
-msgid "Add to 1 collection"
-msgstr "Додати до 1 колекції"
+#: lib/bookshelf_bulk_actions.lua:538
+msgid "Remove from %1 collection"
+msgid_plural "Remove from %1 collections"
+msgstr[0] "Видалити з %1 колекції"
+msgstr[1] "Видалити з %1 колекцій"
+msgstr[2] "Видалити з %1 колекцій"
 
-#: lib/bookshelf_bulk_actions.lua:537
-msgid "Remove from %1 collections"
-msgstr "Видалити з колекцій: %1"
-
-#: lib/bookshelf_bulk_actions.lua:537
-msgid "Remove from 1 collection"
-msgstr "Видалити з 1 колекції"
-
-#: lib/bookshelf_bulk_actions.lua:544
+#: lib/bookshelf_bulk_actions.lua:545
 msgid "Mark as Reading"
 msgstr "Позначити як «Читаю»"
 
-#: lib/bookshelf_bulk_actions.lua:544
+#: lib/bookshelf_bulk_actions.lua:545
 msgid "Mark as Unopened"
 msgstr "Позначити як «Не відкрито»"
 
-#: lib/bookshelf_bulk_actions.lua:545
+#: lib/bookshelf_bulk_actions.lua:546
 msgid "Mark as Finished"
 msgstr "Позначити як «Прочитано»"
 
-#: lib/bookshelf_bulk_actions.lua:545
+#: lib/bookshelf_bulk_actions.lua:546
 msgid "Mark as On hold"
 msgstr "Позначити як «Відкладено»"
 
-#: lib/bookshelf_bulk_actions.lua:550
+#: lib/bookshelf_bulk_actions.lua:551
 msgid "Clear the rating"
 msgstr "Очистити оцінку"
 
-#: lib/bookshelf_bulk_actions.lua:552
+#: lib/bookshelf_bulk_actions.lua:553
 msgid "Rate %1"
 msgstr "Оцінити: %1"
 
-#: lib/bookshelf_bulk_actions.lua:554
+#: lib/bookshelf_bulk_actions.lua:555
 msgid "Add to Favorites"
 msgstr "Додати до улюблених"
 
-#: lib/bookshelf_bulk_actions.lua:555
+#: lib/bookshelf_bulk_actions.lua:556
 msgid "Remove from Favorites"
 msgstr "Видалити з улюблених"
 
-#: lib/bookshelf_bulk_actions.lua:557
+#: lib/bookshelf_bulk_actions.lua:558
 msgid "Change collections"
 msgstr "Змінити колекції"
 
-#: lib/bookshelf_bulk_actions.lua:559 lib/bookshelf_bulk_actions.lua:623
-#: lib/bookshelf_widget_book_popup.lua:2061
+#: lib/bookshelf_bulk_actions.lua:560 lib/bookshelf_bulk_actions.lua:624 lib/bookshelf_widget_book_popup.lua:2061
 msgid "Refresh metadata"
 msgstr "Оновити метадані"
 
-#: lib/bookshelf_bulk_actions.lua:560 lib/bookshelf_bulk_actions.lua:625
-#: lib/bookshelf_widget_book_popup.lua:1991
+#: lib/bookshelf_bulk_actions.lua:561 lib/bookshelf_bulk_actions.lua:626 lib/bookshelf_widget_book_popup.lua:1991
 msgid "Remove from history"
 msgstr "Видалити з історії"
 
-#: lib/bookshelf_bulk_actions.lua:561
+#: lib/bookshelf_bulk_actions.lua:562
 msgid "Pick what to change, then Apply."
 msgstr "Виберіть, що змінити, потім «Застосувати»."
 
-#: lib/bookshelf_bulk_actions.lua:562
+#: lib/bookshelf_bulk_actions.lua:563
 msgid ""
 "Apply will:\n"
 "%1"
@@ -388,93 +311,59 @@ msgstr ""
 "«Застосувати» виконає:\n"
 "%1"
 
-#: lib/bookshelf_bulk_actions.lua:592 lib/bookshelf_chip_editor.lua:3952
-#: lib/bookshelf_widget_book_popup.lua:2498
+#: lib/bookshelf_bulk_actions.lua:593 lib/bookshelf_chip_editor.lua:3952 lib/bookshelf_widget_book_popup.lua:2498
 msgid "Clear"
 msgstr "Очистити"
 
-#: lib/bookshelf_bulk_actions.lua:602 lib/bookshelf_chip_editor.lua:3018
-#: lib/bookshelf_widget_book_popup.lua:2382
-#: lib/bookshelf_widget_book_popup.lua:3716
+#: lib/bookshelf_bulk_actions.lua:603 lib/bookshelf_chip_editor.lua:3018 lib/bookshelf_widget_book_popup.lua:2382 lib/bookshelf_widget_book_popup.lua:3716
 msgid "Reading status"
 msgstr "Статус читання"
 
-#: lib/bookshelf_bulk_actions.lua:604 lib/bookshelf_widget_book_popup.lua:550
-#: lib/bookshelf_widget_book_popup.lua:2385
-#: lib/bookshelf_widget_book_popup.lua:3723
+#: lib/bookshelf_bulk_actions.lua:605 lib/bookshelf_widget_book_popup.lua:550 lib/bookshelf_widget_book_popup.lua:2385 lib/bookshelf_widget_book_popup.lua:3723
 msgid "Unopened"
 msgstr "Не відкрито"
 
-#: lib/bookshelf_bulk_actions.lua:605 lib/bookshelf_chip_editor.lua:2887
-#: lib/bookshelf_chip_editor.lua:4289 lib/bookshelf_filter.lua:298
-#: lib/bookshelf_filter.lua:330 lib/bookshelf_icons_catalogue.lua:23
-#: lib/bookshelf_mangadex_ui.lua:21 lib/bookshelf_mangadex_ui.lua:286
-#: lib/bookshelf_start_menu_modules.lua:534 lib/bookshelf_tokens.lua:263
-#: lib/bookshelf_widget_book_popup.lua:2386
-#: lib/bookshelf_widget_book_popup.lua:3724 micromodules/shelf_size.lua:23
+#: lib/bookshelf_bulk_actions.lua:606 lib/bookshelf_chip_editor.lua:2887 lib/bookshelf_chip_editor.lua:4289 lib/bookshelf_filter.lua:298 lib/bookshelf_filter.lua:330 lib/bookshelf_icons_catalogue.lua:23 lib/bookshelf_mangadex_ui.lua:21 lib/bookshelf_mangadex_ui.lua:286 lib/bookshelf_start_menu_modules.lua:534 lib/bookshelf_tokens.lua:264 lib/bookshelf_widget_book_popup.lua:2386 lib/bookshelf_widget_book_popup.lua:3724 micromodules/shelf_size.lua:23
 msgid "Reading"
 msgstr "Читаю"
 
-#: lib/bookshelf_bulk_actions.lua:606 lib/bookshelf_chip_editor.lua:2889
-#: lib/bookshelf_filter.lua:299 lib/bookshelf_filter.lua:331
-#: lib/bookshelf_mangadex_ui.lua:24 lib/bookshelf_mangadex_ui.lua:289
-#: lib/bookshelf_tokens.lua:264 lib/bookshelf_widget_book_popup.lua:535
-#: lib/bookshelf_widget_book_popup.lua:2387
-#: lib/bookshelf_widget_book_popup.lua:3725 micromodules/random_unread.lua:311
-#: micromodules/shelf_size.lua:25
+#: lib/bookshelf_bulk_actions.lua:607 lib/bookshelf_chip_editor.lua:2889 lib/bookshelf_filter.lua:299 lib/bookshelf_filter.lua:331 lib/bookshelf_mangadex_ui.lua:24 lib/bookshelf_mangadex_ui.lua:289 lib/bookshelf_tokens.lua:265 lib/bookshelf_widget_book_popup.lua:535 lib/bookshelf_widget_book_popup.lua:2387 lib/bookshelf_widget_book_popup.lua:3725 micromodules/random_unread.lua:311 micromodules/shelf_size.lua:25
 msgid "On hold"
 msgstr "Відкладено"
 
-#: lib/bookshelf_bulk_actions.lua:607 lib/bookshelf_chip_editor.lua:2888
-#: lib/bookshelf_filter.lua:299 lib/bookshelf_filter.lua:332
-#: lib/bookshelf_tokens.lua:265 lib/bookshelf_widget_book_popup.lua:533
-#: lib/bookshelf_widget_book_popup.lua:2388
-#: lib/bookshelf_widget_book_popup.lua:3726
-#: micromodules/mangadex_continue.lua:306 micromodules/random_unread.lua:312
-#: micromodules/shelf_size.lua:26
+#: lib/bookshelf_bulk_actions.lua:608 lib/bookshelf_chip_editor.lua:2888 lib/bookshelf_filter.lua:299 lib/bookshelf_filter.lua:332 lib/bookshelf_tokens.lua:266 lib/bookshelf_widget_book_popup.lua:533 lib/bookshelf_widget_book_popup.lua:2388 lib/bookshelf_widget_book_popup.lua:3726 micromodules/mangadex_continue.lua:306 micromodules/random_unread.lua:312 micromodules/shelf_size.lua:26
 msgid "Finished"
 msgstr "Прочитано"
 
-#: lib/bookshelf_bulk_actions.lua:609 lib/bookshelf_chip_editor.lua:442
-#: lib/bookshelf_chip_editor.lua:3321 lib/bookshelf_chip_editor.lua:3674
-#: lib/bookshelf_chip_editor.lua:3702 lib/bookshelf_filter.lua:35
-#: lib/bookshelf_sort_engine.lua:757
+#: lib/bookshelf_bulk_actions.lua:610 lib/bookshelf_chip_editor.lua:442 lib/bookshelf_chip_editor.lua:3321 lib/bookshelf_chip_editor.lua:3674 lib/bookshelf_chip_editor.lua:3702 lib/bookshelf_filter.lua:35 lib/bookshelf_sort_engine.lua:757
 msgid "Rating"
 msgstr "Оцінка"
 
-#: lib/bookshelf_bulk_actions.lua:613
+#: lib/bookshelf_bulk_actions.lua:614
 msgid "Favorite"
 msgstr "Улюблене"
 
-#: lib/bookshelf_bulk_actions.lua:614 lib/bookshelf_module_grid_editor.lua:438
-#: lib/bookshelf_module_grid_session.lua:400
-#: lib/bookshelf_start_menu_edit.lua:519
-#: lib/bookshelf_widget_book_popup.lua:3994
-#: lib/bookshelf_widget_book_popup.lua:4162
-#: lib/bookshelf_widget_book_popup.lua:4242 micromodules/countdown.lua:136
+#: lib/bookshelf_bulk_actions.lua:615 lib/bookshelf_module_grid_editor.lua:438 lib/bookshelf_module_grid_session.lua:400 lib/bookshelf_start_menu_edit.lua:519 lib/bookshelf_widget_book_popup.lua:3994 lib/bookshelf_widget_book_popup.lua:4162 lib/bookshelf_widget_book_popup.lua:4242 micromodules/countdown.lua:137
 msgid "Add"
 msgstr "Додати"
 
-#: lib/bookshelf_bulk_actions.lua:615 lib/bookshelf_module_grid_editor.lua:275
-#: lib/bookshelf_module_grid_session.lua:385 lib/bookshelf_widget.lua:7921
-#: lib/bookshelf_widget_book_popup.lua:4391
+#: lib/bookshelf_bulk_actions.lua:616 lib/bookshelf_module_grid_editor.lua:275 lib/bookshelf_module_grid_session.lua:385 lib/bookshelf_widget.lua:7921 lib/bookshelf_widget_book_popup.lua:4391
 msgid "Remove"
 msgstr "Видалити"
 
-#: lib/bookshelf_bulk_actions.lua:621
+#: lib/bookshelf_bulk_actions.lua:622
 msgid "Also on Apply"
 msgstr "Також при застосуванні"
 
-#: lib/bookshelf_bulk_actions.lua:628
+#: lib/bookshelf_bulk_actions.lua:629
 msgid "Right away"
 msgstr "Одразу"
 
-#: lib/bookshelf_bulk_actions.lua:632 lib/bookshelf_curated_ui.lua:240
+#: lib/bookshelf_bulk_actions.lua:633 lib/bookshelf_curated_ui.lua:240
 msgid "Add to shelf"
 msgstr "Додати на полицю"
 
-#: lib/bookshelf_bulk_actions.lua:649 lib/bookshelf_ornament_browser.lua:316
-#: lib/bookshelf_widget.lua:21272
+#: lib/bookshelf_bulk_actions.lua:650 lib/bookshelf_ornament_browser.lua:316 lib/bookshelf_widget.lua:21271
 msgid "Delete…"
 msgstr "Видалити…"
 
@@ -494,8 +383,7 @@ msgstr "Старіші"
 msgid "Newer"
 msgstr "Новіші"
 
-#: lib/bookshelf_changelog.lua:139 lib/bookshelf_reviews_modal.lua:568
-#: lib/bookshelf_widget_book_popup.lua:3028 micromodules/quote_of_day.lua:202
+#: lib/bookshelf_changelog.lua:139 lib/bookshelf_reviews_modal.lua:568 lib/bookshelf_widget_book_popup.lua:3028 micromodules/quote_of_day.lua:202
 msgid "Refresh"
 msgstr "Оновити"
 
@@ -507,41 +395,23 @@ msgstr "Список змін (%1 з %2)"
 msgid "Could not fetch the changelog."
 msgstr "Не вдалося отримати список змін."
 
-#: lib/bookshelf_chip_editor.lua:97 lib/bookshelf_chip_editor.lua:2791
-#: lib/bookshelf_chip_editor.lua:2834 lib/bookshelf_chip_editor.lua:2854
-#: lib/bookshelf_widget.lua:6385 lib/bookshelf_widget.lua:6395
+#: lib/bookshelf_chip_editor.lua:97 lib/bookshelf_chip_editor.lua:2791 lib/bookshelf_chip_editor.lua:2834 lib/bookshelf_chip_editor.lua:2854 lib/bookshelf_widget.lua:6385 lib/bookshelf_widget.lua:6395
 msgid "List"
 msgstr "Список"
 
-#: lib/bookshelf_chip_editor.lua:98 lib/bookshelf_chip_editor.lua:1635
-#: lib/bookshelf_chip_editor.lua:2790 lib/bookshelf_chip_editor.lua:2833
-#: lib/bookshelf_chip_editor.lua:2855 lib/bookshelf_widget.lua:6384
-#: lib/bookshelf_widget.lua:6394
+#: lib/bookshelf_chip_editor.lua:98 lib/bookshelf_chip_editor.lua:1635 lib/bookshelf_chip_editor.lua:2790 lib/bookshelf_chip_editor.lua:2833 lib/bookshelf_chip_editor.lua:2855 lib/bookshelf_widget.lua:6384 lib/bookshelf_widget.lua:6394
 msgid "Covers"
 msgstr "Обкладинки"
 
-#: lib/bookshelf_chip_editor.lua:99 lib/bookshelf_chip_editor.lua:2539
-#: lib/bookshelf_chip_editor.lua:2542 lib/bookshelf_chip_editor.lua:2789
-#: lib/bookshelf_module_card_menu.lua:52 lib/bookshelf_settings.lua:2274
-#: lib/bookshelf_settings.lua:2762 lib/bookshelf_settings.lua:4369
-#: lib/bookshelf_settings.lua:4934 lib/bookshelf_settings.lua:4937
-#: lib/bookshelf_settings.lua:4969 lib/bookshelf_start_menu_edit.lua:318
-#: lib/bookshelf_widget.lua:6393 lib/bookshelf_widget.lua:6408
+#: lib/bookshelf_chip_editor.lua:99 lib/bookshelf_chip_editor.lua:2539 lib/bookshelf_chip_editor.lua:2542 lib/bookshelf_chip_editor.lua:2789 lib/bookshelf_module_card_menu.lua:52 lib/bookshelf_settings.lua:2274 lib/bookshelf_settings.lua:2762 lib/bookshelf_settings.lua:4369 lib/bookshelf_settings.lua:4934 lib/bookshelf_settings.lua:4937 lib/bookshelf_settings.lua:4969 lib/bookshelf_start_menu_edit.lua:318 lib/bookshelf_widget.lua:6393 lib/bookshelf_widget.lua:6408
 msgid "Auto"
 msgstr "Авто"
 
-#: lib/bookshelf_chip_editor.lua:100 lib/bookshelf_chip_editor.lua:2665
-#: lib/bookshelf_chip_editor.lua:2795 lib/bookshelf_chip_editor.lua:2836
-#: lib/bookshelf_chip_editor.lua:2853 lib/bookshelf_widget.lua:6386
-#: lib/bookshelf_widget.lua:6396 lib/bookshelf_widget.lua:21161
-#: lib/bookshelf_widget.lua:21190
+#: lib/bookshelf_chip_editor.lua:100 lib/bookshelf_chip_editor.lua:2665 lib/bookshelf_chip_editor.lua:2795 lib/bookshelf_chip_editor.lua:2836 lib/bookshelf_chip_editor.lua:2853 lib/bookshelf_widget.lua:6386 lib/bookshelf_widget.lua:6396 lib/bookshelf_widget.lua:21160 lib/bookshelf_widget.lua:21189
 msgid "Spines"
 msgstr "Корінці"
 
-#: lib/bookshelf_chip_editor.lua:305 lib/bookshelf_chip_editor.lua:1900
-#: lib/bookshelf_chip_editor.lua:1929 lib/bookshelf_curated_ui.lua:178
-#: lib/bookshelf_mangadex_ui.lua:133 lib/bookshelf_settings.lua:6620
-#: lib/bookshelf_widget.lua:21667 lib/bookshelf_widget.lua:21719
+#: lib/bookshelf_chip_editor.lua:305 lib/bookshelf_chip_editor.lua:1900 lib/bookshelf_chip_editor.lua:1929 lib/bookshelf_curated_ui.lua:178 lib/bookshelf_mangadex_ui.lua:133 lib/bookshelf_settings.lua:6620 lib/bookshelf_widget.lua:21666 lib/bookshelf_widget.lua:21718
 msgid "New shelf"
 msgstr "Нова полиця"
 
@@ -569,8 +439,7 @@ msgstr "Останні додані"
 msgid "Book count"
 msgstr "Кількість книг"
 
-#: lib/bookshelf_chip_editor.lua:411 lib/bookshelf_chip_editor.lua:444
-#: lib/bookshelf_chip_editor.lua:3676 lib/bookshelf_chip_editor.lua:3704
+#: lib/bookshelf_chip_editor.lua:411 lib/bookshelf_chip_editor.lua:444 lib/bookshelf_chip_editor.lua:3676 lib/bookshelf_chip_editor.lua:3704
 msgid "Decade"
 msgstr "Десятиліття"
 
@@ -582,8 +451,7 @@ msgstr "Головна (папки)"
 msgid "Home (flattened)"
 msgstr "Головна (плоский список)"
 
-#: lib/bookshelf_chip_editor.lua:421 lib/bookshelf_chip_editor.lua:3661
-#: micromodules/last_books.lua:107
+#: lib/bookshelf_chip_editor.lua:421 lib/bookshelf_chip_editor.lua:3661 micromodules/last_books.lua:107
 msgid "Recently read"
 msgstr "Нещодавно прочитані"
 
@@ -591,29 +459,15 @@ msgstr "Нещодавно прочитані"
 msgid "Latest added"
 msgstr "Останні додані"
 
-#: lib/bookshelf_chip_editor.lua:423 lib/bookshelf_chip_editor.lua:3023
-#: lib/bookshelf_chip_editor.lua:3169 lib/bookshelf_chip_editor.lua:3320
-#: lib/bookshelf_chip_editor.lua:3683 lib/bookshelf_chip_editor.lua:3871
-#: lib/bookshelf_chip_editor.lua:4286 lib/bookshelf_filter.lua:37
-#: lib/bookshelf_settings.lua:666 lib/bookshelf_settings.lua:957
-#: lib/bookshelf_sort_engine.lua:636 lib/bookshelf_tab_model.lua:82
-#: lib/bookshelf_widget.lua:1762 lib/bookshelf_widget_book_popup.lua:3786
-#: lib/bookshelf_widget_book_popup.lua:3908
-#: lib/bookshelf_widget_book_popup.lua:4517
+#: lib/bookshelf_chip_editor.lua:423 lib/bookshelf_chip_editor.lua:3023 lib/bookshelf_chip_editor.lua:3169 lib/bookshelf_chip_editor.lua:3320 lib/bookshelf_chip_editor.lua:3683 lib/bookshelf_chip_editor.lua:3871 lib/bookshelf_chip_editor.lua:4286 lib/bookshelf_filter.lua:37 lib/bookshelf_settings.lua:666 lib/bookshelf_settings.lua:957 lib/bookshelf_sort_engine.lua:636 lib/bookshelf_tab_model.lua:82 lib/bookshelf_widget.lua:1762 lib/bookshelf_widget_book_popup.lua:3786 lib/bookshelf_widget_book_popup.lua:3908 lib/bookshelf_widget_book_popup.lua:4517
 msgid "Series"
 msgstr "Серії"
 
-#: lib/bookshelf_chip_editor.lua:424 lib/bookshelf_chip_editor.lua:3684
-#: lib/bookshelf_settings.lua:156 lib/bookshelf_tab_model.lua:86
-#: lib/bookshelf_tokens.lua:30 lib/bookshelf_widget.lua:1761
-#: lib/bookshelf_widget_book_popup.lua:3786
+#: lib/bookshelf_chip_editor.lua:424 lib/bookshelf_chip_editor.lua:3684 lib/bookshelf_settings.lua:156 lib/bookshelf_tab_model.lua:86 lib/bookshelf_tokens.lua:31 lib/bookshelf_widget.lua:1761 lib/bookshelf_widget_book_popup.lua:3786
 msgid "Authors"
 msgstr "Автори"
 
-#: lib/bookshelf_chip_editor.lua:425 lib/bookshelf_chip_editor.lua:3685
-#: lib/bookshelf_mangadex_ui.lua:375 lib/bookshelf_settings.lua:668
-#: lib/bookshelf_tab_model.lua:94 lib/bookshelf_widget.lua:1763
-#: lib/bookshelf_widget_book_popup.lua:3910
+#: lib/bookshelf_chip_editor.lua:425 lib/bookshelf_chip_editor.lua:3685 lib/bookshelf_mangadex_ui.lua:375 lib/bookshelf_settings.lua:668 lib/bookshelf_tab_model.lua:94 lib/bookshelf_widget.lua:1763 lib/bookshelf_widget_book_popup.lua:3910
 msgid "Genres"
 msgstr "Жанри"
 
@@ -621,14 +475,11 @@ msgstr "Жанри"
 msgid "Formats"
 msgstr "Формати"
 
-#: lib/bookshelf_chip_editor.lua:428 lib/bookshelf_chip_editor.lua:3688
-#: lib/bookshelf_widget.lua:1766 lib/bookshelf_widget_book_popup.lua:2723
-#: lib/bookshelf_widget_book_popup.lua:2729
+#: lib/bookshelf_chip_editor.lua:428 lib/bookshelf_chip_editor.lua:3688 lib/bookshelf_widget.lua:1766 lib/bookshelf_widget_book_popup.lua:2723 lib/bookshelf_widget_book_popup.lua:2729
 msgid "Ratings"
 msgstr "Оцінки"
 
-#: lib/bookshelf_chip_editor.lua:429 lib/bookshelf_chip_editor.lua:3689
-#: lib/bookshelf_tab_model.lua:99
+#: lib/bookshelf_chip_editor.lua:429 lib/bookshelf_chip_editor.lua:3689 lib/bookshelf_tab_model.lua:99
 msgid "Languages"
 msgstr "Мови"
 
@@ -636,19 +487,11 @@ msgstr "Мови"
 msgid "Decades"
 msgstr "Десятиліття"
 
-#: lib/bookshelf_chip_editor.lua:431 lib/bookshelf_chip_editor.lua:2883
-#: lib/bookshelf_chip_editor.lua:3663 lib/bookshelf_collection_manager.lua:100
-#: lib/bookshelf_curated_ui.lua:56 lib/bookshelf_tab_model.lua:101
-#: lib/bookshelf_widget_book_popup.lua:1004
-#: lib/bookshelf_widget_book_popup.lua:1042
+#: lib/bookshelf_chip_editor.lua:431 lib/bookshelf_chip_editor.lua:2883 lib/bookshelf_chip_editor.lua:3663 lib/bookshelf_collection_manager.lua:100 lib/bookshelf_curated_ui.lua:56 lib/bookshelf_tab_model.lua:101 lib/bookshelf_widget_book_popup.lua:1004 lib/bookshelf_widget_book_popup.lua:1042
 msgid "Favorites"
 msgstr "Улюблені"
 
-#: lib/bookshelf_chip_editor.lua:433 lib/bookshelf_chip_editor.lua:3322
-#: lib/bookshelf_chip_editor.lua:3696 lib/bookshelf_settings.lua:669
-#: lib/bookshelf_settings.lua:3364 lib/bookshelf_widget.lua:1765
-#: lib/bookshelf_widget_book_popup.lua:3787
-#: lib/bookshelf_widget_book_popup.lua:3911
+#: lib/bookshelf_chip_editor.lua:433 lib/bookshelf_chip_editor.lua:3322 lib/bookshelf_chip_editor.lua:3696 lib/bookshelf_settings.lua:669 lib/bookshelf_settings.lua:3364 lib/bookshelf_widget.lua:1765 lib/bookshelf_widget_book_popup.lua:3787 lib/bookshelf_widget_book_popup.lua:3911
 msgid "Folder"
 msgstr "Папка"
 
@@ -656,52 +499,36 @@ msgstr "Папка"
 msgid "Folder (flattened)"
 msgstr "Папка (плоский список)"
 
-#: lib/bookshelf_chip_editor.lua:435 lib/bookshelf_chip_editor.lua:436
-#: lib/bookshelf_chip_editor.lua:3063 lib/bookshelf_chip_editor.lua:3322
-#: lib/bookshelf_chip_editor.lua:4261 lib/bookshelf_filter.lua:36
+#: lib/bookshelf_chip_editor.lua:435 lib/bookshelf_chip_editor.lua:436 lib/bookshelf_chip_editor.lua:3063 lib/bookshelf_chip_editor.lua:3322 lib/bookshelf_chip_editor.lua:4261 lib/bookshelf_filter.lua:36
 msgid "Collection"
 msgstr "Колекція"
 
-#: lib/bookshelf_chip_editor.lua:437 lib/bookshelf_chip_editor.lua:3320
-#: lib/bookshelf_chip_editor.lua:3672 lib/bookshelf_chip_editor.lua:3700
-#: lib/bookshelf_filter.lua:32
+#: lib/bookshelf_chip_editor.lua:437 lib/bookshelf_chip_editor.lua:3320 lib/bookshelf_chip_editor.lua:3672 lib/bookshelf_chip_editor.lua:3700 lib/bookshelf_filter.lua:32
 msgid "Genre"
 msgstr "Жанр"
 
-#: lib/bookshelf_chip_editor.lua:438 lib/bookshelf_chip_editor.lua:3168
-#: lib/bookshelf_chip_editor.lua:3320 lib/bookshelf_chip_editor.lua:3671
-#: lib/bookshelf_chip_editor.lua:3699 lib/bookshelf_mangadex_ui.lua:80
-#: lib/bookshelf_settings.lua:460 lib/bookshelf_settings.lua:665
-#: lib/bookshelf_settings.lua:956 lib/bookshelf_sort_engine.lua:632
+#: lib/bookshelf_chip_editor.lua:438 lib/bookshelf_chip_editor.lua:3168 lib/bookshelf_chip_editor.lua:3320 lib/bookshelf_chip_editor.lua:3671 lib/bookshelf_chip_editor.lua:3699 lib/bookshelf_mangadex_ui.lua:80 lib/bookshelf_settings.lua:460 lib/bookshelf_settings.lua:665 lib/bookshelf_settings.lua:956 lib/bookshelf_sort_engine.lua:632
 msgid "Author"
 msgstr "Автор"
 
-#: lib/bookshelf_chip_editor.lua:439 lib/bookshelf_chip_editor.lua:3670
-#: lib/bookshelf_chip_editor.lua:3698
+#: lib/bookshelf_chip_editor.lua:439 lib/bookshelf_chip_editor.lua:3670 lib/bookshelf_chip_editor.lua:3698
 msgctxt "one series"
 msgid "Series"
 msgstr "Серія"
 
-#: lib/bookshelf_chip_editor.lua:440 lib/bookshelf_chip_editor.lua:4291
-#: lib/bookshelf_filter.lua:31 lib/bookshelf_mangadex_ui.lua:526
+#: lib/bookshelf_chip_editor.lua:440 lib/bookshelf_chip_editor.lua:4291 lib/bookshelf_filter.lua:31 lib/bookshelf_mangadex_ui.lua:526
 msgid "Status"
 msgstr "Статус"
 
-#: lib/bookshelf_chip_editor.lua:441 lib/bookshelf_chip_editor.lua:3321
-#: lib/bookshelf_chip_editor.lua:3673 lib/bookshelf_chip_editor.lua:3701
-#: lib/bookshelf_filter.lua:34 lib/bookshelf_mangadex_ui.lua:376
+#: lib/bookshelf_chip_editor.lua:441 lib/bookshelf_chip_editor.lua:3321 lib/bookshelf_chip_editor.lua:3673 lib/bookshelf_chip_editor.lua:3701 lib/bookshelf_filter.lua:34 lib/bookshelf_mangadex_ui.lua:376
 msgid "Format"
 msgstr "Формат"
 
-#: lib/bookshelf_chip_editor.lua:443 lib/bookshelf_chip_editor.lua:3321
-#: lib/bookshelf_chip_editor.lua:3675 lib/bookshelf_chip_editor.lua:3703
-#: lib/bookshelf_filter.lua:33 lib/bookshelf_tokens.lua:98
-#: micromodules/trivia.lua:476
+#: lib/bookshelf_chip_editor.lua:443 lib/bookshelf_chip_editor.lua:3321 lib/bookshelf_chip_editor.lua:3675 lib/bookshelf_chip_editor.lua:3703 lib/bookshelf_filter.lua:33 lib/bookshelf_tokens.lua:99 micromodules/trivia.lua:476
 msgid "Language"
 msgstr "Мова"
 
-#: lib/bookshelf_chip_editor.lua:448 lib/bookshelf_chip_editor.lua:3323
-#: lib/bookshelf_chip_editor.lua:3712
+#: lib/bookshelf_chip_editor.lua:448 lib/bookshelf_chip_editor.lua:3323 lib/bookshelf_chip_editor.lua:3712
 msgid "OPDS catalog"
 msgstr "Каталог OPDS"
 
@@ -709,8 +536,7 @@ msgstr "Каталог OPDS"
 msgid "Shelf of shelves"
 msgstr "Полиця полиць"
 
-#: lib/bookshelf_chip_editor.lua:452 lib/bookshelf_chip_editor.lua:467
-#: lib/bookshelf_settings.lua:5041
+#: lib/bookshelf_chip_editor.lua:452 lib/bookshelf_chip_editor.lua:467 lib/bookshelf_settings.lua:5041
 msgid "(none)"
 msgstr "(немає)"
 
@@ -718,10 +544,7 @@ msgstr "(немає)"
 msgid "OPDS: %1"
 msgstr "OPDS: %1"
 
-#: lib/bookshelf_chip_editor.lua:552 lib/bookshelf_chip_editor.lua:1249
-#: lib/bookshelf_library_modal.lua:654 lib/bookshelf_menu_host.lua:135
-#: lib/bookshelf_popup_kit.lua:975 lib/bookshelf_widget.lua:1785
-#: micromodules/quote_of_day.lua:86
+#: lib/bookshelf_chip_editor.lua:552 lib/bookshelf_chip_editor.lua:1249 lib/bookshelf_library_modal.lua:654 lib/bookshelf_menu_host.lua:135 lib/bookshelf_popup_kit.lua:975 lib/bookshelf_widget.lua:1785 micromodules/quote_of_day.lua:86
 msgid "Back"
 msgstr "Назад"
 
@@ -733,8 +556,7 @@ msgstr "%1 (копія)"
 msgid "Move to"
 msgstr "Перемістити до"
 
-#: lib/bookshelf_chip_editor.lua:834 lib/bookshelf_settings.lua:6073
-#: lib/bookshelf_widget.lua:21115
+#: lib/bookshelf_chip_editor.lua:834 lib/bookshelf_settings.lua:6073 lib/bookshelf_widget.lua:21114
 msgid "Shelf menu"
 msgstr "Меню полиць"
 
@@ -762,9 +584,7 @@ msgstr "Зміна джерела цієї полиці видалить пол�
 msgid "Change"
 msgstr "Змінити"
 
-#: lib/bookshelf_chip_editor.lua:1216 lib/bookshelf_chip_editor.lua:1257
-#: lib/bookshelf_settings.lua:3439 micromodules/shelf.lua:41
-#: micromodules/shelf.lua:364 micromodules/shelf.lua:567
+#: lib/bookshelf_chip_editor.lua:1216 lib/bookshelf_chip_editor.lua:1257 lib/bookshelf_settings.lua:3439 micromodules/shelf.lua:41 micromodules/shelf.lua:364 micromodules/shelf.lua:567
 msgid "Shelf"
 msgstr "Полиця"
 
@@ -772,13 +592,7 @@ msgstr "Полиця"
 msgid "Insert icon…"
 msgstr "Вставити іконку…"
 
-#: lib/bookshelf_chip_editor.lua:1379 lib/bookshelf_chip_editor.lua:2752
-#: lib/bookshelf_chip_editor.lua:3176 lib/bookshelf_color_palette.lua:721
-#: lib/bookshelf_font_picker.lua:192 lib/bookshelf_font_picker.lua:278
-#: lib/bookshelf_line_editor.lua:173 lib/bookshelf_line_editor.lua:578
-#: lib/bookshelf_settings.lua:2410 lib/bookshelf_settings.lua:2416
-#: lib/bookshelf_settings.lua:3551 lib/bookshelf_settings.lua:5958
-#: lib/bookshelf_slider.lua:186 lib/bookshelf_stack_display.lua:194
+#: lib/bookshelf_chip_editor.lua:1379 lib/bookshelf_chip_editor.lua:2752 lib/bookshelf_chip_editor.lua:3176 lib/bookshelf_color_palette.lua:721 lib/bookshelf_font_picker.lua:192 lib/bookshelf_font_picker.lua:278 lib/bookshelf_line_editor.lua:173 lib/bookshelf_line_editor.lua:578 lib/bookshelf_settings.lua:2410 lib/bookshelf_settings.lua:2416 lib/bookshelf_settings.lua:3551 lib/bookshelf_settings.lua:5958 lib/bookshelf_slider.lua:186 lib/bookshelf_stack_display.lua:194
 msgid "Default"
 msgstr "За замовчуванням"
 
@@ -822,20 +636,11 @@ msgstr "Джерело / групування: "
 msgid "Add shelf tile: %1"
 msgstr "Плитка «Додати полицю»: %1"
 
-#: lib/bookshelf_chip_editor.lua:1568 lib/bookshelf_chip_editor.lua:2503
-#: lib/bookshelf_chip_editor.lua:2662 lib/bookshelf_mangadex_ui.lua:1952
-#: lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_ornament_menu.lua:482
-#: lib/bookshelf_settings.lua:786 lib/bookshelf_settings.lua:846
-#: lib/bookshelf_settings.lua:919 lib/bookshelf_settings.lua:1450
-#: lib/bookshelf_settings.lua:3702 lib/bookshelf_settings.lua:4369
-#: lib/bookshelf_settings.lua:4383 lib/bookshelf_settings.lua:4530
-#: lib/bookshelf_settings.lua:4557 lib/bookshelf_settings.lua:5777
-#: lib/bookshelf_widget.lua:20579
+#: lib/bookshelf_chip_editor.lua:1568 lib/bookshelf_chip_editor.lua:2503 lib/bookshelf_chip_editor.lua:2662 lib/bookshelf_mangadex_ui.lua:1950 lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_ornament_menu.lua:482 lib/bookshelf_settings.lua:786 lib/bookshelf_settings.lua:846 lib/bookshelf_settings.lua:919 lib/bookshelf_settings.lua:1450 lib/bookshelf_settings.lua:3702 lib/bookshelf_settings.lua:4369 lib/bookshelf_settings.lua:4383 lib/bookshelf_settings.lua:4530 lib/bookshelf_settings.lua:4557 lib/bookshelf_settings.lua:5777 lib/bookshelf_widget.lua:20579
 msgid "Off"
 msgstr "Вимкнено"
 
-#: lib/bookshelf_chip_editor.lua:1568 lib/bookshelf_chip_editor.lua:2503
-#: lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_widget.lua:20579
+#: lib/bookshelf_chip_editor.lua:1568 lib/bookshelf_chip_editor.lua:2503 lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_widget.lua:20579
 msgid "On"
 msgstr "Увімкнено"
 
@@ -883,10 +688,7 @@ msgstr "Модулі: %1"
 msgid "Modules: Add to this shelf…"
 msgstr "Модулі: додати на цю полицю…"
 
-#: lib/bookshelf_chip_editor.lua:1730 lib/bookshelf_chip_editor.lua:1739
-#: lib/bookshelf_module_picker.lua:292 lib/bookshelf_settings.lua:3702
-#: lib/bookshelf_settings.lua:3704 lib/bookshelf_settings.lua:4580
-#: lib/bookshelf_settings.lua:6091 lib/bookshelf_widget.lua:19150
+#: lib/bookshelf_chip_editor.lua:1730 lib/bookshelf_chip_editor.lua:1739 lib/bookshelf_module_picker.lua:292 lib/bookshelf_settings.lua:3702 lib/bookshelf_settings.lua:3704 lib/bookshelf_settings.lua:4580 lib/bookshelf_settings.lua:6091 lib/bookshelf_widget.lua:19150
 msgid "Modules"
 msgstr "Модулі"
 
@@ -930,8 +732,7 @@ msgstr "Ще немає полиці полиць, куди можна пере�
 msgid "Choose a source to keep this new shelf."
 msgstr "Виберіть джерело, щоб зберегти цю нову полицю."
 
-#: lib/bookshelf_chip_editor.lua:2086 lib/bookshelf_widget.lua:7939
-#: lib/bookshelf_widget_curated.lua:829
+#: lib/bookshelf_chip_editor.lua:2086 lib/bookshelf_widget.lua:7939 lib/bookshelf_widget_curated.lua:829
 msgid "Edit shelf"
 msgstr "Редагувати полицю"
 
@@ -1015,23 +816,15 @@ msgstr "Рядки"
 msgid "columns: %1, rows: %2"
 msgstr "стовпці: %1, рядки: %2"
 
-#: lib/bookshelf_chip_editor.lua:2584 lib/bookshelf_chip_editor.lua:2706
-#: lib/bookshelf_chip_editor.lua:2756
+#: lib/bookshelf_chip_editor.lua:2584 lib/bookshelf_chip_editor.lua:2706 lib/bookshelf_chip_editor.lua:2756
 msgid "series boxes"
 msgstr "коробки серій"
 
-#: lib/bookshelf_chip_editor.lua:2594 lib/bookshelf_ornament_menu.lua:482
-#: lib/bookshelf_settings.lua:1344
+#: lib/bookshelf_chip_editor.lua:2594 lib/bookshelf_ornament_menu.lua:482 lib/bookshelf_settings.lua:1344
 msgid "Always"
 msgstr "Завжди"
 
-#: lib/bookshelf_chip_editor.lua:2594 lib/bookshelf_chip_editor.lua:2882
-#: lib/bookshelf_chip_editor.lua:3171 lib/bookshelf_filter.lua:431
-#: lib/bookshelf_mangadex_ui.lua:531 lib/bookshelf_ornament_menu.lua:494
-#: lib/bookshelf_settings.lua:959 lib/bookshelf_settings.lua:1225
-#: lib/bookshelf_settings.lua:1285 lib/bookshelf_settings.lua:1874
-#: lib/bookshelf_settings.lua:1904 lib/bookshelf_settings.lua:2026
-#: lib/bookshelf_shelf_row.lua:418 lib/bookshelf_stack_display.lua:106
+#: lib/bookshelf_chip_editor.lua:2594 lib/bookshelf_chip_editor.lua:2882 lib/bookshelf_chip_editor.lua:3171 lib/bookshelf_filter.lua:431 lib/bookshelf_mangadex_ui.lua:531 lib/bookshelf_ornament_menu.lua:494 lib/bookshelf_settings.lua:959 lib/bookshelf_settings.lua:1225 lib/bookshelf_settings.lua:1285 lib/bookshelf_settings.lua:1874 lib/bookshelf_settings.lua:1904 lib/bookshelf_settings.lua:2026 lib/bookshelf_shelf_row.lua:418 lib/bookshelf_stack_display.lua:106
 msgid "None"
 msgstr "Немає"
 
@@ -1043,8 +836,7 @@ msgstr "Часто"
 msgid "Rarely"
 msgstr "Рідко"
 
-#: lib/bookshelf_chip_editor.lua:2612 lib/bookshelf_chip_editor.lua:3087
-#: lib/bookshelf_widget_curated.lua:750
+#: lib/bookshelf_chip_editor.lua:2612 lib/bookshelf_chip_editor.lua:3087 lib/bookshelf_widget_curated.lua:750
 msgid "Face out"
 msgstr "Обкладинкою вперед"
 
@@ -1068,22 +860,19 @@ msgstr "Однакова висота"
 msgid "Same"
 msgstr "Однакові"
 
-#: lib/bookshelf_chip_editor.lua:2648 lib/bookshelf_widget.lua:21164
+#: lib/bookshelf_chip_editor.lua:2648 lib/bookshelf_widget.lua:21163
 msgid "Book binding"
 msgstr "Палітурка"
 
-#: lib/bookshelf_chip_editor.lua:2663 lib/bookshelf_widget.lua:20627
-#: lib/bookshelf_widget.lua:21188 lib/bookshelf_widget_book_popup.lua:4739
+#: lib/bookshelf_chip_editor.lua:2663 lib/bookshelf_widget.lua:20627 lib/bookshelf_widget.lua:21187 lib/bookshelf_widget_book_popup.lua:4739
 msgid "Cover"
 msgstr "Обкладинка"
 
-#: lib/bookshelf_chip_editor.lua:2664 lib/bookshelf_theme_pack.lua:343
-#: lib/bookshelf_widget.lua:21189
+#: lib/bookshelf_chip_editor.lua:2664 lib/bookshelf_theme_pack.lua:343 lib/bookshelf_widget.lua:21188
 msgid "Plain"
 msgstr "Проста"
 
-#: lib/bookshelf_chip_editor.lua:2666 lib/bookshelf_widget.lua:21193
-#: lib/bookshelf_widget_curated.lua:751
+#: lib/bookshelf_chip_editor.lua:2666 lib/bookshelf_widget.lua:21192 lib/bookshelf_widget_curated.lua:751
 msgid "Lay flat"
 msgstr "Лежачи"
 
@@ -1095,8 +884,7 @@ msgstr "Автор на корінці"
 msgid "Ornaments"
 msgstr "Прикраси"
 
-#: lib/bookshelf_chip_editor.lua:2687 lib/bookshelf_chip_editor.lua:3135
-#: lib/bookshelf_plank_browser.lua:230
+#: lib/bookshelf_chip_editor.lua:2687 lib/bookshelf_chip_editor.lua:3135 lib/bookshelf_plank_browser.lua:230
 msgid "Plank"
 msgstr "Дошка"
 
@@ -1148,9 +936,7 @@ msgstr "прикраси: %1"
 msgid "Folder tiles"
 msgstr "Плитки папок"
 
-#: lib/bookshelf_chip_editor.lua:2737 lib/bookshelf_chip_editor.lua:3229
-#: lib/bookshelf_cover_label_editor.lua:60 lib/bookshelf_settings.lua:1016
-#: lib/bookshelf_settings.lua:6069
+#: lib/bookshelf_chip_editor.lua:2737 lib/bookshelf_chip_editor.lua:3229 lib/bookshelf_cover_label_editor.lua:60 lib/bookshelf_settings.lua:1016 lib/bookshelf_settings.lua:6069
 msgid "Cover captions"
 msgstr "Підписи під обкладинками"
 
@@ -1170,8 +956,7 @@ msgstr "Режим перегляду"
 msgid "Show as"
 msgstr "Показувати як"
 
-#: lib/bookshelf_chip_editor.lua:2840 lib/bookshelf_chip_editor.lua:2864
-#: lib/bookshelf_widget.lua:6409
+#: lib/bookshelf_chip_editor.lua:2840 lib/bookshelf_chip_editor.lua:2864 lib/bookshelf_widget.lua:6409
 msgid "Inside folders and stacks"
 msgstr "Усередині папок і стеків"
 
@@ -1179,16 +964,11 @@ msgstr "Усередині папок і стеків"
 msgid "Top level"
 msgstr "Верхній рівень"
 
-#: lib/bookshelf_chip_editor.lua:2858 lib/bookshelf_module_grid_editor.lua:268
-#: lib/bookshelf_module_grid_session.lua:383 lib/bookshelf_widget.lua:7901
-#: main.lua:931
+#: lib/bookshelf_chip_editor.lua:2858 lib/bookshelf_module_grid_editor.lua:268 lib/bookshelf_module_grid_session.lua:383 lib/bookshelf_widget.lua:7901 main.lua:931
 msgid "Settings"
 msgstr "Налаштування"
 
-#: lib/bookshelf_chip_editor.lua:2863 lib/bookshelf_mangadex_source.lua:1595
-#: lib/bookshelf_mangadex_ui.lua:126 lib/bookshelf_mangadex_ui.lua:697
-#: lib/bookshelf_mangadex_ui.lua:1060 lib/bookshelf_module_card_menu.lua:66
-#: lib/bookshelf_theme_menu.lua:221
+#: lib/bookshelf_chip_editor.lua:2863 lib/bookshelf_mangadex_source.lua:1595 lib/bookshelf_mangadex_ui.lua:126 lib/bookshelf_mangadex_ui.lua:697 lib/bookshelf_mangadex_ui.lua:1060 lib/bookshelf_module_card_menu.lua:66 lib/bookshelf_theme_menu.lua:221
 msgid "%1: %2"
 msgstr "%1: %2"
 
@@ -1200,9 +980,7 @@ msgstr "Перші в серії"
 msgid "First unread in series"
 msgstr "Перші непрочитані в серії"
 
-#: lib/bookshelf_chip_editor.lua:2890 lib/bookshelf_filter.lua:298
-#: lib/bookshelf_filter.lua:329 lib/bookshelf_tokens.lua:262
-#: micromodules/random_unread.lua:309 micromodules/shelf_size.lua:24
+#: lib/bookshelf_chip_editor.lua:2890 lib/bookshelf_filter.lua:298 lib/bookshelf_filter.lua:329 lib/bookshelf_tokens.lua:263 micromodules/random_unread.lua:309 micromodules/shelf_size.lua:24
 msgid "Unread"
 msgstr "Непрочитано"
 
@@ -1210,8 +988,7 @@ msgstr "Непрочитано"
 msgid "Unread standalone"
 msgstr "Непрочитані окремі"
 
-#: lib/bookshelf_chip_editor.lua:2893 lib/bookshelf_mangadex_ui.lua:59
-#: lib/bookshelf_mangadex_ui.lua:263
+#: lib/bookshelf_chip_editor.lua:2893 lib/bookshelf_mangadex_ui.lua:59 lib/bookshelf_mangadex_ui.lua:263
 msgid "Recently added"
 msgstr "Нещодавно додані"
 
@@ -1283,18 +1060,15 @@ msgstr "Кожна книга стоїть обкладинкою вперед, 
 msgid "Same as main shelf"
 msgstr "Як на головній полиці"
 
-#: lib/bookshelf_chip_editor.lua:3097 lib/bookshelf_plank_browser.lua:118
-#: lib/bookshelf_theme_library.lua:134
+#: lib/bookshelf_chip_editor.lua:3097 lib/bookshelf_plank_browser.lua:118 lib/bookshelf_theme_library.lua:134
 msgid "Plain color"
 msgstr "Простий колір"
 
-#: lib/bookshelf_chip_editor.lua:3098 lib/bookshelf_plank_browser.lua:119
-#: lib/bookshelf_theme_library.lua:137
+#: lib/bookshelf_chip_editor.lua:3098 lib/bookshelf_plank_browser.lua:119 lib/bookshelf_theme_library.lua:137
 msgid "Oak"
 msgstr "Дуб"
 
-#: lib/bookshelf_chip_editor.lua:3101 lib/bookshelf_plank_browser.lua:154
-#: lib/bookshelf_theme_pack.lua:912
+#: lib/bookshelf_chip_editor.lua:3101 lib/bookshelf_plank_browser.lua:154 lib/bookshelf_theme_pack.lua:912
 msgid "%1 (%2 pack)"
 msgstr "%1 (набір %2)"
 
@@ -1306,10 +1080,7 @@ msgstr "Дошка, на якій стоїть полиця цього моду�
 msgid "Cover captions: %1"
 msgstr "Підписи під обкладинками: %1"
 
-#: lib/bookshelf_chip_editor.lua:3167 lib/bookshelf_mangadex_ui.lua:199
-#: lib/bookshelf_mangadex_ui.lua:420 lib/bookshelf_settings.lua:459
-#: lib/bookshelf_settings.lua:955 lib/bookshelf_sort_engine.lua:621
-#: lib/bookshelf_tokens.lua:68
+#: lib/bookshelf_chip_editor.lua:3167 lib/bookshelf_mangadex_ui.lua:199 lib/bookshelf_mangadex_ui.lua:420 lib/bookshelf_settings.lua:459 lib/bookshelf_settings.lua:955 lib/bookshelf_sort_engine.lua:621 lib/bookshelf_tokens.lua:69
 msgid "Title"
 msgstr "Назва"
 
@@ -1333,19 +1104,15 @@ msgstr "Власний рядок"
 msgid "Choose what it shows, from the book's details."
 msgstr "Виберіть, що показувати, з даних книги."
 
-#: lib/bookshelf_chip_editor.lua:3270 lib/bookshelf_collection_manager.lua:574
-#: lib/bookshelf_folder_picker.lua:142 lib/bookshelf_library_modal.lua:773
-#: lib/bookshelf_widget.lua:10701 lib/bookshelf_widget_book_popup.lua:4260
+#: lib/bookshelf_chip_editor.lua:3270 lib/bookshelf_collection_manager.lua:574 lib/bookshelf_folder_picker.lua:142 lib/bookshelf_library_modal.lua:773 lib/bookshelf_widget.lua:10701 lib/bookshelf_widget_book_popup.lua:4260
 msgid "Search…"
 msgstr "Пошук…"
 
-#: lib/bookshelf_chip_editor.lua:3333 lib/bookshelf_chip_editor.lua:3439
-#: lib/bookshelf_chip_editor.lua:3756
+#: lib/bookshelf_chip_editor.lua:3333 lib/bookshelf_chip_editor.lua:3439 lib/bookshelf_chip_editor.lua:3756
 msgid "Shelf module source"
 msgstr "Джерело модуля «Полиця»"
 
-#: lib/bookshelf_chip_editor.lua:3333 lib/bookshelf_chip_editor.lua:3439
-#: lib/bookshelf_chip_editor.lua:3756
+#: lib/bookshelf_chip_editor.lua:3333 lib/bookshelf_chip_editor.lua:3439 lib/bookshelf_chip_editor.lua:3756
 msgid "Source"
 msgstr "Джерело"
 
@@ -1361,12 +1128,7 @@ msgstr "Виберіть каталог OPDS"
 msgid "Add catalog…"
 msgstr "Додати каталог…"
 
-#: lib/bookshelf_chip_editor.lua:3507 lib/bookshelf_line_editor.lua:596
-#: lib/bookshelf_widget.lua:7940 lib/bookshelf_widget_book_popup.lua:2823
-#: lib/bookshelf_widget_book_popup.lua:3195
-#: lib/bookshelf_widget_book_popup.lua:3887
-#: lib/bookshelf_widget_book_popup.lua:3972
-#: lib/bookshelf_widget_curated.lua:836
+#: lib/bookshelf_chip_editor.lua:3507 lib/bookshelf_line_editor.lua:596 lib/bookshelf_widget.lua:7940 lib/bookshelf_widget_book_popup.lua:2823 lib/bookshelf_widget_book_popup.lua:3195 lib/bookshelf_widget_book_popup.lua:3887 lib/bookshelf_widget_book_popup.lua:3972 lib/bookshelf_widget_curated.lua:836
 msgid "Edit"
 msgstr "Редагувати"
 
@@ -1394,9 +1156,7 @@ msgstr "Усі книги в одній папці та її підпапках.
 msgid "Pick one"
 msgstr "Виберіть"
 
-#: lib/bookshelf_chip_editor.lua:3631 lib/bookshelf_sort_engine.lua:749
-#: lib/bookshelf_widget.lua:21154 micromodules/shelf_size.lua:254
-#: micromodules/trivia.lua:44
+#: lib/bookshelf_chip_editor.lua:3631 lib/bookshelf_sort_engine.lua:749 lib/bookshelf_widget.lua:21153 micromodules/shelf_size.lua:254 micromodules/trivia.lua:44
 msgid "Books"
 msgstr "Книги"
 
@@ -1472,8 +1232,7 @@ msgstr "Фільтр"
 msgid "Any of these genres"
 msgstr "Будь-який із цих жанрів"
 
-#: lib/bookshelf_chip_editor.lua:3976 lib/bookshelf_chip_editor.lua:3983
-#: lib/bookshelf_chip_editor.lua:4080
+#: lib/bookshelf_chip_editor.lua:3976 lib/bookshelf_chip_editor.lua:3983 lib/bookshelf_chip_editor.lua:4080
 msgid "OR"
 msgstr "OR"
 
@@ -1489,8 +1248,7 @@ msgstr "Усі ці жанри"
 msgid "Leave out these genres"
 msgstr "Виключити ці жанри"
 
-#: lib/bookshelf_chip_editor.lua:3978 lib/bookshelf_chip_editor.lua:3984
-#: lib/bookshelf_chip_editor.lua:4081
+#: lib/bookshelf_chip_editor.lua:3978 lib/bookshelf_chip_editor.lua:3984 lib/bookshelf_chip_editor.lua:4081
 msgid "NOT"
 msgstr "NOT"
 
@@ -1638,13 +1396,11 @@ msgstr "Упорядкувати групи за"
 msgid "Edit collection order"
 msgstr "Редагувати порядок колекції"
 
-#: lib/bookshelf_chip_editor.lua:4284 lib/bookshelf_settings.lua:155
-#: lib/bookshelf_tokens.lua:31 lib/bookshelf_widget_curated.lua:784
+#: lib/bookshelf_chip_editor.lua:4284 lib/bookshelf_settings.lua:155 lib/bookshelf_tokens.lua:32 lib/bookshelf_widget_curated.lua:784
 msgid "Book"
 msgstr "Книга"
 
-#: lib/bookshelf_chip_editor.lua:4293 lib/bookshelf_line_editor.lua:428
-#: lib/bookshelf_ornament_menu.lua:501
+#: lib/bookshelf_chip_editor.lua:4293 lib/bookshelf_line_editor.lua:428 lib/bookshelf_ornament_menu.lua:501
 msgid "Size"
 msgstr "Розмір"
 
@@ -1656,22 +1412,15 @@ msgstr "Сортування"
 msgid "Rename collection"
 msgstr "Перейменувати колекцію"
 
-#: lib/bookshelf_collection_manager.lua:279
-#: lib/bookshelf_widget_book_popup.lua:4353
+#: lib/bookshelf_collection_manager.lua:279 lib/bookshelf_widget_book_popup.lua:4353
 msgid "New name"
 msgstr "Нова назва"
 
-#: lib/bookshelf_collection_manager.lua:283
-#: lib/bookshelf_collection_manager.lua:351 lib/bookshelf_move_flow.lua:390
-#: lib/bookshelf_start_menu_edit.lua:101 lib/bookshelf_start_menu_edit.lua:107
-#: lib/bookshelf_start_menu_edit.lua:108
-#: lib/bookshelf_widget_book_popup.lua:4357
-#: lib/bookshelf_widget_book_popup.lua:4398
+#: lib/bookshelf_collection_manager.lua:283 lib/bookshelf_collection_manager.lua:351 lib/bookshelf_move_flow.lua:389 lib/bookshelf_start_menu_edit.lua:101 lib/bookshelf_start_menu_edit.lua:107 lib/bookshelf_start_menu_edit.lua:108 lib/bookshelf_widget_book_popup.lua:4357 lib/bookshelf_widget_book_popup.lua:4398
 msgid "Rename"
 msgstr "Перейменувати"
 
-#: lib/bookshelf_collection_manager.lua:292
-#: lib/bookshelf_collection_manager.lua:407
+#: lib/bookshelf_collection_manager.lua:292 lib/bookshelf_collection_manager.lua:407
 msgid "A collection with that name already exists."
 msgstr "Колекція з такою назвою вже існує."
 
@@ -1683,10 +1432,7 @@ msgstr "Видалити колекцію \""
 msgid "\"? Books are not deleted, only the tag."
 msgstr "\"? Книги не видаляються, лише тег."
 
-#: lib/bookshelf_collection_manager.lua:352
-#: lib/bookshelf_collection_manager.lua:363
-#: lib/bookshelf_widget_book_popup.lua:4400
-#: lib/bookshelf_widget_book_popup.lua:4407
+#: lib/bookshelf_collection_manager.lua:352 lib/bookshelf_collection_manager.lua:363 lib/bookshelf_widget_book_popup.lua:4400 lib/bookshelf_widget_book_popup.lua:4407
 msgid "Pin to shelf menu"
 msgstr "Закріпити в меню полиць"
 
@@ -1694,8 +1440,7 @@ msgstr "Закріпити в меню полиць"
 msgid "Edit collection: "
 msgstr "Редагувати колекцію: "
 
-#: lib/bookshelf_collection_manager.lua:387
-#: lib/bookshelf_collection_manager.lua:534
+#: lib/bookshelf_collection_manager.lua:387 lib/bookshelf_collection_manager.lua:534
 msgid "New collection"
 msgstr "Нова колекція"
 
@@ -1703,8 +1448,7 @@ msgstr "Нова колекція"
 msgid "Collection name"
 msgstr "Назва колекції"
 
-#: lib/bookshelf_collection_manager.lua:400 lib/bookshelf_curated_ui.lua:233
-#: lib/bookshelf_folder_picker.lua:68
+#: lib/bookshelf_collection_manager.lua:400 lib/bookshelf_curated_ui.lua:233 lib/bookshelf_folder_picker.lua:68
 msgid "Create"
 msgstr "Створити"
 
@@ -1724,14 +1468,7 @@ msgstr "У частини книг"
 msgid "In all"
 msgstr "У всіх книг"
 
-#: lib/bookshelf_collection_manager.lua:543
-#: lib/bookshelf_hardcover_key_ui.lua:77 lib/bookshelf_line_editor.lua:582
-#: lib/bookshelf_opds_catalog_editor.lua:50
-#: lib/bookshelf_widget_book_popup.lua:1500
-#: lib/bookshelf_widget_book_popup.lua:4289 main.lua:2641
-#: micromodules/action.lua:243 micromodules/countdown.lua:159
-#: micromodules/reading_goal.lua:492 micromodules/reading_goal.lua:537
-#: micromodules/shelf.lua:397 micromodules/weather.lua:261
+#: lib/bookshelf_collection_manager.lua:543 lib/bookshelf_hardcover_key_ui.lua:77 lib/bookshelf_line_editor.lua:582 lib/bookshelf_opds_catalog_editor.lua:50 lib/bookshelf_widget_book_popup.lua:1500 lib/bookshelf_widget_book_popup.lua:4289 main.lua:2641 micromodules/action.lua:243 micromodules/countdown.lua:160 micromodules/reading_goal.lua:493 micromodules/reading_goal.lua:538 micromodules/shelf.lua:397 micromodules/weather.lua:261
 msgid "Save"
 msgstr "Зберегти"
 
@@ -1772,8 +1509,7 @@ msgstr "Упорядкувати книги в колекції"
 msgid "Background"
 msgstr "Фон"
 
-#: lib/bookshelf_color_palette.lua:383 lib/bookshelf_settings.lua:2854
-#: lib/bookshelf_stack_display.lua:105
+#: lib/bookshelf_color_palette.lua:383 lib/bookshelf_settings.lua:2854 lib/bookshelf_stack_display.lua:105
 msgid "Text"
 msgstr "Текст"
 
@@ -1785,8 +1521,7 @@ msgstr "або"
 msgid "White"
 msgstr "Білий"
 
-#: lib/bookshelf_color_palette.lua:751 lib/bookshelf_color_palette.lua:954
-#: lib/bookshelf_color_palette.lua:1034
+#: lib/bookshelf_color_palette.lua:751 lib/bookshelf_color_palette.lua:954 lib/bookshelf_color_palette.lua:1034
 msgid "Pick a color"
 msgstr "Вибрати колір"
 
@@ -1794,8 +1529,7 @@ msgstr "Вибрати колір"
 msgid "Invalid hex color (use #RGB or #RRGGBB)"
 msgstr "Невірний HEX-колір (використовуйте #RGB або #RRGGBB)"
 
-#: lib/bookshelf_cover_apply.lua:189 lib/bookshelf_widget_book_popup.lua:1621
-#: lib/bookshelf_widget_book_popup.lua:4106
+#: lib/bookshelf_cover_apply.lua:189 lib/bookshelf_widget_book_popup.lua:1621 lib/bookshelf_widget_book_popup.lua:4106
 msgid "Embedded"
 msgstr "Вбудована"
 
@@ -1811,12 +1545,7 @@ msgstr "Користувацька обкладинка"
 msgid "Previous cover"
 msgstr "Попередня обкладинка"
 
-#: lib/bookshelf_cover_apply.lua:231 lib/bookshelf_cover_sources.lua:298
-#: lib/bookshelf_widget.lua:20658 lib/bookshelf_widget_book_popup.lua:1622
-#: lib/bookshelf_widget_book_popup.lua:2473
-#: lib/bookshelf_widget_book_popup.lua:2556
-#: lib/bookshelf_widget_book_popup.lua:2703
-#: lib/bookshelf_widget_book_popup.lua:4108
+#: lib/bookshelf_cover_apply.lua:231 lib/bookshelf_cover_sources.lua:298 lib/bookshelf_widget.lua:20658 lib/bookshelf_widget_book_popup.lua:1622 lib/bookshelf_widget_book_popup.lua:2473 lib/bookshelf_widget_book_popup.lua:2556 lib/bookshelf_widget_book_popup.lua:2703 lib/bookshelf_widget_book_popup.lua:4108
 msgid "Hardcover"
 msgstr "Hardcover"
 
@@ -1860,7 +1589,7 @@ msgstr "Пошук в Open Library…"
 msgid "Searching Wikidata…"
 msgstr "Пошук у Wikidata…"
 
-#: lib/bookshelf_cover_sources.lua:445 lib/bookshelf_hardcover_picker.lua:234
+#: lib/bookshelf_cover_sources.lua:445 lib/bookshelf_hardcover_picker.lua:235
 msgid "Searching Hardcover…"
 msgstr "Пошук у Hardcover…"
 
@@ -1960,10 +1689,7 @@ msgstr "2 зірки"
 msgid "1 star"
 msgstr "1 зірка"
 
-#: lib/bookshelf_filter.lua:365 lib/bookshelf_filter.lua:373
-#: lib/bookshelf_filter.lua:398 micromodules/trivia.lua:42
-#: micromodules/trivia.lua:63 micromodules/trivia.lua:70
-#: micromodules/trivia.lua:431
+#: lib/bookshelf_filter.lua:365 lib/bookshelf_filter.lua:373 lib/bookshelf_filter.lua:398 micromodules/trivia.lua:42 micromodules/trivia.lua:63 micromodules/trivia.lua:70 micromodules/trivia.lua:431
 msgid "Any"
 msgstr "Будь-який"
 
@@ -1997,7 +1723,7 @@ msgstr "Нова папка в головній папці"
 msgid "A folder with that name already exists."
 msgstr "Папка з такою назвою вже існує."
 
-#: lib/bookshelf_folder_picker.lua:78 lib/bookshelf_move_flow.lua:330
+#: lib/bookshelf_folder_picker.lua:78 lib/bookshelf_move_flow.lua:329
 msgid "Invalid folder name."
 msgstr "Некоректна назва папки."
 
@@ -2009,11 +1735,7 @@ msgstr "Нова папка…"
 msgid "Pick font"
 msgstr "Вибрати шрифт"
 
-#: lib/bookshelf_font_picker.lua:287 lib/bookshelf_mangadex_ui.lua:372
-#: lib/bookshelf_module_grid_editor.lua:458
-#: lib/bookshelf_module_grid_session.lua:401 lib/bookshelf_settings.lua:3553
-#: lib/bookshelf_widget_book_popup.lua:2901
-#: lib/bookshelf_widget_book_popup.lua:3972
+#: lib/bookshelf_font_picker.lua:287 lib/bookshelf_mangadex_ui.lua:372 lib/bookshelf_module_grid_editor.lua:458 lib/bookshelf_module_grid_session.lua:401 lib/bookshelf_settings.lua:3553 lib/bookshelf_widget_book_popup.lua:2901 lib/bookshelf_widget_book_popup.lua:3972
 msgid "Done"
 msgstr "Готово"
 
@@ -2021,8 +1743,7 @@ msgstr "Готово"
 msgid "Bold Italic"
 msgstr "Жирний курсив"
 
-#: lib/bookshelf_fonts.lua:555 lib/bookshelf_line_editor.lua:400
-#: lib/bookshelf_line_editor.lua:401 lib/bookshelf_line_editor.lua:404
+#: lib/bookshelf_fonts.lua:555 lib/bookshelf_line_editor.lua:400 lib/bookshelf_line_editor.lua:401 lib/bookshelf_line_editor.lua:404
 msgid "Bold"
 msgstr "Жирний"
 
@@ -2170,8 +1891,7 @@ msgstr "у вимкненому плагіні"
 msgid "Restart KOReader to see the Hardcover menu."
 msgstr "Перезапустіть KOReader, щоб побачити меню Hardcover."
 
-#: lib/bookshelf_hardcover_key_ui.lua:72 lib/bookshelf_hardcover_key_ui.lua:168
-#: lib/bookshelf_widget.lua:20605
+#: lib/bookshelf_hardcover_key_ui.lua:72 lib/bookshelf_hardcover_key_ui.lua:168 lib/bookshelf_widget.lua:20605
 msgid "Hardcover API key"
 msgstr "API-ключ Hardcover"
 
@@ -2199,8 +1919,7 @@ msgstr "Hardcover приймає цей ключ."
 msgid "The key was not accepted: %1"
 msgstr "Ключ не прийнято: %1"
 
-#: lib/bookshelf_hardcover_key_ui.lua:101
-#: lib/bookshelf_hardcover_picker.lua:269
+#: lib/bookshelf_hardcover_key_ui.lua:101 lib/bookshelf_hardcover_picker.lua:270
 msgid "no reply"
 msgstr "немає відповіді"
 
@@ -2272,60 +1991,56 @@ msgstr "Ключ Bookshelf видалено."
 msgid "Bookshelf can talk to Hardcover itself with an API key, with or without a sync plugin installed. A key your sync plugin already holds is used as it is. Get a key at hardcover.app/account/api."
 msgstr "Bookshelf може сам звертатися до Hardcover за допомогою API-ключа, з установленим плагіном синхронізації чи без нього. Ключ, який уже має ваш плагін синхронізації, використовується як є. Отримайте ключ на hardcover.app/account/api."
 
-#: lib/bookshelf_hardcover_picker.lua:43
+#: lib/bookshelf_hardcover_picker.lua:44
 msgid "%1, %2 and others"
 msgstr "%1, %2 та інші"
 
-#: lib/bookshelf_hardcover_picker.lua:74
+#: lib/bookshelf_hardcover_picker.lua:75
 msgid "Untitled"
 msgstr "Без назви"
 
-#: lib/bookshelf_hardcover_picker.lua:93
-#: lib/bookshelf_widget_book_popup.lua:512 micromodules/reading_stats.lua:42
-msgid "%1 pages"
-msgstr "%1 сторінок"
+#: lib/bookshelf_hardcover_picker.lua:94 micromodules/reading_stats.lua:42
+msgid "%1 page"
+msgid_plural "%1 pages"
+msgstr[0] "%1 сторінка"
+msgstr[1] "%1 сторінки"
+msgstr[2] "%1 сторінок"
 
-#: lib/bookshelf_hardcover_picker.lua:93 micromodules/reading_stats.lua:41
-msgid "1 page"
-msgstr "1 сторінка"
+#: lib/bookshelf_hardcover_picker.lua:99
+msgid "%1 reader"
+msgid_plural "%1 readers"
+msgstr[0] "%1 читач"
+msgstr[1] "%1 читачі"
+msgstr[2] "%1 читачів"
 
-#: lib/bookshelf_hardcover_picker.lua:98
-msgid "%1 readers"
-msgstr "Читачів: %1"
+#: lib/bookshelf_hardcover_picker.lua:101
+msgid "%1 read"
+msgid_plural "%1 reads"
+msgstr[0] "%1 прочитання"
+msgstr[1] "%1 прочитання"
+msgstr[2] "%1 прочитань"
 
-#: lib/bookshelf_hardcover_picker.lua:98
-msgid "1 reader"
-msgstr "1 читач"
-
-#: lib/bookshelf_hardcover_picker.lua:100
-msgid "%1 reads"
-msgstr "Прочитань: %1"
-
-#: lib/bookshelf_hardcover_picker.lua:100
-msgid "1 read"
-msgstr "1 прочитання"
-
-#: lib/bookshelf_hardcover_picker.lua:231
+#: lib/bookshelf_hardcover_picker.lua:232
 msgid "Search Hardcover…"
 msgstr "Пошук у Hardcover…"
 
-#: lib/bookshelf_hardcover_picker.lua:240
+#: lib/bookshelf_hardcover_picker.lua:241
 msgid "Hardcover could not be searched. The list is unchanged."
 msgstr "Не вдалося виконати пошук у Hardcover. Список не змінено."
 
-#: lib/bookshelf_hardcover_picker.lua:242
+#: lib/bookshelf_hardcover_picker.lua:243
 msgid "Nothing on Hardcover matches “%1”."
 msgstr "У Hardcover немає збігів для «%1»."
 
-#: lib/bookshelf_hardcover_picker.lua:257
+#: lib/bookshelf_hardcover_picker.lua:258
 msgid "Asking Hardcover…"
 msgstr "Запит до Hardcover…"
 
-#: lib/bookshelf_hardcover_picker.lua:269
+#: lib/bookshelf_hardcover_picker.lua:270
 msgid "Hardcover could not be reached: %1"
 msgstr "Не вдалося зв'язатися з Hardcover: %1"
 
-#: lib/bookshelf_hardcover_picker.lua:271
+#: lib/bookshelf_hardcover_picker.lua:272
 msgid "Nothing found on Hardcover."
 msgstr "У Hardcover нічого не знайдено."
 
@@ -2345,10 +2060,7 @@ msgstr "Утримуйте, щоб додати модулі"
 msgid "No modules available"
 msgstr "Немає доступних модулів"
 
-#: lib/bookshelf_icons_catalogue.lua:20 lib/bookshelf_ornament_browser.lua:274
-#: lib/bookshelf_plank_browser.lua:217 lib/bookshelf_settings.lua:154
-#: lib/bookshelf_start_menu_modules.lua:595
-#: lib/bookshelf_wallpaper_browser.lua:336 micromodules/vocab_word.lua:1023
+#: lib/bookshelf_icons_catalogue.lua:20 lib/bookshelf_ornament_browser.lua:274 lib/bookshelf_plank_browser.lua:217 lib/bookshelf_settings.lua:154 lib/bookshelf_start_menu_modules.lua:595 lib/bookshelf_wallpaper_browser.lua:336 micromodules/vocab_word.lua:1023
 msgid "All"
 msgstr "Усі"
 
@@ -2356,13 +2068,11 @@ msgstr "Усі"
 msgid "Dynamic"
 msgstr "Динамічні"
 
-#: lib/bookshelf_icons_catalogue.lua:22 lib/bookshelf_settings.lua:159
-#: lib/bookshelf_tokens.lua:32 lib/bookshelf_widget_book_popup.lua:3598
+#: lib/bookshelf_icons_catalogue.lua:22 lib/bookshelf_settings.lua:159 lib/bookshelf_tokens.lua:33 lib/bookshelf_widget_book_popup.lua:3598
 msgid "Device"
 msgstr "Пристрій"
 
-#: lib/bookshelf_icons_catalogue.lua:24 lib/bookshelf_settings.lua:158
-#: lib/bookshelf_tokens.lua:36
+#: lib/bookshelf_icons_catalogue.lua:24 lib/bookshelf_settings.lua:158 lib/bookshelf_tokens.lua:37
 msgid "Time"
 msgstr "Час"
 
@@ -2386,8 +2096,7 @@ msgstr "Роздільники"
 msgid "SVG icon folder"
 msgstr "Папка SVG-іконок"
 
-#: lib/bookshelf_icons_catalogue.lua:40 micromodules/battery.lua:125
-#: micromodules/battery.lua:206
+#: lib/bookshelf_icons_catalogue.lua:40 micromodules/battery.lua:125 micromodules/battery.lua:206
 msgid "Battery"
 msgstr "Батарея"
 
@@ -2819,9 +2528,7 @@ msgstr "Пошук %1 іконок за назвою…"
 msgid "Drop .svg or .png files in koreader/icons/"
 msgstr "Помістіть файли .svg або .png у koreader/icons/"
 
-#: lib/bookshelf_library_modal.lua:809 lib/bookshelf_library_modal.lua:891
-#: lib/bookshelf_mangadex_ui.lua:275 lib/bookshelf_mangadex_ui.lua:1143
-#: lib/bookshelf_widget.lua:22229 lib/bookshelf_widget_opds.lua:2131
+#: lib/bookshelf_library_modal.lua:809 lib/bookshelf_library_modal.lua:891 lib/bookshelf_mangadex_ui.lua:275 lib/bookshelf_mangadex_ui.lua:1143 lib/bookshelf_widget.lua:22228 lib/bookshelf_widget_opds.lua:2131
 msgid "Search"
 msgstr "Пошук"
 
@@ -2909,16 +2616,13 @@ msgstr "Іконки…"
 msgid "Link copied to clipboard"
 msgstr "Посилання скопійовано в буфер обміну"
 
-#: lib/bookshelf_list_group.lua:123 lib/bookshelf_list_group.lua:152
-#: lib/bookshelf_move_flow.lua:422 lib/bookshelf_widget.lua:21033
-msgid "1 book"
-msgstr "1 книга"
-
-#: lib/bookshelf_list_group.lua:124 lib/bookshelf_list_group.lua:153
-#: lib/bookshelf_move_flow.lua:348
+#: lib/bookshelf_list_group.lua:124 lib/bookshelf_list_group.lua:152
 #, lua-format
-msgid "%d books"
-msgstr "%d книг(и)"
+msgid "%d book"
+msgid_plural "%d books"
+msgstr[0] "%d книга"
+msgstr[1] "%d книги"
+msgstr[2] "%d книг"
 
 #: lib/bookshelf_list_group.lua:137
 #, lua-format
@@ -2971,9 +2675,7 @@ msgstr "%1 дн. тому"
 msgid "Add a shelf of %1?"
 msgstr "Додати полицю «%1»?"
 
-#: lib/bookshelf_mangadex_modules.lua:170 lib/bookshelf_mangadex_ui.lua:1790
-#: lib/bookshelf_widget.lua:21737 lib/bookshelf_widget.lua:21940
-#: lib/bookshelf_widget.lua:21985
+#: lib/bookshelf_mangadex_modules.lua:170 lib/bookshelf_mangadex_ui.lua:1790 lib/bookshelf_widget.lua:21736 lib/bookshelf_widget.lua:21939 lib/bookshelf_widget.lua:21984
 msgid "Add shelf"
 msgstr "Додати полицю"
 
@@ -3029,11 +2731,7 @@ msgstr "Тут нічого читати цією мовою. MangaDex лише 
 msgid "Chapter %1: %2"
 msgstr "Розділ %1: %2"
 
-#: lib/bookshelf_mangadex_source.lua:472 lib/bookshelf_mangadex_source.lua:494
-#: lib/bookshelf_mangadex_ui.lua:1337 lib/bookshelf_mangadex_ui.lua:1511
-#: micromodules/mangadex_continue.lua:203
-#: micromodules/mangadex_continue.lua:206
-#: micromodules/mangadex_continue.lua:210
+#: lib/bookshelf_mangadex_source.lua:472 lib/bookshelf_mangadex_source.lua:494 lib/bookshelf_mangadex_ui.lua:1337 lib/bookshelf_mangadex_ui.lua:1511 micromodules/mangadex_continue.lua:203 micromodules/mangadex_continue.lua:206 micromodules/mangadex_continue.lua:210
 msgid "Chapter %1"
 msgstr "Розділ %1"
 
@@ -3041,9 +2739,7 @@ msgstr "Розділ %1"
 msgid "Extra"
 msgstr "Екстра"
 
-#: lib/bookshelf_mangadex_source.lua:478 lib/bookshelf_mangadex_ui.lua:817
-#: lib/bookshelf_mangadex_ui.lua:1399 lib/bookshelf_mangadex_ui.lua:1535
-#: micromodules/mangadex_continue.lua:97 micromodules/mangadex_continue.lua:118
+#: lib/bookshelf_mangadex_source.lua:478 lib/bookshelf_mangadex_ui.lua:817 lib/bookshelf_mangadex_ui.lua:1399 lib/bookshelf_mangadex_ui.lua:1535 micromodules/mangadex_continue.lua:97 micromodules/mangadex_continue.lua:118
 msgid "Volume %1"
 msgstr "Том %1"
 
@@ -3083,8 +2779,7 @@ msgstr "Не вдалося завантажити з MangaDex"
 msgid "Swipe down to try again."
 msgstr "Потягніть униз, щоб спробувати ще раз."
 
-#: lib/bookshelf_mangadex_source.lua:1357
-#: lib/bookshelf_mangadex_source.lua:1366
+#: lib/bookshelf_mangadex_source.lua:1357 lib/bookshelf_mangadex_source.lua:1366
 msgid "Nothing to read here"
 msgstr "Тут нічого читати"
 
@@ -3092,8 +2787,7 @@ msgstr "Тут нічого читати"
 msgid "These titles have no chapters to read in your language, or start part-way. Hiding them can be turned off under Bookshelf > Settings > MangaDex."
 msgstr "Ці тайтли не мають розділів вашою мовою або починаються не з початку. Їх приховування можна вимкнути в Bookshelf > Налаштування > MangaDex."
 
-#: lib/bookshelf_mangadex_source.lua:1360
-#: lib/bookshelf_mangadex_source.lua:1370
+#: lib/bookshelf_mangadex_source.lua:1360 lib/bookshelf_mangadex_source.lua:1370
 msgid "Nothing here yet"
 msgstr "Тут ще нічого немає"
 
@@ -3109,8 +2803,7 @@ msgstr "Завантаження з MangaDex…"
 msgid "Downloading manga…"
 msgstr "Завантаження манги…"
 
-#: lib/bookshelf_mangadex_source.lua:1562
-#: lib/bookshelf_mangadex_source.lua:1578
+#: lib/bookshelf_mangadex_source.lua:1562 lib/bookshelf_mangadex_source.lua:1578
 msgid "Downloading %1, %2…"
 msgstr "Завантаження %1, %2…"
 
@@ -3130,8 +2823,7 @@ msgstr "Завантажено %1, %2"
 msgid "Could not load this title's chapters. Check the connection and try again."
 msgstr "Не вдалося завантажити розділи цього тайтлу. Перевірте з'єднання і спробуйте ще раз."
 
-#: lib/bookshelf_mangadex_source.lua:1648
-#: lib/bookshelf_mangadex_source.lua:1911
+#: lib/bookshelf_mangadex_source.lua:1648 lib/bookshelf_mangadex_source.lua:1911
 msgid "Open the title once to load its chapters, then try again."
 msgstr "Відкрийте тайтл один раз, щоб завантажити його розділи, потім спробуйте ще раз."
 
@@ -3167,8 +2859,7 @@ msgstr "РОЗД. %1"
 msgid "Plan to read"
 msgstr "Планую прочитати"
 
-#: lib/bookshelf_mangadex_ui.lua:23 lib/bookshelf_mangadex_ui.lua:32
-#: lib/bookshelf_mangadex_ui.lua:288
+#: lib/bookshelf_mangadex_ui.lua:23 lib/bookshelf_mangadex_ui.lua:32 lib/bookshelf_mangadex_ui.lua:288
 msgid "Completed"
 msgstr "Завершено"
 
@@ -3228,8 +2919,7 @@ msgstr "Вибір спонсорів"
 msgid "Popular"
 msgstr "Популярні"
 
-#: lib/bookshelf_mangadex_ui.lua:57 lib/bookshelf_mangadex_ui.lua:92
-#: lib/bookshelf_mangadex_ui.lua:261
+#: lib/bookshelf_mangadex_ui.lua:57 lib/bookshelf_mangadex_ui.lua:92 lib/bookshelf_mangadex_ui.lua:261
 msgid "Popular this month"
 msgstr "Популярні цього місяця"
 
@@ -3237,8 +2927,7 @@ msgstr "Популярні цього місяця"
 msgid "Latest updates"
 msgstr "Останні оновлення"
 
-#: lib/bookshelf_mangadex_ui.lua:60 lib/bookshelf_mangadex_ui.lua:264
-#: lib/bookshelf_mangadex_ui.lua:417
+#: lib/bookshelf_mangadex_ui.lua:60 lib/bookshelf_mangadex_ui.lua:264 lib/bookshelf_mangadex_ui.lua:417
 msgid "Top rated"
 msgstr "Найкраща оцінка"
 
@@ -3258,10 +2947,7 @@ msgstr "Пошук: %1"
 msgid "MangaDex list"
 msgstr "Список MangaDex"
 
-#: lib/bookshelf_mangadex_ui.lua:69 lib/bookshelf_mangadex_ui.lua:99
-#: lib/bookshelf_mangadex_ui.lua:284 micromodules/mangadex_new.lua:174
-#: micromodules/mangadex_new.lua:222 micromodules/mangadex_new.lua:237
-#: micromodules/mangadex_new.lua:270 micromodules/mangadex_new.lua:274
+#: lib/bookshelf_mangadex_ui.lua:69 lib/bookshelf_mangadex_ui.lua:99 lib/bookshelf_mangadex_ui.lua:284 micromodules/mangadex_new.lua:175 micromodules/mangadex_new.lua:223 micromodules/mangadex_new.lua:238 micromodules/mangadex_new.lua:271 micromodules/mangadex_new.lua:275
 msgid "New for you"
 msgstr "Нове для вас"
 
@@ -3273,28 +2959,19 @@ msgstr "Без %1"
 msgid "%1, not %2"
 msgstr "%1, без %2"
 
-#: lib/bookshelf_mangadex_ui.lua:76 lib/bookshelf_mangadex_ui.lua:400
-#: lib/bookshelf_mangadex_ui.lua:552 lib/bookshelf_tab_model.lua:97
-#: lib/bookshelf_widget.lua:1764 lib/bookshelf_widget_book_popup.lua:3787
-#: lib/bookshelf_widget_book_popup.lua:3917
-#: lib/bookshelf_widget_book_popup.lua:4059
+#: lib/bookshelf_mangadex_ui.lua:76 lib/bookshelf_mangadex_ui.lua:400 lib/bookshelf_mangadex_ui.lua:552 lib/bookshelf_tab_model.lua:97 lib/bookshelf_widget.lua:1764 lib/bookshelf_widget_book_popup.lua:3787 lib/bookshelf_widget_book_popup.lua:3917 lib/bookshelf_widget_book_popup.lua:4059
 msgid "Tags"
 msgstr "Теги"
 
-#: lib/bookshelf_mangadex_ui.lua:78 lib/bookshelf_mangadex_ui.lua:868
-#: lib/bookshelf_mangadex_ui.lua:1583
+#: lib/bookshelf_mangadex_ui.lua:78 lib/bookshelf_mangadex_ui.lua:868 lib/bookshelf_mangadex_ui.lua:1583
 msgid "More like %1"
 msgstr "Схожі на %1"
 
-#: lib/bookshelf_mangadex_ui.lua:79 lib/bookshelf_mangadex_ui.lua:862
-#: lib/bookshelf_mangadex_ui.lua:1577
+#: lib/bookshelf_mangadex_ui.lua:79 lib/bookshelf_mangadex_ui.lua:862 lib/bookshelf_mangadex_ui.lua:1577
 msgid "Related to %1"
 msgstr "Пов'язані з %1"
 
-#: lib/bookshelf_mangadex_ui.lua:83 micromodules/mangadex_reading_list.lua:139
-#: micromodules/mangadex_reading_list.lua:203
-#: micromodules/mangadex_reading_list.lua:207
-#: micromodules/mangadex_reading_list.lua:212
+#: lib/bookshelf_mangadex_ui.lua:83 micromodules/mangadex_reading_list.lua:140 micromodules/mangadex_reading_list.lua:204 micromodules/mangadex_reading_list.lua:208 micromodules/mangadex_reading_list.lua:213
 msgid "Reading list"
 msgstr "Список читання"
 
@@ -3302,7 +2979,7 @@ msgstr "Список читання"
 msgid "Popular manga"
 msgstr "Популярна манга"
 
-#: lib/bookshelf_mangadex_ui.lua:93 micromodules/mangadex_new.lua:228
+#: lib/bookshelf_mangadex_ui.lua:93 micromodules/mangadex_new.lua:229
 msgid "New chapters"
 msgstr "Нові розділи"
 
@@ -3314,7 +2991,7 @@ msgstr "Нова манга"
 msgid "Top rated manga"
 msgstr "Манга з найкращою оцінкою"
 
-#: lib/bookshelf_mangadex_ui.lua:96 micromodules/mangadex_downloads.lua:242
+#: lib/bookshelf_mangadex_ui.lua:96 micromodules/mangadex_downloads.lua:243
 msgid "Downloaded manga"
 msgstr "Завантажена манга"
 
@@ -3326,8 +3003,7 @@ msgstr "Відстежувана манга"
 msgid "Manga"
 msgstr "Манга"
 
-#: lib/bookshelf_mangadex_ui.lua:199 lib/bookshelf_mangadex_ui.lua:1154
-#: lib/bookshelf_mangadex_ui.lua:1287
+#: lib/bookshelf_mangadex_ui.lua:199 lib/bookshelf_mangadex_ui.lua:1154 lib/bookshelf_mangadex_ui.lua:1287
 msgid "Search MangaDex"
 msgstr "Пошук у MangaDex"
 
@@ -3383,8 +3059,7 @@ msgstr "Ваш MangaDex"
 msgid "Sign in to see the titles you follow and your reading lists."
 msgstr "Увійдіть, щоб бачити тайтли, які ви відстежуєте, і ваші списки читання."
 
-#: lib/bookshelf_mangadex_ui.lua:295 lib/bookshelf_mangadex_ui.lua:1710
-#: lib/bookshelf_mangadex_ui.lua:1765
+#: lib/bookshelf_mangadex_ui.lua:295 lib/bookshelf_mangadex_ui.lua:1710 lib/bookshelf_mangadex_ui.lua:1765
 msgid "Sign in"
 msgstr "Увійти"
 
@@ -3436,8 +3111,7 @@ msgstr "Останній розділ"
 msgid "Newest"
 msgstr "Найновіші"
 
-#: lib/bookshelf_mangadex_ui.lua:421 lib/bookshelf_mangadex_ui.lua:535
-#: lib/bookshelf_mangadex_ui.lua:541
+#: lib/bookshelf_mangadex_ui.lua:421 lib/bookshelf_mangadex_ui.lua:535 lib/bookshelf_mangadex_ui.lua:541
 msgid "Year"
 msgstr "Рік"
 
@@ -3509,14 +3183,6 @@ msgstr "Видалити з пристрою завантажений розді
 msgid "Delete %1 downloaded chapters of %2 from the device?"
 msgstr "Видалити з пристрою завантажені розділи «%2» (%1)?"
 
-#: lib/bookshelf_mangadex_ui.lua:680
-msgid "Deleted %1 chapters."
-msgstr "Видалено розділів: %1."
-
-#: lib/bookshelf_mangadex_ui.lua:680
-msgid "Deleted 1 chapter."
-msgstr "Видалено 1 розділ."
-
 #: lib/bookshelf_mangadex_ui.lua:690
 msgid "%1 (current)"
 msgstr "%1 (поточний)"
@@ -3553,14 +3219,6 @@ msgstr "Починається з розділу %1: попередніх нем
 msgid "On your MangaDex list: %1"
 msgstr "У вашому списку MangaDex: %1"
 
-#: lib/bookshelf_mangadex_ui.lua:787
-msgid "%1 new chapters"
-msgstr "Нових розділів: %1"
-
-#: lib/bookshelf_mangadex_ui.lua:787
-msgid "1 new chapter"
-msgstr "1 новий розділ"
-
 #: lib/bookshelf_mangadex_ui.lua:791
 msgid "On the device: %1"
 msgstr "На пристрої: %1"
@@ -3569,8 +3227,7 @@ msgstr "На пристрої: %1"
 msgid "From MangaDex (mangadex.org). Each chapter names the fans who translated it."
 msgstr "З MangaDex (mangadex.org). Кожен розділ указує фанатів, які його переклали."
 
-#: lib/bookshelf_mangadex_ui.lua:808 lib/bookshelf_mangadex_ui.lua:1446
-#: lib/bookshelf_mangadex_ui.lua:1565
+#: lib/bookshelf_mangadex_ui.lua:808 lib/bookshelf_mangadex_ui.lua:1446 lib/bookshelf_mangadex_ui.lua:1565
 msgid "Download volume"
 msgstr "Завантажити том"
 
@@ -3594,13 +3251,11 @@ msgstr "Завантажити останню книгу «%1», що залиш
 msgid "Download %1 books of %2?"
 msgstr "Завантажити книги «%2» (%1)?"
 
-#: lib/bookshelf_mangadex_ui.lua:833 lib/bookshelf_mangadex_ui.lua:844
-#: lib/bookshelf_mangadex_ui.lua:1422 lib/bookshelf_widget_opds.lua:2712
+#: lib/bookshelf_mangadex_ui.lua:833 lib/bookshelf_mangadex_ui.lua:844 lib/bookshelf_mangadex_ui.lua:1422 lib/bookshelf_widget_opds.lua:2712
 msgid "Download"
 msgstr "Завантажити"
 
-#: lib/bookshelf_mangadex_ui.lua:838 lib/bookshelf_mangadex_ui.lua:1443
-#: lib/bookshelf_mangadex_ui.lua:1564
+#: lib/bookshelf_mangadex_ui.lua:838 lib/bookshelf_mangadex_ui.lua:1443 lib/bookshelf_mangadex_ui.lua:1564
 msgid "Download next 5"
 msgstr "Завантажити наступні 5"
 
@@ -3644,9 +3299,7 @@ msgstr "%1 завантажиться у фоні."
 msgid "Stop the download"
 msgstr "Зупинити завантаження"
 
-#: lib/bookshelf_mangadex_ui.lua:1005 lib/bookshelf_mangadex_ui.lua:1089
-#: lib/bookshelf_mangadex_ui.lua:1362 lib/bookshelf_mangadex_ui.lua:1432
-#: lib/bookshelf_mangadex_ui.lua:1526 lib/bookshelf_mangadex_ui.lua:1552
+#: lib/bookshelf_mangadex_ui.lua:1005 lib/bookshelf_mangadex_ui.lua:1089 lib/bookshelf_mangadex_ui.lua:1362 lib/bookshelf_mangadex_ui.lua:1432 lib/bookshelf_mangadex_ui.lua:1526 lib/bookshelf_mangadex_ui.lua:1552
 msgid "Download in the background"
 msgstr "Завантажувати у фоні"
 
@@ -3670,8 +3323,7 @@ msgstr "Завантажено %1"
 msgid "%1 is not on this device yet."
 msgstr "%1 ще немає на цьому пристрої."
 
-#: lib/bookshelf_mangadex_ui.lua:1085 lib/bookshelf_mangadex_ui.lua:1355
-#: lib/bookshelf_mangadex_ui.lua:1414 lib/bookshelf_mangadex_ui.lua:1610
+#: lib/bookshelf_mangadex_ui.lua:1085 lib/bookshelf_mangadex_ui.lua:1355 lib/bookshelf_mangadex_ui.lua:1414 lib/bookshelf_mangadex_ui.lua:1610
 msgid "Download and open"
 msgstr "Завантажити й відкрити"
 
@@ -3687,7 +3339,7 @@ msgstr "назва манги"
 msgid "Search my library"
 msgstr "Шукати в моїй бібліотеці"
 
-#: lib/bookshelf_mangadex_ui.lua:1294 lib/bookshelf_widget.lua:22217
+#: lib/bookshelf_mangadex_ui.lua:1294 lib/bookshelf_widget.lua:22216
 msgid "Search library"
 msgstr "Пошук у бібліотеці"
 
@@ -3695,33 +3347,27 @@ msgstr "Пошук у бібліотеці"
 msgid "Chapters %1 to %2"
 msgstr "Розділи з %1 по %2"
 
-#: lib/bookshelf_mangadex_ui.lua:1348 lib/bookshelf_mangadex_ui.lua:1400
-#: lib/bookshelf_mangadex_ui.lua:1516 lib/bookshelf_mangadex_ui.lua:1536
+#: lib/bookshelf_mangadex_ui.lua:1348 lib/bookshelf_mangadex_ui.lua:1400 lib/bookshelf_mangadex_ui.lua:1516 lib/bookshelf_mangadex_ui.lua:1536
 msgid "Pages: %1"
 msgstr "Сторінок: %1"
 
-#: lib/bookshelf_mangadex_ui.lua:1349 lib/bookshelf_mangadex_ui.lua:1403
-#: lib/bookshelf_mangadex_ui.lua:1518 lib/bookshelf_mangadex_ui.lua:1538
+#: lib/bookshelf_mangadex_ui.lua:1349 lib/bookshelf_mangadex_ui.lua:1403 lib/bookshelf_mangadex_ui.lua:1518 lib/bookshelf_mangadex_ui.lua:1538
 msgid "Translated by %1"
 msgstr "Переклад: %1"
 
-#: lib/bookshelf_mangadex_ui.lua:1350 lib/bookshelf_mangadex_ui.lua:1407
-#: lib/bookshelf_mangadex_ui.lua:1568
+#: lib/bookshelf_mangadex_ui.lua:1350 lib/bookshelf_mangadex_ui.lua:1407 lib/bookshelf_mangadex_ui.lua:1568
 msgid "Downloaded to this device."
 msgstr "Завантажено на цей пристрій."
 
-#: lib/bookshelf_mangadex_ui.lua:1352 lib/bookshelf_mangadex_ui.lua:1409
-#: lib/bookshelf_mangadex_ui.lua:1586
+#: lib/bookshelf_mangadex_ui.lua:1352 lib/bookshelf_mangadex_ui.lua:1409 lib/bookshelf_mangadex_ui.lua:1586
 msgid "From MangaDex (mangadex.org)."
 msgstr "З MangaDex (mangadex.org)."
 
-#: lib/bookshelf_mangadex_ui.lua:1355 lib/bookshelf_mangadex_ui.lua:1414
-#: lib/bookshelf_mangadex_ui.lua:1610 lib/bookshelf_widget_book_popup.lua:517
+#: lib/bookshelf_mangadex_ui.lua:1355 lib/bookshelf_mangadex_ui.lua:1414 lib/bookshelf_mangadex_ui.lua:1610 lib/bookshelf_widget_book_popup.lua:517
 msgid "Read"
 msgstr "Прочитано"
 
-#: lib/bookshelf_mangadex_ui.lua:1364 lib/bookshelf_mangadex_ui.lua:1424
-#: lib/bookshelf_mangadex_ui.lua:1523 lib/bookshelf_mangadex_ui.lua:1549
+#: lib/bookshelf_mangadex_ui.lua:1364 lib/bookshelf_mangadex_ui.lua:1424 lib/bookshelf_mangadex_ui.lua:1523 lib/bookshelf_mangadex_ui.lua:1549
 msgid "Delete %1 from the device?"
 msgstr "Видалити %1 з пристрою?"
 
@@ -3913,7 +3559,7 @@ msgstr "Групи сканлейту вказано в кожному розд�
 msgid "What you read and download is your responsibility, under the copyright law where you live."
 msgstr "За те, що ви читаєте й завантажуєте, відповідаєте ви згідно із законом про авторське право у вашій країні."
 
-#: lib/bookshelf_mangadex_ui.lua:1779 lib/bookshelf_mangadex_ui.lua:2035
+#: lib/bookshelf_mangadex_ui.lua:1779 lib/bookshelf_mangadex_ui.lua:2033
 msgid "Bookshelf is not affiliated with MangaDex."
 msgstr "Bookshelf не пов'язаний з MangaDex."
 
@@ -3993,75 +3639,59 @@ msgstr "Завантажує сильніше стиснуті копії кож
 msgid "Download ahead: off"
 msgstr "Завантажувати наперед: вимкнено"
 
-#: lib/bookshelf_mangadex_ui.lua:1940
-msgid "Download ahead: 1 volume"
-msgstr "Завантажувати наперед: 1 том"
-
-#: lib/bookshelf_mangadex_ui.lua:1941
-msgid "Download ahead: %1 volumes"
-msgstr "Завантажувати наперед томів: %1"
-
-#: lib/bookshelf_mangadex_ui.lua:1943
-msgid "Download ahead: 1 chapter"
-msgstr "Завантажувати наперед: 1 розділ"
-
 #: lib/bookshelf_mangadex_ui.lua:1944
-msgid "Download ahead: %1 chapters"
-msgstr "Завантажувати наперед розділів: %1"
-
-#: lib/bookshelf_mangadex_ui.lua:1946
 msgid "When you open a downloaded chapter or volume, however you open it, also download the next ones in the background, so they are ready without Wi-Fi."
 msgstr "Коли ви відкриваєте завантажений розділ чи том, хоч би як ви його відкрили, також завантажувати наступні у фоні, щоб вони були доступні без Wi-Fi."
 
-#: lib/bookshelf_mangadex_ui.lua:1962
+#: lib/bookshelf_mangadex_ui.lua:1960
 msgid "Download folder: %1"
 msgstr "Папка завантажень: %1"
 
-#: lib/bookshelf_mangadex_ui.lua:1982
+#: lib/bookshelf_mangadex_ui.lua:1980
 msgid "Signed in as %1"
 msgstr "Вхід виконано як %1"
 
-#: lib/bookshelf_mangadex_ui.lua:1984
+#: lib/bookshelf_mangadex_ui.lua:1982
 msgid "Sign in…"
 msgstr "Увійти…"
 
-#: lib/bookshelf_mangadex_ui.lua:1990
+#: lib/bookshelf_mangadex_ui.lua:1988
 msgid "Sign out"
 msgstr "Вийти"
 
-#: lib/bookshelf_mangadex_ui.lua:1990
+#: lib/bookshelf_mangadex_ui.lua:1988
 msgid "Sign out of MangaDex? The sign-in details kept on this device are forgotten too."
 msgstr "Вийти з MangaDex? Дані для входу, збережені на цьому пристрої, теж буде видалено."
 
-#: lib/bookshelf_mangadex_ui.lua:2005
+#: lib/bookshelf_mangadex_ui.lua:2003
 msgid "Sync reading to MangaDex"
 msgstr "Синхронізувати читання з MangaDex"
 
-#: lib/bookshelf_mangadex_ui.lua:2006
+#: lib/bookshelf_mangadex_ui.lua:2004
 msgid "Chapters you finish are marked read on your MangaDex account. A title you download is added to your library as Plan to read, and one you start reading as Reading, unless you gave it another status on MangaDex; it is followed too. Changes made offline or before signing in are sent later."
 msgstr "Завершені розділи позначаються прочитаними у вашому обліковому записі MangaDex. Завантажений тайтл додається до бібліотеки зі статусом «Планую прочитати», а розпочатий - зі статусом «Читаю», якщо ви не задали йому інший статус на MangaDex; також він стає відстежуваним. Зміни, зроблені офлайн або до входу, надсилаються пізніше."
 
-#: lib/bookshelf_mangadex_ui.lua:2016
+#: lib/bookshelf_mangadex_ui.lua:2014
 msgid "Clear MangaDex cache"
 msgstr "Очистити кеш MangaDex"
 
-#: lib/bookshelf_mangadex_ui.lua:2017
+#: lib/bookshelf_mangadex_ui.lua:2015
 msgid "Forgets the lists, titles and covers fetched from MangaDex. Downloaded chapters stay, in the download folder."
 msgstr "Видаляє списки, тайтли й обкладинки, отримані з MangaDex. Завантажені розділи лишаються в папці завантажень."
 
-#: lib/bookshelf_mangadex_ui.lua:2023
+#: lib/bookshelf_mangadex_ui.lua:2021
 msgid "MangaDex cache cleared."
 msgstr "Кеш MangaDex очищено."
 
-#: lib/bookshelf_mangadex_ui.lua:2027
+#: lib/bookshelf_mangadex_ui.lua:2025
 msgid "About MangaDex shelves"
 msgstr "Про полиці MangaDex"
 
-#: lib/bookshelf_mangadex_ui.lua:2031
+#: lib/bookshelf_mangadex_ui.lua:2029
 msgid "Manga from MangaDex (mangadex.org), a site run by volunteers, without ads."
 msgstr "Манга з MangaDex (mangadex.org), сайту, який підтримують волонтери, без реклами."
 
-#: lib/bookshelf_mangadex_ui.lua:2033
+#: lib/bookshelf_mangadex_ui.lua:2031
 msgid "Chapters are translated by scanlation groups; each chapter's details credit its group. Please support the original creators by buying official releases where you can."
 msgstr "Розділи перекладають групи сканлейту; у деталях кожного розділу вказано його групу. Будь ласка, підтримуйте авторів, купуючи офіційні видання, коли це можливо."
 
@@ -4101,13 +3731,11 @@ msgstr "Колір рамки картки"
 msgid "Card text"
 msgstr "Текст картки"
 
-#: lib/bookshelf_module_card_menu.lua:37 lib/bookshelf_theme_menu.lua:70
+#: lib/bookshelf_module_card_menu.lua:37 lib/bookshelf_theme_menu.lua:71
 msgid "Colors"
 msgstr "Кольори"
 
-#: lib/bookshelf_module_card_menu.lua:56 lib/bookshelf_settings.lua:2276
-#: lib/bookshelf_settings.lua:3236 lib/bookshelf_settings.lua:3350
-#: lib/bookshelf_settings.lua:3424
+#: lib/bookshelf_module_card_menu.lua:56 lib/bookshelf_settings.lua:2276 lib/bookshelf_settings.lua:3236 lib/bookshelf_settings.lua:3350 lib/bookshelf_settings.lua:3424
 msgid "%1: %2 on %3"
 msgstr "%1: %2 на %3"
 
@@ -4115,43 +3743,31 @@ msgstr "%1: %2 на %3"
 msgid "%1 · style for %2"
 msgstr "%1 · стиль: %2"
 
-#: lib/bookshelf_module_card_menu.lua:154 lib/bookshelf_settings.lua:2148
-#: lib/bookshelf_settings.lua:3075
+#: lib/bookshelf_module_card_menu.lua:154 lib/bookshelf_settings.lua:2148 lib/bookshelf_settings.lua:3075
 msgid "Dark"
 msgstr "Темне"
 
-#: lib/bookshelf_module_card_menu.lua:154 lib/bookshelf_settings.lua:2147
-#: lib/bookshelf_settings.lua:3077
+#: lib/bookshelf_module_card_menu.lua:154 lib/bookshelf_settings.lua:2147 lib/bookshelf_settings.lua:3077
 msgid "Light"
 msgstr "Світле"
 
-#: lib/bookshelf_module_grid_editor.lua:243
-#: lib/bookshelf_module_grid_session.lua:369
-#: lib/bookshelf_module_grid_session.lua:370 lib/bookshelf_widget.lua:7970
+#: lib/bookshelf_module_grid_editor.lua:243 lib/bookshelf_module_grid_session.lua:369 lib/bookshelf_module_grid_session.lua:370 lib/bookshelf_widget.lua:7970
 msgid "Width"
 msgstr "Ширина"
 
-#: lib/bookshelf_module_grid_editor.lua:244
-#: lib/bookshelf_module_grid_session.lua:376
-#: lib/bookshelf_module_grid_session.lua:377
-#: lib/bookshelf_ornament_menu.lua:501
+#: lib/bookshelf_module_grid_editor.lua:244 lib/bookshelf_module_grid_session.lua:376 lib/bookshelf_module_grid_session.lua:377 lib/bookshelf_ornament_menu.lua:501
 msgid "Height"
 msgstr "Висота"
 
-#: lib/bookshelf_module_grid_editor.lua:272
-#: lib/bookshelf_module_grid_session.lua:384 lib/bookshelf_settings.lua:161
-#: lib/bookshelf_tokens.lua:35 lib/bookshelf_widget.lua:7911
+#: lib/bookshelf_module_grid_editor.lua:272 lib/bookshelf_module_grid_session.lua:384 lib/bookshelf_settings.lua:161 lib/bookshelf_tokens.lua:36 lib/bookshelf_widget.lua:7911
 msgid "Style"
 msgstr "Стиль"
 
-#: lib/bookshelf_module_grid_editor.lua:313 lib/bookshelf_widget.lua:7954
-#: lib/bookshelf_widget.lua:7960 lib/bookshelf_widget_curated.lua:861
-#: lib/bookshelf_widget_curated.lua:862
+#: lib/bookshelf_module_grid_editor.lua:313 lib/bookshelf_widget.lua:7954 lib/bookshelf_widget.lua:7960 lib/bookshelf_widget_curated.lua:861 lib/bookshelf_widget_curated.lua:862
 msgid "Page"
 msgstr "Сторінка"
 
-#: lib/bookshelf_module_grid_editor.lua:455
-#: lib/bookshelf_module_grid_session.lua:397
+#: lib/bookshelf_module_grid_editor.lua:455 lib/bookshelf_module_grid_session.lua:397
 msgid "New page"
 msgstr "Нова сторінка"
 
@@ -4187,53 +3803,52 @@ msgstr "Потрібне з'єднання з мережею"
 msgid "Data provided by:"
 msgstr "Дані надано:"
 
-#: lib/bookshelf_move_flow.lua:75
+#: lib/bookshelf_move_flow.lua:76
 #, lua-format
 msgid "%d skipped: a book of that name is already there."
 msgstr "%d пропущено: книга з такою назвою вже там є."
 
-#: lib/bookshelf_move_flow.lua:76
+#: lib/bookshelf_move_flow.lua:77
 #, lua-format
 msgid "%d skipped: currently open."
 msgstr "%d пропущено: зараз відкрито."
 
-#: lib/bookshelf_move_flow.lua:77
+#: lib/bookshelf_move_flow.lua:78
 #, lua-format
 msgid "%d skipped: no longer on the device."
 msgstr "%d пропущено: більше немає на пристрої."
 
-#: lib/bookshelf_move_flow.lua:78
+#: lib/bookshelf_move_flow.lua:79
 #, lua-format
 msgid "%d skipped: already in that folder."
 msgstr "%d пропущено: уже в цій папці."
 
-#: lib/bookshelf_move_flow.lua:126
+#: lib/bookshelf_move_flow.lua:127
 #, lua-format
 msgid "Moving %d of %d…"
 msgstr "Переміщення %d з %d…"
 
-#: lib/bookshelf_move_flow.lua:143
+#: lib/bookshelf_move_flow.lua:144
 msgid "Updating library…"
 msgstr "Оновлення бібліотеки…"
 
-#: lib/bookshelf_move_flow.lua:167
+#: lib/bookshelf_move_flow.lua:168
 #, lua-format
 msgid "Not shown on the shelf: this folder is outside your home folder (%s)."
 msgstr "Не показано на полиці: ця папка поза межами вашої головної папки (%s)."
 
-#: lib/bookshelf_move_flow.lua:171
+#: lib/bookshelf_move_flow.lua:172
 #, lua-format
 msgid "Not shown on the shelf: this folder is %d levels below your home folder, and the shelf scans %d. Raise the folder walk depth in Bookshelf settings to include it."
 msgstr "Не показано на полиці: ця папка на %d рівнів нижче вашої головної папки, а полиця сканує %d. Збільште глибину обходу папок у налаштуваннях Bookshelf, щоб включити її."
 
-#: lib/bookshelf_move_flow.lua:205
-msgid "Moved 1 book."
-msgstr "Переміщено 1 книгу."
-
 #: lib/bookshelf_move_flow.lua:206
 #, lua-format
-msgid "Moved %d books."
-msgstr "Переміщено %d книг(и)."
+msgid "Moved %d book."
+msgid_plural "Moved %d books."
+msgstr[0] "Переміщено %d книгу."
+msgstr[1] "Переміщено %d книги."
+msgstr[2] "Переміщено %d книг."
 
 #: lib/bookshelf_move_flow.lua:210
 #, lua-format
@@ -4254,89 +3869,96 @@ msgstr "Перемістити %d книг(и) до…"
 msgid "Nothing to move: all selected books were skipped."
 msgstr "Нема чого переміщати: усі вибрані книги пропущено."
 
-#: lib/bookshelf_move_flow.lua:246 lib/bookshelf_move_flow.lua:350
+#: lib/bookshelf_move_flow.lua:246 lib/bookshelf_move_flow.lua:349
 #, lua-format
 msgid "To: %s"
 msgstr "До: %s"
 
 #: lib/bookshelf_move_flow.lua:261
-msgid "Move 1 book"
-msgstr "Перемістити 1 книгу"
-
-#: lib/bookshelf_move_flow.lua:262
 #, lua-format
-msgid "Move %d books"
-msgstr "Перемістити %d книг(и)"
+msgid "Move %d book"
+msgid_plural "Move %d books"
+msgstr[0] "Перемістити %d книгу"
+msgstr[1] "Перемістити %d книги"
+msgstr[2] "Перемістити %d книг"
 
-#: lib/bookshelf_move_flow.lua:264 lib/bookshelf_move_flow.lua:360
+#: lib/bookshelf_move_flow.lua:263 lib/bookshelf_move_flow.lua:359
 msgid "Move"
 msgstr "Перемістити"
 
-#: lib/bookshelf_move_flow.lua:325 lib/bookshelf_move_flow.lua:411
+#: lib/bookshelf_move_flow.lua:324 lib/bookshelf_move_flow.lua:410
 msgid "Folder no longer exists."
 msgstr "Папка більше не існує."
 
-#: lib/bookshelf_move_flow.lua:326
+#: lib/bookshelf_move_flow.lua:325
 msgid "A folder with that name already exists there."
 msgstr "Папка з такою назвою вже існує там."
 
-#: lib/bookshelf_move_flow.lua:327
+#: lib/bookshelf_move_flow.lua:326
 msgid "Cannot move this folder: a book inside it is currently open."
 msgstr "Не можна перемістити цю папку: книга в ній зараз відкрита."
 
-#: lib/bookshelf_move_flow.lua:328
+#: lib/bookshelf_move_flow.lua:327
 msgid "Cannot move a folder into itself."
 msgstr "Не можна перемістити папку в саму себе."
 
-#: lib/bookshelf_move_flow.lua:329
+#: lib/bookshelf_move_flow.lua:328
 msgid "Failed to move folder."
 msgstr "Не вдалося перемістити папку."
 
-#: lib/bookshelf_move_flow.lua:343
+#: lib/bookshelf_move_flow.lua:342
 #, lua-format
 msgid "Move %s to…"
 msgstr "Перемістити %s до…"
 
-#: lib/bookshelf_move_flow.lua:358
+#: lib/bookshelf_move_flow.lua:347
+#, lua-format
+msgid "%d books"
+msgstr "%d книг(и)"
+
+#: lib/bookshelf_move_flow.lua:357
 #, lua-format
 msgid "Move %s"
 msgstr "Перемістити %s"
 
-#: lib/bookshelf_move_flow.lua:365
+#: lib/bookshelf_move_flow.lua:364
 #, lua-format
 msgid "Moved folder %s."
 msgstr "Папку %s переміщено."
 
-#: lib/bookshelf_move_flow.lua:384
+#: lib/bookshelf_move_flow.lua:383
 msgid "Rename folder"
 msgstr "Перейменувати папку"
 
-#: lib/bookshelf_move_flow.lua:397
+#: lib/bookshelf_move_flow.lua:396
 #, lua-format
 msgid "Renamed to %s."
 msgstr "Перейменовано на %s."
 
-#: lib/bookshelf_move_flow.lua:412
+#: lib/bookshelf_move_flow.lua:411
 msgid "Cannot delete the home folder."
 msgstr "Не можна видалити головну папку."
 
-#: lib/bookshelf_move_flow.lua:413
+#: lib/bookshelf_move_flow.lua:412
 msgid "Cannot delete this folder: a book inside it is currently open."
 msgstr "Не можна видалити цю папку: книга в ній зараз відкрита."
 
-#: lib/bookshelf_move_flow.lua:414
+#: lib/bookshelf_move_flow.lua:413
 msgid "Failed to delete folder."
 msgstr "Не вдалося видалити папку."
 
-#: lib/bookshelf_move_flow.lua:422 lib/bookshelf_widget.lua:21034
-msgid "%1 books"
-msgstr "Книг: %1"
+#: lib/bookshelf_move_flow.lua:421
+msgid "%1 book"
+msgid_plural "%1 books"
+msgstr[0] "%1 книга"
+msgstr[1] "%1 книги"
+msgstr[2] "%1 книг"
 
-#: lib/bookshelf_move_flow.lua:424
+#: lib/bookshelf_move_flow.lua:423
 msgid "Delete folder?"
 msgstr "Видалити папку?"
 
-#: lib/bookshelf_move_flow.lua:425
+#: lib/bookshelf_move_flow.lua:424
 msgid ""
 "%1 and everything in it, including %2.\n"
 "\n"
@@ -4346,7 +3968,7 @@ msgstr ""
 "\n"
 "Цю дію не можна скасувати."
 
-#: lib/bookshelf_move_flow.lua:432
+#: lib/bookshelf_move_flow.lua:431
 msgid "Deleted %1."
 msgstr "%1 видалено."
 
@@ -4464,14 +4086,11 @@ msgstr ""
 msgid "Could not delete the file."
 msgstr "Не вдалося видалити файл."
 
-#: lib/bookshelf_ornament_browser.lua:308 lib/bookshelf_ornament_menu.lua:362
-#: lib/bookshelf_settings.lua:4718 lib/bookshelf_widget_book_popup.lua:2879
+#: lib/bookshelf_ornament_browser.lua:308 lib/bookshelf_ornament_menu.lua:362 lib/bookshelf_settings.lua:4718 lib/bookshelf_widget_book_popup.lua:2879
 msgid "Hide"
 msgstr "Приховати"
 
-#: lib/bookshelf_ornament_browser.lua:308 lib/bookshelf_ornament_menu.lua:362
-#: lib/bookshelf_settings.lua:4718 lib/bookshelf_widget_book_popup.lua:2879
-#: micromodules/vocab_word.lua:1024
+#: lib/bookshelf_ornament_browser.lua:308 lib/bookshelf_ornament_menu.lua:362 lib/bookshelf_settings.lua:4718 lib/bookshelf_widget_book_popup.lua:2879 micromodules/vocab_word.lua:1024
 msgid "Show"
 msgstr "Показати"
 
@@ -4609,8 +4228,7 @@ msgstr "Дайте цій прикрасі завдання!"
 msgid "No action"
 msgstr "Без дії"
 
-#: lib/bookshelf_ornament_menu.lua:734 micromodules/quote_of_day.lua:207
-#: micromodules/reading_streak.lua:83
+#: lib/bookshelf_ornament_menu.lua:734 micromodules/quote_of_day.lua:207 micromodules/reading_streak.lua:84
 msgid "Tap action"
 msgstr "Дія при дотику"
 
@@ -4656,8 +4274,7 @@ msgstr "Видалено кількість сторінок для %1 книг(
 msgid "Delete scanned page counts…"
 msgstr "Видалити відскановану кількість сторінок…"
 
-#: lib/bookshelf_page_count_dialog.lua:190 lib/bookshelf_widget.lua:7952
-#: lib/bookshelf_widget_curated.lua:861
+#: lib/bookshelf_page_count_dialog.lua:190 lib/bookshelf_widget.lua:7952 lib/bookshelf_widget_curated.lua:861
 msgid "Start"
 msgstr "Почати"
 
@@ -4761,16 +4378,12 @@ msgstr "Сторінка %1 з %2+"
 msgid "Page %1 of %2"
 msgstr "Сторінка %1 з %2"
 
-#: lib/bookshelf_picker_cell.lua:91 micromodules/mangadex_downloads.lua:152
-#: micromodules/reading_goal.lua:641 micromodules/reading_goal.lua:654
+#: lib/bookshelf_picker_cell.lua:92 micromodules/mangadex_downloads.lua:153 micromodules/reading_goal.lua:642 micromodules/reading_goal.lua:655
 msgid "book"
-msgstr "книга"
-
-#: lib/bookshelf_picker_cell.lua:91 micromodules/mangadex_downloads.lua:152
-#: micromodules/reading_goal.lua:583 micromodules/reading_goal.lua:588
-#: micromodules/reading_goal.lua:641 micromodules/reading_goal.lua:654
-msgid "books"
-msgstr "книги"
+msgid_plural "books"
+msgstr[0] "книга"
+msgstr[1] "книги"
+msgstr[2] "книг"
 
 #: lib/bookshelf_picker_sort.lua:11 lib/bookshelf_theme_library.lua:298
 msgid "A-Z"
@@ -4788,13 +4401,11 @@ msgstr "Більше дощок полиці можна отримати з на
 msgid "Built-in"
 msgstr "Вбудовані"
 
-#: lib/bookshelf_reader_park.lua:509 lib/bookshelf_widget.lua:22478
-#: main.lua:1470
+#: lib/bookshelf_reader_park.lua:509 lib/bookshelf_widget.lua:22477 main.lua:1470
 msgid "Closing book…"
 msgstr "Закриття книги…"
 
-#: lib/bookshelf_reviews_modal.lua:546 lib/bookshelf_updater.lua:231
-#: lib/bookshelf_widget_opds.lua:2685
+#: lib/bookshelf_reviews_modal.lua:546 lib/bookshelf_updater.lua:231 lib/bookshelf_widget_opds.lua:2685
 msgid "Open"
 msgstr "Відкрити"
 
@@ -4810,12 +4421,11 @@ msgstr "Том %1"
 msgid "Ch. %1"
 msgstr "Розд. %1"
 
-#: lib/bookshelf_settings.lua:157 lib/bookshelf_settings.lua:465
-#: lib/bookshelf_sort_engine.lua:682 lib/bookshelf_tokens.lua:34
+#: lib/bookshelf_settings.lua:157 lib/bookshelf_settings.lua:465 lib/bookshelf_sort_engine.lua:682 lib/bookshelf_tokens.lua:35
 msgid "Progress"
 msgstr "Прогрес"
 
-#: lib/bookshelf_settings.lua:160 lib/bookshelf_tokens.lua:33
+#: lib/bookshelf_settings.lua:160 lib/bookshelf_tokens.lua:34
 msgid "Logic"
 msgstr "Логіка"
 
@@ -4869,10 +4479,7 @@ msgstr "Оцінка (інтерактивна)"
 msgid "Metadata"
 msgstr "Метадані"
 
-#: lib/bookshelf_settings.lua:463 lib/bookshelf_widget.lua:20633
-#: lib/bookshelf_widget_book_popup.lua:1611
-#: lib/bookshelf_widget_book_popup.lua:4555
-#: lib/bookshelf_widget_book_popup.lua:4565 lib/bookshelf_widget_opds.lua:2769
+#: lib/bookshelf_settings.lua:463 lib/bookshelf_widget.lua:20633 lib/bookshelf_widget_book_popup.lua:1611 lib/bookshelf_widget_book_popup.lua:4555 lib/bookshelf_widget_book_popup.lua:4565 lib/bookshelf_widget_opds.lua:2769
 msgid "Description"
 msgstr "Опис"
 
@@ -4912,15 +4519,11 @@ msgstr "Розмір шрифту тегів"
 msgid "Center"
 msgstr "По центру"
 
-#: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:703
-#: lib/bookshelf_settings.lua:5775 lib/bookshelf_widget.lua:7956
-#: lib/bookshelf_widget_curated.lua:861
+#: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:703 lib/bookshelf_settings.lua:5775 lib/bookshelf_widget.lua:7956 lib/bookshelf_widget_curated.lua:861
 msgid "Left"
 msgstr "Ліворуч"
 
-#: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:705
-#: lib/bookshelf_settings.lua:5776 lib/bookshelf_widget.lua:7959
-#: lib/bookshelf_widget_curated.lua:862
+#: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:705 lib/bookshelf_settings.lua:5776 lib/bookshelf_widget.lua:7959 lib/bookshelf_widget_curated.lua:862
 msgid "Right"
 msgstr "Праворуч"
 
@@ -4940,8 +4543,7 @@ msgstr "Скільки рядків тегів-піґулок показує в�
 msgid "Set"
 msgstr "Встановити"
 
-#: lib/bookshelf_settings.lua:787 lib/bookshelf_settings.lua:848
-#: lib/bookshelf_sort_engine.lua:682 lib/bookshelf_tokens.lua:99
+#: lib/bookshelf_settings.lua:787 lib/bookshelf_settings.lua:848 lib/bookshelf_sort_engine.lua:682 lib/bookshelf_tokens.lua:100
 msgid "Percent read"
 msgstr "Прочитано відсотків"
 
@@ -4949,8 +4551,7 @@ msgstr "Прочитано відсотків"
 msgid "Percent read and pages"
 msgstr "Прочитано відсотків і сторінки"
 
-#: lib/bookshelf_settings.lua:789 lib/bookshelf_settings.lua:847
-#: lib/bookshelf_sort_engine.lua:765
+#: lib/bookshelf_settings.lua:789 lib/bookshelf_settings.lua:847 lib/bookshelf_sort_engine.lua:765
 msgid "Pages"
 msgstr "Сторінки"
 
@@ -4986,8 +4587,7 @@ msgstr "Лише число"
 msgid "Show \"220\" rather than \"220 p\"."
 msgstr "Показувати «220» замість «220 ст.»."
 
-#: lib/bookshelf_settings.lua:868 lib/bookshelf_settings.lua:4858
-#: lib/bookshelf_widget.lua:21147
+#: lib/bookshelf_settings.lua:868 lib/bookshelf_settings.lua:4858 lib/bookshelf_widget.lua:21146
 msgid "Extract page counts…"
 msgstr "Визначити кількість сторінок…"
 
@@ -5111,8 +4711,7 @@ msgstr "Значок паузи"
 msgid "Faded cover"
 msgstr "Затемнена обкладинка"
 
-#: lib/bookshelf_settings.lua:1288 micromodules/quote_of_day.lua:106
-#: micromodules/quote_of_day.lua:193
+#: lib/bookshelf_settings.lua:1288 micromodules/quote_of_day.lua:106 micromodules/quote_of_day.lua:193
 msgid "Both"
 msgstr "Обидва"
 
@@ -5212,13 +4811,11 @@ msgstr "Перемістити вгору"
 msgid "Move down"
 msgstr "Перемістити вниз"
 
-#: lib/bookshelf_settings.lua:1867 lib/bookshelf_theme_pack.lua:386
-#: lib/bookshelf_theme_pack.lua:908
+#: lib/bookshelf_settings.lua:1867 lib/bookshelf_theme_pack.lua:386 lib/bookshelf_theme_pack.lua:908
 msgid "%1 (missing)"
 msgstr "%1 (не знайдено)"
 
-#: lib/bookshelf_settings.lua:1880 lib/bookshelf_settings.lua:1882
-#: lib/bookshelf_theme_library.lua:104 lib/bookshelf_wallpaper_browser.lua:207
+#: lib/bookshelf_settings.lua:1880 lib/bookshelf_settings.lua:1882 lib/bookshelf_theme_library.lua:104 lib/bookshelf_wallpaper_browser.lua:207
 msgid "%1 pack"
 msgstr "набір %1"
 
@@ -5314,8 +4911,7 @@ msgstr "Панель під полицями «Обкладинки»"
 msgid "Covers shelves get one panel behind the top panel, the covers and the footer, as list shelves have, in place of a plate under each title. Part of the theme."
 msgstr "Полиці «Обкладинки» отримують одну панель під верхньою панеллю, обкладинками та підвалом, як полиці зі списком, замість підкладки під кожною назвою. Входить до теми."
 
-#: lib/bookshelf_settings.lua:2136 lib/bookshelf_settings.lua:3384
-#: lib/bookshelf_settings.lua:3405
+#: lib/bookshelf_settings.lua:2136 lib/bookshelf_settings.lua:3384 lib/bookshelf_settings.lua:3405
 msgid "Transparent"
 msgstr "Прозоре"
 
@@ -5529,8 +5125,7 @@ msgstr "Кольори мітки папки"
 msgid "The label inside folder / series / author / genre / tag cards: its background and its text. The cardboard outline around the card itself follows the Border color setting above. Long-press to clear."
 msgstr "Мітка всередині карток папки / серії / автора / жанру / тегу: її фон і текст. Картонний контур навколо самої картки слідує за налаштуванням «Колір рамки» вище. Утримуйте, щоб очистити."
 
-#: lib/bookshelf_settings.lua:3384 lib/bookshelf_settings.lua:3386
-#: lib/bookshelf_settings.lua:3398
+#: lib/bookshelf_settings.lua:3384 lib/bookshelf_settings.lua:3386 lib/bookshelf_settings.lua:3398
 msgid "Shelf menu background"
 msgstr "Фон меню полиць"
 
@@ -5614,8 +5209,7 @@ msgstr "Кнопка на весь екран"
 msgid "On the shelf"
 msgstr "На полиці"
 
-#: lib/bookshelf_settings.lua:3781 lib/bookshelf_settings.lua:5800
-#: lib/bookshelf_settings.lua:6096
+#: lib/bookshelf_settings.lua:3781 lib/bookshelf_settings.lua:5800 lib/bookshelf_settings.lua:6096
 msgid "Start menu"
 msgstr "Стартове меню"
 
@@ -5635,8 +5229,7 @@ msgstr "Розширені"
 msgid "never"
 msgstr "ніколи"
 
-#: lib/bookshelf_settings.lua:3860 lib/bookshelf_settings.lua:3972
-#: main.lua:3281
+#: lib/bookshelf_settings.lua:3860 lib/bookshelf_settings.lua:3972 main.lua:3281
 msgid "Not connected to Hardcover"
 msgstr "Немає з'єднання з Hardcover"
 
@@ -6471,8 +6064,7 @@ msgstr "Сповіщати при пробудженні, якщо є оновл
 msgid "Developer updates"
 msgstr "Оновлення для розробників"
 
-#: lib/bookshelf_settings.lua:6379 lib/bookshelf_settings.lua:6380
-#: main.lua:2631
+#: lib/bookshelf_settings.lua:6379 lib/bookshelf_settings.lua:6380 main.lua:2631
 msgid "Development branch"
 msgstr "Гілка розробки"
 
@@ -6544,7 +6136,7 @@ msgstr "Автор (ім'я)"
 msgid "Author surname"
 msgstr "Прізвище автора"
 
-#: lib/bookshelf_sort_engine.lua:636 lib/bookshelf_tokens.lua:77
+#: lib/bookshelf_sort_engine.lua:636 lib/bookshelf_tokens.lua:78
 msgid "Series name"
 msgstr "Назва серії"
 
@@ -6600,8 +6192,7 @@ msgstr "Читаю першим"
 msgid "Favorite 1st"
 msgstr "Улюблені 1-ми"
 
-#: lib/bookshelf_sort_engine.lua:715 lib/bookshelf_widget_book_popup.lua:514
-#: lib/bookshelf_widget_book_popup.lua:516
+#: lib/bookshelf_sort_engine.lua:715 lib/bookshelf_widget_book_popup.lua:514 lib/bookshelf_widget_book_popup.lua:516
 msgid "Added"
 msgstr "Додано"
 
@@ -6749,7 +6340,7 @@ msgstr "Нова папка"
 msgid "Add to menu"
 msgstr "Додати до меню"
 
-#: lib/bookshelf_start_menu_model.lua:41 micromodules/reading_streak.lua:85
+#: lib/bookshelf_start_menu_model.lua:41 micromodules/reading_streak.lua:86
 msgid "Reading calendar"
 msgstr "Календар читання"
 
@@ -6797,16 +6388,11 @@ msgstr "Час і пристрій"
 msgid "Fun & info"
 msgstr "Дозвілля й інфо"
 
-#: lib/bookshelf_start_menu_modules.lua:537
-#: lib/bookshelf_widget_book_popup.lua:2787
-#: lib/bookshelf_widget_book_popup.lua:3743
-#: lib/bookshelf_widget_book_popup.lua:3895
-#: lib/bookshelf_widget_book_popup.lua:4725
+#: lib/bookshelf_start_menu_modules.lua:537 lib/bookshelf_widget_book_popup.lua:2787 lib/bookshelf_widget_book_popup.lua:3743 lib/bookshelf_widget_book_popup.lua:3895 lib/bookshelf_widget_book_popup.lua:4725
 msgid "Actions"
 msgstr "Дії"
 
-#: lib/bookshelf_start_menu_modules.lua:571
-#: lib/bookshelf_start_menu_modules.lua:603
+#: lib/bookshelf_start_menu_modules.lua:571 lib/bookshelf_start_menu_modules.lua:603
 msgid "My modules"
 msgstr "Мої модулі"
 
@@ -6846,11 +6432,11 @@ msgstr "%1 не має змін для скидання."
 msgid "Reset edited theme"
 msgstr "Скинути змінену тему"
 
-#: lib/bookshelf_theme_menu.lua:91
+#: lib/bookshelf_theme_menu.lua:92
 msgid "Theme (%1)"
 msgstr "Тема (%1)"
 
-#: lib/bookshelf_theme_menu.lua:97
+#: lib/bookshelf_theme_menu.lua:98
 msgid ""
 "A theme can bring a wallpaper, a plank, colors, light or dark, and ornaments. Anything it does not bring is Plain's: no wallpaper, the built-in plank and the default colors. Choosing a theme never changes %1.\n"
 "\n"
@@ -6864,21 +6450,20 @@ msgstr ""
 "\n"
 "Кожна полиця може мати власну тему: виберіть її тут або утримуйте полицю, потім «Тема»."
 
-#: lib/bookshelf_theme_menu.lua:133
+#: lib/bookshelf_theme_menu.lua:134
 msgid "This shelf: %1"
 msgstr "Ця полиця: %1"
 
-#: lib/bookshelf_theme_menu.lua:167
+#: lib/bookshelf_theme_menu.lua:168
 msgid "Other shelves: all default"
 msgstr "Інші полиці: усі за замовчуванням"
 
-#: lib/bookshelf_theme_menu.lua:168
-msgid "Other shelves: 1 with own theme"
-msgstr "Інші полиці: 1 з власною темою"
-
 #: lib/bookshelf_theme_menu.lua:169
-msgid "Other shelves: %1 with own themes"
-msgstr "Інші полиці: %1 з власними темами"
+msgid "Other shelves: %1 with own theme"
+msgid_plural "Other shelves: %1 with own themes"
+msgstr[0] "Інші полиці: %1 з власною темою"
+msgstr[1] "Інші полиці: %1 з власними темами"
+msgstr[2] "Інші полиці: %1 з власними темами"
 
 #: lib/bookshelf_theme_menu.lua:231
 msgid "Default theme: %1"
@@ -6922,394 +6507,393 @@ msgstr "Тема за замовчуванням"
 msgid "Reset %1 to its original settings? Your changes to it are lost."
 msgstr "Скинути «%1» до початкових налаштувань? Ваші зміни буде втрачено."
 
-#: lib/bookshelf_tokens.lua:69
+#: lib/bookshelf_tokens.lua:70
 msgid "First author"
 msgstr "Перший автор"
 
-#: lib/bookshelf_tokens.lua:70
+#: lib/bookshelf_tokens.lua:71
 msgid "Second author"
 msgstr "Другий автор"
 
-#: lib/bookshelf_tokens.lua:71
+#: lib/bookshelf_tokens.lua:72
 msgid "Third author"
 msgstr "Третій автор"
 
-#: lib/bookshelf_tokens.lua:72
+#: lib/bookshelf_tokens.lua:73
 msgid "Number of authors (numeric)"
 msgstr "Кількість авторів (числом)"
 
-#: lib/bookshelf_tokens.lua:73
+#: lib/bookshelf_tokens.lua:74
 msgid "All authors, comma-separated"
 msgstr "Усі автори, через кому"
 
-#: lib/bookshelf_tokens.lua:74
+#: lib/bookshelf_tokens.lua:75
 msgid "First author, or 'A and B', or 'A, B, et al.' for 3+"
 msgstr "Перший автор, або «A і B», або «A, B та ін.» для 3+"
 
-#: lib/bookshelf_tokens.lua:75
+#: lib/bookshelf_tokens.lua:76
 msgid "All genres, comma-separated"
 msgstr "Усі жанри, через кому"
 
-#: lib/bookshelf_tokens.lua:76
+#: lib/bookshelf_tokens.lua:77
 msgid "First genre"
 msgstr "Перший жанр"
 
-#: lib/bookshelf_tokens.lua:78
+#: lib/bookshelf_tokens.lua:79
 msgid "Series number"
 msgstr "Номер серії"
 
-#: lib/bookshelf_tokens.lua:79
+#: lib/bookshelf_tokens.lua:80
 msgid "Star rating (★★★☆☆), empty when unrated"
 msgstr "Зіркова оцінка (★★★☆☆), порожньо без оцінки"
 
-#: lib/bookshelf_tokens.lua:80
+#: lib/bookshelf_tokens.lua:81
 msgid "Rating as a number 1-5 (empty when unrated)"
 msgstr "Оцінка числом 1-5 (порожньо без оцінки)"
 
-#: lib/bookshelf_tokens.lua:81
+#: lib/bookshelf_tokens.lua:82
 msgid "Cached Hardcover rating number"
 msgstr "Кешоване число оцінки Hardcover"
 
-#: lib/bookshelf_tokens.lua:82
+#: lib/bookshelf_tokens.lua:83
 msgid "Cached Hardcover rating as stars"
 msgstr "Кешована оцінка Hardcover зірками"
 
-#: lib/bookshelf_tokens.lua:83
+#: lib/bookshelf_tokens.lua:84
 msgid "Reading status, raw value for conditionals (unread / reading / on_hold / finished)"
 msgstr "Статус читання, сире значення для умов (unread / reading / on_hold / finished)"
 
-#: lib/bookshelf_tokens.lua:84
+#: lib/bookshelf_tokens.lua:85
 msgid "Reading status as a readable label (Unread / Reading / On hold / Finished)"
 msgstr "Статус читання як зрозуміла мітка (Непрочитано / Читаю / Відкладено / Прочитано)"
 
-#: lib/bookshelf_tokens.lua:85
+#: lib/bookshelf_tokens.lua:86
 msgid "Favorite icon, empty when not a favorite"
 msgstr "Іконка улюбленого, порожня, якщо книга не в улюблених"
 
-#: lib/bookshelf_tokens.lua:86
+#: lib/bookshelf_tokens.lua:87
 msgid "File name"
 msgstr "Ім'я файлу"
 
-#: lib/bookshelf_tokens.lua:87
+#: lib/bookshelf_tokens.lua:88
 msgid "Format (EPUB/PDF/…)"
 msgstr "Формат (EPUB/PDF/…)"
 
-#: lib/bookshelf_tokens.lua:88
+#: lib/bookshelf_tokens.lua:89
 #, lua-format
 msgid "A calibre column by name, like %calibre{pubdate} or a custom column; dates show the year (needs Read calibre metadata.calibre, except a book's pubdate in an OPDS catalog)"
 msgstr "Стовпець calibre за назвою, наприклад %calibre{pubdate} або власний стовпець; дати показують рік (потрібно ввімкнути «Читати метадані calibre з metadata.calibre», крім pubdate книги в каталозі OPDS)"
 
-#: lib/bookshelf_tokens.lua:89
+#: lib/bookshelf_tokens.lua:90
 msgid "File size on disk"
 msgstr "Розмір файлу на диску"
 
-#: lib/bookshelf_tokens.lua:90
+#: lib/bookshelf_tokens.lua:91
 msgid "Publication year, from calibre, the OPDS catalog or the book file"
 msgstr "Рік видання з calibre, каталогу OPDS або файлу книги"
 
-#: lib/bookshelf_tokens.lua:91
+#: lib/bookshelf_tokens.lua:92
 msgid "Publication date in your own layout, like %published{%d %B %Y}; shows less when the book's date has no month or day"
 msgstr "Дата видання у вашому власному форматі, наприклад %published{%d %B %Y}; показує менше, якщо в даті книги немає місяця чи дня"
 
-#: lib/bookshelf_tokens.lua:92
+#: lib/bookshelf_tokens.lua:93
 msgid "Date added (the file's own date)"
 msgstr "Дата додавання (власна дата файлу)"
 
-#: lib/bookshelf_tokens.lua:93
+#: lib/bookshelf_tokens.lua:94
 msgid "Book blurb (HTML stripped)"
 msgstr "Анотація книги (без HTML)"
 
-#: lib/bookshelf_tokens.lua:94
+#: lib/bookshelf_tokens.lua:95
 msgid "A random highlight from this book"
 msgstr "Випадкове виділення з цієї книги"
 
-#: lib/bookshelf_tokens.lua:95
+#: lib/bookshelf_tokens.lua:96
 #, lua-format
 msgid "The book and author for %quote"
 msgstr "Книга й автор для %quote"
 
-#: lib/bookshelf_tokens.lua:96
+#: lib/bookshelf_tokens.lua:97
 #, lua-format
 msgid "Page the %quote highlight is on"
 msgstr "Сторінка, на якій міститься виділення %quote"
 
-#: lib/bookshelf_tokens.lua:97
+#: lib/bookshelf_tokens.lua:98
 #, lua-format
 msgid "Chapter the %quote highlight is in"
 msgstr "Розділ, у якому міститься виділення %quote"
 
-#: lib/bookshelf_tokens.lua:100
+#: lib/bookshelf_tokens.lua:101
 msgid "Percent left"
 msgstr "Залишилось відсотків"
 
-#: lib/bookshelf_tokens.lua:101
+#: lib/bookshelf_tokens.lua:102
 msgid "Current page"
 msgstr "Поточна сторінка"
 
-#: lib/bookshelf_tokens.lua:102
+#: lib/bookshelf_tokens.lua:103
 msgid "Total pages (approximate for EPUB)"
 msgstr "Всього сторінок (приблизно для EPUB)"
 
-#: lib/bookshelf_tokens.lua:103
+#: lib/bookshelf_tokens.lua:104
 msgid "Pages left (approximate for EPUB)"
 msgstr "Залишилось сторінок (приблизно для EPUB)"
 
-#: lib/bookshelf_tokens.lua:104
+#: lib/bookshelf_tokens.lua:105
 msgid "Time left to finish (statistics)"
 msgstr "Час до завершення (статистика)"
 
-#: lib/bookshelf_tokens.lua:105
+#: lib/bookshelf_tokens.lua:106
 msgid "Total time read (statistics)"
 msgstr "Загальний час читання (статистика)"
 
-#: lib/bookshelf_tokens.lua:106
+#: lib/bookshelf_tokens.lua:107
 msgid "Pages read (statistics)"
 msgstr "Прочитано сторінок (статистика)"
 
-#: lib/bookshelf_tokens.lua:107
+#: lib/bookshelf_tokens.lua:108
 msgid "Days since first opened (statistics)"
 msgstr "Днів з першого відкриття (статистика)"
 
-#: lib/bookshelf_tokens.lua:108
+#: lib/bookshelf_tokens.lua:109
 msgid "Pages per day (statistics)"
 msgstr "Сторінок на день (статистика)"
 
-#: lib/bookshelf_tokens.lua:109
+#: lib/bookshelf_tokens.lua:110
 msgid "Speed in pages/hour (statistics)"
 msgstr "Швидкість у сторінках/годину (статистика)"
 
-#: lib/bookshelf_tokens.lua:110
+#: lib/bookshelf_tokens.lua:111
 msgid "Date this book was last opened"
 msgstr "Дата останнього відкриття цієї книги"
 
-#: lib/bookshelf_tokens.lua:111
+#: lib/bookshelf_tokens.lua:112
 msgid "How many books in your whole library are marked Finished"
 msgstr "Скільки книг у всій вашій бібліотеці позначено як «Прочитано»"
 
-#: lib/bookshelf_tokens.lua:112
+#: lib/bookshelf_tokens.lua:113
 msgid "How many books have any reading time recorded (statistics)"
 msgstr "Скільки книг мають будь-який записаний час читання (статистика)"
 
-#: lib/bookshelf_tokens.lua:113
+#: lib/bookshelf_tokens.lua:114
 msgid "Time (12-hour)"
 msgstr "Час (12-годинний)"
 
-#: lib/bookshelf_tokens.lua:114
+#: lib/bookshelf_tokens.lua:115
 msgid "Time (24-hour)"
 msgstr "Час (24-годинний)"
 
-#: lib/bookshelf_tokens.lua:115
+#: lib/bookshelf_tokens.lua:116
 msgid "Date (e.g. 4 May)"
 msgstr "Дата (напр., 4 травня)"
 
-#: lib/bookshelf_tokens.lua:116
+#: lib/bookshelf_tokens.lua:117
 msgid "Date (e.g. 4 May 2026)"
 msgstr "Дата (напр., 4 травня 2026)"
 
-#: lib/bookshelf_tokens.lua:117
+#: lib/bookshelf_tokens.lua:118
 msgid "Date (numeric)"
 msgstr "Дата (числом)"
 
-#: lib/bookshelf_tokens.lua:118
+#: lib/bookshelf_tokens.lua:119
 msgid "Weekday"
 msgstr "День тижня"
 
-#: lib/bookshelf_tokens.lua:119
+#: lib/bookshelf_tokens.lua:120
 msgid "Weekday (short)"
 msgstr "День тижня (скорочено)"
 
-#: lib/bookshelf_tokens.lua:120
+#: lib/bookshelf_tokens.lua:121
 msgid "Battery percentage"
 msgstr "Відсоток заряду батареї"
 
-#: lib/bookshelf_tokens.lua:121
+#: lib/bookshelf_tokens.lua:122
 msgid "Battery icon (Nerd Font)"
 msgstr "Іконка батареї (Nerd Font)"
 
-#: lib/bookshelf_tokens.lua:122
+#: lib/bookshelf_tokens.lua:123
 msgid "Wi-Fi icon"
 msgstr "Іконка Wi-Fi"
 
-#: lib/bookshelf_tokens.lua:123
+#: lib/bookshelf_tokens.lua:124
 msgid "Wi-Fi icon only when online"
 msgstr "Іконка Wi-Fi лише коли онлайн"
 
-#: lib/bookshelf_tokens.lua:124
+#: lib/bookshelf_tokens.lua:125
 msgid "Night mode icon (moon/sun)"
 msgstr "Іконка нічного режиму (місяць/сонце)"
 
-#: lib/bookshelf_tokens.lua:125
+#: lib/bookshelf_tokens.lua:126
 msgid "Frontlight intensity (raw)"
 msgstr "Інтенсивність підсвітки (сирі дані)"
 
-#: lib/bookshelf_tokens.lua:126
+#: lib/bookshelf_tokens.lua:127
 msgid "Frontlight intensity (0–100%)"
 msgstr "Інтенсивність підсвітки (0–100%)"
 
-#: lib/bookshelf_tokens.lua:127
+#: lib/bookshelf_tokens.lua:128
 msgid "Lifetime reading time, all books"
 msgstr "Загальний час читання, усі книги"
 
-#: lib/bookshelf_tokens.lua:128
+#: lib/bookshelf_tokens.lua:129
 msgid "Percent of the book actually read"
 msgstr "Відсоток книги, справді прочитаний"
 
-#: lib/bookshelf_tokens.lua:129
+#: lib/bookshelf_tokens.lua:130
 msgid "Books finished (bookends' name for %books_read)"
 msgstr "Завершені книги (назва в bookends для %books_read)"
 
-#: lib/bookshelf_tokens.lua:130
+#: lib/bookshelf_tokens.lua:131
 msgid "Pages read today, all books"
 msgstr "Прочитано сторінок сьогодні, усі книги"
 
-#: lib/bookshelf_tokens.lua:131
+#: lib/bookshelf_tokens.lua:132
 msgid "Time read today, all books"
 msgstr "Час читання сьогодні, усі книги"
 
-#: lib/bookshelf_tokens.lua:132
+#: lib/bookshelf_tokens.lua:133
 msgid "Average time per page for this book"
 msgstr "Середній час на сторінку для цієї книги"
 
-#: lib/bookshelf_tokens.lua:133
+#: lib/bookshelf_tokens.lua:134
 msgid "Number of highlights"
 msgstr "Кількість виділень"
 
-#: lib/bookshelf_tokens.lua:134
+#: lib/bookshelf_tokens.lua:135
 msgid "Number of notes"
 msgstr "Кількість заміток"
 
-#: lib/bookshelf_tokens.lua:135
+#: lib/bookshelf_tokens.lua:136
 msgid "Number of bookmarks"
 msgstr "Кількість закладок"
 
-#: lib/bookshelf_tokens.lua:136
+#: lib/bookshelf_tokens.lua:137
 msgid "Highlights + notes + bookmarks"
 msgstr "Виділення + замітки + закладки"
 
-#: lib/bookshelf_tokens.lua:137
+#: lib/bookshelf_tokens.lua:138
 msgid "Frontlight icon"
 msgstr "Іконка підсвітки"
 
-#: lib/bookshelf_tokens.lua:138
+#: lib/bookshelf_tokens.lua:139
 msgid "Warmth on the device's own scale, 0-24 on Kindle (natural-light only)"
 msgstr "Тепло за власною шкалою пристрою, 0-24 на Kindle (лише для природного світла)"
 
-#: lib/bookshelf_tokens.lua:139
+#: lib/bookshelf_tokens.lua:140
 msgid "Warmth as a percentage (natural-light only)"
 msgstr "Тепло у відсотках (лише для природного світла)"
 
-#: lib/bookshelf_tokens.lua:140
+#: lib/bookshelf_tokens.lua:141
 msgid "Warmth icon: cool / mid / warm (natural-light only)"
 msgstr "Піктограма тепла: холодне / середнє / тепле (лише для природного світла)"
 
-#: lib/bookshelf_tokens.lua:141
+#: lib/bookshelf_tokens.lua:142
 msgid "SSH icon, shown only while the SSH server is running"
 msgstr "Піктограма SSH, показується лише поки працює сервер SSH"
 
-#: lib/bookshelf_tokens.lua:142
+#: lib/bookshelf_tokens.lua:143
 msgid "Same, wrapped so a whole section hides when SSH is off"
 msgstr "Те саме, загорнуте так, щоб цілий розділ ховався, коли SSH вимкнено"
 
-#: lib/bookshelf_tokens.lua:143
+#: lib/bookshelf_tokens.lua:144
 msgid "System memory used (%)"
 msgstr "Використана системна пам'ять (%)"
 
-#: lib/bookshelf_tokens.lua:144
+#: lib/bookshelf_tokens.lua:145
 msgid "System memory used (MiB)"
 msgstr "Використана системна пам'ять (МіБ)"
 
-#: lib/bookshelf_tokens.lua:145
+#: lib/bookshelf_tokens.lua:146
 msgid "KOReader RSS (MiB)"
 msgstr "RSS KOReader (МіБ)"
 
-#: lib/bookshelf_tokens.lua:146
+#: lib/bookshelf_tokens.lua:147
 msgid "Storage free (GB)"
 msgstr "Вільно місця (ГБ)"
 
-#: lib/bookshelf_tokens.lua:147
+#: lib/bookshelf_tokens.lua:148
 msgid "Show … when token foo is set"
 msgstr "Показувати … коли токен foo встановлено"
 
-#: lib/bookshelf_tokens.lua:148
+#: lib/bookshelf_tokens.lua:149
 msgid "Show … when foo is empty"
 msgstr "Показувати … коли foo порожній"
 
-#: lib/bookshelf_tokens.lua:149
+#: lib/bookshelf_tokens.lua:150
 msgid "Numeric comparison"
 msgstr "Числове порівняння"
 
-#: lib/bookshelf_tokens.lua:150
+#: lib/bookshelf_tokens.lua:151
 msgid "If/else"
 msgstr "Якщо/інакше"
 
-#: lib/bookshelf_tokens.lua:151
+#: lib/bookshelf_tokens.lua:152
 msgid "Per-language font: e.g. a Japanese face for ja books, another otherwise"
 msgstr "Шрифт для кожної мови: напр., японський шрифт для книг ja, інший — в інших випадках"
 
-#: lib/bookshelf_tokens.lua:152
+#: lib/bookshelf_tokens.lua:153
 msgid "Show … only in the full-width status line (module + full-screen views), not the cover-view status"
 msgstr "Показувати … лише в рядку статусу на всю ширину (модулі й повноекранні вигляди), не в рядку статусу обкладинок"
 
-#: lib/bookshelf_tokens.lua:153
+#: lib/bookshelf_tokens.lua:154
 msgid "Elastic gap: pushes content left/right to the region edges"
 msgstr "Еластичний проміжок: розсуває вміст ліворуч/праворуч до країв області"
 
-#: lib/bookshelf_tokens.lua:154
+#: lib/bookshelf_tokens.lua:155
 msgid "Progress bar, filling the rest of the line"
 msgstr "Смуга прогресу, що заповнює решту рядка"
 
-#: lib/bookshelf_tokens.lua:155
+#: lib/bookshelf_tokens.lua:156
 msgid "Progress bar whose length reflects how long the book is"
 msgstr "Смуга прогресу, довжина якої відображає обсяг книги"
 
-#: lib/bookshelf_tokens.lua:163
+#: lib/bookshelf_tokens.lua:164
 msgid "Bold from here on ([/b] ends it)"
 msgstr "Жирний текст звідси (завершується [/b])"
 
-#: lib/bookshelf_tokens.lua:164
+#: lib/bookshelf_tokens.lua:165
 msgid "Italic from here on ([/i] ends it)"
 msgstr "Курсив звідси (завершується [/i])"
 
-#: lib/bookshelf_tokens.lua:165
+#: lib/bookshelf_tokens.lua:166
 msgid "Smaller from here on: 4pt below the line's own size ([/size] ends it)"
 msgstr "Менший розмір звідси: на 4pt менше за розмір рядка (завершується [/size])"
 
-#: lib/bookshelf_tokens.lua:166
+#: lib/bookshelf_tokens.lua:167
 msgid "Larger from here on; [size=12] sets an exact point size ([/size] ends it)"
 msgstr "Більший розмір звідси; [size=12] задає точний розмір у пунктах (завершується [/size])"
 
-#: lib/bookshelf_tokens.lua:167
+#: lib/bookshelf_tokens.lua:168
 msgid "A different font from here on: replace NAME with a font name ([/font] ends it)"
 msgstr "Інший шрифт звідси: замініть NAME на назву шрифту (завершується [/font])"
 
-#: lib/bookshelf_tokens.lua:233
+#: lib/bookshelf_tokens.lua:234
 msgid " and "
 msgstr " і "
 
-#: lib/bookshelf_tokens.lua:233
+#: lib/bookshelf_tokens.lua:234
 msgid ", et al."
 msgstr ", та ін."
 
-#: lib/bookshelf_tokens.lua:706
+#: lib/bookshelf_tokens.lua:707
 #, lua-format
-msgid "%d likes"
-msgstr "%d вподобань"
+msgid "%d like"
+msgid_plural "%d likes"
+msgstr[0] "%d вподобання"
+msgstr[1] "%d вподобання"
+msgstr[2] "%d вподобань"
 
-#: lib/bookshelf_tokens.lua:706
-msgid "1 like"
-msgstr "1 вподобання"
-
-#: lib/bookshelf_tokens.lua:986
+#: lib/bookshelf_tokens.lua:987
 #, lua-format
 msgid "%dh %02dm"
 msgstr "%dг %02dхв"
 
-#: lib/bookshelf_tokens.lua:1028
+#: lib/bookshelf_tokens.lua:1029
 #, lua-format
 msgid "%ds"
 msgstr "%dс"
 
-#: lib/bookshelf_tokens.lua:1029
+#: lib/bookshelf_tokens.lua:1030
 #, lua-format
 msgid "%dm %02ds"
 msgstr "%dхв %02dс"
@@ -7458,8 +7042,7 @@ msgstr "Шпалери"
 msgid "No images in %1"
 msgstr "Немає зображень у %1"
 
-#: lib/bookshelf_widget.lua:1728 lib/bookshelf_widget.lua:1730
-#: lib/bookshelf_widget.lua:6424
+#: lib/bookshelf_widget.lua:1728 lib/bookshelf_widget.lua:1730 lib/bookshelf_widget.lua:6424
 msgid "Search results"
 msgstr "Результати пошуку"
 
@@ -7631,9 +7214,7 @@ msgstr "Книги каталогу не можна вибрати."
 msgid "Modules can only go on shelves shown as covers or spines"
 msgstr "Модулі можна розміщувати лише на полицях у вигляді обкладинок або корінців"
 
-#: lib/bookshelf_widget.lua:7854 lib/bookshelf_widget.lua:7870
-#: lib/bookshelf_widget_curated.lua:844 micromodules/ornament.lua:28
-#: micromodules/ornament.lua:88
+#: lib/bookshelf_widget.lua:7854 lib/bookshelf_widget.lua:7870 lib/bookshelf_widget_curated.lua:844 micromodules/ornament.lua:28 micromodules/ornament.lua:88
 msgid "Choose an ornament"
 msgstr "Виберіть прикрасу"
 
@@ -7887,138 +7468,138 @@ msgstr "Вибрано перші %1 книг (максимум, який утр
 msgid "Selected %1 books."
 msgstr "Вибрано %1 книг(и)."
 
-#: lib/bookshelf_widget.lua:21036
+#: lib/bookshelf_widget.lua:21035
 msgid "%1, %2 selected"
 msgstr "%1, вибрано %2"
 
-#: lib/bookshelf_widget.lua:21115
+#: lib/bookshelf_widget.lua:21114
 msgid "Pin to the shelf menu"
 msgstr "Закріпити в меню полиць"
 
-#: lib/bookshelf_widget.lua:21116
+#: lib/bookshelf_widget.lua:21115
 msgid "A shelf of its own in the shelf menu, next to this one."
 msgstr "Окрема полиця в меню полиць, поруч із цією."
 
-#: lib/bookshelf_widget.lua:21130
+#: lib/bookshelf_widget.lua:21129
 #, lua-format
 msgid "Add %d more"
 msgstr "Додати ще %d"
 
-#: lib/bookshelf_widget.lua:21131
+#: lib/bookshelf_widget.lua:21130
 msgid "Adds the rest of its books to your selection."
 msgstr "Додає решту його книг до вашого вибору."
 
-#: lib/bookshelf_widget.lua:21134
+#: lib/bookshelf_widget.lua:21133
 #, lua-format
 msgid "Select %d"
 msgstr "Вибрати %d"
 
-#: lib/bookshelf_widget.lua:21135
+#: lib/bookshelf_widget.lua:21134
 msgid "Selects its books, to change their status, rating or collections together."
 msgstr "Вибирає його книги, щоб разом змінити їхній статус, оцінку чи колекції."
 
-#: lib/bookshelf_widget.lua:21140
+#: lib/bookshelf_widget.lua:21139
 #, lua-format
 msgid "Remove %d"
 msgstr "Видалити %d"
 
-#: lib/bookshelf_widget.lua:21141
+#: lib/bookshelf_widget.lua:21140
 msgid "Takes its books out of your selection."
 msgstr "Прибирає його книги з вашого вибору."
 
-#: lib/bookshelf_widget.lua:21148
+#: lib/bookshelf_widget.lua:21147
 msgid "Finds page counts for just these books."
 msgstr "Знаходить кількість сторінок лише для цих книг."
 
-#: lib/bookshelf_widget.lua:21163
+#: lib/bookshelf_widget.lua:21162
 msgid "How this series' books are drawn, on every shelf."
 msgstr "Як показуються книги цієї серії, на всіх полицях."
 
-#: lib/bookshelf_widget.lua:21166 lib/bookshelf_widget.lua:21187
+#: lib/bookshelf_widget.lua:21165 lib/bookshelf_widget.lua:21186
 msgid "Same as shelf"
 msgstr "Як на полиці"
 
-#: lib/bookshelf_widget.lua:21195
+#: lib/bookshelf_widget.lua:21194
 msgid "Box style"
 msgstr "Стиль коробки"
 
-#: lib/bookshelf_widget.lua:21210
+#: lib/bookshelf_widget.lua:21209
 msgid "Box colors…"
 msgstr "Кольори коробки…"
 
-#: lib/bookshelf_widget.lua:21211
+#: lib/bookshelf_widget.lua:21210
 msgid "The box's background and the color of its name."
 msgstr "Фон коробки й колір її назви."
 
-#: lib/bookshelf_widget.lua:21231
+#: lib/bookshelf_widget.lua:21230
 msgid "Box colors"
 msgstr "Кольори коробки"
 
-#: lib/bookshelf_widget.lua:21245
+#: lib/bookshelf_widget.lua:21244
 msgid "Shown on the stack in place of its covers."
 msgstr "Показується на стеку замість його обкладинок."
 
-#: lib/bookshelf_widget.lua:21251
+#: lib/bookshelf_widget.lua:21250
 msgid "Set folder image…"
 msgstr "Встановити зображення папки…"
 
-#: lib/bookshelf_widget.lua:21255
+#: lib/bookshelf_widget.lua:21254
 msgid "Clear folder image"
 msgstr "Прибрати зображення папки"
 
-#: lib/bookshelf_widget.lua:21256
+#: lib/bookshelf_widget.lua:21255
 msgid "Back to the folder's covers."
 msgstr "Назад до обкладинок папки."
 
-#: lib/bookshelf_widget.lua:21263 lib/bookshelf_widget.lua:21361
+#: lib/bookshelf_widget.lua:21262 lib/bookshelf_widget.lua:21360
 msgid "Image"
 msgstr "Зображення"
 
-#: lib/bookshelf_widget.lua:21268 lib/bookshelf_widget_book_popup.lua:2154
+#: lib/bookshelf_widget.lua:21267 lib/bookshelf_widget_book_popup.lua:2154
 msgid "Move…"
 msgstr "Перемістити…"
 
-#: lib/bookshelf_widget.lua:21270
+#: lib/bookshelf_widget.lua:21269
 msgid "Rename…"
 msgstr "Перейменувати…"
 
-#: lib/bookshelf_widget.lua:21283 lib/bookshelf_widget.lua:21294
+#: lib/bookshelf_widget.lua:21282 lib/bookshelf_widget.lua:21293
 msgid "Set author image…"
 msgstr "Встановити зображення автора…"
 
-#: lib/bookshelf_widget.lua:21284 lib/bookshelf_widget.lua:21295
+#: lib/bookshelf_widget.lua:21283 lib/bookshelf_widget.lua:21294
 msgid "Set series image…"
 msgstr "Встановити зображення серії…"
 
-#: lib/bookshelf_widget.lua:21285 lib/bookshelf_widget.lua:21296
+#: lib/bookshelf_widget.lua:21284 lib/bookshelf_widget.lua:21295
 msgid "Set genre image…"
 msgstr "Встановити зображення жанру…"
 
-#: lib/bookshelf_widget.lua:21286 lib/bookshelf_widget.lua:21297
+#: lib/bookshelf_widget.lua:21285 lib/bookshelf_widget.lua:21296
 msgid "Set collection image…"
 msgstr "Встановити зображення колекції…"
 
-#: lib/bookshelf_widget.lua:21287 lib/bookshelf_widget.lua:21300
+#: lib/bookshelf_widget.lua:21286 lib/bookshelf_widget.lua:21299
 msgid "Clear author image"
 msgstr "Прибрати зображення автора"
 
-#: lib/bookshelf_widget.lua:21288 lib/bookshelf_widget.lua:21301
+#: lib/bookshelf_widget.lua:21287 lib/bookshelf_widget.lua:21300
 msgid "Clear series image"
 msgstr "Прибрати зображення серії"
 
-#: lib/bookshelf_widget.lua:21289 lib/bookshelf_widget.lua:21302
+#: lib/bookshelf_widget.lua:21288 lib/bookshelf_widget.lua:21301
 msgid "Clear genre image"
 msgstr "Прибрати зображення жанру"
 
-#: lib/bookshelf_widget.lua:21290 lib/bookshelf_widget.lua:21303
+#: lib/bookshelf_widget.lua:21289 lib/bookshelf_widget.lua:21302
 msgid "Clear collection image"
 msgstr "Прибрати зображення колекції"
 
-#: lib/bookshelf_widget.lua:21313
+#: lib/bookshelf_widget.lua:21312
 msgid "Back to the stack's covers."
 msgstr "Назад до обкладинок стеку."
 
-#: lib/bookshelf_widget.lua:21334
+#: lib/bookshelf_widget.lua:21333
 msgid ""
 "Delete this image from the image library?\n"
 "\n"
@@ -8028,60 +7609,55 @@ msgstr ""
 "\n"
 "%1"
 
-#: lib/bookshelf_widget.lua:21349
+#: lib/bookshelf_widget.lua:21348
 msgid "Find author image online"
 msgstr "Знайти зображення автора онлайн"
 
-#: lib/bookshelf_widget.lua:21350
+#: lib/bookshelf_widget.lua:21349
 msgid "Looks for a photo on Open Library and Wikipedia."
 msgstr "Шукає фото в Open Library та Вікіпедії."
 
-#: lib/bookshelf_widget.lua:21393
+#: lib/bookshelf_widget.lua:21392
 msgid "Choose folder image"
 msgstr "Вибрати зображення папки"
 
-#: lib/bookshelf_widget.lua:21432
+#: lib/bookshelf_widget.lua:21431
 msgid "Choose image"
 msgstr "Вибрати зображення"
 
-#: lib/bookshelf_widget.lua:21720
+#: lib/bookshelf_widget.lua:21719
 msgid "Starts a shelf inside this one: pick what it shows first."
 msgstr "Створює полицю всередині цієї: виберіть, що вона показує спершу."
 
-#: lib/bookshelf_widget.lua:21722
+#: lib/bookshelf_widget.lua:21721
 msgid "Move a shelf here"
 msgstr "Перемістити сюди полицю"
 
-#: lib/bookshelf_widget.lua:21727
+#: lib/bookshelf_widget.lua:21726
 msgid "In %1"
 msgstr "У %1"
 
-#: lib/bookshelf_widget.lua:21727
+#: lib/bookshelf_widget.lua:21726
 msgid "In the shelf menu"
 msgstr "У меню полиць"
 
-#: lib/bookshelf_widget.lua:22220
+#: lib/bookshelf_widget.lua:22219
 msgid "title, author, series, genre…"
 msgstr "назва, автор, серія, жанр…"
 
-#: lib/bookshelf_widget.lua:22220
+#: lib/bookshelf_widget.lua:22219
 msgid "title, author, series…"
 msgstr "назва, автор, серія…"
-
-#: lib/bookshelf_widget_book_popup.lua:343
-msgid "%1 bookmarks"
-msgstr "%1 закладок"
-
-#: lib/bookshelf_widget_book_popup.lua:343
-msgid "1 bookmark"
-msgstr "1 закладка"
 
 #: lib/bookshelf_widget_book_popup.lua:390 lib/bookshelf_widget_opds.lua:2515
 msgid "(no title)"
 msgstr "(без назви)"
 
-#: lib/bookshelf_widget_book_popup.lua:536
-#: lib/bookshelf_widget_book_popup.lua:539
+#: lib/bookshelf_widget_book_popup.lua:512
+msgid "%1 pages"
+msgstr "%1 сторінок"
+
+#: lib/bookshelf_widget_book_popup.lua:536 lib/bookshelf_widget_book_popup.lua:539
 msgid "%1% read"
 msgstr "Прочитано %1%"
 
@@ -8097,9 +7673,7 @@ msgstr "Не розпочато"
 msgid "Last read %1"
 msgstr "Востаннє читали %1"
 
-#: lib/bookshelf_widget_book_popup.lua:1492
-#: lib/bookshelf_widget_book_popup.lua:4672
-#: lib/bookshelf_widget_book_popup.lua:4677
+#: lib/bookshelf_widget_book_popup.lua:1492 lib/bookshelf_widget_book_popup.lua:4672 lib/bookshelf_widget_book_popup.lua:4677
 msgid "My review"
 msgstr "Мій відгук"
 
@@ -8135,14 +7709,11 @@ msgstr "Використати дату книги (%1)"
 msgid "Use the book's date (none)"
 msgstr "Використати дату книги (немає)"
 
-#: lib/bookshelf_widget_book_popup.lua:2125
-#: lib/bookshelf_widget_book_popup.lua:2646
-#: lib/bookshelf_widget_book_popup.lua:2822
+#: lib/bookshelf_widget_book_popup.lua:2125 lib/bookshelf_widget_book_popup.lua:2646 lib/bookshelf_widget_book_popup.lua:2822
 msgid "Publish date"
 msgstr "Дата видання"
 
-#: lib/bookshelf_widget_book_popup.lua:2126
-#: lib/bookshelf_widget_book_popup.lua:2607 micromodules/countdown.lua:155
+#: lib/bookshelf_widget_book_popup.lua:2126 lib/bookshelf_widget_book_popup.lua:2607 micromodules/countdown.lua:156
 msgid "Set date"
 msgstr "Задати дату"
 
@@ -8210,10 +7781,7 @@ msgstr "з каталогу"
 msgid "from the file"
 msgstr "з файлу"
 
-#: lib/bookshelf_widget_book_popup.lua:2472
-#: lib/bookshelf_widget_book_popup.lua:2481
-#: lib/bookshelf_widget_book_popup.lua:2699
-#: lib/bookshelf_widget_book_popup.lua:2717
+#: lib/bookshelf_widget_book_popup.lua:2472 lib/bookshelf_widget_book_popup.lua:2481 lib/bookshelf_widget_book_popup.lua:2699 lib/bookshelf_widget_book_popup.lua:2717
 msgid "Your rating"
 msgstr "Ваша оцінка"
 
@@ -8224,24 +7792,6 @@ msgstr "Скинути вашу оцінку?"
 #: lib/bookshelf_widget_book_popup.lua:2831
 msgid "Hardcover linked to: %1"
 msgstr "Зв'язано з Hardcover: %1"
-
-#: lib/bookshelf_widget_book_popup.lua:3014
-#, lua-format
-msgid "%d ratings"
-msgstr "%d оцінок"
-
-#: lib/bookshelf_widget_book_popup.lua:3014
-msgid "1 rating"
-msgstr "1 оцінка"
-
-#: lib/bookshelf_widget_book_popup.lua:3018
-#, lua-format
-msgid "%d reviews"
-msgstr "%d відгуків"
-
-#: lib/bookshelf_widget_book_popup.lua:3018
-msgid "1 review"
-msgstr "1 відгук"
 
 #: lib/bookshelf_widget_book_popup.lua:3044
 msgid "Include spoilers"
@@ -8303,9 +7853,7 @@ msgstr "Автор(и)"
 msgid "Calibre"
 msgstr "Calibre"
 
-#: lib/bookshelf_widget_book_popup.lua:4158
-#: lib/bookshelf_widget_book_popup.lua:4238
-#: lib/bookshelf_widget_book_popup.lua:4284
+#: lib/bookshelf_widget_book_popup.lua:4158 lib/bookshelf_widget_book_popup.lua:4238 lib/bookshelf_widget_book_popup.lua:4284
 msgid "New tag"
 msgstr "Новий тег"
 
@@ -8341,8 +7889,7 @@ msgstr "Не вдалося отримати відгуки."
 msgid "Tap Refresh to load reviews."
 msgstr "Торкніться «Оновити», щоб завантажити відгуки."
 
-#: lib/bookshelf_widget_book_popup.lua:4671
-#: lib/bookshelf_widget_book_popup.lua:4677
+#: lib/bookshelf_widget_book_popup.lua:4671 lib/bookshelf_widget_book_popup.lua:4677
 msgid "Reviews"
 msgstr "Відгуки"
 
@@ -8414,8 +7961,7 @@ msgstr "Зупинити завантаження %1?"
 msgid "Keep loading"
 msgstr "Продовжити завантаження"
 
-#: lib/bookshelf_widget_opds.lua:556 lib/bookshelf_widget_opds.lua:2248
-#: lib/bookshelf_widget_opds.lua:3143
+#: lib/bookshelf_widget_opds.lua:556 lib/bookshelf_widget_opds.lua:2248 lib/bookshelf_widget_opds.lua:3143
 msgid "Authentication failed for %1"
 msgstr "Не вдалося пройти автентифікацію для %1"
 
@@ -8427,8 +7973,7 @@ msgstr "%1 відхилив усі формати, які запитав Bookshe
 msgid "%1 is limiting requests. Wait a minute and try again."
 msgstr "%1 обмежує кількість запитів. Зачекайте хвилину і спробуйте ще раз."
 
-#: lib/bookshelf_widget_opds.lua:561 lib/bookshelf_widget_opds.lua:2253
-#: lib/bookshelf_widget_opds.lua:3147
+#: lib/bookshelf_widget_opds.lua:561 lib/bookshelf_widget_opds.lua:2253 lib/bookshelf_widget_opds.lua:3147
 msgid "Couldn't reach %1"
 msgstr "Не вдалося з'єднатися з %1"
 
@@ -8440,9 +7985,7 @@ msgstr "У %1 не знайдено книг"
 msgid "No downloadable titles in this category."
 msgstr "У цій категорії немає книг для завантаження."
 
-#: lib/bookshelf_widget_opds.lua:819 lib/bookshelf_widget_opds.lua:2197
-#: lib/bookshelf_widget_opds.lua:2949 lib/bookshelf_widget_opds.lua:3082
-#: lib/bookshelf_widget_opds.lua:3589
+#: lib/bookshelf_widget_opds.lua:819 lib/bookshelf_widget_opds.lua:2197 lib/bookshelf_widget_opds.lua:2949 lib/bookshelf_widget_opds.lua:3082 lib/bookshelf_widget_opds.lua:3589
 msgid "The catalog is busy. Try again in a moment."
 msgstr "Каталог зайнятий. Спробуйте ще раз за мить."
 
@@ -8866,67 +8409,66 @@ msgstr "12-годинний"
 msgid "24-hour"
 msgstr "24-годинний"
 
-#: micromodules/countdown.lua:57
+#: micromodules/countdown.lua:58
 msgid "Countdown date"
 msgstr "Дата зворотного відліку"
 
-#: micromodules/countdown.lua:69
+#: micromodules/countdown.lua:70
 msgid "Countdown label"
 msgstr "Мітка зворотного відліку"
 
-#: micromodules/countdown.lua:71
+#: micromodules/countdown.lua:72
 msgid "e.g. Holiday"
 msgstr "напр., Відпустка"
 
-#: micromodules/countdown.lua:79 micromodules/countdown.lua:96
-#: micromodules/countdown.lua:103 micromodules/countdown.lua:152
+#: micromodules/countdown.lua:80 micromodules/countdown.lua:97 micromodules/countdown.lua:104 micromodules/countdown.lua:153
 msgid "Countdown"
 msgstr "Зворотний відлік"
 
-#: micromodules/countdown.lua:97
+#: micromodules/countdown.lua:98
 msgid "From a date you set. Works offline."
 msgstr "Від заданої вами дати. Працює офлайн."
 
-#: micromodules/countdown.lua:108 micromodules/countdown.lua:125
-#: micromodules/reading_streak.lua:313 micromodules/reading_streak.lua:322
-#: micromodules/reading_streak.lua:332
+#: micromodules/countdown.lua:109
 msgid "days"
 msgstr "днів"
 
-#: micromodules/countdown.lua:108
+#: micromodules/countdown.lua:109
 msgid "until …"
 msgstr "до …"
 
-#: micromodules/countdown.lua:114
+#: micromodules/countdown.lua:115
 msgid "Set a date"
 msgstr "Задати дату"
 
-#: micromodules/countdown.lua:122
+#: micromodules/countdown.lua:123
 msgid "Today"
 msgstr "Сьогодні"
 
-#: micromodules/countdown.lua:125 micromodules/reading_streak.lua:313
-#: micromodules/reading_streak.lua:322 micromodules/reading_streak.lua:332
+#: micromodules/countdown.lua:126 micromodules/reading_streak.lua:314 micromodules/reading_streak.lua:323 micromodules/reading_streak.lua:333
 msgid "day"
-msgstr "день"
+msgid_plural "days"
+msgstr[0] "день"
+msgstr[1] "дні"
+msgstr[2] "днів"
 
-#: micromodules/countdown.lua:127
+#: micromodules/countdown.lua:128
 msgid "until %1"
 msgstr "до %1"
 
-#: micromodules/countdown.lua:128
+#: micromodules/countdown.lua:129
 msgid "since %1"
 msgstr "з %1"
 
-#: micromodules/countdown.lua:135
+#: micromodules/countdown.lua:136
 msgid "Next"
 msgstr "Далі"
 
-#: micromodules/countdown.lua:154
+#: micromodules/countdown.lua:155
 msgid "Change date…"
 msgstr "Змінити дату…"
 
-#: micromodules/countdown.lua:158
+#: micromodules/countdown.lua:159
 msgid "Change label…"
 msgstr "Змінити мітку…"
 
@@ -8994,8 +8536,7 @@ msgstr "Загадка"
 msgid "Fetching fun..."
 msgstr "Отримання розваги..."
 
-#: micromodules/daily_fun.lua:385 micromodules/on_this_day.lua:192
-#: micromodules/trivia.lua:579
+#: micromodules/daily_fun.lua:385 micromodules/on_this_day.lua:192 micromodules/trivia.lua:579
 msgid "Tap to fetch ▶"
 msgstr "Торкніться, щоб отримати ▶"
 
@@ -9007,7 +8548,7 @@ msgstr "Торкніться, щоб показати відповідь →"
 msgid "Tap for next →"
 msgstr "Торкніться для наступного →"
 
-#: micromodules/last_books.lua:91 micromodules/mangadex_new.lua:129
+#: micromodules/last_books.lua:91 micromodules/mangadex_new.lua:130
 msgid "Fit"
 msgstr "Скільки вміститься"
 
@@ -9023,10 +8564,7 @@ msgstr "З вашої історії читання. Працює без інт�
 msgid "No books read yet"
 msgstr "Ще немає прочитаних книг"
 
-#: micromodules/mangadex_continue.lua:203
-#: micromodules/mangadex_continue.lua:207
-#: micromodules/mangadex_continue.lua:208
-#: micromodules/mangadex_discover.lua:131
+#: micromodules/mangadex_continue.lua:203 micromodules/mangadex_continue.lua:207 micromodules/mangadex_continue.lua:208 micromodules/mangadex_discover.lua:131
 msgctxt "sample manga"
 msgid "Title"
 msgstr "Назва"
@@ -9039,8 +8577,7 @@ msgstr "Усе прочитано"
 msgid "Caught up, series completed"
 msgstr "Усе прочитано, серію завершено"
 
-#: micromodules/mangadex_continue.lua:220
-#: micromodules/mangadex_continue.lua:264
+#: micromodules/mangadex_continue.lua:220 micromodules/mangadex_continue.lua:264
 msgid "Next: %1"
 msgstr "Далі: %1"
 
@@ -9048,9 +8585,7 @@ msgstr "Далі: %1"
 msgid "Next: %1, tap to download"
 msgstr "Далі: %1, торкніться, щоб завантажити"
 
-#: micromodules/mangadex_continue.lua:269
-#: micromodules/mangadex_continue.lua:325
-#: micromodules/mangadex_continue.lua:346
+#: micromodules/mangadex_continue.lua:269 micromodules/mangadex_continue.lua:325 micromodules/mangadex_continue.lua:346
 msgid "Continue reading"
 msgstr "Продовжити читання"
 
@@ -9107,213 +8642,196 @@ msgstr "Відкрийте мангу"
 msgid "MangaDex. Needs internet."
 msgstr "MangaDex. Потрібен інтернет."
 
-#: micromodules/mangadex_downloads.lua:45
+#: micromodules/mangadex_downloads.lua:46
 msgid "%1 GB"
 msgstr "%1 ГБ"
 
-#: micromodules/mangadex_downloads.lua:47
+#: micromodules/mangadex_downloads.lua:48
 msgid "%1 MB"
 msgstr "%1 МБ"
 
-#: micromodules/mangadex_downloads.lua:155
-msgid "%1 titles"
-msgstr "Тайтлів: %1"
+#: micromodules/mangadex_downloads.lua:156
+msgid "%1 title"
+msgid_plural "%1 titles"
+msgstr[0] "%1 тайтл"
+msgstr[1] "%1 тайтли"
+msgstr[2] "%1 тайтлів"
 
-#: micromodules/mangadex_downloads.lua:155
-msgid "1 title"
-msgstr "1 тайтл"
-
-#: micromodules/mangadex_downloads.lua:157
+#: micromodules/mangadex_downloads.lua:158
 msgid "%1+, counting"
 msgstr "%1+, підрахунок"
 
-#: micromodules/mangadex_downloads.lua:158
-#: micromodules/mangadex_downloads.lua:184
+#: micromodules/mangadex_downloads.lua:159 micromodules/mangadex_downloads.lua:185
 msgid "%1, %2"
 msgstr "%1, %2"
 
-#: micromodules/mangadex_downloads.lua:164
-msgid "Send %1 updates"
-msgstr "Надіслати оновлення: %1"
-
-#: micromodules/mangadex_downloads.lua:164
-msgid "Send 1 update"
-msgstr "Надіслати 1 оновлення"
-
 #: micromodules/mangadex_downloads.lua:165
-msgid "Tap to send %1 reading updates"
-msgstr "Торкніться, щоб надіслати оновлення читання (%1)"
+msgid "Send %1 update"
+msgid_plural "Send %1 updates"
+msgstr[0] "Надіслати %1 оновлення"
+msgstr[1] "Надіслати %1 оновлення"
+msgstr[2] "Надіслати %1 оновлень"
 
-#: micromodules/mangadex_downloads.lua:165
-msgid "Tap to send 1 reading update"
-msgstr "Торкніться, щоб надіслати 1 оновлення читання"
+#: micromodules/mangadex_downloads.lua:166
+msgid "Tap to send %1 reading update"
+msgid_plural "Tap to send %1 reading updates"
+msgstr[0] "Торкніться, щоб надіслати %1 оновлення читання"
+msgstr[1] "Торкніться, щоб надіслати %1 оновлення читання"
+msgstr[2] "Торкніться, щоб надіслати %1 оновлень читання"
 
-#: micromodules/mangadex_downloads.lua:169
+#: micromodules/mangadex_downloads.lua:170
 msgid "%1 queued"
 msgstr "У черзі: %1"
 
-#: micromodules/mangadex_downloads.lua:170
+#: micromodules/mangadex_downloads.lua:171
 msgid "Downloading: %1 left"
 msgstr "Завантаження: залишилось %1"
 
-#: micromodules/mangadex_downloads.lua:177
-msgid "%1 chapters"
-msgstr "Розділів: %1"
+#: micromodules/mangadex_downloads.lua:178
+msgid "%1 chapter"
+msgid_plural "%1 chapters"
+msgstr[0] "%1 розділ"
+msgstr[1] "%1 розділи"
+msgstr[2] "%1 розділів"
 
-#: micromodules/mangadex_downloads.lua:177
-msgid "1 chapter"
-msgstr "1 розділ"
+#: micromodules/mangadex_downloads.lua:181
+msgid "%1 volume"
+msgid_plural "%1 volumes"
+msgstr[0] "%1 том"
+msgstr[1] "%1 томи"
+msgstr[2] "%1 томів"
 
-#: micromodules/mangadex_downloads.lua:180
-msgid "%1 volumes"
-msgstr "Томів: %1"
-
-#: micromodules/mangadex_downloads.lua:180
-msgid "1 volume"
-msgstr "1 том"
-
-#: micromodules/mangadex_downloads.lua:196
-#: micromodules/mangadex_downloads.lua:249
-#: micromodules/mangadex_downloads.lua:273
+#: micromodules/mangadex_downloads.lua:197 micromodules/mangadex_downloads.lua:250 micromodules/mangadex_downloads.lua:274
 msgid "Manga downloads"
 msgstr "Завантаження манги"
 
-#: micromodules/mangadex_downloads.lua:250
+#: micromodules/mangadex_downloads.lua:251
 msgid "From your MangaDex downloads. Works offline."
 msgstr "З ваших завантажень MangaDex. Працює офлайн."
 
-#: micromodules/mangadex_downloads.lua:273
+#: micromodules/mangadex_downloads.lua:274
 msgid "No manga downloaded"
 msgstr "Манга не завантажена"
 
-#: micromodules/mangadex_downloads.lua:274
+#: micromodules/mangadex_downloads.lua:275
 msgid "Tap a chapter on a MangaDex shelf to download it."
 msgstr "Торкніться розділу на полиці MangaDex, щоб завантажити його."
 
-#: micromodules/mangadex_new.lua:137
+#: micromodules/mangadex_new.lua:138
 msgid "Titles to show"
 msgstr "Скільки тайтлів показувати"
 
-#: micromodules/mangadex_new.lua:147
+#: micromodules/mangadex_new.lua:148
 msgid "Title %1"
 msgstr "Тайтл %1"
 
-#: micromodules/mangadex_new.lua:156
-msgid "In %1 titles"
-msgstr "У %1 тайтлах"
+#: micromodules/mangadex_new.lua:157
+msgid "In %1 title"
+msgid_plural "In %1 titles"
+msgstr[0] "У %1 тайтлі"
+msgstr[1] "У %1 тайтлах"
+msgstr[2] "У %1 тайтлах"
 
-#: micromodules/mangadex_new.lua:156
-msgid "In 1 title"
-msgstr "В 1 тайтлі"
-
-#: micromodules/mangadex_new.lua:162 micromodules/mangadex_new.lua:276
-#: micromodules/mangadex_reading_list.lua:109
-#: micromodules/mangadex_reading_list.lua:209
-#: micromodules/mangadex_reading_list.lua:214
+#: micromodules/mangadex_new.lua:163 micromodules/mangadex_new.lua:277 micromodules/mangadex_reading_list.lua:110 micromodules/mangadex_reading_list.lua:210 micromodules/mangadex_reading_list.lua:215
 msgid "Checking..."
 msgstr "Перевірка..."
 
-#: micromodules/mangadex_new.lua:165 micromodules/mangadex_reading_list.lua:113
+#: micromodules/mangadex_new.lua:166 micromodules/mangadex_reading_list.lua:114
 msgid "Checked %1"
 msgstr "Перевірено %1"
 
-#: micromodules/mangadex_new.lua:166 micromodules/mangadex_reading_list.lua:114
+#: micromodules/mangadex_new.lua:167 micromodules/mangadex_reading_list.lua:115
 msgid "Checked %1, tap to check"
 msgstr "Перевірено %1, торкніться, щоб перевірити"
 
-#: micromodules/mangadex_new.lua:168 micromodules/mangadex_new.lua:276
-#: micromodules/mangadex_reading_list.lua:116
-#: micromodules/mangadex_reading_list.lua:209
-#: micromodules/mangadex_reading_list.lua:214
+#: micromodules/mangadex_new.lua:169 micromodules/mangadex_new.lua:277 micromodules/mangadex_reading_list.lua:117 micromodules/mangadex_reading_list.lua:210 micromodules/mangadex_reading_list.lua:215
 msgid "Tap to check"
 msgstr "Торкніться, щоб перевірити"
 
-#: micromodules/mangadex_new.lua:180
+#: micromodules/mangadex_new.lua:181
 msgid "All caught up"
 msgstr "Усе прочитано"
 
-#: micromodules/mangadex_new.lua:182
+#: micromodules/mangadex_new.lua:183
 msgid "No new chapters in the titles you follow."
 msgstr "Немає нових розділів у тайтлах, які ви відстежуєте."
 
-#: micromodules/mangadex_new.lua:185
+#: micromodules/mangadex_new.lua:186
 msgid "%1 new"
 msgstr "%1 нов."
 
-#: micromodules/mangadex_new.lua:199
+#: micromodules/mangadex_new.lua:200
 msgid "CH."
 msgstr "РОЗД."
 
-#: micromodules/mangadex_new.lua:230
+#: micromodules/mangadex_new.lua:231
 msgid "Check for new chapters"
 msgstr "Перевірити нові розділи"
 
-#: micromodules/mangadex_new.lua:234
+#: micromodules/mangadex_new.lua:235
 msgid "Add a New for you shelf"
 msgstr "Додати полицю «Нове для вас»"
 
-#: micromodules/mangadex_new.lua:248
+#: micromodules/mangadex_new.lua:249
 msgid "New manga chapters"
 msgstr "Нові розділи манги"
 
-#: micromodules/mangadex_new.lua:249 micromodules/mangadex_reading_list.lua:182
+#: micromodules/mangadex_new.lua:250 micromodules/mangadex_reading_list.lua:183
 msgid "From your last MangaDex check. Tap to check."
 msgstr "З вашої останньої перевірки MangaDex. Торкніться, щоб перевірити."
 
-#: micromodules/mangadex_new.lua:270
+#: micromodules/mangadex_new.lua:271
 msgid "Sign in to see new chapters"
 msgstr "Увійдіть, щоб бачити нові розділи"
 
-#: micromodules/mangadex_new.lua:271
+#: micromodules/mangadex_new.lua:272
 msgid "For the titles you follow. Sign in under Bookshelf > MangaDex."
 msgstr "Для тайтлів, які ви відстежуєте. Увійдіть у Bookshelf > MangaDex."
 
-#: micromodules/mangadex_new.lua:274 micromodules/mangadex_reading_list.lua:207
+#: micromodules/mangadex_new.lua:275 micromodules/mangadex_reading_list.lua:208
 msgid "Not checked yet"
 msgstr "Ще не перевірено"
 
-#: micromodules/mangadex_new.lua:275
+#: micromodules/mangadex_new.lua:276
 msgid "For the titles you follow. Needs Wi-Fi."
 msgstr "Для тайтлів, які ви відстежуєте. Потрібен Wi-Fi."
 
-#: micromodules/mangadex_reading_list.lua:119
+#: micromodules/mangadex_reading_list.lua:120
 msgid "title"
-msgstr "тайтл"
+msgid_plural "titles"
+msgstr[0] "тайтл"
+msgstr[1] "тайтли"
+msgstr[2] "тайтлів"
 
-#: micromodules/mangadex_reading_list.lua:119
-msgid "titles"
-msgstr "тайтлів"
-
-#: micromodules/mangadex_reading_list.lua:152
+#: micromodules/mangadex_reading_list.lua:153
 msgid "+%1 more"
 msgstr "+ще %1"
 
-#: micromodules/mangadex_reading_list.lua:181
+#: micromodules/mangadex_reading_list.lua:182
 msgid "MangaDex reading list"
 msgstr "Список читання MangaDex"
 
-#: micromodules/mangadex_reading_list.lua:203
+#: micromodules/mangadex_reading_list.lua:204
 msgid "Sign in to see your reading list"
 msgstr "Увійдіть, щоб бачити свій список читання"
 
-#: micromodules/mangadex_reading_list.lua:204
+#: micromodules/mangadex_reading_list.lua:205
 msgid "Sign in under Bookshelf > MangaDex."
 msgstr "Увійдіть у Bookshelf > MangaDex."
 
-#: micromodules/mangadex_reading_list.lua:208
+#: micromodules/mangadex_reading_list.lua:209
 msgid "Your MangaDex reading statuses. Needs Wi-Fi."
 msgstr "Ваші статуси читання MangaDex. Потрібен Wi-Fi."
 
-#: micromodules/mangadex_reading_list.lua:212
+#: micromodules/mangadex_reading_list.lua:213
 msgid "Your reading list is empty"
 msgstr "Ваш список читання порожній"
 
-#: micromodules/mangadex_reading_list.lua:213
+#: micromodules/mangadex_reading_list.lua:214
 msgid "Set a title's reading status from its details."
 msgstr "Задайте статус читання тайтлу в його деталях."
 
-#: micromodules/on_this_day.lua:119 micromodules/on_this_day.lua:185
-#: micromodules/on_this_day.lua:210 micromodules/on_this_day.lua:274
+#: micromodules/on_this_day.lua:119 micromodules/on_this_day.lua:185 micromodules/on_this_day.lua:210 micromodules/on_this_day.lua:274
 msgid "On This Day"
 msgstr "Цього дня"
 
@@ -9529,186 +9047,187 @@ msgstr "Спробуйте щось нове:"
 msgid "Why not this one:"
 msgstr "Чому б не це:"
 
-#: micromodules/reading_goal.lua:389
+#: micromodules/reading_goal.lua:390
 msgid "Apr"
 msgstr "Кві"
 
-#: micromodules/reading_goal.lua:389
+#: micromodules/reading_goal.lua:390
 msgid "Feb"
 msgstr "Лют"
 
-#: micromodules/reading_goal.lua:389
+#: micromodules/reading_goal.lua:390
 msgid "Jan"
 msgstr "Січ"
 
-#: micromodules/reading_goal.lua:389
+#: micromodules/reading_goal.lua:390
 msgid "Jun"
 msgstr "Чер"
 
-#: micromodules/reading_goal.lua:389
+#: micromodules/reading_goal.lua:390
 msgid "Mar"
 msgstr "Бер"
 
-#: micromodules/reading_goal.lua:389
+#: micromodules/reading_goal.lua:390
 msgid "May"
 msgstr "Тра"
 
-#: micromodules/reading_goal.lua:390
+#: micromodules/reading_goal.lua:391
 msgid "Aug"
 msgstr "Сер"
 
-#: micromodules/reading_goal.lua:390
+#: micromodules/reading_goal.lua:391
 msgid "Dec"
 msgstr "Гру"
 
-#: micromodules/reading_goal.lua:390
+#: micromodules/reading_goal.lua:391
 msgid "Jul"
 msgstr "Лип"
 
-#: micromodules/reading_goal.lua:390
+#: micromodules/reading_goal.lua:391
 msgid "Nov"
 msgstr "Лис"
 
-#: micromodules/reading_goal.lua:390
+#: micromodules/reading_goal.lua:391
 msgid "Oct"
 msgstr "Жов"
 
-#: micromodules/reading_goal.lua:390
+#: micromodules/reading_goal.lua:391
 msgid "Sep"
 msgstr "Вер"
 
-#: micromodules/reading_goal.lua:473
+#: micromodules/reading_goal.lua:474
 msgid "Custom..."
 msgstr "Користувацький..."
 
-#: micromodules/reading_goal.lua:518
+#: micromodules/reading_goal.lua:519
 msgid "Books read outside KOReader this year: %1"
 msgstr "Книжки, прочитані поза KOReader цього року: %1"
 
-#: micromodules/reading_goal.lua:524
+#: micromodules/reading_goal.lua:525
 msgid "Books read outside KOReader this year"
 msgstr "Книжки, прочитані поза KOReader цього року"
 
-#: micromodules/reading_goal.lua:525
+#: micromodules/reading_goal.lua:526
 msgid "Paper books, audiobooks or another reader: added to the yearly goal."
 msgstr "Паперові книжки, аудіокниги чи інший рідер: додається до щорічної цілі."
 
-#: micromodules/reading_goal.lua:557 micromodules/reading_goal.lua:763
+#: micromodules/reading_goal.lua:558 micromodules/reading_goal.lua:764
 msgid "Reading goals"
 msgstr "Цілі читання"
 
-#: micromodules/reading_goal.lua:562
+#: micromodules/reading_goal.lua:563
 msgid "Active goals"
 msgstr "Активні цілі"
 
-#: micromodules/reading_goal.lua:563
+#: micromodules/reading_goal.lua:564
 msgid "Daily"
 msgstr "Щоденна"
 
-#: micromodules/reading_goal.lua:564
+#: micromodules/reading_goal.lua:565
 msgid "Weekly"
 msgstr "Щотижнева"
 
-#: micromodules/reading_goal.lua:565
+#: micromodules/reading_goal.lua:566
 msgid "Monthly"
 msgstr "Щомісячна"
 
-#: micromodules/reading_goal.lua:566
+#: micromodules/reading_goal.lua:567
 msgid "Yearly"
 msgstr "Щорічна"
 
-#: micromodules/reading_goal.lua:568
+#: micromodules/reading_goal.lua:569
 msgid "Daily (minutes)"
 msgstr "Щоденна (хвилини)"
 
-#: micromodules/reading_goal.lua:572 micromodules/reading_goal.lua:614
+#: micromodules/reading_goal.lua:573 micromodules/reading_goal.lua:615
 msgid "Daily goal"
 msgstr "Щоденна ціль"
 
-#: micromodules/reading_goal.lua:572
+#: micromodules/reading_goal.lua:573
 msgid "minutes"
 msgstr "хвилин"
 
-#: micromodules/reading_goal.lua:574
+#: micromodules/reading_goal.lua:575
 msgid "Weekly (hours)"
 msgstr "Щотижнева (години)"
 
-#: micromodules/reading_goal.lua:578 micromodules/reading_goal.lua:626
+#: micromodules/reading_goal.lua:579 micromodules/reading_goal.lua:627
 msgid "Weekly goal"
 msgstr "Щотижнева ціль"
 
-#: micromodules/reading_goal.lua:578
+#: micromodules/reading_goal.lua:579
 msgid "hours"
 msgstr "годин"
 
-#: micromodules/reading_goal.lua:580
+#: micromodules/reading_goal.lua:581
 msgid "Monthly (books)"
 msgstr "Щомісячна (книги)"
 
-#: micromodules/reading_goal.lua:583
+#: micromodules/reading_goal.lua:584
 msgid "Monthly challenge"
 msgstr "Щомісячний виклик"
 
-#: micromodules/reading_goal.lua:585
+#: micromodules/reading_goal.lua:584 micromodules/reading_goal.lua:589
+msgid "books"
+msgstr "книги"
+
+#: micromodules/reading_goal.lua:586
 msgid "Yearly (books)"
 msgstr "Щорічна (книги)"
 
-#: micromodules/reading_goal.lua:588
+#: micromodules/reading_goal.lua:589
 msgid "Yearly challenge"
 msgstr "Щорічний виклик"
 
-#: micromodules/reading_goal.lua:601
+#: micromodules/reading_goal.lua:602
 msgid "Last month"
 msgstr "Останній місяць"
 
-#: micromodules/reading_goal.lua:602
+#: micromodules/reading_goal.lua:603
 msgid "%1 month left"
 msgstr "Залишився %1 місяць"
 
-#: micromodules/reading_goal.lua:603
+#: micromodules/reading_goal.lua:604
 msgid "%1 months left"
 msgstr "Залишилось %1 місяців"
 
-#: micromodules/reading_goal.lua:616
+#: micromodules/reading_goal.lua:617
 msgid "%1 min"
 msgstr "%1 хв"
 
-#: micromodules/reading_goal.lua:620
+#: micromodules/reading_goal.lua:621
 msgid "%1 min left"
 msgstr "%1 хв залишилось"
 
-#: micromodules/reading_goal.lua:620 micromodules/reading_goal.lua:632
-#: micromodules/reading_goal.lua:645 micromodules/reading_goal.lua:657
+#: micromodules/reading_goal.lua:621 micromodules/reading_goal.lua:633 micromodules/reading_goal.lua:646 micromodules/reading_goal.lua:658
 msgid "Goal met!"
 msgstr "Ціль досягнуто!"
 
-#: micromodules/reading_goal.lua:633
+#: micromodules/reading_goal.lua:634
 msgid "%1 left"
 msgstr "Залишилось %1"
 
-#: micromodules/reading_goal.lua:638 micromodules/reading_goal.lua:651
+#: micromodules/reading_goal.lua:639 micromodules/reading_goal.lua:652
 msgid "%1 challenge"
 msgstr "Виклик %1"
 
-#: micromodules/reading_goal.lua:646
+#: micromodules/reading_goal.lua:647
 msgid "%1 to go"
 msgstr "Залишилось %1"
 
-#: micromodules/reading_goal.lua:764
+#: micromodules/reading_goal.lua:765
 msgid "From your reading stats. Works offline."
 msgstr "З вашої статистики читання. Працює офлайн."
 
-#: micromodules/reading_goal.lua:782 micromodules/reading_stats.lua:73
-#: micromodules/reading_streak.lua:370
+#: micromodules/reading_goal.lua:783 micromodules/reading_stats.lua:73 micromodules/reading_streak.lua:371
 msgid "Stats unavailable"
 msgstr "Статистика недоступна"
 
-#: micromodules/reading_stats.lua:58 micromodules/reading_stats.lua:87
-#: micromodules/reading_stats.lua:96
+#: micromodules/reading_stats.lua:58 micromodules/reading_stats.lua:87 micromodules/reading_stats.lua:96
 msgid "Reading stats"
 msgstr "Статистика читання"
 
-#: micromodules/reading_stats.lua:59 micromodules/reading_streak.lua:343
+#: micromodules/reading_stats.lua:59 micromodules/reading_streak.lua:344
 msgid "From KOReader statistics. Works offline."
 msgstr "Зі статистики KOReader. Працює офлайн."
 
@@ -9724,40 +9243,39 @@ msgstr "Цього тижня"
 msgid "This week: %1"
 msgstr "Цього тижня: %1"
 
-#: micromodules/reading_streak.lua:79 micromodules/reading_streak.lua:330
-#: micromodules/reading_streak.lua:342 micromodules/reading_streak.lua:380
+#: micromodules/reading_streak.lua:80 micromodules/reading_streak.lua:331 micromodules/reading_streak.lua:343 micromodules/reading_streak.lua:381
 msgid "Reading streak"
 msgstr "Серія читання"
 
-#: micromodules/reading_streak.lua:84
+#: micromodules/reading_streak.lua:85
 msgid "Reading insight"
 msgstr "Аналітика читання"
 
-#: micromodules/reading_streak.lua:284
+#: micromodules/reading_streak.lua:285
 msgid "%1 day"
 msgstr "%1 день"
 
-#: micromodules/reading_streak.lua:285
+#: micromodules/reading_streak.lua:286
 msgid "%1 days"
 msgstr "%1 днів"
 
-#: micromodules/reading_streak.lua:289
+#: micromodules/reading_streak.lua:290
 msgid "%1 week"
 msgstr "%1 тиждень"
 
-#: micromodules/reading_streak.lua:290
+#: micromodules/reading_streak.lua:291
 msgid "%1 weeks"
 msgstr "%1 тижнів"
 
-#: micromodules/reading_streak.lua:311
+#: micromodules/reading_streak.lua:312
 msgid "Streak"
 msgstr "Серія"
 
-#: micromodules/reading_streak.lua:320
+#: micromodules/reading_streak.lua:321
 msgid "Best streak"
 msgstr "Найкраща серія"
 
-#: micromodules/reading_streak.lua:334
+#: micromodules/reading_streak.lua:335
 msgid "Best: %1 · %2"
 msgstr "Найкраще: %1 · %2"
 
@@ -9769,8 +9287,7 @@ msgstr "%1 (прихована)"
 msgid "Create new shelf…"
 msgstr "Створити нову полицю…"
 
-#: micromodules/shelf.lua:307 micromodules/shelf.lua:375
-#: micromodules/shelf.lua:579
+#: micromodules/shelf.lua:307 micromodules/shelf.lua:375 micromodules/shelf.lua:579
 msgid "Choose a shelf"
 msgstr "Виберіть полицю"
 
@@ -9994,8 +9511,7 @@ msgstr "Словник"
 msgid "All dictionaries"
 msgstr "Усі словники"
 
-#: micromodules/vocab_word.lua:1041 micromodules/vocab_word.lua:1071
-#: micromodules/vocab_word.lua:1104
+#: micromodules/vocab_word.lua:1041 micromodules/vocab_word.lua:1071 micromodules/vocab_word.lua:1104
 msgid "Vocab Word"
 msgstr "Слово зі словника"
 
@@ -10095,8 +9611,7 @@ msgstr "Сильні зливи"
 msgid "Snow showers"
 msgstr "Снігові зливи"
 
-#: micromodules/weather.lua:56 micromodules/weather.lua:57
-#: micromodules/weather.lua:58
+#: micromodules/weather.lua:56 micromodules/weather.lua:57 micromodules/weather.lua:58
 msgid "Thunderstorm"
 msgstr "Гроза"
 
@@ -10163,6 +9678,149 @@ msgstr "Оновлено %1хв тому"
 #: micromodules/weather.lua:462 micromodules/weather.lua:548
 msgid "Updated %1h ago"
 msgstr "Оновлено %1г тому"
+
+#~ msgid "Add to %1 collections"
+#~ msgstr "Додати до колекцій: %1"
+
+#~ msgid "Add to 1 collection"
+#~ msgstr "Додати до 1 колекції"
+
+#~ msgid "Remove from %1 collections"
+#~ msgstr "Видалити з колекцій: %1"
+
+#~ msgid "Remove from 1 collection"
+#~ msgstr "Видалити з 1 колекції"
+
+#~ msgid "1 page"
+#~ msgstr "1 сторінка"
+
+#~ msgid "%1 readers"
+#~ msgstr "Читачів: %1"
+
+#~ msgid "1 reader"
+#~ msgstr "1 читач"
+
+#~ msgid "%1 reads"
+#~ msgstr "Прочитань: %1"
+
+#~ msgid "1 read"
+#~ msgstr "1 прочитання"
+
+#~ msgid "1 book"
+#~ msgstr "1 книга"
+
+#~ msgid "Deleted %1 chapters."
+#~ msgstr "Видалено розділів: %1."
+
+#~ msgid "Deleted 1 chapter."
+#~ msgstr "Видалено 1 розділ."
+
+#~ msgid "%1 new chapters"
+#~ msgstr "Нових розділів: %1"
+
+#~ msgid "1 new chapter"
+#~ msgstr "1 новий розділ"
+
+#~ msgid "Download ahead: 1 volume"
+#~ msgstr "Завантажувати наперед: 1 том"
+
+#~ msgid "Download ahead: %1 volumes"
+#~ msgstr "Завантажувати наперед томів: %1"
+
+#~ msgid "Download ahead: 1 chapter"
+#~ msgstr "Завантажувати наперед: 1 розділ"
+
+#~ msgid "Download ahead: %1 chapters"
+#~ msgstr "Завантажувати наперед розділів: %1"
+
+#~ msgid "Moved 1 book."
+#~ msgstr "Переміщено 1 книгу."
+
+#, lua-format
+#~ msgid "Moved %d books."
+#~ msgstr "Переміщено %d книг(и)."
+
+#~ msgid "Move 1 book"
+#~ msgstr "Перемістити 1 книгу"
+
+#, lua-format
+#~ msgid "Move %d books"
+#~ msgstr "Перемістити %d книг(и)"
+
+#~ msgid "%1 books"
+#~ msgstr "Книг: %1"
+
+#~ msgid "Other shelves: 1 with own theme"
+#~ msgstr "Інші полиці: 1 з власною темою"
+
+#~ msgid "Other shelves: %1 with own themes"
+#~ msgstr "Інші полиці: %1 з власними темами"
+
+#, lua-format
+#~ msgid "%d likes"
+#~ msgstr "%d вподобань"
+
+#~ msgid "1 like"
+#~ msgstr "1 вподобання"
+
+#~ msgid "%1 bookmarks"
+#~ msgstr "%1 закладок"
+
+#~ msgid "1 bookmark"
+#~ msgstr "1 закладка"
+
+#, lua-format
+#~ msgid "%d ratings"
+#~ msgstr "%d оцінок"
+
+#~ msgid "1 rating"
+#~ msgstr "1 оцінка"
+
+#, lua-format
+#~ msgid "%d reviews"
+#~ msgstr "%d відгуків"
+
+#~ msgid "1 review"
+#~ msgstr "1 відгук"
+
+#~ msgid "%1 titles"
+#~ msgstr "Тайтлів: %1"
+
+#~ msgid "1 title"
+#~ msgstr "1 тайтл"
+
+#~ msgid "Send %1 updates"
+#~ msgstr "Надіслати оновлення: %1"
+
+#~ msgid "Send 1 update"
+#~ msgstr "Надіслати 1 оновлення"
+
+#~ msgid "Tap to send %1 reading updates"
+#~ msgstr "Торкніться, щоб надіслати оновлення читання (%1)"
+
+#~ msgid "Tap to send 1 reading update"
+#~ msgstr "Торкніться, щоб надіслати 1 оновлення читання"
+
+#~ msgid "%1 chapters"
+#~ msgstr "Розділів: %1"
+
+#~ msgid "1 chapter"
+#~ msgstr "1 розділ"
+
+#~ msgid "%1 volumes"
+#~ msgstr "Томів: %1"
+
+#~ msgid "1 volume"
+#~ msgstr "1 том"
+
+#~ msgid "In %1 titles"
+#~ msgstr "У %1 тайтлах"
+
+#~ msgid "In 1 title"
+#~ msgstr "В 1 тайтлі"
+
+#~ msgid "titles"
+#~ msgstr "тайтлів"
 
 #~ msgid "Every book faces out until you turn it. Long-press a book on the shelf, then tap 'Face out'."
 #~ msgstr "Кожна книга стоїть обкладинкою вперед, доки ви її не повернете. Утримуйте книгу на полиці, потім торкніться «Обкладинкою вперед»."

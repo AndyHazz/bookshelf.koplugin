@@ -16,6 +16,7 @@ See lib/bookshelf_mangadex_modules for the off card and the watcher that
 redraws the card when what it shows changes.
 ]]
 local _ = require("lib/bookshelf_i18n").gettext
+local N_ = require("lib/bookshelf_plural").ngettext
 local T = require("ffi/util").template
 
 
@@ -116,7 +117,7 @@ local function footerText(m, len)
     return _("Tap to check")
 end
 
-local function titlesWord(n) return n == 1 and _("title") or _("titles") end
+local function titlesWord(n) return N_("title", "titles", n) end
 
 local function draw(ctx, m)
     local Style = require("lib/bookshelf_mangadex_style")

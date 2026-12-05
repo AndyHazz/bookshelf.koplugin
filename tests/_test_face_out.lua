@@ -32,6 +32,39 @@ fn()
 
 -- ── the old values still mean what they meant ──────────────────────────────
 
+-- ── looks set by hand from Arrange, over the reasons ───────────────────────
+
+t.test("a hand-set look beats every reason, All included", function()
+    local spec = SpineShelf.faceOutSpec({ _base = "favorites",
+        poses = { ["/out"] = "out", ["/sp"] = "spine", ["/fl"] = "flat" } })
+    eq(spec.favorites, true, "the reasons are kept")
+    eq(SpineShelf.facesOut(spec, {}, { filepath = "/out" }, false), true)
+    eq(SpineShelf.facesOut(spec, {}, { filepath = "/sp" }, true), false, "a favourite turned spine out")
+    eq(SpineShelf.facesOut(spec, {}, { filepath = "/fl" }, true), false)
+    eq(SpineShelf.liesFlat(spec, { filepath = "/fl" }), true)
+    eq(SpineShelf.facesOut(spec, {}, { filepath = "/x" }, true), true, "the others by their reasons")
+    local all = SpineShelf.faceOutSpec({ _base = "all", poses = { ["/sp"] = "spine" } })
+    eq(SpineShelf.facesOut(all, {}, { filepath = "/sp" }), false)
+    eq(SpineShelf.facesOut(all, {}, { filepath = "/x" }), true)
+end)
+
+t.test("a table choice carries its looks too, and its own stays unchanged", function()
+    local stored = { favorites = true, reading = true }
+    local spec = SpineShelf.faceOutSpec({ favorites = true, reading = true, poses = { ["/a"] = "flat" } })
+    eq(spec.reading, true)
+    eq(spec.flat["/a"], true)
+    eq(stored.flat, nil)
+    local chosen_flat = { ["/c"] = true }
+    local c = SpineShelf.faceOutSpec({ chosen = true, flat = chosen_flat, poses = { ["/d"] = "flat", ["/e"] = "spine" } })
+    eq(c.flat["/c"], true); eq(c.flat["/d"], true); eq(c.spine["/e"], true)
+    eq(chosen_flat["/d"], nil, "the stored set is not written to")
+end)
+
+t.test("books faced out by hand are something facing out", function()
+    eq(SpineShelf.faceOutEmpty(SpineShelf.faceOutSpec({ _base = false, poses = { ["/a"] = "out" } })), false)
+    eq(SpineShelf.faceOutEmpty(SpineShelf.faceOutSpec({ _base = false, poses = { ["/a"] = "flat" } })), true)
+end)
+
 t.test("nil and true are favourites, as they always were", function()
     -- The long-standing default. A config that has never touched this setting
     -- stores nothing at all, so nil is the case that covers most shelves.

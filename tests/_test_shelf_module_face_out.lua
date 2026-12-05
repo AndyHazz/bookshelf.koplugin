@@ -22,6 +22,8 @@ t.test("the shelf's own choice, as stored", function()
     local set = { reading = true }
     assert(SS.faceOutFor({ spine_face_out = set }) == set)
     assert(SS.faceOutFor({ spine_face_out = false }) == false, "none is a choice, not unset")
+    assert(SS.faceOutFor({ spine_face_out = { chosen = true } }) == "all",
+        "Choose for each book (6.7.0) reads as All books")
 end)
 
 t.test("unset, the library's, else favourites", function()

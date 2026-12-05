@@ -158,12 +158,11 @@ t.test("a new shelf looks like the shelf the book was added from", function()
     eq(UI.newShelf("From junk", "custom_1", 7).view_mode, "spines")
 end)
 
-t.test("a new shelf lets the reader choose face out or spine out for each book", function()
+t.test("a new shelf stands every book face out; Arrange turns any one", function()
     -- Whatever view it opens in: switched to spines later, it is ready.
     reset()
     local tab = UI.newShelf("Chosen", "custom_1", "covers")
-    eq(type(tab.spine_face_out), "table")
-    eq(tab.spine_face_out.chosen, true)
+    eq(tab.spine_face_out, "all")
 end)
 
 t.test("a new shelf named for a collection that exists shows that collection", function()

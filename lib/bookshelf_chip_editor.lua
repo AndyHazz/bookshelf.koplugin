@@ -356,7 +356,7 @@ function Editor._useCollection(draft, name)
     draft.source = { kind = "collection", id = name }
     _applySourceDefaults(draft)
     if draft.pending and draft.view_mode == nil then draft.view_mode = "spines" end
-    if draft.pending and draft.spine_face_out == nil then draft.spine_face_out = { chosen = true } end
+    if draft.pending and draft.spine_face_out == nil then draft.spine_face_out = "all" end
     -- No dealt ornaments: such a shelf is arranged by pinning pieces where
     -- they belong, as one made from a book's Add to a shelf (maintainer).
     if draft.pending and draft.ornament_frequency == nil then draft.ornament_frequency = 0 end
@@ -2893,7 +2893,7 @@ local function _faceLabels()
         recent    = _("Recently added"),
         random    = _("Random"),
         all       = _("All books"),
-        chosen    = _("Choose for each book"),
+        by_hand   = _("By hand"),
     }
 end
 
@@ -2904,15 +2904,56 @@ function Editor._newSeed(old)
     return seed
 end
 
+-- _handPicked(draft) -> how many books on this shelf were faced out by hand
+-- from Arrange (draft.spine_poses, lib/bookshelf_shelf_poses).
+function Editor._handPicked(draft)
+    local n = 0
+    for _fp, p in pairs(type(draft.spine_poses) == "table" and draft.spine_poses or {}) do
+        if p == "out" then n = n + 1 end
+    end
+    return n
+end
+
+-- _clearHandPicked(draft): the By hand reason turned off: those books stand
+-- as the other reasons say. Books laid flat or turned spine out stay so.
+function Editor._clearHandPicked(draft)
+    local poses = type(draft.spine_poses) == "table" and draft.spine_poses or nil
+    if not poses then return end
+    for fp, p in pairs(poses) do
+        if p == "out" then poses[fp] = nil end
+    end
+    if next(poses) == nil then draft.spine_poses = nil end
+end
+
+-- _fromChosen(draft): a shelf set to "Choose for each book" (6.7.0: every
+-- book out but the ones turned in Arrange, kept beside the choice) is All
+-- books now, with those books' looks in the shelf's hand-set looks
+-- (draft.spine_poses, lib/bookshelf_shelf_poses), where Arrange keeps them
+-- for every shelf. It looks the same.
+function Editor._fromChosen(draft)
+    local v = draft.spine_face_out
+    if type(v) ~= "table" or not v.chosen then return end
+    local poses = type(draft.spine_poses) == "table" and draft.spine_poses or {}
+    for _i, k in ipairs({ "spine", "flat" }) do
+        for fp, on in pairs(type(v[k]) == "table" and v[k] or {}) do
+            if on and poses[fp] == nil then poses[fp] = k end
+        end
+    end
+    draft.spine_poses = next(poses) and poses or nil
+    draft.spine_face_out = "all"
+end
+
 -- _faceOutText(draft, full) -> the set, for the Shelf style row: "Favorites +
 -- Reading", or how many past two (all of them with full).
 function Editor._faceOutText(draft, full)
     local SS = require("lib/bookshelf_spine_shelf")
     local L = _faceLabels()
     local spec = SS.faceOutSpec(draft.spine_face_out)
-    if spec.all then return L.all end
-    if spec.chosen then return L.chosen end
-    if SS.faceOutEmpty(spec) then return L.none end
+    -- Choose for each book (6.7.0) reads as what it was: every book out but
+    -- the ones turned in Arrange.
+    if spec.all or spec.chosen then return L.all end
+    local by_hand = Editor._handPicked(draft) > 0
+    if SS.faceOutEmpty(spec) and not by_hand then return L.none end
     local parts = {}
     for _i, k in ipairs(SS.FACE_REASONS) do
         if k == "recent" then
@@ -2925,6 +2966,7 @@ function Editor._faceOutText(draft, full)
             parts[#parts + 1] = L[k]
         end
     end
+    if by_hand then parts[#parts + 1] = L.by_hand end
     -- Past two, the first and a count: "3 reasons" said nothing about which.
     if #parts > 2 and not full then return T(_("%1 + %2 more"), parts[1], #parts - 1) end
     return table.concat(parts, " + ")
@@ -2938,6 +2980,7 @@ function Editor:_openFaceOut(draft, on_change)
     local SS = require("lib/bookshelf_spine_shelf")
     local L = _faceLabels()
     local d
+    Editor._fromChosen(draft)
     local function spec() return SS.faceOutSpec(draft.spine_face_out) end
     -- Written back in the SIMPLEST shape that carries the set, so a shelf
     -- using one reason still stores the string it always did and an
@@ -3026,6 +3069,14 @@ function Editor:_openFaceOut(draft, on_change)
             { type = "chips", items = { toggle("favorites", Editor._favGlyph()),
                 toggle("recent"), toggle("collection"), toggle("random") } },
         }
+        -- Books faced out by hand from Arrange: a reason of their own, lit
+        -- while there are any; turning it off puts them back.
+        if Editor._handPicked(draft) > 0 and not sp.all then
+            local other = blocks[#blocks].items
+            other[#other + 1] = { text = L.by_hand, on = true, callback = function()
+                Editor._clearHandPicked(draft); changed()
+            end }
+        end
         if sp.recent and not sp.all then
             -- How many count as recently added: a 20-book shelf and a
             -- 2000-book one want different answers.
@@ -3070,16 +3121,10 @@ function Editor:_openFaceOut(draft, on_change)
             { text = L.none, on = none, callback = function()
                 draft.spine_face_out = false; changed() end },
         }
-        if can_choose or sp.chosen then
-            whole[#whole + 1] = { text = L.chosen, on = sp.chosen == true, callback = function()
-                if not spec().chosen then draft.spine_face_out = { chosen = true } end
-                changed()
-            end }
-        end
         blocks[#blocks + 1] = { type = "chips", items = whole }
-        if sp.chosen then
+        if can_choose then
             blocks[#blocks + 1] = { type = "hint",
-                text = _("Every book faces out until you turn it. Long-press a book on the shelf, then tap 'Face out' or 'Lay flat'.") }
+                text = _("To face out or lay flat one book, long-press it on the shelf.") }
         end
         return { strip = { { type = "summary", text = summary } }, blocks = blocks }
     end

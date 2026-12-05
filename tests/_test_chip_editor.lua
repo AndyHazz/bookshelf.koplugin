@@ -1005,8 +1005,8 @@ t.test("choosing a collection points the shelf at it; a shelf being made opens a
     eq(draft.sort_priority[1].key, "collection_order")
     eq(draft.label, "Beach reads", "the shelf did not take the collection's name")
     eq(draft.view_mode, "spines", "a shelf being made opens as spines")
-    eq(type(draft.spine_face_out) == "table" and draft.spine_face_out.chosen, true,
-        "a shelf being made lets each book face out or stand spine out")
+    eq(draft.spine_face_out, "all",
+        "a shelf being made stands every book out; Arrange turns any one")
     -- No dealt ornaments: pinned pieces are how one is arranged (maintainer),
     -- as a shelf made from a book's Add to a shelf.
     eq(draft.ornament_frequency, 0, "a new collection shelf deals ornaments")
@@ -1137,17 +1137,16 @@ t.test("the Sort page's Edit collection order goes where the Sort card's button 
     eq(calls.arranged, nil, "the list opened as well")
 end)
 
-t.test("Face out: Choose for each book reads as that, and a reason replaces it", function()
+t.test("Face out: Choose for each book is gone; a shelf set to it reads as All books", function()
     local SS = package.loaded["lib/bookshelf_spine_shelf"]
     if SS and SS.faceOutSpec and SS.faceOutSpec({ chosen = true }).chosen then
-        eq(Editor._faceOutText({ spine_face_out = { chosen = true, spine = { ["/a"] = true } } }), "Choose for each book")
+        eq(Editor._faceOutText({ spine_face_out = { chosen = true, spine = { ["/a"] = true } } }), "All books")
     end
     local page = SRC:match("\nfunction Editor:_openFaceOut%b()(.-)\nend\n")
+    assert(page:find("Editor._fromChosen(draft)", 1, true), "an old shelf is not converted on opening")
+    assert(not SRC:find('_("Choose for each book")', 1, true), "still offered")
     assert(page:find("n.chosen, n.spine, n.flat = nil, nil, nil", 1, true),
-        "a reason ticked on top of Choose for each book is stored but never read")
-    assert(page:find("if can_choose or sp.chosen then", 1, true),
-        "offered on a shelf with no way to turn a book")
-    assert(SRC:find("if spec.chosen then return L.chosen end", 1, true), "the row reads None")
+        "a reason ticked on top of an old choice is stored but never read")
 end)
 
 -- A reader asked for Favorites in the order they arranged it: it is a

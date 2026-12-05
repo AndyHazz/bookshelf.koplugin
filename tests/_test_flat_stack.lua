@@ -76,6 +76,27 @@ local function names(entries)
     return table.concat(out, " ")
 end
 
+-- Lay flat on any hand-ordered shelf, not just Choose for each book: the
+-- shelf's hand-set looks ride on its face-out choice (SpineShelf.faceOutFor).
+t.test("flat books stack on a shelf facing out by reasons", function()
+    local items = { book("s1"), book("a", 100), book("b", 400), book("s2") }
+    SS.dropPlanCache()
+    local p = Shelf.plan(items, { content_w = 4000, row_h = 300, n_rows = 4,
+        face_out = { _base = "none", poses = { ["/a"] = "flat", ["/b"] = "flat", ["/s2"] = "out" } } })
+    eq(names(p.entries), "s1 [a,b] s2")
+    eq(p.entries[1].face_out, false, "no reason faces it out")
+    eq(p.entries[3].face_out, true, "faced out by hand")
+end)
+
+t.test("a flat book wins over All books", function()
+    local items = { book("s1"), book("a"), book("s2") }
+    SS.dropPlanCache()
+    local p = Shelf.plan(items, { content_w = 4000, row_h = 300, n_rows = 4,
+        face_out = { _base = "all", poses = { ["/a"] = "flat" } } })
+    eq(names(p.entries), "s1 [a] s2")
+    eq(p.entries[1].face_out, true)
+end)
+
 t.test("three_flat_one_stack", function()
     local items = { book("s1"), book("a", 100), book("b", 400), book("c", 800), book("s2") }
     local p = plan(items, flatSet("a", "b", "c"), { face_out = { chosen = true,

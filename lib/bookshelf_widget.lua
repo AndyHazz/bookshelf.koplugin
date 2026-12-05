@@ -7701,11 +7701,11 @@ end
 
 -- _spineLiesFlatAt() -> function(k) -> true when the shelf's k-th book
 -- (1-based, books only, in shelf order) lies flat; nil when no book on the
--- shelf does (Lay flat is a Choose for each book shelf's).
+-- shelf does.
 function BookshelfWidget:_spineLiesFlatAt()
     local SS = require("lib/bookshelf_spine_shelf")
     local spec = SS.faceOutSpec(self:_spineFaceOut())
-    if not (spec and spec.chosen and type(spec.flat) == "table" and next(spec.flat)) then return nil end
+    if not (spec and type(spec.flat) == "table" and next(spec.flat)) then return nil end
     local c = self._spine_fetch_cache
     local books = {}
     for _i, it in ipairs(c and type(c.items) == "table" and c.items or {}) do

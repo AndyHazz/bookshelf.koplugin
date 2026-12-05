@@ -499,13 +499,19 @@ function BookshelfWidget:_curatedTakeOff(fp)
     if gone then
         withMods(self, function(_mods, t)
             local v = t.spine_face_out
-            if type(v) ~= "table" then return false end
             local dirty = false
-            for _i, k in ipairs({ "spine", "flat" }) do
-                if type(v[k]) == "table" and v[k][fp] then
-                    v[k][fp] = nil
-                    dirty = true
+            if type(v) == "table" then
+                for _i, k in ipairs({ "spine", "flat" }) do
+                    if type(v[k]) == "table" and v[k][fp] then
+                        v[k][fp] = nil
+                        dirty = true
+                    end
                 end
+            end
+            if type(t.spine_poses) == "table" and t.spine_poses[fp] then
+                t.spine_poses[fp] = nil
+                if not next(t.spine_poses) then t.spine_poses = nil end
+                dirty = true
             end
             return dirty
         end)
@@ -514,16 +520,15 @@ function BookshelfWidget:_curatedTakeOff(fp)
 end
 
 -- Face out or spine out, book by book: a spine shelf whose Face out is
--- "Choose for each book" (spine_face_out = { chosen = true, spine = { [path]
--- = true } }, read by SpineShelf.faceOutSpec). Every book faces out until it
--- is turned.
+-- "Choose for each book" (spine_face_out = { chosen = true, ... }, read by
+-- SpineShelf.faceOutSpec). Every book faces out until it is turned.
 local function faceChoice(tab)
     local v = tab and tab.spine_face_out
     if type(v) == "table" and v.chosen == true and not v.all then return v end
     return nil
 end
 
--- _curatedFaceChoice() -> is the choice on offer on this shelf, now?
+-- _curatedFaceChoice() -> is this shelf set to Choose for each book, now?
 function BookshelfWidget:_curatedFaceChoice()
     local list, tab = self:_curatedList()
     if not list then return false end
@@ -531,15 +536,48 @@ function BookshelfWidget:_curatedFaceChoice()
     return faceChoice(tab) ~= nil
 end
 
--- _curatedPose(fp) -> "out" | "spine" | "flat", or nil when this shelf is not
--- set to Choose for each book.
+-- _curatedPoseOffered() -> are Face out and Lay flat on offer: any
+-- hand-ordered shelf on Spines, whatever its Face out says.
+function BookshelfWidget:_curatedPoseOffered()
+    if not self:_curatedList() then return false end
+    return (self._isSpineMode and self:_isSpineMode()) and true or false
+end
+
+-- _curatedReasonOut(fp, tab) -> would the shelf's own choice stand this
+-- book face out, its hand-set look left aside? The planner's decision
+-- (SpineShelf.faceOutPaths), over the shelf's whole run, since reasons like
+-- first in series are decided along it.
+function BookshelfWidget:_curatedReasonOut(fp, tab)
+    local SS = require("lib/bookshelf_spine_shelf")
+    local face_out = SS.faceOutFor(tab)
+    if type(face_out) == "table" and type(face_out.poses) == "table" then
+        local c, poses = {}, {}
+        for k, x in pairs(face_out) do c[k] = x end
+        for k, x in pairs(face_out.poses) do if k ~= fp then poses[k] = x end end
+        c.poses = poses
+        face_out = c
+    end
+    if type(face_out) == "table" and face_out.chosen then
+        -- Choose for each book: out unless turned, and its turned sets are
+        -- poses here, so with this book's left out it faces out.
+        return true
+    end
+    local items = (self._spineCachedFetch and self:_spineCachedFetch(400)) or {}
+    local opts = { face_out = face_out,
+                   face_recent_set = self._spineFaceRecent and self:_spineFaceRecent(items) or nil }
+    local ok, fps = pcall(SS.faceOutPaths, items, opts)
+    if not (ok and type(fps) == "table") then return false end
+    for _i, p in ipairs(fps) do if p == fp then return true end end
+    return false
+end
+
+-- _curatedPose(fp) -> "out" | "spine" | "flat": how the book stands now,
+-- by its hand-set look or else the shelf's reasons.
 function BookshelfWidget:_curatedPose(fp)
     local _list, tab = self:_curatedList()
-    local v = faceChoice(tab)
-    if not v then return nil end
-    if type(v.flat) == "table" and v.flat[fp] then return "flat" end
-    if type(v.spine) == "table" and v.spine[fp] then return "spine" end
-    return "out"
+    local p = (require("lib/bookshelf_shelf_poses").posesOf(tab) or {})[fp]
+    if p then return p end
+    return self:_curatedReasonOut(fp, tab) and "out" or "spine"
 end
 
 -- _curatedFacesOut(fp) -> does this book stand cover forward?
@@ -547,23 +585,40 @@ function BookshelfWidget:_curatedFacesOut(fp)
     return self:_curatedPose(fp) == "out"
 end
 
--- _curatedSetPose(fp, pose) -> true when the book was turned (and saved).
--- spine and flat are exclusive; "out" is in neither.
+-- _curatedSetPose(fp, pose) -> true when the book's look changed (and was
+-- saved). pose: "out", "spine", "flat", or "reason" (back to whatever the
+-- shelf's Face out says). Kept in tab.spine_poses, and only where it differs
+-- from the reasons, so a book turned back is no exception. A Choose for each
+-- book shelf's own sets (spine_face_out.spine / .flat, from before) move into
+-- the map on the first change.
 function BookshelfWidget:_curatedSetPose(fp, pose)
     if not fp or not self:_curatedList() then return false end
-    if pose ~= "out" and pose ~= "spine" and pose ~= "flat" then return false end
+    if pose ~= "out" and pose ~= "spine" and pose ~= "flat" and pose ~= "reason" then return false end
+    local was = self:_curatedPose(fp)
+    local _l, tab0 = self:_curatedList()
+    local reason_out = self:_curatedReasonOut(fp, tab0)
+    local want = pose
+    if pose == "reason" then want = reason_out and "out" or "spine" end
+    if was == want then return false end
     local changed = false
     withMods(self, function(_mods, t)
+        local poses = type(t.spine_poses) == "table" and t.spine_poses or {}
         local v = faceChoice(t)
-        if not v then return false end
-        local spine = type(v.spine) == "table" and v.spine or {}
-        local flat = type(v.flat) == "table" and v.flat or {}
-        local was = flat[fp] and "flat" or (spine[fp] and "spine" or "out")
-        if was == pose then return false end
-        spine[fp] = (pose == "spine") and true or nil
-        flat[fp] = (pose == "flat") and true or nil
-        v.spine = spine
-        v.flat = flat
+        if v then
+            -- Choose for each book (6.7.0) is All books now, its turned and
+            -- flat books kept as looks of their own.
+            for _i, k in ipairs({ "spine", "flat" }) do
+                if type(v[k]) == "table" then
+                    for p2, on in pairs(v[k]) do
+                        if on and poses[p2] == nil then poses[p2] = k end
+                    end
+                end
+            end
+            t.spine_face_out = "all"
+        end
+        local default = reason_out and "out" or "spine"
+        poses[fp] = (want ~= default) and want or nil
+        t.spine_poses = next(poses) and poses or nil
         changed = true
         return true
     end)
@@ -740,9 +795,11 @@ function BookshelfWidget:_holdBook(book)
     return self:_showBookDetail(book, { active = "edit" })
 end
 
--- The two pose chips of a book's hold menu: Face out and Lay flat. A lit
--- chip is the pose the book has; tapping it goes back to spine out, an unlit
--- one sets its own pose. on_change runs after a pose actually changed.
+-- The two pose chips of a book's hold menu: Face out and Lay flat, on any
+-- hand-ordered Spines shelf. A lit chip is how the book stands now (by hand
+-- or by the shelf's reasons). Face out lit turns it spine out, unlit faces it
+-- out; Lay flat unlit lays it down, lit stands it back as the shelf's reasons
+-- would. on_change runs after the look actually changed.
 function BookshelfWidget:_curatedPoseChips(fp, on_change)
     local UI, pose = CuratedUI(), self:_curatedPose(fp)
     local chips = {}
@@ -752,7 +809,9 @@ function BookshelfWidget:_curatedPoseChips(fp, on_change)
     }) do
         chips[#chips + 1] = { icon = c.icon, text = c.text, on = pose == c.pose,
             callback = function()
-                if self:_curatedSetPose(fp, pose == c.pose and "spine" or c.pose) and on_change then
+                local to = c.pose
+                if pose == c.pose then to = (c.pose == "flat") and "reason" or "spine" end
+                if self:_curatedSetPose(fp, to) and on_change then
                     on_change()
                 end
             end }
@@ -895,9 +954,9 @@ function BookshelfWidget:_curatedMoveMenu(book)
                 add_ornament = { icon = UI.ICON_ORNAMENT, text = _("Add ornament") .. "\xE2\x80\xA6",
                     callback = standPiece }
             end
-            -- Cover forward, spine out or lying flat, this book (a spine
-            -- shelf whose Face out is "Choose for each book").
-            if bw:_curatedFaceChoice() then
+            -- Cover forward, spine out or lying flat, this book: any
+            -- hand-ordered Spines shelf.
+            if bw:_curatedPoseOffered() then
                 for i, chip in ipairs(bw:_curatedPoseChips(fp, function()
                     bw:_curatedShow(fp)
                     if d then d:refresh() end

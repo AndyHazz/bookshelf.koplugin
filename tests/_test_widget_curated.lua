@@ -68,6 +68,10 @@ local filter_on = false
 package.loaded["lib/bookshelf_filter"] = { isActive = function() return filter_on end }
 -- The real module (it is plain list work): the swaps run through it.
 package.loaded["lib/bookshelf_shelf_modules"] = dofile("lib/bookshelf_shelf_modules.lua")
+package.loaded["lib/bookshelf_settings_store"] = package.loaded["lib/bookshelf_settings_store"] or {
+    read = function() return nil end, save = function() end, flush = function() end,
+    isTrue = function() return false end, nilOrTrue = function() return true end,
+}
 
 local BW = {}
 dofile("lib/bookshelf_widget_curated.lua")(BW)
@@ -100,6 +104,14 @@ local function shelf(opts)
         return tabs[2].shelf_modules
     end
     tabs[2].series_boxes = opts.boxes
+    -- The planner's face-out decision (SpineShelf.faceOutPaths, tested on its
+    -- own): here, the books the shelf's reasons stand out, by name.
+    local reason_out = opts.reason_out or {}
+    self._curatedReasonOut = function(_s, fp, tab)
+        local v = tab and tab.spine_face_out
+        if v == "all" or (type(v) == "table" and (v.chosen or v.all)) then return true end
+        return reason_out[fp] == true
+    end
     return self
 end
 -- The shelf as it would stand: books by name, pieces by id.
@@ -373,117 +385,121 @@ end)
 
 -- ── Face out or spine out, book by book ───────────────────────────────────
 
-t.test("a spine shelf set to Choose for each book offers the choice; others do not", function()
+t.test("Face out and Lay flat are on offer on any hand-ordered Spines shelf", function()
     local self = shelf()
-    tabs[2].spine_face_out = { chosen = true }
-    eq(self:_curatedFaceChoice(), true)
     tabs[2].spine_face_out = { favorites = true }
-    eq(self:_curatedFaceChoice(), false, "a shelf facing out by reasons")
+    eq(self:_curatedPoseOffered(), true, "a shelf facing out by reasons")
     tabs[2].spine_face_out = nil
+    eq(self:_curatedPoseOffered(), true)
+    tabs[2].spine_face_out = { chosen = true }
+    eq(self:_curatedPoseOffered(), true)
+    eq(self:_curatedFaceChoice(), true, "Choose for each book is still told apart")
+    tabs[2].spine_face_out = { favorites = true }
     eq(self:_curatedFaceChoice(), false)
     self = shelf({ spines = false })
-    tabs[2].spine_face_out = { chosen = true }
-    eq(self:_curatedFaceChoice(), false, "covers or a list: nothing to turn")
+    eq(self:_curatedPoseOffered(), false, "covers or a list: nothing to turn")
     self = shelf({ chip = "home" })
-    eq(self:_curatedFaceChoice(), false)
+    eq(self:_curatedPoseOffered(), false, "not a hand-ordered shelf")
+    local src = io.open("lib/bookshelf_widget_curated.lua"):read("*a")
+    local menu = src:match("\nfunction BookshelfWidget:_curatedMoveMenu%(book%)\n(.-)\nend\n")
+    assert(menu:find("if bw:_curatedPoseOffered() then", 1, true), "the menu still asks for Choose for each book")
 end)
 
-t.test("every book faces out until it is turned; turning it is saved on the shelf", function()
+t.test("All books: every book faces out until it is turned; turning it is saved", function()
     local self = shelf()
-    tabs[2].spine_face_out = { chosen = true }
+    tabs[2].spine_face_out = "all"
     eq(self:_curatedFacesOut("B"), true)
     eq(self:_curatedSetFaceOut("B", false), true)
     eq(saves, 1)
     eq(self:_curatedFacesOut("B"), false)
     eq(self:_curatedFacesOut("A"), true)
-    eq(tabs[2].spine_face_out.spine.B, true)
+    eq(tabs[2].spine_poses.B, "spine")
     eq(self:_curatedSetFaceOut("B", false), false, "already spine out")
     eq(saves, 1, "nothing changed, nothing saved")
     eq(self:_curatedSetFaceOut("B", true), true)
     eq(self:_curatedFacesOut("B"), true)
-    eq(tabs[2].spine_face_out.spine.B, nil, "a table that only grows")
+    eq(tabs[2].spine_poses, nil, "back to what the shelf says: no exception kept")
     eq(orders, 0, "the collection's order was written for a turn")
 end)
 
 t.test("pose_round_trip: out, spine and flat are exclusive and saved on the shelf", function()
-    local self = shelf()
-    tabs[2].spine_face_out = { chosen = true }
-    eq(self:_curatedPose("B"), "out")
+    local self = shelf({ reason_out = { A = true } })
+    tabs[2].spine_face_out = { favorites = true }
+    eq(self:_curatedPose("A"), "out", "faces out by a reason")
+    eq(self:_curatedPose("B"), "spine")
     eq(self:_curatedSetPose("B", "flat"), true)
     eq(self:_curatedPose("B"), "flat")
-    eq(tabs[2].spine_face_out.flat.B, true)
-    eq(tabs[2].spine_face_out.spine.B, nil)
+    eq(tabs[2].spine_poses.B, "flat")
     eq(self:_curatedFacesOut("B"), false, "a flat book is not standing cover forward")
     eq(self:_curatedSetPose("B", "flat"), false, "already flat")
-    eq(self:_curatedSetPose("B", "spine"), true)
-    eq(self:_curatedPose("B"), "spine")
-    eq(tabs[2].spine_face_out.flat.B, nil)
-    eq(tabs[2].spine_face_out.spine.B, true)
     eq(self:_curatedSetPose("B", "out"), true)
     eq(self:_curatedPose("B"), "out")
-    eq(tabs[2].spine_face_out.flat.B, nil)
-    eq(tabs[2].spine_face_out.spine.B, nil)
+    eq(tabs[2].spine_poses.B, "out", "faced out by hand, over the reasons")
     eq(self:_curatedSetPose("B", "out"), false, "a second identical call changes nothing")
-    tabs[2].spine_face_out = { favorites = true }
-    eq(self:_curatedPose("B"), nil, "not Choose for each book")
-    eq(self:_curatedSetPose("B", "flat"), false)
+    eq(self:_curatedSetPose("A", "spine"), true, "a book out by a reason can be turned spine out")
+    eq(tabs[2].spine_poses.A, "spine")
+    eq(self:_curatedSetPose("A", "reason"), true)
+    eq(tabs[2].spine_poses.A, nil, "back as the reasons say: nothing kept")
+    eq(self:_curatedPose("A"), "out")
+    eq(tabs[2].spine_face_out.favorites, true, "the shelf's own choice is left as it was")
 end)
 
-t.test("hold_menu_poses: Face out and Lay flat chips, a lit one goes back to spine out", function()
+t.test("a Choose for each book shelf from 6.7.0 keeps its turned and flat books", function()
     local self = shelf()
-    tabs[2].spine_face_out = { chosen = true }
-    self:_curatedSetPose("B", "flat")
+    tabs[2].spine_face_out = { chosen = true, spine = { C = true }, flat = { D = true } }
+    eq(self:_curatedPose("C"), "spine")
+    eq(self:_curatedPose("D"), "flat")
+    eq(self:_curatedSetPose("A", "flat"), true)
+    eq(tabs[2].spine_poses.A, "flat")
+    eq(tabs[2].spine_poses.C, "spine", "moved into the map on the first change")
+    eq(tabs[2].spine_poses.D, "flat")
+    eq(tabs[2].spine_face_out, "all", "Choose for each book is All books now")
+end)
+
+t.test("hold_menu_poses: Face out and Lay flat chips follow how the book stands", function()
+    local self = shelf({ reason_out = { A = true } })
+    tabs[2].spine_face_out = { favorites = true }
     local changed = 0
     local chips = self:_curatedPoseChips("B", function() changed = changed + 1 end)
     eq(#chips, 2)
     eq(chips[1].text, "Face out"); eq(chips[2].text, "Lay flat")
-    eq(chips[1].on, false); eq(chips[2].on, true)
+    eq(chips[1].on, false); eq(chips[2].on, false)
     local UI = require("lib/bookshelf_curated_ui")
     eq(chips[1].icon, UI.ICON_FACE); eq(chips[2].icon, UI.ICON_FLAT)
     assert(UI.ICON_FLAT ~= UI.ICON_FACE)
-    chips[2].callback()
-    eq(self:_curatedPose("B"), "spine", "a lit Lay flat chip goes back to spine out")
-    eq(changed, 1)
-    chips = self:_curatedPoseChips("B", function() changed = changed + 1 end)
-    eq(chips[1].on, false); eq(chips[2].on, false)
     chips[1].callback()
-    eq(self:_curatedPose("B"), "out")
-    eq(changed, 2)
+    eq(self:_curatedPose("B"), "out", "an unlit Face out faces the book out")
+    eq(changed, 1)
     chips = self:_curatedPoseChips("B")
     eq(chips[1].on, true)
     chips[1].callback()
-    eq(self:_curatedPose("B"), "spine", "a lit Face out chip goes back to spine out")
-    chips = self:_curatedPoseChips("B")
+    eq(self:_curatedPose("B"), "spine", "a lit Face out turns it spine out")
+    eq(tabs[2].spine_poses, nil)
+    chips = self:_curatedPoseChips("A")
+    eq(chips[1].on, true, "out by a reason is lit too")
     chips[2].callback()
-    eq(self:_curatedPose("B"), "flat")
-    local src = io.open("lib/bookshelf_widget_curated.lua"):read("*a")
-    local menu = src:match("\nfunction BookshelfWidget:_curatedMoveMenu%(book%)\n(.-)\nend\n")
-    assert(menu:find("bw:_curatedPoseChips(fp,", 1, true), "the menu does not use the chips")
-    local ed = io.open("lib/bookshelf_chip_editor.lua"):read("*a")
-    assert(ed:find("then tap 'Face out' or 'Lay flat'.", 1, true), "the hint does not name Lay flat")
+    eq(self:_curatedPose("A"), "flat")
+    chips = self:_curatedPoseChips("A")
+    eq(chips[2].on, true)
+    chips[2].callback()
+    eq(self:_curatedPose("A"), "out", "a lit Lay flat stands it back as the reasons would")
+    eq(tabs[2].spine_poses, nil)
 end)
 
-t.test("a shelf not set to choose is left alone by a turn", function()
-    local self = shelf()
-    tabs[2].spine_face_out = { favorites = true }
-    eq(self:_curatedSetFaceOut("B", false), false)
-    eq(saves, 0)
-    eq(tabs[2].spine_face_out.spine, nil)
-end)
-
-t.test("a book taken off the shelf takes its turn with it", function()
+t.test("a book taken off the shelf takes its look with it", function()
     local self = shelf()
     tabs[2].spine_face_out = { chosen = true }
     self:_curatedSetFaceOut("B", false)
+    self:_curatedSetPose("C", "flat")
     self:_curatedTakeOff("B")
-    eq(tabs[2].spine_face_out.spine.B, nil, "added again later it would come back spine out")
+    eq(tabs[2].spine_poses.B, nil, "added again later it would come back spine out")
+    self:_curatedTakeOff("C")
+    eq(tabs[2].spine_poses, nil)
 end)
 
-t.test("a flat book taken off the shelf comes back facing out", function()
+t.test("a flat book from before taken off the shelf goes too", function()
     local self = shelf()
-    tabs[2].spine_face_out = { chosen = true }
-    self:_curatedSetPose("B", "flat")
-    eq(tabs[2].spine_face_out.flat.B, true)
+    tabs[2].spine_face_out = { chosen = true, flat = { B = true } }
     self:_curatedTakeOff("B")
     eq(tabs[2].spine_face_out.flat.B, nil)
 end)

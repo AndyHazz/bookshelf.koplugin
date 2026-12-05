@@ -81,6 +81,26 @@ t.test("opt-in is per shelf; grids, searches, single-series shelves and remote f
     tab={}
 end)
 
+-- Issue 640: a fetch-mode source's books (a library server's) are boxed on the shelf
+-- itself, never inside one of its own folders, where its order stands.
+t.test("a paged source's books are boxed at the top level, not inside its folders", function()
+    local Sources=require("lib/bookshelf_sources")
+    assert(Sources.register("demo640",{api=1,label=function() return "Demo" end,
+        available=function() return true end,fetch=function() return {} end}))
+    local raw={book(1,"Saga"),book(2,"Saga")}
+    for _,b in ipairs(raw) do b.source_kind="demo640" end
+    tab={series_boxes=true}
+    local w=widget(raw)
+    local ok,err=pcall(function()
+        eq(#w:_prepareSpineItems(raw,2),1,"boxed at the top level")
+        w._drilldown_path={{kind="source_nav"}}
+        eq(#w:_prepareSpineItems(raw,2),2,"boxed inside the source's folder")
+    end)
+    Sources.unregister("demo640")
+    tab={}
+    assert(ok,err)
+end)
+
 t.test("grouping happens before cache signatures, counts and letter-jump positions", function()
     tab={series_boxes=true}
     local a,b=book(1,"Saga","Beta"),book(2,"Saga","Gamma")

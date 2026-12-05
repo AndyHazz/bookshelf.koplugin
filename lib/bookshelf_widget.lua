@@ -4304,7 +4304,10 @@ function BookshelfWidget:_fetchChipItems(n, want_all)
             end
         end
         if whole then
-            local books = require("lib/bookshelf_series_boxes").prepare(all, Repo.lightMetaFor)
+            -- The top level, never inside a folder: a paged source's books
+            -- are boxed here too (issue 640).
+            local books = require("lib/bookshelf_series_boxes").prepare(all, Repo.lightMetaFor,
+                { box_paged = true })
             return self:_seriesBoxPage(books, true, want_all, n)
         end
     end
@@ -8824,7 +8827,11 @@ end
 
 function BookshelfWidget:_prepareSpineItems(items, total)
     if not self:_seriesBoxesEnabled() or (total and total > #items) then return items end
-    return require("lib/bookshelf_series_boxes").prepare(items, Repo.lightMetaFor)
+    -- A paged source's books (a library server's, say) are boxed on the shelf
+    -- itself, never once the reader opens one of its folders (a MangaDex
+    -- title), where the source's order stands (issue 640).
+    local top = #(self._drilldown_path or {}) == 0
+    return require("lib/bookshelf_series_boxes").prepare(items, Repo.lightMetaFor, { box_paged = top })
 end
 
 -- _spineCachedFetch(n) — spine mode's page-turn fetch. The grid refetches

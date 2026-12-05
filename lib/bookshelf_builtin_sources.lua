@@ -139,6 +139,9 @@ return function(Sources)
         editor_rows = via("editor_rows"),
         new_shelf   = via("new_shelf"),
         spines        = true,
+        -- Its top level is titles, each its own series (a title of one book
+        -- stands as that book): never boxed together by name (issue 640).
+        own_series    = true,
         remote_prefix = "mangadex://",
     })
 end

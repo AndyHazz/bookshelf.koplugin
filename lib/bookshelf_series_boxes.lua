@@ -94,17 +94,29 @@ function M.onlyBook(books)
 end
 
 -- A record from a source that orders and groups its own levels (fetch mode:
--- a catalogue, MangaDex) is left where the source put it. Its downloaded
--- books carry a series and a real path, and would otherwise be pulled out
--- of the source's order into a box of just the ones on the device.
-local function fromPagedSource(item)
+-- a catalogue, MangaDex) is left where the source put it once the reader
+-- opens one of the source's folders (a MangaDex title): every record there
+-- carries the folder's series, so the whole level would otherwise turn into
+-- one box of itself. On the shelf itself (prepare's box_paged) its books are
+-- boxed like any others (issue 640), except a source whose top-level records
+-- are its own series already (own_series: MangaDex, where a title of one
+-- book stands as that book and two titles can share a name).
+local function fromPagedSource(item, box_paged)
     local kind = item.source_kind
     if not kind or item.is_opds then return false end
     local ok, Sources = pcall(require, "lib/bookshelf_sources")
-    return ok and Sources.isPaged(kind) or false
+    if not (ok and Sources.isPaged(kind)) then return false end
+    if not box_paged then return true end
+    local spec = Sources.get(kind)
+    return (spec and spec.own_series == true) or false
 end
 
-function M.prepare(items, light_meta)
+-- prepare(items, light_meta, opts) gives the display list, series boxed.
+-- opts.box_paged: the list is a shelf's top level, so a fetch-mode source's
+-- books are boxed too (fromPagedSource). Off, they are left loose: a caller
+-- that forgets it leaves books unboxed rather than a title boxed into itself.
+function M.prepare(items, light_meta, opts)
+    local box_paged = type(opts) == "table" and opts.box_paged or false
     local out, groups = {}, {}
     for _, item in ipairs(items or {}) do
         -- Native author/tag groups can contain only file identifiers. Resolve
@@ -124,11 +136,15 @@ function M.prepare(items, light_meta)
                 out[#out+1] = only or M.box(item.books, name(item), item, light_meta)
             else
                 local group = copy(item)
-                group._series_display_books = M.prepare(item.books, light_meta)
+                group._series_display_books = M.prepare(item.books, light_meta, opts)
                 out[#out+1] = group
             end
-        elseif item.filepath and name(item) and not item.is_remote
-                and not fromPagedSource(item) then
+        elseif item.filepath and name(item) and not item.is_remote and not item.source_nav
+                and not fromPagedSource(item, box_paged) then
+            -- A source's folder (source_nav) without books has a series name
+            -- and a path as well (a MangaDex title not probed yet). Boxed with
+            -- others of that name, only the first folder could be opened.
+            --
             -- Distinct physical sections may contain different editions of
             -- a series: do not silently merge those collections together.
             -- A section with no path (a shelf of shelves' spill) is told

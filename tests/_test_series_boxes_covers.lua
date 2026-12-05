@@ -151,6 +151,25 @@ t.test("a top level of groups or folders, a paged source, one series, Spines: as
     eq(w:_coverSeriesBoxes(), false)
 end)
 
+-- Issue 640: a fetch-mode source (a library server's) stamps its books with its
+-- kind. At its shelf's top level a series' books share a tile all the same.
+t.test("the top level of a paged source's shelf: a series' books share a tile", function()
+    local Sources = require("lib/bookshelf_sources")
+    assert(Sources.register("demo640", {api=1, label=function() return "Demo" end,
+        available=function() return true end, fetch=function() return {} end}))
+    shelf_items, shelf_hint = {}, nil
+    for _i, b in ipairs({book(21,nil,"Alone"), book(22,"Saga"), book(23,"Saga")}) do
+        local r = {}; for k, v in pairs(b) do r[k] = v end
+        r.source_kind = "demo640"
+        shelf_items[#shelf_items+1] = r
+    end
+    local ok, items, total = pcall(function() return topShelf("demo640"):_fetchChipItems(12) end)
+    Sources.unregister("demo640")
+    assert(ok, items)
+    eq(total, 2, "a paged source's series was not boxed")
+    eq(items[2].kind, "series"); eq(#items[2].books, 2)
+end)
+
 t.test("paging counts tiles, not books", function()
     tab = {series_boxes=true}
     local w = widget(authorTip())

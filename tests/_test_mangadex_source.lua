@@ -99,6 +99,21 @@ local Store = require("lib/bookshelf_mangadex_store")
 local Src = require("lib/bookshelf_mangadex_source")
 local Sources = require("lib/bookshelf_sources")
 local Boxes = require("lib/bookshelf_series_boxes")
+-- sameShelf(a, b) is true when two prepare() results stand the same: the
+-- same records in the same places, and boxes of the same books.
+local function sameShelf(a, b)
+    if #a ~= #b then return false, #a .. " items, then " .. #b end
+    for i = 1, #a do
+        local x, y = a[i], b[i]
+        if Boxes.isBox(x) ~= Boxes.isBox(y) then return false, "item " .. i .. " boxed in one only" end
+        local xs, ys = Boxes.isBox(x) and x.books or { x }, Boxes.isBox(y) and y.books or { y }
+        if #xs ~= #ys then return false, "item " .. i .. " holds " .. #xs .. ", then " .. #ys end
+        for j = 1, #xs do
+            if xs[j].filepath ~= ys[j].filepath then return false, "item " .. i .. " differs" end
+        end
+    end
+    return true
+end
 Jobs._inline = true
 Store._write_now = true
 -- Without SQLite (this runs under plain Lua) the store keeps its download
@@ -301,6 +316,10 @@ t.test("Spines: the whole level probes each title's first chapters, then titles 
     local out = Boxes.prepare(stamped)
     assert(Boxes.isBox(out[1]), "the title stands as a box set")
     assert(out[1].source_nav, "the box keeps its way back to the source")
+    -- On the shelf itself a paged source's books are boxed (box_paged, issue
+    -- 640): a list of titles stands the same, each title its own box.
+    local same, why = sameShelf(Boxes.prepare(stamped, nil, { box_paged = true }), out)
+    assert(same, "box_paged changed the shelf: " .. tostring(why))
 end)
 
 t.test("a title with nothing to read leaves the shelf (and says so when opened)", function()
@@ -589,6 +608,20 @@ t.test("two titles of the same name never overwrite each other's chapters", func
     assert(p1 ~= p2, "different files: " .. p1)
 end)
 
+t.test("two titles of one book with the same name stay apart on the shelf (issue 640)", function()
+    -- As titleOrOnlyBook stands them: each its own title's one book, both
+    -- named "Love Letter". box_paged boxes a paged source's books on the
+    -- shelf, but MangaDex's are its own series already (own_series).
+    local function one(id, m)
+        return { filepath = "mangadex://chapter/" .. id, title = "Love Letter Ch. 1",
+                 series_name = "Love Letter", series = "Love Letter", md_manga = m,
+                 md_chapter = id, source_kind = "mangadex" }
+    end
+    local out = Boxes.prepare({ one("aaa", "A"), one("bbb", "B") }, nil, { box_paged = true })
+    eq(#out, 2, "two different titles boxed together by name")
+    assert(not Boxes.isBox(out[1]) and not Boxes.isBox(out[2]))
+end)
+
 t.test("a title with one chapter stays a title, not a lone chapter", function()
     reset()
     Src.fetch(POPULAR, nil, 0, 12)
@@ -609,6 +642,10 @@ t.test("a title with one chapter stays a title, not a lone chapter", function()
     local recs = Src.fetch(POPULAR, nil, 0, 100000)
     local stamped = Sources.fetch("mangadex", POPULAR, nil, 0, 100000)
     local out = Boxes.prepare(stamped)
+    -- The same with box_paged (the shelf's top level, issue 640): the
+    -- titles' one books have different names, so none are boxed together.
+    local same, why = sameShelf(Boxes.prepare(stamped, nil, { box_paged = true }), out)
+    assert(same, "box_paged changed the shelf: " .. tostring(why))
     -- A title of one book now stands as that book (maintainer, PW5), and it
     -- carries the title's name: never a bare "Extra" or "Chapter 5".
     for _i, it in ipairs(out) do

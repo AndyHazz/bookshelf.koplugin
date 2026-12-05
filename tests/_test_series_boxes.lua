@@ -106,6 +106,71 @@ H.test("boxes flatten to a single drillable item with unchanged item indices", f
     H.eq(#flat[1].book.books,80); H.eq(Boxes.displayCount(items[1]),1)
 end)
 
+-- ── A paged source's books (issue 640) ──────────────────────────────────────
+-- A fetch-mode source (a library server's, MangaDex) stamps every record with its
+-- kind. Its books are boxed on the shelf itself (box_paged) and left in the
+-- source's order inside one of its folders, where every record carries the
+-- folder's series. Records come through Sources.fetch, as on a shelf.
+local Sources=require("lib/bookshelf_sources")
+local demo_records={}
+assert(Sources.register("demo640",{api=1,label=function() return "Demo" end,
+    available=function() return true end,remote_prefix="demo640://",
+    fetch=function() return demo_records,#demo_records end}))
+local function fetched(records)
+    demo_records=records
+    return assert(Sources.fetch("demo640",{kind="demo640"},nil,0,100))
+end
+local function dbook(n, series, remote)
+    local fp=remote and ("demo640://book/"..n) or ("/demo/"..n..".cbz")
+    return {filepath=fp,title="Book "..n,series_name=series,series_index=n}
+end
+local function dfolder(id, title)
+    return {is_folder=true,series=true,id=id,title=title}
+end
+
+H.test("a paged source's books are boxed at the top level", function()
+    local recs=fetched({dbook(1,"Harry Potter"),dbook(9),dbook(2,"Harry Potter"),dbook(3,"Harry Potter")})
+    H.eq(recs[1].source_kind,"demo640")
+    local out=Boxes.prepare(recs,nil,{box_paged=true})
+    H.eq(#out,2); assert(Boxes.isBox(out[1]),"the series was not boxed")
+    H.eq(#out[1].books,3); H.eq(out[1].series_name,"Harry Potter"); H.eq(out[2],recs[2])
+end)
+
+H.test("without box_paged a paged source's books keep the source's order", function()
+    -- A title's level, as MangaDex gives it: every record, on the device or
+    -- not, carries the title's series. Boxed, the level was one box of itself.
+    local recs=fetched({dbook(1,"T"),dbook(2,"T",true),dbook(3,"T",true),dbook(4,"T")})
+    local out=Boxes.prepare(recs)
+    H.eq(#out,4)
+    for i=1,4 do H.eq(out[i],recs[i]) end
+end)
+
+H.test("box_paged reaches the books of a folder that is not a series", function()
+    -- A source's Authors level: a folder carrying its books (issue 588).
+    local recs=fetched({{is_folder=true,id="jkr",title="J.K. Rowling",
+        books={dbook(1,"Harry Potter"),dbook(2,"Harry Potter"),dbook(9)}}})
+    H.eq(#Boxes.prepare(recs,nil,{box_paged=true})[1]._series_display_books,2)
+    H.eq(#Boxes.prepare(recs)[1]._series_display_books,3)
+end)
+
+H.test("same-named series folders without books stay two folders", function()
+    -- Two titles both called "Oneshot", not probed yet. Boxed together, the
+    -- box opened the first one only and the second could not be reached.
+    local recs=fetched({dfolder("a","Oneshot"),dfolder("b","Oneshot")})
+    H.eq(recs[1].series_name,"Oneshot"); assert(recs[1].source_nav)
+    local out=Boxes.prepare(recs,nil,{box_paged=true})
+    H.eq(#out,2); H.eq(out[1],recs[1]); H.eq(out[2],recs[2])
+end)
+
+H.test("a series folder stays out of the box of its series' loose books", function()
+    local recs=fetched({dfolder("s","Saga"),dbook(1,"Saga"),dbook(2,"Saga")})
+    local out=Boxes.prepare(recs,nil,{box_paged=true})
+    H.eq(#out,2); H.eq(out[1],recs[1])
+    assert(Boxes.isBox(out[2]),"the loose books were not boxed"); H.eq(#out[2].books,2)
+    for _,m in ipairs(out[2].books) do assert(not m.source_nav,"the folder went into the box") end
+end)
+Sources.unregister("demo640")
+
 -- ── The slipcase: geometry, widget, row ───────────────────────────────────
 -- Stubs for what the box reaches for. The spine layout is the real one (pure
 -- maths); the spine shelf answers only the four things a box asks of it, and

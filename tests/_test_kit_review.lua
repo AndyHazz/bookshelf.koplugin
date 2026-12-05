@@ -42,8 +42,10 @@ end)
 
 t.test("a card's heading reads on the card: light grey on black, darker grey on grey", function()
     local kit = read("lib/bookshelf_popup_kit.lua")
-    assert(kit:find("local head = Kit.heading(text, font_size, Kit.headInk(ink))", 1, true),
-        "the icon heading ignores the card's ink")
+    local ih = kit:match("\nfunction Kit%.iconHeading%(.-\nend\n")
+    assert(ih, "Kit.iconHeading moved")
+    local _s, n = ih:gsub("Kit%.heading%(text, font_size, Kit%.headInk%(ink%)", "")
+    assert(n == 2, "the icon heading ignores the card's ink (with and without its icon)")
     local hi = kit:match("\n(function Kit%.headInk%(ink%).-\nend)\n")
     assert(hi and not hi:find("== nil", 1, true), "a Color8 compared with nil raises on the device")
     local BB = { COLOR_WHITE = {}, COLOR_BLACK = {}, COLOR_LIGHT_GRAY = {}, COLOR_GRAY = {} }

@@ -28,6 +28,7 @@ def("faceOutEmpty", "faceOutEmpty%(spec%)", "spec")
 def("randomPick", "randomPick%(fp, one_in, seed%)", "fp, one_in, seed")
 def("isUnread", "isUnread%(src%)", "src")
 def("isUnreadStandalone", "isUnreadStandalone%(src%)", "src")
+def("poseKey", "poseKey%(src%)", "src")
 def("facesOut", "facesOut%(face_spec, f, src, fav, face_recent%)", "face_spec, f, src, fav, face_recent")
 
 local function library(n)

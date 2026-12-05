@@ -36,6 +36,7 @@ def("isUnread", "isUnread%(src%)", "src")
 def("isUnreadStandalone", "isUnreadStandalone%(src%)", "src")
 def("markSeriesHeads", "markSeriesHeads%(f, src, st%)", "f, src, st")
 def("_flattenItems", "_flattenItems%(items%)", "items")
+def("poseKey", "poseKey%(src%)", "src")
 def("facesOut", "facesOut%(face_spec, f, src, fav, face_recent%)", "face_spec, f, src, fav, face_recent")
 def("faceOutPaths", "faceOutPaths%(items, opts%)", "items, opts")
 SS.FACE_REASONS = { "favorites", "first", "first_unread", "reading", "finished",
@@ -174,6 +175,14 @@ end)
 
 t.test("statusUnread resolves through the same lookup", function()
     assert(body("statusUnread%(src%)"):find("SpineShelf.resolvedStatus(src)", 1, true))
+end)
+
+t.test("a look set by hand is found under the book's own key", function()
+    local spec = SS.faceOutSpec("all")
+    spec.poses = { ["mangadex://chapter/1"] = "spine" }
+    eq(SS.facesOut(spec, {}, { filepath = "/dl/ch1.cbz", pose_key = "mangadex://chapter/1" }, false, nil), false,
+        "a chapter's look lost when it downloaded")
+    eq(SS.facesOut(spec, {}, { filepath = "/dl/ch2.cbz" }, false, nil), true)
 end)
 
 t.done()

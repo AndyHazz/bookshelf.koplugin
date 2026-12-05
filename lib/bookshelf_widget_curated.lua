@@ -423,6 +423,57 @@ function BookshelfWidget:_curatedToPage(fp, dir)
     return true
 end
 
+-- runOf(item) -> the books a page item stands as a run of, or nil: a
+-- group's books side by side on Spines (an author, a series, a MangaDex
+-- title with series boxes off), as SpineShelf._flattenItems lays them out.
+-- Not a box set's: the box stands whole.
+local function runOf(item)
+    if type(item) ~= "table" or item._series_box then return nil end
+    local members = item._series_display_books or item.books
+    if type(members) == "table" and #members > 0 then return members end
+    return nil
+end
+
+-- eachOnPage(self, n, fn) -> the first book on the page fn(book) answers
+-- true for. On Spines, the books the page DRAWS (the plan's records,
+-- _spine_page_books: each book of a run or of a stack), since a page can
+-- start or end partway through a group's run, and a box set's books stand in
+-- it, not on the shelf. Else (and before a Spines page is drawn) the page's
+-- first n items (all when n is nil), a run's books one by one: runs are a
+-- Spines shelf's, on Covers and in a list a group is one tile.
+local function eachOnPage(self, n, fn)
+    local spine = self._isSpineMode and self:_isSpineMode()
+    local drawn = spine and self._spine_page_books
+    if type(drawn) == "table" then
+        for _i, b in ipairs(drawn) do
+            if type(b) == "table" and fn(b) then return b end
+        end
+        return nil
+    end
+    local items = self._page_items or {}
+    for i = 1, math.min(n or #items, #items) do
+        local it = items[i]
+        if type(it) == "table" then
+            local run = spine and runOf(it)
+            if run then
+                for _j, b in ipairs(run) do
+                    if type(b) == "table" and fn(b) then return b end
+                end
+            elseif fn(it) then
+                return it
+            end
+        end
+    end
+    return nil
+end
+
+-- _bookOnPage(fp) -> the record of the book with this path standing on the
+-- page on screen (a book in a run too), or nil.
+function BookshelfWidget:_bookOnPage(fp)
+    if not fp then return nil end
+    return eachOnPage(self, nil, function(b) return b.filepath == fp end)
+end
+
 -- _curatedBookAt(pos) -> the path of the book drawn under a point on this
 -- page, or nil.
 function BookshelfWidget:_curatedBookAt(pos)
@@ -438,20 +489,21 @@ function BookshelfWidget:_curatedBookAt(pos)
         slack = ok and Device.screen and Device.screen.scaleBySize
             and Device.screen:scaleBySize(8) or 8
     end
-    for _i, item in ipairs(self._page_items or {}) do
-        local fp = type(item) == "table" and item.filepath
-        if fp then
-            local r = self:_shelfSlotRect(fp)
-            if r and r.x then
-                if list then
-                    if pos.y >= r.y - slack and pos.y < r.y + r.h + slack then return fp end
-                elseif pos:intersectWith(r) then
-                    return fp
-                end
-            end
-        end
+    -- On Spines, by where the point falls in the rows: a book standing
+    -- twice on a page (in two genres, under two authors) has two slots, and
+    -- a slot looked up by path is always the first. Only a book the page
+    -- stands as one (not one inside a box set).
+    if not list and self._isSpineMode and self:_isSpineMode() and self._shelfBookAtPos then
+        local fp = self:_shelfBookAtPos(pos)
+        return (fp and self:_bookOnPage(fp)) and fp or nil
     end
-    return nil
+    local hit = eachOnPage(self, nil, function(b)
+        local r = b.filepath and self:_shelfSlotRect(b.filepath)
+        if not (r and r.x) then return false end
+        if list then return pos.y >= r.y - slack and pos.y < r.y + r.h + slack end
+        return pos:intersectWith(r) and true or false
+    end)
+    return hit and hit.filepath or nil
 end
 
 -- _shelfPieceAt(pos) -> the shelf module (a pinned ornament, say) drawn
@@ -536,11 +588,19 @@ function BookshelfWidget:_curatedFaceChoice()
     return faceChoice(tab) ~= nil
 end
 
--- _curatedPoseOffered() -> are Face out and Lay flat on offer: any
--- hand-ordered shelf on Spines, whatever its Face out says.
+-- _poseShelf() -> the shelf on screen when its books' looks can be set by
+-- hand (Face out, Lay flat): any shelf on Spines, at any level but inside a
+-- box set, where every book stands cover forward. The looks are the
+-- shelf's own (tab.spine_poses), whatever its source.
+function BookshelfWidget:_poseShelf()
+    if not (self._isSpineMode and self:_isSpineMode()) then return nil end
+    if self._inBoxSet and self:_inBoxSet() then return nil end
+    return TabModel().getById(self.chip)
+end
+
+-- _curatedPoseOffered() -> are Face out and Lay flat on offer (_poseShelf).
 function BookshelfWidget:_curatedPoseOffered()
-    if not self:_curatedList() then return false end
-    return (self._isSpineMode and self:_isSpineMode()) and true or false
+    return self:_poseShelf() ~= nil
 end
 
 -- _curatedReasonOut(fp, tab) -> would the shelf's own choice stand this
@@ -552,8 +612,9 @@ function BookshelfWidget:_curatedReasonOut(fp, tab)
     local face_out = SS.faceOutFor(tab)
     if type(face_out) == "table" and type(face_out.poses) == "table" then
         local c, poses = {}, {}
+        local key = self:_poseKey(fp)
         for k, x in pairs(face_out) do c[k] = x end
-        for k, x in pairs(face_out.poses) do if k ~= fp then poses[k] = x end end
+        for k, x in pairs(face_out.poses) do if k ~= key then poses[k] = x end end
         c.poses = poses
         face_out = c
     end
@@ -571,11 +632,32 @@ function BookshelfWidget:_curatedReasonOut(fp, tab)
     return false
 end
 
+-- _poseKey(fp) -> what this book's hand-set look is kept under
+-- (SpineShelf.poseKey): the key its source gives it when its path changes
+-- under it (a MangaDex chapter's, downloaded or not), else its path. From
+-- its record on the page, else on the shelf (Arrange keeps a book picked up
+-- across page turns).
+function BookshelfWidget:_poseKey(fp)
+    local b = self:_bookOnPage(fp)
+    if not b and self._spineCachedFetch then
+        for _i, it in ipairs(self:_spineCachedFetch(100000) or {}) do
+            if type(it) == "table" then
+                if it.filepath == fp then b = it end
+                for _j, m in ipairs(runOf(it) or {}) do
+                    if not b and type(m) == "table" and m.filepath == fp then b = m end
+                end
+                if b then break end
+            end
+        end
+    end
+    return (b and b.pose_key) or fp
+end
+
 -- _curatedPose(fp) -> "out" | "spine" | "flat": how the book stands now,
 -- by its hand-set look or else the shelf's reasons.
 function BookshelfWidget:_curatedPose(fp)
-    local _list, tab = self:_curatedList()
-    local p = (require("lib/bookshelf_shelf_poses").posesOf(tab) or {})[fp]
+    local tab = self:_poseShelf()
+    local p = (require("lib/bookshelf_shelf_poses").posesOf(tab) or {})[self:_poseKey(fp)]
     if p then return p end
     return self:_curatedReasonOut(fp, tab) and "out" or "spine"
 end
@@ -592,10 +674,10 @@ end
 -- book shelf's own sets (spine_face_out.spine / .flat, from before) move into
 -- the map on the first change.
 function BookshelfWidget:_curatedSetPose(fp, pose)
-    if not fp or not self:_curatedList() then return false end
+    if not fp or not self:_poseShelf() then return false end
     if pose ~= "out" and pose ~= "spine" and pose ~= "flat" and pose ~= "reason" then return false end
     local was = self:_curatedPose(fp)
-    local _l, tab0 = self:_curatedList()
+    local tab0 = self:_poseShelf()
     local reason_out = self:_curatedReasonOut(fp, tab0)
     local want = pose
     if pose == "reason" then want = reason_out and "out" or "spine" end
@@ -617,7 +699,7 @@ function BookshelfWidget:_curatedSetPose(fp, pose)
             t.spine_face_out = "all"
         end
         local default = reason_out and "out" or "spine"
-        poses[fp] = (want ~= default) and want or nil
+        poses[self:_poseKey(fp)] = (want ~= default) and want or nil
         t.spine_poses = next(poses) and poses or nil
         changed = true
         return true
@@ -628,6 +710,26 @@ end
 -- _curatedSetFaceOut(fp, on) -> true when the book was turned (and saved).
 function BookshelfWidget:_curatedSetFaceOut(fp, on)
     return self:_curatedSetPose(fp, on and "out" or "spine")
+end
+
+-- pastStack(self, mods, at) -> `at`, or past the end of the stack of flat
+-- books it falls in: a piece standing between two books of a stack would
+-- split it in two (the module menu's steps pass a stack whole, SM.
+-- stepPastStacks). A piece already standing in the stack has split it.
+local function pastStack(self, mods, at)
+    local flat = self._spineLiesFlatAt and self:_spineLiesFlatAt()
+    if not flat then return at end
+    local function split(a)
+        for _i, m in ipairs(mods or {}) do
+            if tonumber(m.after) == a then return false end
+        end
+        return flat(a) and flat(a + 1)
+    end
+    for _n = 1, 10000 do
+        if not split(at) then break end
+        at = at + 1
+    end
+    return at
 end
 
 -- _curatedStandPiece(fp, entry) -> the new module: an ornament pinned to the
@@ -645,7 +747,7 @@ function BookshelfWidget:_curatedStandPiece(fp, entry)
         local k = 1
         while used["sm_" .. k] do k = k + 1 end
         made = { id = "sm_" .. k, type = "module", module = "ornament",
-                 ornament = entry.name, tap = entry.tap, after = at, w = 1 }
+                 ornament = entry.name, tap = entry.tap, after = pastStack(self, mods, at), w = 1 }
         -- First of the pieces after this book: touching it.
         table.insert(mods, 1, made)
         return true
@@ -655,6 +757,105 @@ function BookshelfWidget:_curatedStandPiece(fp, entry)
         reanchor(self, (shelfOrder(tab)))
     end
     return made
+end
+
+-- _shelfPos(fp) -> the book's place in the spine shelf's whole list, pinned
+-- pieces counted (the units of _cursor), and that list; nil when it is not
+-- on the shelf. A book standing in a group's run is at the run's place (a
+-- piece stands after the whole run). A book on two sub-shelves of a shelf
+-- of shelves stands twice: the copy on the page on screen is the one meant.
+function BookshelfWidget:_shelfPos(fp)
+    if not (fp and self._spineCachedFetch) then return nil end
+    local items = self:_spineCachedFetch(100000) or {}
+    local cursor, shown = self._cursor or 1, self._spine_shown or 0
+    local first
+    local function holds(it)
+        if it.filepath == fp then return true end
+        for _j, b in ipairs(runOf(it) or {}) do
+            if type(b) == "table" and b.filepath == fp then return true end
+        end
+        return false
+    end
+    for i, it in ipairs(items) do
+        if type(it) == "table" and not it.shelf_module and holds(it) then
+            if i >= cursor and i < cursor + shown then return i, items end
+            first = first or i
+        end
+    end
+    return first, items
+end
+
+-- _shelfBookPlace(fp) -> the book's place among the things on this shelf's
+-- top level that are not pinned pieces (its books and series boxes, in the
+-- shelf's own order), or nil. A piece's `after` counts those, as a dealt
+-- ornament pinned where it stands does.
+function BookshelfWidget:_shelfBookPlace(fp)
+    if not fp or (self._drilldown_path and #self._drilldown_path > 0) then return nil end
+    local pos, items = self:_shelfPos(fp)
+    if not pos then return nil end
+    local n = 0
+    for i = 1, pos do
+        if type(items[i]) == "table" and not items[i].shelf_module then n = n + 1 end
+    end
+    return n
+end
+
+-- _shelfStandPiece(fp, entry) -> the new module: an ornament pinned to the
+-- right of this book on any shelf's top level. A hand-ordered shelf's own
+-- (_curatedStandPiece) also notes the book it stands by, so it follows the
+-- book about; on a sorted shelf it keeps its place among the books.
+function BookshelfWidget:_shelfStandPiece(fp, entry)
+    if not (entry and entry.name) then return nil end
+    if self:_curatedPlace(fp) then return self:_curatedStandPiece(fp, entry) end
+    local at = self:_shelfBookPlace(fp)
+    if not at then return nil end
+    local made
+    withMods(self, function(mods, tab)
+        mods = mods or {}
+        tab.shelf_modules = mods
+        local used = {}
+        for _j, x in ipairs(mods) do used[x.id] = true end
+        local k = 1
+        while used["sm_" .. k] do k = k + 1 end
+        made = { id = "sm_" .. k, type = "module", module = "ornament",
+                 ornament = entry.name, tap = entry.tap, after = pastStack(self, mods, at), w = 1 }
+        -- First of the pieces after this book: touching it.
+        table.insert(mods, 1, made)
+        return true
+    end)
+    return made
+end
+
+-- followBook(self, fp): a book pushed off the page on screen, followed a
+-- page at a time as a swipe turns them (_spineStep), so the page starts where
+-- the shelf's own pages break, partway through a group's run included (an
+-- item index alone, as the page map has it, cannot say that). Two turns at
+-- most: a look or a piece moves a book a page at most.
+local function followBook(self, fp)
+    if not self._spineStep then return end
+    local pos, items = self:_shelfPos(fp)
+    if not pos then return end
+    local cursor = self._cursor or 1
+    local dir = 1
+    if pos < cursor then
+        dir = -1
+    elseif pos == cursor then
+        -- In the page's first item, a run the page before began: its books
+        -- up to the page's skip stand there.
+        local skip = self._spineSkip and self:_spineSkip() or 0
+        for k, b in ipairs(runOf(items[pos]) or {}) do
+            if type(b) == "table" and b.filepath == fp then
+                if k <= skip then dir = -1 end
+                break
+            end
+        end
+    end
+    for _n = 1, 2 do
+        self:_spineStep(dir)
+        if self._syncPageFromCursor then pcall(self._syncPageFromCursor, self) end
+        self:_curatedRedraw()
+        if self:_bookOnPage(fp) then return end
+    end
 end
 
 -- _curatedShow(fp): the shelf redrawn on the page that holds the book, with
@@ -703,6 +904,13 @@ function BookshelfWidget:_curatedShow(fp)
     end
     self._tap_selected_fp = fp
     self:_curatedRedraw()
+    -- A look changed (a book faced out, laid flat or stood up again), or a
+    -- piece stood beside it, moves where pages break on any Spines shelf,
+    -- sorted ones too (no place above): a book pushed off the page on
+    -- screen is followed to the page that now holds it.
+    if fp and self._isSpineMode and self:_isSpineMode() and not self:_bookOnPage(fp) then
+        followBook(self, fp)
+    end
 end
 
 -- _curatedPieces() -> the shelf's module list, its pieces put back beside
@@ -780,6 +988,59 @@ function BookshelfWidget:_curatedArrangeShelf()
     return nil
 end
 
+-- plainBook(item) -> is it a book standing on its own, which Arrange can
+-- give a look? Not a pinned piece, a series box or a group's run, a folder,
+-- a source's own entry (a MangaDex title, a catalogue's folder: the planner
+-- stands those face out whatever is set), "+ Add shelf", nor a placeholder.
+local function plainBook(item)
+    return type(item) == "table" and item.filepath ~= nil and not (item.shelf_module
+        or item.books or item._series_box or item.is_folder or item.is_opds_nav
+        or item.source_nav or item.add_subshelf or item.skeleton or item.md_skeleton)
+end
+
+-- _canArrangeBook(book) -> would Arrange open on this book? A book of a
+-- hand-ordered shelf's collection, or a plain book on any Spines shelf
+-- (_poseShelf).
+function BookshelfWidget:_canArrangeBook(book)
+    local fp = type(book) == "table" and book.filepath
+    if not fp then return false end
+    local list = self:_curatedList()
+    if list and Curated().has(list, fp) then return true end
+    return self:_poseShelf() ~= nil and plainBook(book)
+end
+
+-- _arrangeTarget(any) -> the book the shelf editor opens Arrange on: the
+-- book picked out, else the first on the page (on a hand-ordered shelf, the
+-- first of its collection). Without `any`, only where looks can be set: a
+-- Spines level, not inside a box set. With it (View mode's Arrange books
+-- card) a collection shelf in any view as well, for its moves. nil when
+-- nothing on the page on screen can be arranged. Asked before the editor
+-- closes, so a tap never closes it onto nothing.
+function BookshelfWidget:_arrangeTarget(any)
+    local list = self:_curatedList()
+    if not self:_poseShelf() and not (any and list) then return nil end
+    local want = self._tap_selected_fp
+    -- What the page shows (eachOnPage): the cap is for a Spines page not
+    -- drawn yet only, and off Spines _spine_shown is a Spines page's, left over.
+    local shown = self._isSpineMode and self:_isSpineMode() and self._spine_shown
+    local first, first_hand
+    local hit = eachOnPage(self, (shown and shown > 0) and shown or nil, function(b)
+        if not self:_canArrangeBook(b) then return false end
+        if b.filepath == want then return true end
+        first = first or b
+        if list and not first_hand and Curated().has(list, b.filepath) then first_hand = b end
+        return false
+    end)
+    return hit or first_hand or first
+end
+
+-- _arrangeShelf(any) -> the Arrange menu, opened on _arrangeTarget's book,
+-- or nil.
+function BookshelfWidget:_arrangeShelf(any)
+    local book = self:_arrangeTarget(any)
+    return book and self:_curatedMoveMenu(book) or nil
+end
+
 -- _holdBook(book): a long-press on a book on the shelf. On a hand-ordered
 -- shelf that can be arranged (or only waits for "Place by hand"), Arrange,
 -- which has a way to the book menu; anywhere else the book menu
@@ -819,7 +1080,10 @@ function BookshelfWidget:_curatedPoseChips(fp, on_change)
     return chips
 end
 
--- _curatedMoveMenu(book): arranging a hand-ordered shelf, on the shelf.
+-- _curatedMoveMenu(book): arranging a shelf, on the shelf. Any Spines shelf
+-- (_poseShelf): each book faced out, turned spine out or laid flat, and
+-- ornaments stood beside it. A hand-ordered one (a collection in its own
+-- order) moves its books too.
 -- Modeled on a pinned piece's menu (_spineModuleMenu): it opens clear of the
 -- shelf and STAYS OPEN while books move. One book is picked up (lifted on
 -- the shelf, named in the title). With it up:
@@ -832,7 +1096,10 @@ end
 function BookshelfWidget:_curatedMoveMenu(book)
     local fp = book and book.filepath
     local list = self:_curatedList()
-    if not (fp and list and Curated().has(list, fp)) then return end
+    -- A collection's shelf: its books can be moved and taken off. Any other
+    -- Spines shelf: their looks only.
+    local hand = (fp and list and Curated().has(list, fp)) and true or false
+    if not self:_canArrangeBook(book) then return end
     local bw = self
     local Session = require("lib/bookshelf_module_grid_session")
     local UI = CuratedUI()
@@ -878,16 +1145,26 @@ function BookshelfWidget:_curatedMoveMenu(book)
     -- this).
     local function strip()
         local T = require("ffi/util").template
-        local _l, tab = bw:_curatedList()
-        local name = CuratedUI().collectionName(tab) or ""
-        return { { type = "summary", text = T(_("This shelf uses the %1 collection."), name),
+        local text
+        if hand then
+            local _l, tab = bw:_curatedList()
+            text = T(_("This shelf uses the %1 collection."), CuratedUI().collectionName(tab) or "")
+        else
+            -- A sorted shelf: its sort, which is why its books do not move,
+            -- short enough to sit beside the buttons.
+            local ok, line = pcall(function()
+                return require("lib/bookshelf_chip_editor").sortLine(TabModel().getById(bw.chip))
+            end)
+            text = (ok and line) or ""
+        end
+        return { { type = "summary", text = text,
             -- Edit shelf, then "Edit" with a book at the right, as a pinned
             -- piece's Arrange menu has "Edit" with its cup: the same two
             -- buttons in both, the icon the one that changes (maintainer).
             actions = {
                 { label = _("Edit shelf"), callback = function()
                     close()
-                    local _l2, t2 = bw:_curatedList()
+                    local t2 = TabModel().getById(bw.chip)
                     if t2 then
                         require("lib/bookshelf_chip_editor"):editTab(t2.id, { bw = bw, on_change = function(info) bw:_afterChipEdit(info) end })
                     end
@@ -902,8 +1179,13 @@ function BookshelfWidget:_curatedMoveMenu(book)
         require("lib/bookshelf_ornament_browser").show(nil, {
             title = _("Choose an ornament"),
             pick = function(entry)
-                if bw:_curatedStandPiece(fp, entry) then
+                local made = bw:_shelfStandPiece(fp, entry)
+                if made then
                     bw:_curatedShow(fp)
+                    -- Beside a page's last book it can go over the page's
+                    -- end: the page that holds it, as pinning a dealt
+                    -- ornament turns to (_pinOrnament).
+                    if bw._spineShowModule then pcall(bw._spineShowModule, bw, made.id) end
                     if d then d:refresh() end
                 end
             end,
@@ -912,7 +1194,7 @@ function BookshelfWidget:_curatedMoveMenu(book)
     local function page()
         local ok, why = bw:_curatedArrangeable()
         local blocks = {}
-        if ok then
+        if hand and ok then
             -- Left and Right are the screen's, in either reading direction.
             -- The same six a pinned ornament's menu has (_spineModuleMenu).
             local ICON = { first = UI.ICON_FIRST, page_prev = Session.PAGE_PREV, prev = Session.CHEV_LEFT,
@@ -940,34 +1222,9 @@ function BookshelfWidget:_curatedMoveMenu(book)
                 blocks[#blocks + 1] = { type = "hint",
                     text = _("Long-press another book or ornament to swap their places.") }
             end
-            local extras = {}
-            -- Only where a piece would show: a spine shelf, with Modules > On
-            -- the shelf on.
-            local on_shelf = true
-            pcall(function()
-                local Store = require("lib/bookshelf_settings_store")
-                if Store.microOnShelf then on_shelf = Store.microOnShelf() and true or false end
-            end)
-            -- Add ornament last (after the book's own actions, maintainer).
-            local add_ornament
-            if on_shelf and bw._isSpineMode and bw:_isSpineMode() then
-                add_ornament = { icon = UI.ICON_ORNAMENT, text = _("Add ornament") .. "\xE2\x80\xA6",
-                    callback = standPiece }
-            end
-            -- Cover forward, spine out or lying flat, this book: any
-            -- hand-ordered Spines shelf.
-            if bw:_curatedPoseOffered() then
-                for i, chip in ipairs(bw:_curatedPoseChips(fp, function()
-                    bw:_curatedShow(fp)
-                    if d then d:refresh() end
-                end)) do
-                    table.insert(extras, i, chip)
-                end
-            end
-            extras[#extras + 1] = { icon = UI.ICON_REMOVE, text = _("Remove from collection"), callback = takeOff }
-            extras[#extras + 1] = add_ornament
-            blocks[#blocks + 1] = { type = "chips", items = extras }
-        else
+        elseif hand then
+            -- A collection's shelf that cannot be ordered by hand yet: why,
+            -- and the way to put it right.
             local text
             if why == "boxes" then
                 text = _("This shelf boxes each series together, so its books cannot be placed one by one. Turn series boxes off in the shelf editor to move books by hand.")
@@ -993,10 +1250,36 @@ function BookshelfWidget:_curatedMoveMenu(book)
                     if d then d:refresh() end
                 end }
             end
-            items[#items + 1] = { icon = UI.ICON_REMOVE, text = _("Remove from collection"), callback = takeOff }
-            blocks[#blocks + 1] = { type = "chips", items = items }
-            return { strip = strip(), blocks = blocks }
+            if #items > 0 then blocks[#blocks + 1] = { type = "chips", items = items } end
         end
+        local extras = {}
+        -- Cover forward, spine out or lying flat, this book: any Spines
+        -- shelf (_poseShelf).
+        if bw:_curatedPoseOffered() then
+            for _i, chip in ipairs(bw:_curatedPoseChips(fp, function()
+                bw:_curatedShow(fp)
+                if d then d:refresh() end
+            end)) do
+                extras[#extras + 1] = chip
+            end
+        end
+        if hand then
+            extras[#extras + 1] = { icon = UI.ICON_REMOVE, text = _("Remove from collection"), callback = takeOff }
+        end
+        -- Add ornament last (after the book's own actions, maintainer). Only
+        -- where a piece would show: a spine shelf's top level, with Modules >
+        -- On the shelf on.
+        local on_shelf = true
+        pcall(function()
+            local Store = require("lib/bookshelf_settings_store")
+            if Store.microOnShelf then on_shelf = Store.microOnShelf() and true or false end
+        end)
+        local top = not (bw._drilldown_path and #bw._drilldown_path > 0)
+        if on_shelf and top and bw._isSpineMode and bw:_isSpineMode() then
+            extras[#extras + 1] = { icon = UI.ICON_ORNAMENT, text = _("Add ornament") .. "\xE2\x80\xA6",
+                callback = standPiece }
+        end
+        if #extras > 0 then blocks[#blocks + 1] = { type = "chips", items = extras } end
         return { strip = strip(), blocks = blocks }
     end
     bw._tap_selected_fp = fp
@@ -1024,6 +1307,9 @@ function BookshelfWidget:_curatedMoveMenu(book)
         end,
     }
     local function onSwipeBook(ges)
+        -- Only a book that can move: on a sorted shelf the swipe turns the
+        -- page (onSwipeShelf).
+        if not (hand and bw:_curatedArrangeable()) then return false end
         local r = bw._shelfSlotRect and bw:_shelfSlotRect(fp)
         if not (r and r.x and ges and ges.pos and ges.pos:intersectWith(r)) then return false end
         local by = UI.swipeStep(ges.direction, mirrored)
@@ -1034,11 +1320,10 @@ function BookshelfWidget:_curatedMoveMenu(book)
     -- pickUp(other): that book is picked up instead, so a whole shelf can be
     -- arranged without leaving the menu.
     local function pickUp(other)
-        for _i, item in ipairs(bw._page_items or {}) do
-            if type(item) == "table" and item.filepath == other then
-                title = item.title or title
-                cur_book = item
-            end
+        local item = bw:_bookOnPage(other)
+        if item then
+            title = item.title or title
+            cur_book = item
         end
         if cur_book.filepath ~= other then cur_book = { filepath = other, title = title } end
         fp = other
@@ -1055,7 +1340,14 @@ function BookshelfWidget:_curatedMoveMenu(book)
         local frame = d.frame and d.frame.dimen
         if frame and ges.pos:intersectWith(frame) then return false end
         local target = bw:_curatedBookAt(ges.pos)
-        if not target or target == fp or not Curated().has(list, target) then return false end
+        if not target or target == fp then return false end
+        if hand then
+            if not Curated().has(list, target) then return false end
+        else
+            -- Any book on a sorted shelf, but a book: not a box, a folder
+            -- or a source's own entry, which no look changes.
+            if not plainBook((bw:_bookOnPage(target))) then return false end
+        end
         pickUp(target)
         return true
     end
@@ -1075,7 +1367,7 @@ function BookshelfWidget:_curatedMoveMenu(book)
     -- A hold on a pinned piece: the book and the piece trade places
     -- (maintainer), the book staying picked up.
     local function onHoldPiece(ges)
-        if not (ges and ges.pos and bw._shelfPieceAt) or not bw:_curatedArrangeable() then return false end
+        if not (ges and ges.pos and bw._shelfPieceAt) or not hand or not bw:_curatedArrangeable() then return false end
         local frame = d.frame and d.frame.dimen
         if frame and ges.pos:intersectWith(frame) then return false end
         local piece = bw:_shelfPieceAt(ges.pos)
@@ -1090,7 +1382,7 @@ function BookshelfWidget:_curatedMoveMenu(book)
         local frame = d.frame and d.frame.dimen
         if frame and ges.pos:intersectWith(frame) then return false end
         local other = bw:_curatedBookAt(ges.pos)
-        if not other or other == fp or not Curated().has(list, other) then return false end
+        if not hand or not other or other == fp or not Curated().has(list, other) then return false end
         after(bw:_curatedSwap(fp, other))
         return true
     end
@@ -1109,9 +1401,7 @@ function BookshelfWidget:_curatedMoveMenu(book)
         end
         -- A page turn drops the shelf's own selection: the book is still up.
         bw._tap_selected_fp = fp
-        for _i, item in ipairs(bw._page_items or {}) do
-            if type(item) == "table" and item.filepath == fp then bw:_curatedRedraw(); break end
-        end
+        if bw:_bookOnPage(fp) then bw:_curatedRedraw() end
         return true
     end
     local handle = d.handleEvent

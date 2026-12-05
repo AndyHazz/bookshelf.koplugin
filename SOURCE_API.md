@@ -96,6 +96,7 @@ A record is a plain Lua table with the same fields a book on the device has. The
 | `rating` | 1 to 5, or nil. |
 | `last_opened`, `last_read_time`, `added_time` | Unix times, for the sorts. |
 | `format` | Upper case, e.g. `"EPUB"`, `"CBZ"`. The Format filter compares it literally. |
+| `pose_key` | Optional. A key that stays the same when `filepath` changes (a book under your `remote_prefix` that becomes a file once downloaded). A look the reader sets by hand in Arrange (face out, spine out, lay flat) is kept under it, so it survives the download. Without it, the look is kept under `filepath`. |
 
 Bookshelf adds `source_kind = "<your id>"` to every record it gets from you, so it can find its way back. Anything else you put on a record is left alone and comes back to your hooks, so carry your own ids there.
 

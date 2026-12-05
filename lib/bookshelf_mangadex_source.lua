@@ -770,6 +770,9 @@ function M.chapterRecord(ch, manga, cover, read)
         description = manga and manga.description or nil,
         md_chapter = ch.id, md_manga = manga and manga.id or ch.manga_id,
         md_volume = ch.volume,
+        -- A look set by hand keeps its key when the chapter downloads and
+        -- its path becomes a file's (SpineShelf.poseKey).
+        pose_key = M.PREFIX .. "chapter/" .. ch.id,
     }
     if cover then
         rec.cover_image_path, rec.has_cover = cover, true
@@ -819,6 +822,7 @@ function M.volumeRecord(manga, vol, cover, read)
     local rec = {
         binding_hint = M.BINDING,
         filepath = dl and dl.path or (M.PREFIX .. "volume/" .. manga.id .. "/" .. vol.volume .. "/book"),
+        pose_key = M.PREFIX .. "volume/" .. manga.id .. "/" .. vol.volume .. "/book",
         title = label, display_title = label,
         authors = authors, author = authors[1],
         series_name = manga.title, series = manga.title,

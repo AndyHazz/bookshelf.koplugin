@@ -658,11 +658,12 @@ end
 -- heading(text, font_size, fgcolor) -> a section heading: grey, bold, upper
 -- case, a step smaller than the body, no line (the book popup's
 -- _sectionHeadingBar). fgcolor: on a card, Kit.headInk's.
-function Kit.heading(text, font_size, fgcolor)
+function Kit.heading(text, font_size, fgcolor, max_width)
     local BFont = require("lib/bookshelf_fonts")
     local face, bold = BFont:getFace("cfont", math.max(10, (font_size or 20) - 4), { bold = true })
     return TextWidget:new{ text = require("lib/bookshelf_text_segments").upper(text),
-        face = face, bold = bold, fgcolor = fgcolor or Blitbuffer.COLOR_DARK_GRAY }
+        face = face, bold = bold, fgcolor = fgcolor or Blitbuffer.COLOR_DARK_GRAY,
+        max_width = max_width }
 end
 
 -- headInk(ink) -> a card's heading colour for the card's own ink: on a black
@@ -679,14 +680,18 @@ end
 -- iconHeading(glyph, text, font_size, ink) -> a card's heading with its
 -- icon before it, on a line of their own, so the value under them has the
 -- card's whole width (maintainer). glyph nil: the heading alone.
-function Kit.iconHeading(glyph, text, font_size, ink)
-    local head = Kit.heading(text, font_size, Kit.headInk(ink))
-    if not glyph then return head end
+-- max_width (optional): the heading and its icon fit in it, the heading cut
+-- short with an ellipsis (a half card beside a cross, a long translation).
+function Kit.iconHeading(glyph, text, font_size, ink, max_width)
+    if not glyph then return Kit.heading(text, font_size, Kit.headInk(ink), max_width) end
     local icon = TextWidget:new{ text = glyph,
         face = require("ui/font"):getFace("symbols", math.max(10, (font_size or 20) - 2)),
         fgcolor = ink or Blitbuffer.COLOR_BLACK }
+    local gap = Space.px(8)
+    local head = Kit.heading(text, font_size, Kit.headInk(ink),
+        max_width and math.max(1, max_width - icon:getSize().w - gap) or nil)
     return HorizontalGroup:new{ align = "center", icon,
-        HorizontalSpan:new{ width = Space.px(8) }, head }
+        HorizontalSpan:new{ width = gap }, head }
 end
 
 -- hintText(text, font_size, width, align, o) -> grey secondary text: a hint

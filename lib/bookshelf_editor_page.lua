@@ -26,9 +26,11 @@
 --             on_change(v), big, big_label: the label and the value, then
 --             -  track  +  (-10 and +10 cards with big), with
 --             the range's ends and Default ticked under it (bookshelf_slider)
---   row       label, value, icon, callback, on, on_clear, half: a card reading
---             "label   value >"; on (a setting made) turns it black and
---             on_clear adds a cross beside it; half rows pair up two a line
+--   row       label, value, icon, callback, on, on_clear, half, stack: a card
+--             reading "label   value >"; on (a setting made) turns it black and
+--             on_clear adds a cross beside it; half rows pair up two a line;
+--             stack: always the label over the value, as the edit-shelf
+--             page's cards read (a pair stacks together)
 --   option    text, desc, icon, on, callback, links { {text, on, callback} },
 --             half: a card with a title and a grey line saying what it does,
 --             and small buttons at its right (Pick one >)
@@ -456,7 +458,7 @@ function Ctx:row(b, w, stacked)
     local h = self:cardH()
     local enabled = b.enabled ~= false
     local inner, ink, vt, fits = self:rowParts(b, w)
-    if stacked == nil then stacked = not fits end
+    if stacked == nil then stacked = (b.stack and true) or not fits end
     local cross_w = h
     if b.on and b.on_clear then w = w - cross_w - Space.px(6) end
     local body
@@ -464,7 +466,7 @@ function Ctx:row(b, w, stacked)
         -- The icon beside the label on a line of their own, the value under
         -- them across the card's whole width (maintainer).
         body = VerticalGroup:new{ align = "left",
-            Kit.iconHeading(b.icon, b.label, self.fs, ink),
+            Kit.iconHeading(b.icon, b.label, self.fs, ink, inner),
             VerticalSpan:new{ width = Space.px(4) },
             self:text(vt, { bold = true, fgcolor = ink, max_width = inner }) }
         h = body:getSize().h + 2 * Space.px(10)
@@ -636,7 +638,9 @@ local function stack(ctx, blocks, spacing)
                 local a_, b_ = run[j], run[j + 1]
                 local s_ = false
                 for _k, x in ipairs({ a_, b_ }) do
-                    if x and x.type == "row" and not select(4, ctx:rowParts(x, half_w)) then s_ = true end
+                    if x and x.type == "row" and (x.stack or not select(4, ctx:rowParts(x, half_w))) then
+                        s_ = true
+                    end
                 end
                 stacked[a_] = s_
                 if b_ then stacked[b_] = s_ end

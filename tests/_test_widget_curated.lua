@@ -385,7 +385,7 @@ end)
 
 -- ── Face out or spine out, book by book ───────────────────────────────────
 
-t.test("Face out and Lay flat are on offer on any hand-ordered Spines shelf", function()
+t.test("Face out and Lay flat are on offer on any Spines shelf", function()
     local self = shelf()
     tabs[2].spine_face_out = { favorites = true }
     eq(self:_curatedPoseOffered(), true, "a shelf facing out by reasons")
@@ -399,7 +399,9 @@ t.test("Face out and Lay flat are on offer on any hand-ordered Spines shelf", fu
     self = shelf({ spines = false })
     eq(self:_curatedPoseOffered(), false, "covers or a list: nothing to turn")
     self = shelf({ chip = "home" })
-    eq(self:_curatedPoseOffered(), false, "not a hand-ordered shelf")
+    eq(self:_curatedPoseOffered(), true, "a sorted shelf: looks, if not moves")
+    self._inBoxSet = function() return true end
+    eq(self:_curatedPoseOffered(), false, "inside a box set every book faces out")
     local src = io.open("lib/bookshelf_widget_curated.lua"):read("*a")
     local menu = src:match("\nfunction BookshelfWidget:_curatedMoveMenu%(book%)\n(.-)\nend\n")
     assert(menu:find("if bw:_curatedPoseOffered() then", 1, true), "the menu still asks for Choose for each book")
@@ -554,14 +556,17 @@ t.test("arranging a book: a tap on a pinned piece opens that piece's menu", func
     assert(menu:find('ev.ges == "hold" and onHoldPiece(ev)', 1, true), "a long-press on a piece does nothing")
 end)
 
-t.test("a piece's menu: a tap on a book of a hand-ordered shelf picks that book up", function()
+t.test("a piece's menu: a tap on a book Arrange can open on picks that book up", function()
     local menu = MSRC:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
     assert(menu, "_spineModuleMenu moved")
     local tap = menu:match("local function onTapOther%(ges%)(.-)\n    end\n")
     assert(tap, "from a piece's menu there is no way to a book but closing it")
     assert(tap:find("bw:_shelfPieceAt(ges.pos)", 1, true), "nor to another piece")
     assert(tap:find("bw:_curatedMoveMenu(", 1, true))
-    assert(tap:find("bw:_curatedList()", 1, true), "offered on a shelf whose books cannot be arranged")
+    -- Any Spines shelf, sorted ones too, but only a book Arrange opens on.
+    assert(tap:find("bw:_canArrangeBook(item)", 1, true), "a box or a folder taken for a book")
+    assert(not tap:find("bw:_curatedList()", 1, true), "back to Arrange on hand-ordered shelves only")
+    assert(tap:find("bw:_bookOnPage(fp)", 1, true), "a book standing in a run is not found")
     -- A tap switches; a hold swaps now (onHoldOther).
     assert(menu:find('ev.ges == "tap" and onTapOther(ev)', 1, true))
 end)
@@ -839,14 +844,17 @@ t.test("the Arrange menu: a tap picks a book up, a hold swaps, one line says so"
     assert(not menu:find("Tap a pinned ornament", 1, true), "the ornament line is still there")
     -- Maintainer: Add ornament last, so it does not split two book actions.
     local rm, add = menu:find('text = _("Remove from collection"), callback = takeOff }', 1, true),
-        menu:find("extras[#extras + 1] = add_ornament", 1, true)
+        menu:find('UI.ICON_ORNAMENT, text = _("Add ornament")', 1, true)
     assert(rm and add and rm < add, "Add ornament comes before Remove from collection")
     assert(menu:find('_("Remove from collection")', 1, true) and not menu:find('_("Take off shelf")', 1, true))
 end)
 
 t.test("the Arrange menu: a strip naming the collection, with Edit shelf and Edit book", function()
     local menu = WSRC:match("\nfunction BookshelfWidget:_curatedMoveMenu%(book%)\n(.-)\nend\n")
-    assert(menu:find('T(_("This shelf uses the %1 collection."), name)', 1, true), "no strip")
+    assert(menu:find('T(_("This shelf uses the %1 collection."), CuratedUI().collectionName(tab) or "")', 1, true),
+        "no strip")
+    assert(menu:find('require("lib/bookshelf_chip_editor").sortLine(TabModel().getById(bw.chip))', 1, true),
+        "a sorted shelf's strip does not name its sort")
     -- "Edit" with a book, as the ornament menu's "Edit" has the cup: the
     -- same short button in both (maintainer).
     assert(menu:find('label = _("Edit shelf")', 1, true)
@@ -859,8 +867,12 @@ t.test("the Arrange menu: a strip naming the collection, with Edit shelf and Edi
     assert(menu:find('label = _("Edit shelf")', 1, true) < menu:find('label = _("Edit"),', 1, true),
         "the Edit with its icon is not the right-hand button")
     assert(not menu:find('_("Book menu")', 1, true), "Book menu is still a chip")
-    local _a, n = menu:gsub("strip = strip%(%)", "")
-    eq(n, 2, "the strip is not on both pages")
+    -- One return for every page (moves, a collection not in order yet, a
+    -- sorted shelf), the strip with it.
+    local page = menu:match("local function page%(%)(.-)\n    end\n")
+    local _a, n = page:gsub("strip = strip%(%)", "")
+    local _r, rets = page:gsub("\n%s*return ", "")
+    eq(n, rets, "a page without the strip")
 end)
 
 -- Maintainer, PW5: Home changed to another collection from the editor kept
@@ -879,6 +891,392 @@ t.test("Edit shelf from either Arrange menu rebuilds the shelf after an edit", f
     local w = io.open("lib/bookshelf_widget.lua"):read("*a")
     local es = w:match("local function editShelf%(%)(.-)\n    end\n")
     assert(es and es:find("on_change = function(info) bw:_afterChipEdit(info) end", 1, true), "the piece's Arrange menu")
+end)
+
+-- Arrange on a sorted shelf: the looks and ornaments, no moves.
+t.test("a sorted shelf's books take looks set by hand, kept on that shelf", function()
+    local self = shelf({ chip = "home", reason_out = {} })
+    tabs[1].spine_face_out = { favorites = true }
+    eq(self:_curatedSetPose("B", "flat"), true)
+    eq(tabs[1].spine_poses.B, "flat")
+    eq(tabs[2].spine_poses, nil, "written to another shelf")
+    eq(self:_curatedPose("B"), "flat")
+    eq(self:_curatedSetPose("B", "reason"), true)
+    eq(tabs[1].spine_poses, nil)
+end)
+
+t.test("_arrangeShelf opens Arrange on the book picked out, else the first on the page", function()
+    local self = shelf({ chip = "home" })
+    local opened
+    self._curatedMoveMenu = function(_s, item) opened = item.filepath; return {} end
+    self._page_items = { { shelf_module = true, filepath = "M" }, { filepath = "A" }, { filepath = "B" },
+                         { filepath = "S", _series_box = true, books = {} } }
+    assert(self:_arrangeShelf())
+    eq(opened, "A", "not the first book (a piece or a box taken for one)")
+    self._tap_selected_fp = "B"
+    self:_arrangeShelf()
+    eq(opened, "B", "not the book picked out")
+    self = shelf({ chip = "home", spines = false })
+    self._page_items = { { filepath = "A" } }
+    eq(self:_arrangeShelf(), nil, "covers or a list: nothing to arrange")
+end)
+
+-- Arrange opened for real: the dialog hands back what it was given, and a
+-- stand-in for it takes the gestures. Every book on the page has a slot 100
+-- wide, side by side; a tap that reaches the dialog's own handler closes it.
+local function openArrange(self, book, page)
+    local spec
+    local d = { refreshed = 0 }
+    function d:refresh() self.refreshed = self.refreshed + 1 end
+    function d:_dismiss() self.dismissed = true end
+    function d.handleEvent() return "dialog" end
+    package.loaded["lib/bookshelf_page_dialog"] = { show = function(sp) spec = sp; return d end }
+    package.loaded["lib/bookshelf_module_grid_session"] = {
+        PAGE_PREV = "pp", PAGE_NEXT = "pn", CHEV_LEFT = "<", CHEV_RIGHT = ">" }
+    package.loaded["device"].isTouchDevice = function() return true end
+    package.loaded["lib/bookshelf_chip_editor"].sortLine = function(tab)
+        return tab and tab.sort_priority and ("Shelf sort: " .. tab.sort_priority[1].key) or nil
+    end
+    self._page_items = page
+    local rects = {}
+    for i, it in ipairs(page) do rects[it.filepath or it.id] = { x = (i - 1) * 100, y = 0, w = 100, h = 100 } end
+    self._shelfSlotRect = function(_s, fp) return rects[fp] end
+    if not self:_curatedMoveMenu(book) then return nil end
+    local m = { d = d }
+    function m.texts()
+        local out = {}
+        for _i, b in ipairs(spec.page().blocks) do
+            if b.type == "summary" then out[#out + 1] = "[why]" end
+            if b.type == "hint" then out[#out + 1] = "[hint]" end
+            for _j, it in ipairs(b.items or {}) do out[#out + 1] = it.text end
+        end
+        return table.concat(out, ",")
+    end
+    function m.strip() return spec.page().strip[1].text end
+    function m.title() return spec.title() end
+    -- A gesture on the slot of the k-th thing on the page.
+    function m.on(ges, k, dir)
+        local pos = { x = (k - 1) * 100 + 50, y = 50 }
+        function pos.intersectWith(p, r) return r ~= nil and p.x >= r.x and p.x < r.x + r.w and p.y >= r.y and p.y < r.y + r.h end
+        return d:handleEvent({ handler = "onGesture", args = { { ges = ges, pos = pos, direction = dir } } })
+    end
+    return m
+end
+
+t.test("Arrange on a sorted shelf: the looks and an ornament, nothing that moves", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    tabs[1].sort_priority = { { key = "title" } }
+    local m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" }, { filepath = "B" } })
+    assert(m, "Arrange did not open on a sorted shelf")
+    eq(m.texts(), "Face out,Lay flat,Add ornament\xE2\x80\xA6")
+    eq(m.strip(), "Shelf sort: title", "the strip does not say why its books stay put")
+    -- A level inside the shelf: pieces stand on the top level only.
+    self._drilldown_path = { { kind = "author" } }
+    m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" } })
+    eq(m.texts(), "Face out,Lay flat")
+end)
+
+t.test("Arrange on a collection's shelf: moves when it is in its own order, else why", function()
+    local self = shelf({})
+    self._drilldown_path = {}
+    local m = openArrange(self, { filepath = "B", title = "B" }, { { filepath = "A" }, { filepath = "B" } })
+    eq(m.texts(), "Start,Page,Left,Right,Page,End,[hint],Face out,Lay flat,Remove from collection,Add ornament\xE2\x80\xA6")
+    assert(m.strip():find("mine", 1, true) or m.strip():find("collection", 1, true), m.strip())
+    self = shelf({ sort = { { key = "title" } } })
+    self._drilldown_path = {}
+    m = openArrange(self, { filepath = "B", title = "B" }, { { filepath = "A" }, { filepath = "B" } })
+    eq(m.texts(), "[why],Sort by collection order,Face out,Lay flat,Remove from collection,Add ornament\xE2\x80\xA6")
+end)
+
+t.test("Arrange on a sorted shelf: a tap picks up a book, never a box; a swipe turns the page", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    local turned = 0
+    self._paginateNext = function() turned = turned + 1 end
+    local m = openArrange(self, { filepath = "A", title = "A" },
+        { { filepath = "A", title = "A" }, { filepath = "B", title = "B" },
+          { filepath = "S", _series_box = true, books = {} }, { filepath = "N", is_opds_nav = true } })
+    eq(m.on("tap", 2), true)
+    eq(self._tap_selected_fp, "B", "a tap on another book did not pick it up")
+    eq(m.title(), "Arrange: B")
+    eq(m.on("tap", 3), "dialog", "a series box was picked up")
+    eq(m.on("tap", 4), "dialog", "a source's folder was picked up")
+    eq(self._tap_selected_fp, "B")
+    -- On the picked-up book a swipe does not step it: it turns the page.
+    local before = saves
+    eq(m.on("swipe", 2, "west"), true)
+    eq(turned, 1, "the page did not turn")
+    eq(saves, before, "a sorted shelf's book was moved")
+    -- A hold swaps nothing on a sorted shelf.
+    eq(m.on("hold", 1), "dialog")
+    eq(saves, before)
+end)
+
+t.test("Arrange on a collection's own order: a swipe on the book steps it", function()
+    local self = shelf({})
+    self._drilldown_path = {}
+    self._curatedShow = function() end
+    local m = openArrange(self, { filepath = "B", title = "B" }, { { filepath = "A" }, { filepath = "B" } })
+    eq(m.on("swipe", 2, "east"), true)
+    eq(table.concat(coll, " "), "A C B D", "a swipe did not step the book")
+end)
+
+t.test("Arrange opens only on a plain book of a Spines shelf, and not inside a box set", function()
+    local self = shelf({ chip = "home" })
+    eq(self:_canArrangeBook({ filepath = "A" }), true)
+    eq(self:_canArrangeBook({ filepath = "T", is_folder = true }), false, "a MangaDex title")
+    eq(self:_canArrangeBook({ filepath = "id://nav/x", is_opds_nav = true, source_nav = true }), false)
+    eq(self:_canArrangeBook({ filepath = "S", _series_box = true }), false)
+    eq(self:_canArrangeBook({ filepath = "+", add_subshelf = true }), false)
+    self._page_items = { { filepath = "N", is_opds_nav = true }, { filepath = "A" } }
+    eq(self:_arrangeTarget().filepath, "A", "a source's folder taken for a book")
+    self._inBoxSet = function() return true end
+    eq(self:_arrangeTarget(), nil, "inside a box set no look can be set")
+    eq(self:_arrangeShelf(), nil)
+    -- A collection's shelf opens on one of its own books first.
+    self = shelf({})
+    self._page_items = { { filepath = "X" }, { filepath = "B" } }
+    eq(self:_arrangeTarget().filepath, "B")
+    -- Not inside one of its box sets either: Arrange opens there with no
+    -- look to set.
+    self._inBoxSet = function() return true end
+    eq(self:_arrangeTarget(), nil, "a collection's box set: a looks-only Arrange lands on a menu with no looks")
+    -- Only what the page shows.
+    self = shelf({ chip = "home" })
+    self._page_items = { { shelf_module = true, filepath = "M" }, { filepath = "A" } }
+    self._spine_shown = 1
+    eq(self:_arrangeTarget(), nil, "a book past the page's end")
+end)
+
+t.test("a look that pushes the book off the page on a sorted shelf turns to its page", function()
+    local self = shelf({ chip = "home" })
+    local list = { { filepath = "A" }, { filepath = "B" }, { filepath = "C" }, { filepath = "D" } }
+    self._spineCachedFetch = function() return list end
+    -- The pages as the shelf draws them, by cursor; a turn as a swipe turns.
+    local pages = { [1] = { "A", "B", "C" } }
+    local steps = {}
+    self._spineStep = function(s, dir) steps[#steps + 1] = dir; s._cursor = dir > 0 and 3 or 1 end
+    self._swapShelvesInPlace = function(s)
+        s.swapped = (s.swapped or 0) + 1
+        s._spine_page_books = {}
+        for _i, fp in ipairs(pages[s._cursor] or {}) do s._spine_page_books[#s._spine_page_books + 1] = { filepath = fp } end
+    end
+    self._cursor = 1
+    self:_curatedShow("C")
+    eq(self._cursor, 1, "the page turned with the book still on it")
+    eq(#steps, 0)
+    -- C faced out: too wide for page 1 now; page 2 starts with it.
+    pages = { [1] = { "A", "B" }, [3] = { "C", "D" } }
+    self.swapped = 0
+    self:_curatedShow("C")
+    eq(table.concat(steps, ","), "1", "not turned forward a page")
+    eq(self._cursor, 3, "the page did not follow the book")
+    eq(self._tap_selected_fp, "C")
+end)
+
+-- A group's run cut by a page break (a big author, a MangaDex title with
+-- series boxes off): the page holds only some of its books.
+t.test("a run cut by a page break: only its books drawn here count as on the page", function()
+    local self = shelf({ chip = "home" })
+    local v = {}
+    for i = 1, 6 do v[i] = { filepath = "V" .. i, title = "Vol. " .. i } end
+    local g = { filepath = "G", is_folder = true, books = v }
+    -- Page 2 starts partway through G: V1 and V2 stood on page 1.
+    self._page_items = { g }
+    self._spine_page_books = { v[3], v[4], v[5], v[6] }
+    eq(self:_arrangeTarget().filepath, "V3", "opened on a book drawn on the page before")
+    eq(self:_bookOnPage("V1"), nil)
+    -- A page ending partway through G: A, then V1 and V2; V2 picked out.
+    self._page_items = { { filepath = "A" }, g }
+    self._spine_page_books = { { filepath = "A" }, v[1], v[2] }
+    self._spine_shown = 1
+    self._tap_selected_fp = "V2"
+    eq(self:_arrangeTarget(true).filepath, "V2", "the book picked out passed over")
+end)
+
+t.test("a look on a book still drawn at the page's end leaves the page where it is", function()
+    local self = shelf({ chip = "home" })
+    local v = { { filepath = "V1" }, { filepath = "V2" }, { filepath = "V3" } }
+    local list = { { filepath = "A" }, { filepath = "G", books = v } }
+    self._spineCachedFetch = function() return list end
+    local stepped = 0
+    self._spineStep = function() stepped = stepped + 1 end
+    self._swapShelvesInPlace = function(s) s._spine_page_books = { list[1], v[1], v[2] } end
+    self._cursor, self._spine_shown = 1, 1
+    self:_curatedShow("V2")
+    eq(stepped, 0, "turned away from a page the book is on")
+    eq(self._cursor, 1)
+    -- A run that fills the page: a book pushed past its end is followed.
+    self._swapShelvesInPlace = function(s) s._spine_page_books = { v[1] } end
+    self._spineStep = function(s, dir)
+        stepped = stepped + dir
+        s._swapShelvesInPlace = function(s2) s2._spine_page_books = { v[2], v[3] } end
+    end
+    self._cursor = 2
+    list = { { filepath = "A" }, { filepath = "G", books = v } }
+    self:_curatedShow("V2")
+    eq(stepped, 1, "a book pushed onto the next page was not followed")
+end)
+
+t.test("a book from before the page's skip is followed back a page", function()
+    local self = shelf({ chip = "home" })
+    local v = { { filepath = "V1" }, { filepath = "V2" }, { filepath = "V3" } }
+    self._spineCachedFetch = function() return { { filepath = "G", books = v } } end
+    self._spineSkip = function() return 2 end
+    local dirs = {}
+    self._spineStep = function(_s, dir) dirs[#dirs + 1] = dir end
+    self._swapShelvesInPlace = function(s) s._spine_page_books = (#dirs > 0) and { v[1], v[2] } or { v[3] } end
+    self._cursor = 1
+    self:_curatedShow("V2")
+    eq(table.concat(dirs, ","), "-1", "not turned back to the page it stands on")
+end)
+
+t.test("a tap finds the book under it by position on Spines, a box set's books left out", function()
+    local self = shelf({ chip = "home" })
+    local at
+    self._shelfBookAtPos = function() return at end
+    self._shelfSlotRect = function() return nil end
+    self._spine_page_books = { { filepath = "X" }, { filepath = "X" } }
+    at = "X"
+    eq(self:_curatedBookAt({}), "X", "the second copy of a book standing twice missed")
+    at = "INBOX"
+    eq(self:_curatedBookAt({}), nil, "a book inside a box set picked up")
+end)
+
+t.test("a look set by hand is kept under the book's own key, which survives a download", function()
+    local self = shelf({ chip = "home" })
+    tabs[1].spine_face_out = { favorites = true }
+    self._spine_page_books = { { filepath = "/dl/ch1.cbz", pose_key = "mangadex://chapter/1" } }
+    eq(self:_curatedSetPose("/dl/ch1.cbz", "flat"), true)
+    eq(tabs[1].spine_poses["mangadex://chapter/1"], "flat")
+    eq(tabs[1].spine_poses["/dl/ch1.cbz"], nil, "kept under the path the download changes")
+    eq(self:_curatedPose("/dl/ch1.cbz"), "flat")
+end)
+
+t.test("_arrangeShelf: any view for View mode's Arrange books card, looks only without any", function()
+    local self = shelf({ spines = false })
+    local opened
+    self._curatedMoveMenu = function(_s, item) opened = item.filepath; return {} end
+    self._page_items = { { filepath = "A" } }
+    eq(self:_arrangeShelf(), nil, "a looks-only Arrange opened on a Covers shelf")
+    assert(self:_arrangeShelf(true), "the card closed the editor onto nothing")
+    eq(opened, "A")
+    -- Off Spines a Spines page's count is left over: it does not cut the page.
+    self._spine_shown = 1
+    self._page_items = { { filepath = "X" }, { filepath = "B" } }
+    eq(self:_arrangeTarget(true).filepath, "B")
+end)
+
+t.test("an author's run with series boxes: its loose books, never one in its box", function()
+    local self = shelf({ chip = "home" })
+    local b1, b2, b3 = { filepath = "b1" }, { filepath = "b2" }, { filepath = "b3" }
+    self._page_items = { { filepath = "AU", books = { b1, b2, b3 },
+        _series_display_books = { { _series_box = true, books = { b1, b2 } }, b3 } } }
+    eq(self:_arrangeTarget().filepath, "b3")
+    eq(self:_bookOnPage("b1"), nil, "a book inside the box taken as on the shelf")
+end)
+
+
+t.test("a book standing twice (a shelf of shelves): the copy on the page on screen", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    self._spineCachedFetch = function() return {
+        { filepath = "A" }, { filepath = "B" }, { shelf_module = true, id = "sm_1" }, { filepath = "A" }, { filepath = "C" } } end
+    self._cursor, self._spine_shown = 3, 3
+    eq((self:_shelfPos("A")), 4)
+    eq(self:_shelfBookPlace("A"), 3, "the first copy, on another page")
+    self._cursor = 1
+    eq((self:_shelfPos("A")), 1)
+end)
+
+t.test("an ornament added inside a stack of flat books goes past it", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    self._spineCachedFetch = function() return {
+        { filepath = "A" }, { filepath = "B" }, { filepath = "C" }, { filepath = "D" } } end
+    self._spineLiesFlatAt = function() return function(k) return k == 2 or k == 3 end end
+    eq(self:_shelfStandPiece("B", { name = "x.png" }).after, 3, "B and C split by the piece")
+    eq(self:_shelfStandPiece("A", { name = "x.png" }).after, 1, "moved off a book outside the stack")
+    -- A piece already standing in the stack split it: the new one joins it.
+    tabs[1].shelf_modules = { { id = "sm_9", after = 2 } }
+    eq(self:_shelfStandPiece("B", { name = "x.png" }).after, 2)
+end)
+
+-- A group's books side by side on Spines (an author, a series, a MangaDex
+-- title with series boxes off): the page item is the group, its books stand
+-- as a run, and Arrange reaches each of them.
+t.test("a book standing in a group's run can be found, picked up and given a look", function()
+    local self = shelf({ chip = "home" })
+    local vol1, vol2 = { filepath = "md://v1", title = "Vol. 1", md_volume_book = true },
+                       { filepath = "md://v2", title = "Vol. 2", md_volume_book = true }
+    local title = { filepath = "mangadex://manga/x", is_folder = true, is_opds_nav = true,
+                    source_nav = true, source_series = true, books = { vol1, vol2 } }
+    self._page_items = { title, { filepath = "B", title = "B" } }
+    eq(self:_bookOnPage("md://v2"), vol2)
+    eq(self:_arrangeTarget(), vol1, "the title's volumes not taken for books")
+    self._tap_selected_fp = "md://v2"
+    eq(self:_arrangeTarget(), vol2)
+    -- A box set stands whole: no book of it is on the shelf.
+    self._page_items = { { _series_box = true, books = { vol1 } }, { filepath = "B" } }
+    eq(self:_bookOnPage("md://v1"), nil)
+    -- Nor on Covers or in a list, where a group is one tile.
+    self = shelf({ chip = "home", spines = false })
+    self._page_items = { title }
+    eq(self:_bookOnPage("md://v1"), nil)
+end)
+
+t.test("Arrange on a run: a tap on another of its books picks that one up", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    local vol1, vol2 = { filepath = "V1", title = "Vol. 1" }, { filepath = "V2", title = "Vol. 2" }
+    local m = openArrange(self, vol1, { vol1, vol2 })
+    -- The page as the shelf has it: the group, its books in its run.
+    self._page_items = { { filepath = "T", is_folder = true, is_opds_nav = true, books = { vol1, vol2 } } }
+    eq(m.on("tap", 2), true, "a tap on a book of the run did nothing")
+    eq(self._tap_selected_fp, "V2")
+    eq(m.title(), "Arrange: Vol. 2")
+end)
+
+t.test("a piece stood beside a book in a run goes after the whole run", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    self._spineCachedFetch = function() return {
+        { filepath = "A" }, { filepath = "T", books = { { filepath = "V1" }, { filepath = "V2" } } }, { filepath = "C" } } end
+    eq(self:_shelfBookPlace("V1"), 2)
+    eq(self:_shelfStandPiece("V1", { name = "x.png" }).after, 2)
+end)
+
+t.test("Arrange books opens on a collection's shelf in any view, looks only on Spines", function()
+    local self = shelf({ spines = false })
+    self._page_items = { { filepath = "A" }, { filepath = "B" } }
+    eq(self:_arrangeTarget(), nil, "a looks-only Arrange on a shelf whose books take no look")
+    eq(self:_arrangeTarget(true).filepath, "A", "a collection's Covers shelf cannot be arranged")
+    self = shelf({ chip = "home", spines = false })
+    self._page_items = { { filepath = "A" } }
+    eq(self:_arrangeTarget(true), nil, "a sorted Covers shelf has nothing to arrange")
+    -- Inside a box set on a collection's shelf: its moves (and why not), no looks.
+    self = shelf({})
+    self._inBoxSet = function() return true end
+    self._page_items = { { filepath = "B" } }
+    eq(self:_arrangeTarget(), nil)
+    eq(self:_arrangeTarget(true).filepath, "B")
+end)
+
+t.test("an ornament stood beside a book on a sorted shelf goes after its place", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    self._spineCachedFetch = function() return {
+        { filepath = "A" }, { shelf_module = true, id = "sm_1" }, { filepath = "B" }, { filepath = "C" } } end
+    tabs[1].shelf_modules = { { id = "sm_1", type = "module", module = "ornament", ornament = "x.png", after = 1, w = 1 } }
+    local made = self:_shelfStandPiece("C", { name = "Festive/Nutcracker.png" })
+    assert(made, "no piece")
+    eq(made.after, 3, "a pinned piece counted as a book")
+    eq(made.id, "sm_2")
+    eq(tabs[1].shelf_modules[1], made, "not first of the pieces after the book")
+    eq(self:_shelfStandPiece("Z", { name = "x" }), nil, "a book not on the shelf")
+    self._drilldown_path = { { kind = "author" } }
+    eq(self:_shelfBookPlace("C"), nil, "pieces stand on a shelf's top level only")
 end)
 
 t.done()

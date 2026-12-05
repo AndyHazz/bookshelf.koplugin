@@ -603,7 +603,19 @@ local function openFaceOut(draft)
         end
         error("no " .. text .. " chip")
     end
-    return { spec = spec, chip = chip,
+    local function block(want)
+        for _i, b in ipairs(spec.page().blocks) do
+            if b.label == want or b.text == want then return b end
+        end
+    end
+    local function hints()
+        local out = {}
+        for _i, b in ipairs(spec.page().blocks) do
+            if b.type == "hint" then out[#out + 1] = b.text end
+        end
+        return table.concat(out, "|")
+    end
+    return { spec = spec, chip = chip, block = block, hints = hints,
              refreshed = function() return refreshed end,
              changes = function() return changes end }
 end
@@ -646,6 +658,99 @@ t.test("face out: a reason picked over Choose for each book drops its flat books
     assert(sp.recent, "the reason was not stored")
     eq(sp.chosen, nil); eq(sp.spine, nil)
     eq(sp.flat, nil, "the books laid flat are kept beside a reason that never reads them")
+end)
+
+-- Arrange books: a card beside Face out on the View mode page (maintainer:
+-- the two side by side, tidily, rather than a card of its own on the front
+-- page). Editor._arrangeCard(draft, arrange) -> the card, or nil.
+local function withUI(fn)
+    local UM = package.loaded["ui/uimanager"]
+    local shown = {}
+    local old_show = UM.show
+    UM.show = function(_s, w) shown[#shown + 1] = w end
+    package.loaded["ui/widget/confirmbox"] = { new = function(_c, o) o.kind = "confirm"; return o end }
+    package.loaded["ui/widget/infomessage"] = { new = function(_c, o) o.kind = "info"; return o end }
+    local ok, err = pcall(fn, shown)
+    UM.show = old_show
+    assert(ok, err)
+end
+
+t.test("arrange card: names what it does, then how many books are set by hand", function()
+    local ctl = { ready = function() return true end, open = function() return true end,
+                  moves = function() return false end }
+    local card = Editor._arrangeCard({}, ctl)
+    eq(card.label, "Arrange books"); eq(card.value, "Face out or lay flat")
+    eq(card.on, false); eq(card.half, true); eq(card.stack, true)
+    eq(card.icon, "\u{E740}", "not Arrange's own arrow, as on the Sort card")
+    ctl.moves = function() return true end
+    eq(Editor._arrangeCard({}, ctl).value, "Move, face out or lay flat", "a collection's shelf moves its books too")
+    card = Editor._arrangeCard({ spine_poses = { ["/a"] = "out", ["/b"] = "flat", ["/c"] = "bogus" } }, ctl)
+    eq(card.value, "2 set by hand"); eq(card.on, true)
+end)
+
+t.test("arrange card: a tap opens Arrange, or says there is nothing to arrange", function()
+    local asked, ready = {}, true
+    local ctl = { moves = function() return false end,
+                  open = function(any) asked[#asked + 1] = any; return ready end }
+    withUI(function(shown)
+        Editor._arrangeCard({}, ctl).callback()
+        eq(asked[1], true, "a collection's shelf in Covers would close onto nothing")
+        eq(#shown, 0)
+        ready = false
+        Editor._arrangeCard({}, ctl).callback()
+        eq(shown[1] and shown[1].text, "Nothing on the page on screen can be set by hand.")
+        ctl.moves = function() return true end
+        Editor._arrangeCard({}, ctl).callback()
+        eq(shown[2] and shown[2].text, "Nothing on the page on screen can be arranged.")
+    end)
+end)
+
+t.test("arrange card: the cross resets the books set by hand, after asking", function()
+    local changed = 0
+    local draft = { spine_poses = { ["/a"] = "spine" } }
+    withUI(function(shown)
+        Editor._arrangeCard(draft, nil, function() changed = changed + 1 end).on_clear()
+        assert(shown[1] and shown[1].ok_callback, "reset without asking")
+        eq(shown[1].text, "Reset every book set by hand to this shelf's Face out?")
+        eq(shown[1].ok_text, "Reset")
+        eq(draft.spine_poses["/a"], "spine", "reset before the answer")
+        shown[1].ok_callback()
+    end)
+    eq(draft.spine_poses, nil)
+    eq(changed, 1, "the reset was not saved")
+end)
+
+t.test("arrange card: away from the shelf on screen, only its count and cross, or none at all", function()
+    local card = Editor._arrangeCard({ spine_poses = { ["/a"] = "out" } }, nil)
+    eq(card.value, "1 set by hand"); eq(card.callback, nil, "a tap that opens nothing")
+    assert(card.on_clear, "old looks can't be cleared")
+    eq(Editor._arrangeCard({}, nil), nil, "a card that does nothing")
+end)
+
+t.test("the editor checks Arrange can open before closing", function()
+    local ctl = editor_src:match("local arrange_ctl = %(opts%.bw and opts%.bw%.chip == tab_id.-\n        } or nil\n")
+    assert(ctl, "the editor's arrange moved")
+    assert(ctl:find("not draft.card_only", 1, true), "offered for a card's own shelf")
+    local open = ctl:match("open = function%(any%)(.-)end,")
+    assert(open, "no open")
+    local check, fin = open:find("_arrangeTarget(any)", 1, true), open:find("finish()", 1, true)
+    assert(check and fin and check < fin, "the editor closes before asking whether Arrange can open")
+    assert(open:find("opts.bw:_arrangeShelf(any)", 1, true))
+    local moves = ctl:match("moves = function%(%)(.-)\n            end,")
+    assert(moves and moves:find('return ok == true or why == "unordered"', 1, true),
+        "Move promised on a shelf sorted another way or boxing its series")
+    assert(not ctl:find("ready = ", 1, true), "an arrange ready() nothing calls")
+    assert(editor_src:find("arrange = arrange_ctl,", 1, true), "View mode does not get the editor's arrange")
+end)
+
+t.test("the front page has no Arrange card, and Face out no book-by-book section", function()
+    assert(not editor_src:find("local arrange_row", 1, true), "the front page still has its own Arrange card")
+    assert(not editor_src:find('_("Face out and lay flat by hand")', 1, true))
+    local fo = editor_src:match("\nfunction Editor:_openFaceOut%b()(.-)\nend\n")
+    assert(fo, "_openFaceOut moved")
+    assert(not fo:find('_("Book by book")', 1, true) and not fo:find('_("Set by hand")', 1, true),
+        "Face out still has its own Set by hand row")
+    assert(editor_src:find("\nfunction Editor:_openFaceOut(draft, on_change)\n", 1, true), "Face out still takes arrange")
 end)
 
 t.test("face out: no tap closes the page", function()
@@ -693,6 +798,55 @@ local function openStyle(draft, chrome, section)
     function p.changes() return changes end
     return p
 end
+
+-- View mode's first line: Face out and Arrange books side by side, built as
+-- the page lays them out.
+local function indexOf(blocks, label)
+    for i, b in ipairs(blocks) do if b.label == label then return i, b end end
+end
+
+t.test("View mode: Face out and Arrange books side by side, label over value", function()
+    local ctl = { open = function() return true end, moves = function() return false end }
+    local p = openStyle({ view_mode = "spines" }, { arrange = ctl }, "Spines")
+    local blocks = p.blocks()
+    local i, fo = indexOf(blocks, "Face out")
+    local j, ar = indexOf(blocks, "Arrange books")
+    assert(fo and ar, "the pair is missing")
+    eq(j, i + 1, "Arrange books is not right beside Face out")
+    eq(fo.half, true); eq(fo.stack, true); eq(ar.half, true); eq(ar.stack, true)
+    -- Away from the shelf on screen with nothing set by hand: Face out alone,
+    -- across the page as before.
+    p = openStyle({ view_mode = "spines" }, nil, "Spines")
+    i, fo = indexOf(p.blocks(), "Face out")
+    eq(fo.half, nil); eq(fo.stack, nil)
+    eq(indexOf(p.blocks(), "Arrange books"), nil, "a card that does nothing")
+end)
+
+t.test("View mode: Face out leaves the books set by hand to the card beside it", function()
+    local ctl = { open = function() return true end, moves = function() return false end }
+    local draft = { view_mode = "spines", spine_face_out = "favorites", spine_poses = { ["/a"] = "out" } }
+    local p = openStyle(draft, { arrange = ctl }, "Spines")
+    eq(select(2, indexOf(p.blocks(), "Face out")).value, "Favorites", "By hand said twice")
+    eq(select(2, indexOf(p.blocks(), "Arrange books")).value, "1 set by hand")
+    -- The front page's summary still says the whole of it.
+    eq(Editor._faceOutText(draft), "Favorites + By hand")
+end)
+
+t.test("View mode: a 6.7.0 Choose for each book shelf's turned books are counted and reset there", function()
+    local ctl = { open = function() return true end, moves = function() return false end }
+    local draft = { view_mode = "spines", spine_face_out = { chosen = true,
+        spine = { ["/a"] = true, ["/b"] = true }, flat = { ["/c"] = true } } }
+    local p = openStyle(draft, { arrange = ctl }, "Spines")
+    local _j, ar = indexOf(p.blocks(), "Arrange books")
+    eq(ar.value, "3 set by hand", "the old shape went uncounted until Face out was opened")
+    eq(draft.spine_face_out, "all", "not moved over to hand-set looks")
+    withUI(function(shown)
+        ar.on_clear(); shown[1].ok_callback()
+    end)
+    eq(draft.spine_poses, nil)
+    local ShelfPoses = dofile("lib/bookshelf_shelf_poses.lua")
+    eq(ShelfPoses.posesOf(draft), nil, "the old sets survived the reset")
+end)
 
 t.test("shelf style: binding and series boxes are independent, applied as picked", function()
     local draft = { view_mode = "spines" }
@@ -1155,6 +1309,16 @@ t.test("a Favorites shelf's Sort page offers Collection order", function()
     local src = io.open("lib/bookshelf_chip_editor.lua"):read("*a")
     assert(src:find('if kind == "collection" or kind == "favorites" then', 1, true),
         "Collection order is offered to collection shelves only")
+end)
+
+t.test("sortLine names a shelf's first sort as the Sort card does", function()
+    local line = Editor.sortLine({ source = { kind = "library" }, sort_priority = { { key = "title" } } })
+    eq(line, "Shelf sort: Title")
+    assert(not line:find(",", 1, true), "more than the first level: " .. line)
+    local rev = Editor.sortLine({ source = { kind = "library" }, sort_priority = { { key = "title", reverse = true } } })
+    assert(rev ~= line and rev:find("(", 1, true), "the direction is not named: " .. tostring(rev))
+    eq(Editor.sortLine({ sort_priority = {} }), nil)
+    eq(Editor.sortLine(nil), nil)
 end)
 
 t.done()

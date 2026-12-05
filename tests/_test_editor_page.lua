@@ -133,4 +133,22 @@ t.test("a stepper's - and + are grey cards, as the ornament menu's", function()
     assert(style:find("an outline chooses or commits", 1, true), "STYLE.md does not give the rule")
 end)
 
+t.test("a row with stack reads label over value, and its pair with it", function()
+    local src = io.open("lib/bookshelf_editor_page.lua"):read("*a")
+    local row = src:match("\n(function Ctx:row%(b, w, stacked%).-\nend)\n")
+    assert(row, "Ctx:row moved")
+    assert(row:find("if stacked == nil then stacked = (b.stack and true) or not fits end", 1, true),
+        "a lone stack row lays out side by side when it fits")
+    local pairing = src:match("\nlocal function stack%(ctx, blocks, spacing%)(.-)\nend\n")
+    assert(pairing and pairing:find('x.type == "row" and (x.stack or not select(4, ctx:rowParts(x, half_w)))', 1, true),
+        "a stack row's partner lays out side by side, the pair two heights")
+    assert(src:find("stack: always the label over the value", 1, true), "the block list does not say what stack does")
+    -- The heading fits the card too, beside a cross or in a long translation.
+    assert(row:find("Kit.iconHeading(b.icon, b.label, self.fs, ink, inner)", 1, true), "the heading runs past the card")
+    local kit = io.open("lib/bookshelf_popup_kit.lua"):read("*a")
+    local ih = kit:match("\nfunction Kit%.iconHeading%(glyph, text, font_size, ink, max_width%)(.-)\nend\n")
+    assert(ih and ih:find("max_width - icon:getSize().w - gap", 1, true), "the icon's room is not taken off the heading")
+    assert(kit:find("max_width = max_width }", 1, true), "Kit.heading drops its max width")
+end)
+
 t.done()

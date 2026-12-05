@@ -8014,9 +8014,10 @@ function BookshelfWidget:_spineModuleMenu(entry)
         return false
     end
     -- A tap (or a hold) on another thing on the shelf goes to that thing's
-    -- menu: another piece's, or, on a hand-ordered shelf, a book's Arrange
-    -- menu, which comes back here for a tap on a piece. One way of working
-    -- for both (maintainer). A tap anywhere else closes the menu, as before.
+    -- menu: another piece's, or a book's Arrange menu (any Spines shelf:
+    -- _canArrangeBook), which comes back here for a tap on a piece. One way
+    -- of working for both (maintainer). A tap anywhere else closes the menu,
+    -- as before.
     local function onTapOther(ges)
         if not (ges and ges.pos) then return false end
         local frame = d.frame and d.frame.dimen
@@ -8028,17 +8029,13 @@ function BookshelfWidget:_spineModuleMenu(entry)
             bw:_spineModuleMenu(piece)
             return true
         end
-        if not (bw._curatedList and bw:_curatedList() and bw._curatedBookAt) then return false end
+        if not (bw._canArrangeBook and bw._curatedBookAt and bw._bookOnPage) then return false end
         local fp = bw:_curatedBookAt(ges.pos)
-        if not fp then return false end
-        for _i, item in ipairs(bw._page_items or {}) do
-            if type(item) == "table" and item.filepath == fp then
-                UIManager:close(d)
-                bw:_curatedMoveMenu(item)
-                return true
-            end
-        end
-        return false
+        local item = fp and bw:_bookOnPage(fp)
+        if not (item and bw:_canArrangeBook(item)) then return false end
+        UIManager:close(d)
+        bw:_curatedMoveMenu(item)
+        return true
     end
     -- A hold on another piece, or (on a hand-ordered shelf) a book: the two
     -- trade places, this piece staying the one arranged (maintainer: "the
@@ -12555,6 +12552,35 @@ function BookshelfWidget:_shelfSlotRect(fp)
         end
     end
     return found
+end
+
+-- _shelfBookAtPos(pos) -> the path of the book drawn under a point in the
+-- shelf's rows, or nil. By position, where _shelfSlotRect goes by path: a
+-- book standing twice on one page (in two genres, under two authors) has two
+-- slots, and a look-up by path finds the first only. A book lying in a stack
+-- is found by its stand-in in the row's registry, ahead of the stack widget
+-- (whose .book is its top one).
+function BookshelfWidget:_shelfBookAtPos(pos)
+    local d = self._shelf_dims
+    if not (pos and self._inner_vgroup and d) then return nil end
+    local function inside(dm) return dm and dm.w and dm.h and dm.h > 0 and pos:intersectWith(dm) end
+    local found
+    local function walk(node, depth)
+        if found or type(node) ~= "table" or depth > 8 then return end
+        local b = rawget(node, "book")
+        if b and b.filepath and inside(rawget(node, "dimen")) then found = b.filepath return end
+        for i = 1, #node do walk(node[i], depth + 1) end
+    end
+    for r = 1, (d.n_shelves or 1) do
+        local row = self._inner_vgroup[(d.shelf_top_idx or 1) + 2 * (r - 1)]
+        local slots = type(row) == "table" and rawget(row, "_slots_by_fp")
+        for fp, px in pairs(type(slots) == "table" and slots or {}) do
+            if type(px) == "table" and not px.entry and inside(px.dimen) then return fp end
+        end
+        walk(row, 0)
+        if found then return found end
+    end
+    return nil
 end
 
 -- _repaintSelectionHighlight(old_fp, new_fp) — preview-tap fast path.

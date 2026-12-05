@@ -36,21 +36,18 @@ end)
 -- The editor's helpers, read out of the source (the editor needs KOReader).
 local src = io.open("lib/bookshelf_chip_editor.lua"):read("*a")
 local Editor = {}
-for _i, name in ipairs({ "_handPicked", "_clearHandPicked", "_fromChosen" }) do
+for _i, name in ipairs({ "_handPicked", "_handSet", "_clearHandSet", "_fromChosen" }) do
     local body = assert(src:match("\n(function Editor%." .. name .. "%(.-\nend)\n"), name .. " moved")
     assert(load("local Editor = ...\n" .. body))(Editor)
 end
 
-t.test("By hand counts the books faced out by hand, and clears only those", function()
-    local draft = { spine_poses = { ["/a"] = "out", ["/b"] = "out", ["/c"] = "flat" } }
-    eq(Editor._handPicked(draft), 2)
-    Editor._clearHandPicked(draft)
-    eq(Editor._handPicked(draft), 0)
-    eq(draft.spine_poses["/c"], "flat", "a flat book stays flat")
-    Editor._clearHandPicked({})
-    local only = { spine_poses = { ["/a"] = "out" } }
-    Editor._clearHandPicked(only)
-    eq(only.spine_poses, nil)
+t.test("Set by hand counts every look set by hand; its reset puts them all back", function()
+    local draft = { spine_poses = { ["/a"] = "out", ["/b"] = "flat", ["/c"] = "spine", ["/d"] = "x" } }
+    eq(Editor._handSet(draft), 3)
+    eq(Editor._handPicked(draft), 1, "the summary's By hand counts faced-out books only")
+    Editor._clearHandSet(draft)
+    eq(draft.spine_poses, nil)
+    eq(Editor._handSet({}), 0)
 end)
 
 t.test("a Choose for each book shelf from 6.7.0 becomes All books, looking the same", function()

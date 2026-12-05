@@ -502,6 +502,22 @@ local function _resolveSortLabel(level_index, key, source_kind)
     return (k and (k.short or k.label)) or key
 end
 
+-- sortLine(tab) -> "Shelf sort: Title", the shelf's first sort level in the
+-- Sort card's words, or nil when it has none ("Sort:" alone read as too
+-- brief beside Arrange's buttons, maintainer). Arrange on a sorted shelf names it:
+-- why its books keep their places, in a line short enough to sit beside the
+-- strip's buttons.
+function Editor.sortLine(tab)
+    local lv = type(tab) == "table" and type(tab.sort_priority) == "table" and tab.sort_priority[1]
+    if not (lv and lv.key) then return nil end
+    local lbl = _resolveSortLabel(1, lv.key, tab.source and tab.source.kind)
+    if not _isDefaultDirection(lv.key, lv.reverse) then
+        local asc, desc = Editor._dirLabels(lv.key)
+        lbl = T(_("%1 (%2)"), lbl, lv.reverse and desc or asc)
+    end
+    return T(_("Shelf sort: %1"), Editor._capFirst(lbl))
+end
+
 -- editTab(tab_id, opts) -- modal editor for one tab.
 -- opts = { on_change = function(info) end, bw = <BookshelfWidget>,
 --          pick_source_first = bool, on_discard = function() end }
@@ -1434,6 +1450,29 @@ function Editor:editTab(tab_id, opts)
             return T(_("Sort: %1"), table.concat(parts, ", "))
         end
 
+        -- Arrange, on the shelf on screen (not a card's own, nor a shelf
+        -- edited from elsewhere), for View mode's Arrange books card
+        -- (Editor._arrangeCard): open(any) closes the editor and opens it,
+        -- asked before closing so a tap never closes the editor onto
+        -- nothing. any: a collection shelf in any view too, for its moves;
+        -- without it, only where looks can be set. moves() -> books can be
+        -- moved by hand there now: a collection's shelf in its own order (or
+        -- one with none yet, which Arrange offers to start), not one sorted
+        -- another way or boxing its series, where Arrange says they cannot.
+        local arrange_ctl = (opts.bw and opts.bw.chip == tab_id and not draft.card_only
+                and opts.bw._arrangeShelf and opts.bw._arrangeTarget) and {
+            open = function(any)
+                if not opts.bw:_arrangeTarget(any) then return false end
+                finish()
+                return opts.bw:_arrangeShelf(any) ~= nil
+            end,
+            moves = function()
+                if not opts.bw._curatedArrangeable then return false end
+                local ok, why = opts.bw:_curatedArrangeable()
+                return ok == true or why == "unordered"
+            end,
+        } or nil
+
         -- Row 1b's contents: sort priority levels 1-3 for most sources, but
         -- OPDS feeds have no independent sort -- the remote server's own
         -- order is authoritative (see SOURCE_SORT_DEFAULTS.opds) -- so that
@@ -1664,6 +1703,9 @@ function Editor:editTab(tab_id, opts)
                     -- The live shelf, so the density nudges can seed from the
                     -- numbers actually on screen instead of from a constant.
                     bw = opts.bw,
+                    -- View mode's Arrange books card: the editor closes and
+                    -- the shelf on screen opens its Arrange menu (arrange_ctl).
+                    arrange = arrange_ctl,
                 })
             end,
         }
@@ -2608,10 +2650,22 @@ function Editor:_pickGroupDisplay(draft, on_change, chrome)
     local function spinesBlocks(pick, add)
         local Binding = require("lib/bookshelf_book_binding")
         -- Face out first: which books show their covers is the spine shelf's
-        -- biggest choice (maintainer).
-        add({ type = "row", label = _("Face out"), value = Editor._faceOutText(draft),
+        -- biggest choice (maintainer). Arrange books beside it, both read as
+        -- the edit-shelf page's cards: which books face out by rule, and the
+        -- books set one by one (maintainer: side by side, and tidily, rather
+        -- than a card of their own on the front page).
+        -- A 6.7.0 "Choose for each book" shelf's turned books are hand-set
+        -- looks now (Face out's page moves them over too): counted, and
+        -- reset by the card's cross, from here.
+        Editor._fromChosen(draft)
+        local arrange_card = Editor._arrangeCard(draft, chrome and chrome.arrange, on_change)
+        -- The books set by hand are the card beside it: Face out's value is
+        -- its reasons alone there.
+        add({ type = "row", label = _("Face out"), value = Editor._faceOutText(draft, nil, arrange_card ~= nil),
             icon = "\u{E7B9}",   -- book
+            half = arrange_card and true or nil, stack = arrange_card and true or nil,
             callback = function() Editor:_openFaceOut(draft, on_change) end })
+        if arrange_card then add(arrange_card) end
         add(stepper(pick, _("Rows"), "spine_rows", 1, 6,
             bw and function()
                 local ok, n = pcall(bw._nShelves, bw)
@@ -2914,15 +2968,57 @@ function Editor._handPicked(draft)
     return n
 end
 
--- _clearHandPicked(draft): the By hand reason turned off: those books stand
--- as the other reasons say. Books laid flat or turned spine out stay so.
-function Editor._clearHandPicked(draft)
-    local poses = type(draft.spine_poses) == "table" and draft.spine_poses or nil
-    if not poses then return end
-    for fp, p in pairs(poses) do
-        if p == "out" then poses[fp] = nil end
+-- _handSet(draft) -> how many books on this shelf have a look set by hand
+-- from Arrange: faced out, turned spine out or laid flat.
+function Editor._handSet(draft)
+    local n = 0
+    for _fp, p in pairs(type(draft.spine_poses) == "table" and draft.spine_poses or {}) do
+        if p == "out" or p == "spine" or p == "flat" then n = n + 1 end
     end
-    if next(poses) == nil then draft.spine_poses = nil end
+    return n
+end
+
+-- _clearHandSet(draft): every book set by hand stands as the shelf's own
+-- Face out says again.
+function Editor._clearHandSet(draft)
+    draft.spine_poses = nil
+end
+
+-- _arrangeCard(draft, arrange, on_change) -> View mode's Arrange books card,
+-- the half beside Face out, or nil when it would do nothing. arrange: the
+-- editor's arrange_ctl, for the shelf on screen only. The value says what
+-- Arrange does there until books are set, then how many are, with a cross
+-- that puts them all back (after asking). Whether the page has anything to
+-- arrange is asked at the tap, not as the page is laid out: the shelf behind
+-- catches up with a change made here a moment later (schedulePreview).
+function Editor._arrangeCard(draft, arrange, on_change)
+    local n = Editor._handSet(draft)
+    if not arrange and n == 0 then return nil end
+    local moves = arrange and arrange.moves and arrange.moves() or false
+    local value
+    if n > 0 then value = T(_("%1 set by hand"), n)
+    elseif moves then value = _("Move, face out or lay flat")
+    else value = _("Face out or lay flat") end
+    return { type = "row", label = _("Arrange books"), value = value,
+        icon = "\u{E740}",   -- arrow-all, as the Sort card's arrange button
+        half = true, stack = true, on = n > 0,
+        callback = arrange and function()
+            -- any: a collection's shelf moves its books in any view.
+            if arrange.open(true) then return end
+            UIManager:show(require("ui/widget/infomessage"):new{
+                text = moves and _("Nothing on the page on screen can be arranged.")
+                    or _("Nothing on the page on screen can be set by hand.") })
+        end or nil,
+        on_clear = function()
+            UIManager:show(require("ui/widget/confirmbox"):new{
+                text = _("Reset every book set by hand to this shelf's Face out?"),
+                ok_text = _("Reset"),
+                ok_callback = function()
+                    Editor._clearHandSet(draft)
+                    if on_change then on_change() end
+                end,
+            })
+        end }
 end
 
 -- _fromChosen(draft): a shelf set to "Choose for each book" (6.7.0: every
@@ -2943,16 +3039,18 @@ function Editor._fromChosen(draft)
     draft.spine_face_out = "all"
 end
 
--- _faceOutText(draft, full) -> the set, for the Shelf style row: "Favorites +
--- Reading", or how many past two (all of them with full).
-function Editor._faceOutText(draft, full)
+-- _faceOutText(draft, full, without_hand) -> the set, for the Shelf style row:
+-- "Favorites + Reading", or how many past two (all of them with full).
+-- without_hand: leave out the books faced out by hand (the Arrange books card
+-- beside it counts them).
+function Editor._faceOutText(draft, full, without_hand)
     local SS = require("lib/bookshelf_spine_shelf")
     local L = _faceLabels()
     local spec = SS.faceOutSpec(draft.spine_face_out)
     -- Choose for each book (6.7.0) reads as what it was: every book out but
     -- the ones turned in Arrange.
     if spec.all or spec.chosen then return L.all end
-    local by_hand = Editor._handPicked(draft) > 0
+    local by_hand = (not without_hand) and Editor._handPicked(draft) > 0
     if SS.faceOutEmpty(spec) and not by_hand then return L.none end
     local parts = {}
     for _i, k in ipairs(SS.FACE_REASONS) do
@@ -2975,7 +3073,8 @@ end
 -- _openFaceOut: which books stand face out (front cover, bookstore style).
 -- Reasons are toggles, as a book can be a favourite AND newly added; All and
 -- None are the whole-shelf answers. Each tap is saved (on_change) and the
--- page laid out again in place.
+-- page laid out again in place. The books set one by one are View mode's
+-- Arrange books card beside Face out (Editor._arrangeCard).
 function Editor:_openFaceOut(draft, on_change)
     local SS = require("lib/bookshelf_spine_shelf")
     local L = _faceLabels()
@@ -3049,12 +3148,6 @@ function Editor:_openFaceOut(draft, on_change)
         -- What the page is for, not what is ticked below it (maintainer).
         local summary = _("Choose which books show their cover facing out on this shelf. The rest show their spines.")
         local none = (not sp.all) and SS.faceOutEmpty(sp)
-        -- A hand-ordered shelf (a real collection behind it): face out or
-        -- spine out book by book, from Arrange on the shelf.
-        local can_choose = false
-        pcall(function()
-            can_choose = require("lib/bookshelf_curated_ui").listOf(draft) ~= nil
-        end)
         local blocks = {
             -- Reading state first, the reasons most people answer with, in
             -- the order the book's long-press menu sets them.
@@ -3069,14 +3162,6 @@ function Editor:_openFaceOut(draft, on_change)
             { type = "chips", items = { toggle("favorites", Editor._favGlyph()),
                 toggle("recent"), toggle("collection"), toggle("random") } },
         }
-        -- Books faced out by hand from Arrange: a reason of their own, lit
-        -- while there are any; turning it off puts them back.
-        if Editor._handPicked(draft) > 0 and not sp.all then
-            local other = blocks[#blocks].items
-            other[#other + 1] = { text = L.by_hand, on = true, callback = function()
-                Editor._clearHandPicked(draft); changed()
-            end }
-        end
         if sp.recent and not sp.all then
             -- How many count as recently added: a 20-book shelf and a
             -- 2000-book one want different answers.
@@ -3122,10 +3207,6 @@ function Editor:_openFaceOut(draft, on_change)
                 draft.spine_face_out = false; changed() end },
         }
         blocks[#blocks + 1] = { type = "chips", items = whole }
-        if can_choose then
-            blocks[#blocks + 1] = { type = "hint",
-                text = _("To face out or lay flat one book, long-press it on the shelf.") }
-        end
         return { strip = { { type = "summary", text = summary } }, blocks = blocks }
     end
     d = Editor._menu{

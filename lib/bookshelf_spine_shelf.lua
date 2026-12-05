@@ -1590,7 +1590,15 @@ end
 -- liesFlat(face_spec, src) -> true when the reader laid this book flat.
 function SpineShelf.liesFlat(face_spec, src)
     return face_spec ~= nil and src ~= nil
-        and type(face_spec.flat) == "table" and face_spec.flat[src.filepath] == true
+        and type(face_spec.flat) == "table" and face_spec.flat[SpineShelf.poseKey(src)] == true
+end
+
+-- poseKey(src) -> what a book's hand-set look (tab.spine_poses) is kept under:
+-- the key its source gives it when its path changes under it (pose_key: a
+-- MangaDex chapter's mangadex:// path stays its key once it is a file on the
+-- device), else its path.
+function SpineShelf.poseKey(src)
+    return src and (src.pose_key or src.filepath) or nil
 end
 
 -- randomPick(fp, one_in, seed) -> true for about one book in one_in, the
@@ -1621,14 +1629,15 @@ end
 function SpineShelf.facesOut(face_spec, f, src, fav, face_recent)
     if not src.filepath then return false end
     -- Set by hand from Arrange (posesOf): over every reason, All included.
-    local pose = face_spec.poses and face_spec.poses[src.filepath]
+    local key = SpineShelf.poseKey(src)
+    local pose = face_spec.poses and face_spec.poses[key]
     if pose == "out" then return true end
     if pose == "spine" or pose == "flat" then return false end
-    if face_spec.flat and face_spec.flat[src.filepath] then return false end
+    if face_spec.flat and face_spec.flat[key] then return false end
     if face_spec.all then return true end
     if face_spec.chosen then
-        return not ((face_spec.spine and face_spec.spine[src.filepath])
-            or (face_spec.flat and face_spec.flat[src.filepath]))
+        return not ((face_spec.spine and face_spec.spine[key])
+            or (face_spec.flat and face_spec.flat[key]))
     end
     return (face_spec.favorites and fav)
         -- Series, run or book alone: see markSeriesHeads.

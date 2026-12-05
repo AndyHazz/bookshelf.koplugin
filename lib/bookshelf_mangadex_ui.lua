@@ -1935,6 +1935,16 @@ local function allItems()
             end,
         },
         {
+            text = _("Cover in the downloaded file"),
+            help_text = _("Puts the volume's cover in each whole volume you download as its first page, so the file keeps its cover: in other apps, and after Reset book data, which clears the cover Bookshelf gives it otherwise. A volume that already starts with its cover may show it twice. Applies to new downloads; single chapters are left as they are."),
+            enabled_func = on,
+            checked_func = function() return Src.setting("embed_cover", true) ~= false end,
+            keep_menu_open = true,
+            callback = function()
+                Src.saveSetting("embed_cover", Src.setting("embed_cover", true) == false)
+            end,
+        },
+        {
             text_func = function()
                 local n = tonumber(Src.setting("ahead", 0)) or 0
                 if n == 0 then return _("Download ahead: off") end

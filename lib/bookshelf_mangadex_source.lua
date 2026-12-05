@@ -1628,6 +1628,24 @@ local function loadThen(manga_id, opts, retry)
     return true
 end
 
+-- embedCoverUrl(manga, volume) -> the full-size cover a whole volume's
+-- download puts first in its file (Settings > MangaDex > Cover in the
+-- downloaded file, on by default): the volume's own, else the title's. nil
+-- when the setting is off. On by default: of 41 volumes sampled from the
+-- most followed titles, about one opened on its cover already (most open on
+-- scanlation credits or a chapter title page), so the duplicate it can make
+-- is rare, and comparing images could not tell those few apart. Volumes
+-- only: a chapter opening on the volume's cover would be a page of noise in
+-- front of every chapter. Set apart from the custom cover the shelf gives a
+-- download (writeMetadata), which lives in the book's settings and goes
+-- with Reset book data.
+function M.embedCoverUrl(manga, volume)
+    if M.setting("embed_cover", true) == false or type(manga) ~= "table" then return nil end
+    local c = Store.chaptersOf(manga.id)
+    local file = volume and c and c.volume_covers and c.volume_covers[volume]
+    return A.coverUrl(manga.id, file or manga.cover_file)
+end
+
 -- download(chapter_id, manga_id, opts) -- queue a chapter's download. It
 -- never opens by itself: a reader waiting for it holds a progress bar
 -- (opts.on_done), anything else just lands on the shelf.
@@ -1929,7 +1947,8 @@ function M.downloadVolume(manga_id, volume, opts)
     local label = volumeLabel(volume)
     queueDownload(key, "download_volume",
         { chapters = vol.chapters, manga = manga, volume = volume, title = label,
-          dir = dir, file_name = file_name, data_saver = M.setting("data_saver", true) == true },
+          dir = dir, file_name = file_name, data_saver = M.setting("data_saver", true) == true,
+          cover_url = M.embedCoverUrl(manga, volume) },
         label, manga.title, #vol.chapters,
         function(res)
             Store.addVolume(manga, volume, res.path,

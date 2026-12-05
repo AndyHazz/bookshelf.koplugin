@@ -142,6 +142,7 @@ end
 local REAL_API = Net.api
 local function reset()
     Net.api = REAL_API
+    settings.mangadex_embed_cover = nil
     calls, fetched, notes, reports, zipped, fail_with = {}, {}, {}, 0, nil, nil
     custom_meta, custom_writes = {}, 0
     for k in pairs(custom_covers) do custom_covers[k] = nil end
@@ -853,6 +854,8 @@ end)
 -- read on MangaDex as the reader gets past them.
 t.test("volumes: one book, one CBZ, a table of contents, chapters read by page", function()
     reset()
+    -- Pages counted from 1: the cover page put first is tested on its own.
+    settings.mangadex_embed_cover = false
     local Account = require("lib/bookshelf_mangadex_account")
     Src.fetch(POPULAR, nil, 0, 12)
     local id = "32d76d19-8a05-4db0-9fc2-e0b0648fe9d0"
@@ -3365,6 +3368,69 @@ t.test("Download and open: a tap asks; in the background, the book does not open
     package.loaded["ui/widget/progressbardialog"].show = saved_bar_show
     Src.downloadBook, Src.whenOnline, Src.toBackground = real_dl, real_online, real_bg
     assert(ok, err)
+end)
+
+-- Cover in the downloaded file: the cover put first in a download, so it
+-- outlives Reset book data (which takes the custom cover with it).
+t.test("embedCoverUrl: the full-size cover, on until turned off", function()
+    reset()
+    Src.fetch(POPULAR, nil, 0, 12)
+    local m = Store.manga[MANGA]
+    settings.mangadex_embed_cover = false
+    eq(Src.embedCoverUrl(m, nil), nil, "turned off")
+    settings.mangadex_embed_cover = nil
+    local url = Src.embedCoverUrl(m, nil)
+    assert(url, "on by default")
+    assert(url and url:find("/covers/" .. MANGA .. "/", 1, true), tostring(url))
+    assert(not url:find("%.512%.jpg$") and not url:find("%.256%.jpg$"), "the original, not a thumbnail: " .. url)
+    settings.mangadex_embed_cover = nil
+end)
+
+local function workerArgs(extra)
+    local a = { manga = { id = "m-embed", title = "Embed" }, dir = TMP .. "/embed",
+                file_name = "Embed.cbz", data_saver = true }
+    for k, v in pairs(extra or {}) do a[k] = v end
+    return a
+end
+
+t.test("a chapter never gets the cover page, the setting on or not", function()
+    reset()
+    settings.mangadex_embed_cover = true
+    Src.fetch(POPULAR, nil, 0, 12)
+    local src = io.open("lib/bookshelf_mangadex_source.lua"):read("*a")
+    local body = src:match("\nfunction M%.download%(chapter_id, manga_id, opts%)\n(.-)\nend\n")
+    assert(body and not body:find("cover_url", 1, true), "a chapter download asks for the cover")
+    Work.download(workerArgs{ chapter = { id = "c-plain", pages = 3 } })
+    assert(not zipped.files[1].name:find("cover", 1, true), zipped.files[1].name)
+    settings.mangadex_embed_cover = nil
+end)
+
+t.test("a volume opens on its cover, and its chapters' pages start after it", function()
+    reset()
+    local res = assert(Work.download_volume(workerArgs{ volume = "1", title = "Volume 1",
+        chapters = { { id = "v1", chapter = "1", pages = 2 }, { id = "v2", chapter = "2", pages = 2 } },
+        cover_url = "https://uploads.mangadex.org/covers/m-embed/vol1.png" }))
+    eq(zipped.files[1].name, "000_cover.png")
+    eq(res.ranges[1].start, 2, "the first chapter starts after the cover")
+    eq(res.ranges[2].start, res.ranges[1].last + 1)
+    eq(res.ranges[2].last, #zipped.files)
+    eq(res.pages, #zipped.files)
+end)
+
+t.test("a cover that will not come down leaves the volume as it was", function()
+    reset()
+    local real = Net.fetchFile
+    Net.fetchFile = function(url, path, o)
+        if url:find("/covers/", 1, true) then return false, { err = "x" } end
+        return real(url, path, o)
+    end
+    local res = Work.download_volume(workerArgs{ volume = "9", title = "Volume 9",
+        file_name = "Embed 9.cbz", chapters = { { id = "v9", chapter = "9", pages = 2 } },
+        cover_url = "https://uploads.mangadex.org/covers/m-embed/vol9.png" })
+    Net.fetchFile = real
+    assert(res and res.path, "the download failed for its cover")
+    assert(not zipped.files[1].name:find("cover", 1, true))
+    eq(res.ranges[1].start, 1)
 end)
 
 t.done()

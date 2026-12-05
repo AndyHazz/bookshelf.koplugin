@@ -628,6 +628,23 @@ local function fileSize(path)
     return sz
 end
 
+-- fetchCover(args, work) -> { name, path } of the cover put first in the
+-- file (args.cover_url), or nil: a cover that will not come down leaves the
+-- book without it rather than failing the download. Named to sort before
+-- every page ("c001_001.jpg"). Whole volumes only (embedCoverUrl).
+local function fetchCover(args, work)
+    if type(args.cover_url) ~= "string" then return nil end
+    local ext = (args.cover_url:match("%.(%a+)$") or "jpg"):lower()
+    local name = "000_cover." .. ext
+    local path = work .. "/" .. name
+    if not W.imageKind(path) then
+        local got = Net.fetchFile(args.cover_url, path, { total_timeout = 30 })
+        if not (got and W.imageKind(path)) then os.remove(path) return nil end
+    end
+    return { name = name, path = path }
+end
+W._fetchCover = fetchCover
+
 local function finishZip(args, files, info)
     local dest = args.dir .. "/" .. args.file_name
     local part = dest .. ".part"
@@ -675,6 +692,10 @@ function W.download_volume(args, progress)
     for _i, ch in ipairs(chapters) do total = total + math.max(1, tonumber(ch.pages) or 1) end
     local done_before = 0
     local all, ranges, calls_total, groups, seen_g = {}, {}, 0, {}, {}
+    -- The cover first, when asked for: every chapter's pages come after it,
+    -- and its ranges (the table of contents, read marks) say so.
+    local cover = fetchCover(args, work)
+    if cover then all[1] = cover end
     for k, ch in ipairs(chapters) do
         local weight = math.max(1, tonumber(ch.pages) or 1)
         local files, calls = fetchPages(ch, work, string.format("c%03d_", k), args.data_saver, function(i, n)

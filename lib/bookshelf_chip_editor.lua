@@ -2639,7 +2639,9 @@ function Editor:_pickGroupDisplay(draft, on_change, chrome)
     -- an older build cannot fall off the list.
     local function ornamentStop()
         local Orn = require("lib/bookshelf_ornaments")
-        local ORN_STOPS = { { 0, _("None") }, { 0.5, _("Rarely") }, { 1, _("Often") }, { 2, _("Always") } }
+        -- The first stop deals none, but ornaments pinned to the shelf still
+        -- stand: "None" read as no ornaments at all (maintainer).
+        local ORN_STOPS = { { 0, _("Pinned only") }, { 0.5, _("Rarely") }, { 1, _("Often") }, { 2, _("Always") } }
         local v = draft.ornament_frequency
         if v == nil then v = Orn.FREQ_DEFAULT end
         local best, dist = 1, math.huge

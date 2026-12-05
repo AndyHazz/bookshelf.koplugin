@@ -1353,4 +1353,11 @@ t.test("sortLine names a shelf's first sort as the Sort card does", function()
     eq(Editor.sortLine(nil), nil)
 end)
 
+t.test("the Ornaments switch's first stop says pinned ornaments still stand", function()
+    local o = editor_src:match("local ORN_STOPS = (%b{})")
+    assert(o, "the ornament stops moved")
+    assert(o:find('{ 0, _("Pinned only") }', 1, true), "the first stop reads as no ornaments at all")
+    assert(not o:find('_("None")', 1, true))
+end)
+
 t.done()

@@ -88,7 +88,7 @@ end)()
 t.test("four stops, in the maintainer's words, and no hidden Default", function()
     local words = {}
     for i, stop in ipairs(STOPS) do words[i] = stop.word end
-    eq(table.concat(words, ","), "None,Rarely,Often,Always")
+    eq(table.concat(words, ","), "Pinned only,Rarely,Often,Always")
     local orn = editor:match("local ORN_STOPS = (%b{})")
     assert(orn and not orn:find('_("Default")', 1, true),
         "a Default stop stores a value the reader cannot see")

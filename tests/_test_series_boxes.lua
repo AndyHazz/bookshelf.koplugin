@@ -1004,4 +1004,115 @@ H.test("a box whose count is unknown prints none", function()
         books = { {}, {} } }), "")
 end)
 
+-- Issue 639: a box whose books are all read fades as a finished book does,
+-- on the spine shelves' Fade finished books switch (no setting of its own).
+-- Read means what the printed count says: n / n.
+local function readAll(box, n)
+    for k in pairs(finished) do finished[k]=nil end
+    for i=1,(n or #box.books) do finished[box.books[i].filepath]=true end
+end
+local function fadeSwitch(covers, spines)
+    settings.finished_fade_enabled, settings.finished_fade_spines = covers, spines
+end
+
+H.test("a box fades when every book in it is read, on Fade finished books for spine shelves (639)", function()
+    local box=Boxes.box(members(3,"Fade"),"Fade")
+    local g=Boxes.geometry(box,BASE,SLIP)
+    local function faded() return BoxWidget:new{entry={book=box,series_box=g},width=g.w,height=300}._faded end
+    readAll(box)
+    fadeSwitch(nil,nil)
+    H.eq(faded(),false,"faded with the switch never touched (off by default)")
+    fadeSwitch(true,nil)
+    H.eq(faded(),true,"an untouched spine switch follows the covers one")
+    fadeSwitch(true,false)
+    H.eq(faded(),false,"faded with the spine switch off")
+    fadeSwitch(nil,true)
+    H.eq(faded(),true,"the spine switch alone fades it")
+    local w=BoxWidget:new{entry={book=box,series_box=g},width=g.w,height=300}
+    H.eq(w.count.text,"3\xE2\x80\x8A/\xE2\x80\x8A3","the count is the one the fade read")
+    readAll(box,2)
+    H.eq(faded(),false,"faded with a book unread")
+    -- A source's series with no count printed never fades, read or not.
+    readAll(box)
+    box.source_series, box.count_unknown = true, true
+    w=BoxWidget:new{entry={book=box,series_box=g},width=g.w,height=300}
+    H.eq(w._faded,false,"a series with no count printed faded")
+    H.eq(w.count.text,"")
+    box.source_series, box.count_unknown = nil, nil
+    -- A source's own counts, as printed.
+    H.eq(BoxWidget.allRead({source_series=true,book_count=7,finished_count=7,books={}}),true)
+    H.eq(BoxWidget.allRead({source_series=true,book_count=7,finished_count=6,books={}}),false)
+    H.eq(BoxWidget.allRead({source_series=true,count_unknown=true,book_count=2,finished_count=2,books={}}),false)
+    -- Nothing in it is nothing read.
+    H.eq(BoxWidget.allRead({books={}}),false,"an empty box counts as read")
+    fadeSwitch(nil,nil); readAll(box,0)
+end)
+
+H.test("a faded box copies what is behind it before it paints and mixes it back after (639)", function()
+    local SeeThrough=require("lib/bookshelf_see_through")
+    local take,put=SeeThrough.take,SeeThrough.put
+    local had_cp=package.loaded["lib/bookshelf_cover_progress"]
+    local had_dl=package.loaded["lib/bookshelf_downloaded_mark"]
+    -- The real one loads KOReader's UI; the box asks it only for the strength.
+    package.loaded["lib/bookshelf_cover_progress"]=had_cp or {FADE_STRENGTH=0.6}
+    -- The downloaded tick, so its place in the order shows.
+    package.loaded["lib/bookshelf_downloaded_mark"]={wanted=function() return true end}
+    W.downloadedTickWidget=function()
+        local t={}
+        function t:paintTo(bb,x,y) bb:paintRect(x,y,1,1,"tick") end
+        return t
+    end
+    local calls
+    SeeThrough.take=function(bb,x,y,w,h)
+        calls[#calls+1]={op="take",at=#bb.rects,x=x,y=y,w=w,h=h}
+        return {keep=true}
+    end
+    SeeThrough.put=function(keep,bb,strength)
+        calls[#calls+1]={op="put",at=#bb.rects,keep=keep,strength=strength}
+        return true
+    end
+    local ok,err=pcall(function()
+        fadeSwitch(nil,true)
+        for _,style in ipairs({
+            {name="Cover",opts={content_w=2000}},
+            {name="Plain",opts={content_w=2000,series_box_plain=true}},
+            {name="Spines",opts={series_box_style="spines",content_w=900}},
+        }) do
+            local box=Boxes.box(members(4,"Fade"),"Fade")
+            local g=Boxes.geometry(box,BASE,style.opts)
+            readAll(box)
+            local w=BoxWidget:new{entry={book=box,series_box=g},width=g.w,height=320}
+            H.eq(w._faded,true,style.name)
+            calls={}; painted_slots={}
+            local bb=surface(20,10,g.w,320)
+            w:paintTo(bb,20,10)
+            H.eq(#calls,2,style.name..": one copy and one mix")
+            local c,m=calls[1],calls[2]
+            H.eq(c.op,"take",style.name); H.eq(m.op,"put",style.name)
+            H.eq(c.at,0,style.name..": copied after the box began painting")
+            H.eq(c.x,20,style.name); H.eq(c.y,10+320-g.h,style.name)
+            H.eq(c.w,g.w,style.name); H.eq(c.h,g.h,style.name)
+            assert(m.at>0,style.name..": mixed back before the box painted")
+            H.eq(m.keep.keep,true,style.name..": mixed back something it did not copy")
+            H.eq(m.strength,0.6,style.name)
+            H.eq(m.at,#bb.rects-1,style.name..": the box painted after the mix")
+            H.eq(bb.rects[#bb.rects].what,"tick",style.name..": the tick is not last, over the fade")
+            -- One book unread: solid, nothing copied.
+            readAll(box,3)
+            w=BoxWidget:new{entry={book=box,series_box=g},width=g.w,height=320}
+            H.eq(w._faded,false,style.name)
+            calls={}; painted_slots={}
+            w:paintTo(surface(20,10,g.w,320),20,10)
+            H.eq(#calls,0,style.name..": a box with a book unread was faded")
+        end
+    end)
+    SeeThrough.take,SeeThrough.put=take,put
+    package.loaded["lib/bookshelf_cover_progress"]=had_cp
+    package.loaded["lib/bookshelf_downloaded_mark"]=had_dl
+    W.downloadedTickWidget=nil
+    fadeSwitch(nil,nil)
+    for k in pairs(finished) do finished[k]=nil end
+    assert(ok,err)
+end)
+
 H.finish()

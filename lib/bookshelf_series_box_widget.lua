@@ -20,6 +20,7 @@ local Screen = require("device").screen
 local TextWidget = require("lib/bookshelf_colour_text")
 local BFont = require("lib/bookshelf_fonts")
 local Boxes = require("lib/bookshelf_series_boxes")
+local SeeThrough = require("lib/bookshelf_see_through")
 
 -- The read count: the bundled bold, at the series name's size.
 local COUNT_FONT = "Inter ExtraBold"
@@ -129,12 +130,23 @@ end
 -- the name as the slipcase's strip does (lib/bookshelf_flat_stack_widget).
 Box.fitName = fitName
 
--- countText(book) -> the count printed on a box: "read / all", or nothing
--- for a source's series whose count is not known yet (count_unknown: a
--- MangaDex title not opened, whose volumes are not all known).
-function Box.countText(book)
+-- countText(book, done, total) -> the count printed on a box: "read / all",
+-- or nothing for a source's series whose count is not known yet
+-- (count_unknown: a MangaDex title not opened, whose volumes are not all
+-- known). done and total are boxCounts' when the caller has them already.
+function Box.countText(book, done, total)
     if book.source_series and book.count_unknown then return "" end
-    return string.format(COUNT_FORMAT, boxCounts(book))
+    if not total then done, total = boxCounts(book) end
+    return string.format(COUNT_FORMAT, done, total)
+end
+
+-- allRead(book, done, total) -> is every book in the box read: the count
+-- printed on it reads n / n. Never a source's series with no count printed,
+-- nor a box with nothing in it. done and total as for countText.
+function Box.allRead(book, done, total)
+    if book.source_series and book.count_unknown then return false end
+    if not total then done, total = boxCounts(book) end
+    return total > 0 and done >= total
 end
 
 function Box:init()
@@ -147,6 +159,18 @@ function Box:init()
     local entry, shape = self.entry, self.entry.series_box
     self.book = entry.book
     self.shape = shape
+    -- The members' statuses are walked once a build: the printed count and
+    -- the fade both read them, and a status can mean a sidecar read.
+    local done, total
+    if not (self.book.source_series and self.book.count_unknown) then
+        done, total = boxCounts(self.book)
+    end
+    self.count_text = Box.countText(self.book, done, total)
+    -- A box read through fades as a finished book does (#639), on the same
+    -- switch: Fade finished books on spine shelves. No setting of its own: a
+    -- series read through is one read book on the shelf.
+    self._faded = require("lib/bookshelf_cover_marks").shown("finished_fade", "spines")
+        and Box.allRead(self.book, done, total) or false
     if shape.style == "spines" then return self:_initSpines() end
     return self:_initSlipcase()
 end
@@ -289,7 +313,7 @@ function Box:_initLabels(shape)
     local entry = self.entry
     local font = BFont.getUIFontFace() or "cfont"
     -- The bundled bold, at the name's size: both are printed on the box.
-    self.count = TextWidget:new{ text = Box.countText(entry.book),
+    self.count = TextWidget:new{ text = self.count_text,
         face = countFace(shape.label_size, font), padding = 0 }
     local room = math.max(1, self.art_w - 2 * shape.pad)
     if shape.name_lines then
@@ -598,7 +622,7 @@ function Box:_initSpines()
     pcall(function()
         scale = require("lib/bookshelf_settings_store").read("stack_label_font_scale", 100) or 100
     end)
-    self.count = TextWidget:new{ text = Box.countText(entry.book),
+    self.count = TextWidget:new{ text = self.count_text,
         face = countFace(math.max(8, math.floor(14 * scale / 100 + 0.5)), font), padding = 0 }
     self.name = fitName(entry.book.series_name or "", shape.label_size,
         math.max(1, shape.w - 2 * shape.border - 2 * shape.pad), font)
@@ -829,11 +853,23 @@ end
 
 function Box:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
-    if self.shape.style == "spines" then
+    -- A box read through is see-through as a faded spine is: what is behind
+    -- its footprint is copied before it paints and mixed back after, so its
+    -- boards, books, name and count all fade.
+    local p = self.shape
+    local see = self._faded and SeeThrough.take(bb, x, y + (self.top or 0), p.w, p.h) or nil
+    if p.style == "spines" then
         self:_paintSpines(bb, x, y)
     else
         self:_paintSlipcase(bb, x, y)
     end
+    if see then
+        -- Required here, not at the top: it loads KOReader's UI modules, and
+        -- is loaded already by the time a box paints.
+        SeeThrough.put(see, bb, require("lib/bookshelf_cover_progress").FADE_STRENGTH)
+    end
+    -- After the mix: the tick stays sharp on a faded box, as a cover's
+    -- badges do on a faded cover.
     self:_paintDownloaded(bb, x, y)
 end
 

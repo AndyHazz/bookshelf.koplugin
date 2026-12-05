@@ -1,9 +1,10 @@
 -- tests/_test_fade_sites.lua
 -- Where a faded book (on hold, or finished with "Fade finished books") is
--- made see-through. Three paint sites share lib/bookshelf_see_through.lua:
+-- made see-through. The paint sites share lib/bookshelf_see_through.lua:
 -- the cover card, the page block above a face-out cover on a spine shelf,
--- and a spine. Each must copy what is behind BEFORE it paints and mix it
--- back AFTER, or the book mixes with itself and nothing fades.
+-- a spine, a book laid flat in a stack, and a series box whose books are
+-- all read (issue 639). Each must copy what is behind BEFORE it paints and
+-- mix it back AFTER, or the book mixes with itself and nothing fades.
 --
 -- Source-order checks: these painters live inside two very large files and
 -- draw through KOReader's widgets. The mixing itself is tested in

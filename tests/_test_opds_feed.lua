@@ -625,6 +625,49 @@ eq(Feed.substituteQuery("http://h/opds/catalog?type=search{&query,page}", "foo")
     "http://h/opds/catalog?type=search&query=foo",
     "substituteQuery: multi-var {&query,page} continuation keeps only the first name")
 
+-- RFC 6570 simple expansion, the bare "{query}" form (#636). calibre 9.18+
+-- serves OPDS 2.0 at /opds and its search link is
+-- search_url(url_for, '{query}') = "/opds/search/{query}?library_id=<lib>".
+-- Dropping the placeholder fetched "/opds/search/", which calibre answers with
+-- the whole library sorted by title.
+eq(Feed.substituteQuery("http://h:8080/opds/search/{query}?library_id=Calibre_Library", "dune messiah"),
+    "http://h:8080/opds/search/dune%20messiah?library_id=Calibre_Library",
+    "substituteQuery: RFC6570 level-1 {query} (calibre OPDS 2.0) carries the query, space as %20")
+-- calibre reads the path segment with unquote_plus, so a literal "+" has to
+-- go as %2B or it comes back as a space.
+eq(Feed.substituteQuery("http://h/opds/search/{query}?library_id=L", "C++"),
+    "http://h/opds/search/C%2B%2B?library_id=L",
+    "substituteQuery: {query} encodes a literal + as %2B")
+eq(Feed.substituteQuery("http://h/opds/search/{query}?library_id=L", "anathém"),
+    "http://h/opds/search/anath%C3%A9m?library_id=L",
+    "substituteQuery: {query} percent-encodes non-ASCII byte-wise")
+eq(Feed.substituteQuery("http://h/s/{query,page}", "x"),
+    "http://h/s/x", "substituteQuery: level-3 simple {query,page} keeps only the query")
+-- "{query?}" (OSD's optional form of the same name) now gets the text too,
+-- on purpose: before #636 the optional-parameter strip removed it.
+eq(Feed.substituteQuery("http://h/s/{query?}", "x"),
+    "http://h/s/x", "substituteQuery: {query?} takes the query")
+-- Only the name "query" takes the text: other simple variables still fall to
+-- the strips, never handed the search term.
+eq(Feed.substituteQuery("http://h/s?q={searchTerms}&p={startPage}", "x"),
+    "http://h/s?q=x&p=", "substituteQuery: OSD {startPage} stripped, not given the query")
+eq(Feed.substituteQuery("http://h/s/{q}", "x"),
+    "http://h/s/", "substituteQuery: simple {q} is not given the query")
+eq(Feed.substituteQuery("http://h/s/{queryString}", "x"),
+    "http://h/s/", "substituteQuery: {queryString} is not mistaken for {query}")
+do
+    local cal = Feed.mapEntries({ is_opds2 = true, metadata = { title = "calibre" },
+        links = {
+            { href = "/opds?library_id=Calibre_Library", rel = "self", type = "application/opds+json" },
+            { href = "/opds/search/{query}?library_id=Calibre_Library", rel = "search",
+              templated = true, type = "application/opds+json" },
+        } }, "http://h:8080/opds", "s1")
+    eq(cal.search and cal.search.type, "template", "calibre OPDS 2.0 search link captured as a template")
+    eq(cal.search and Feed.substituteQuery(cal.search.href, "dune"),
+        "http://h:8080/opds/search/dune?library_id=Calibre_Library",
+        "calibre OPDS 2.0 search: captured link + substitution reach /opds/search/<term>")
+end
+
 -- catch-all: a template operator/shape none of the above patterns recognise
 -- is dropped whole rather than left in the URL as literal braces.
 eq(Feed.substituteQuery("http://h/opds/catalog{#frag}", "foo"),

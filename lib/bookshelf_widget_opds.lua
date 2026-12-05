@@ -2165,11 +2165,13 @@ end
 --
 -- Two source shapes, one exit. type "osd" needs the network (the link points
 -- at an OpenSearch description document that holds the actual template);
--- type "template" is a Calibre-style href that already carries
--- {searchTerms} and only needs the substitution. Both run inside ONE Trapper
--- wrap so there is a single marker discipline to read rather than two paths
--- to keep in step -- the template branch simply never calls Trapper:info, so
--- it costs a coroutine and nothing else.
+-- type "template" is a templated href that already carries its placeholder
+-- (calibre's OPDS 1 "{searchTerms}", an OPDS 2.0 "{?query}", or the bare
+-- "{query}" calibre 9.18+ serves on its 2.0 feeds, #636) and only needs the
+-- substitution. Both run inside ONE Trapper wrap so there is a single marker
+-- discipline to read rather than two paths to keep in step -- the template
+-- branch simply never calls Trapper:info, so it costs a coroutine and nothing
+-- else.
 --
 -- The wrap holds the FEED marker pair for its whole life so nothing else can
 -- start a wrapped coroutine underneath it (the Trapper singleton hazard the

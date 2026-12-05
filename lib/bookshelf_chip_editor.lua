@@ -279,7 +279,13 @@ end
 -- above SOURCE_ICONS.
 local SOURCE_ICONS_CURATED = "\u{E7BA}"   -- book-multiple
 
-local function _applySourceDefaults(draft)
+-- prev_kind: the source kind the shelf had before this pick. A registered
+-- source's new_shelf defaults are a NEW shelf's (or one just switched to it):
+-- picking another list of the same source keeps what the reader set since.
+-- Series boxes Off, Book sizes Varied and Face out Favorites are stored as
+-- unset, so a re-pick filled them back in (a MangaDex shelf moved from
+-- Popular to Seasonal turned its boxes back on).
+local function _applySourceDefaults(draft, prev_kind)
     local kind = draft.source and draft.source.kind
     local copy = Editor.sourceSortDefaults(kind)
     if copy then
@@ -289,7 +295,7 @@ local function _applySourceDefaults(draft)
     -- (the Kindle's filters out formats KOReader cannot open).
     local Sources = require("lib/bookshelf_sources")
     local src_spec = kind and Sources.get(kind)
-    if src_spec and src_spec.new_shelf then Sources.call(src_spec, "new_shelf", draft) end
+    if src_spec and src_spec.new_shelf and prev_kind ~= kind then Sources.call(src_spec, "new_shelf", draft) end
     -- QoL: if the chip's label is still the default "New shelf" (i.e.
     -- the user hasn't customised it), rename it to match the picked
     -- source — e.g. picking "Genres" sets the label to "Genres",
@@ -3498,8 +3504,9 @@ function Editor:_pickSource(draft, on_close)
     -- the browse-all / specific-picker pairs.
     local function set_simple(kind_value)
         return function()
+            local prev_kind = draft.source and draft.source.kind
             draft.source = { kind = kind_value }
-            _applySourceDefaults(draft)
+            _applySourceDefaults(draft, prev_kind)
             Editor._closeMenu(d)
             on_close()
         end
@@ -3857,7 +3864,7 @@ function Editor:_pickSource(draft, on_close)
                         if accepted == false then draft.source = prev; on_close() return end
                         if type(draft.source) ~= "table" then draft.source = { kind = id } end
                         draft.source.kind = id
-                        _applySourceDefaults(draft)
+                        _applySourceDefaults(draft, type(prev) == "table" and prev.kind or nil)
                         on_close()
                     end)
                     if not ok then draft.source = prev; on_close() end

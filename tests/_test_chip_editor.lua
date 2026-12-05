@@ -753,6 +753,38 @@ t.test("the front page has no Arrange card, and Face out no book-by-book section
     assert(editor_src:find("\nfunction Editor:_openFaceOut(draft, on_change)\n", 1, true), "Face out still takes arrange")
 end)
 
+t.test("a source's own defaults are a new shelf's: another list of it keeps the reader's", function()
+    local calls = 0
+    local spec = { new_shelf = function(draft) calls = calls + 1; if draft.series_boxes == nil then draft.series_boxes = true end end }
+    local old = package.loaded["lib/bookshelf_sources"]
+    package.loaded["lib/bookshelf_sources"] = {
+        get = function(k) return k == "fakesrc" and spec or nil end,
+        call = function(sp, fn, ...) return sp[fn](...) end,
+    }
+    local draft = { label = "Mine", source = { kind = "fakesrc", id = "popular" } }
+    D.applySourceDefaults(draft, nil)
+    eq(calls, 1, "a new shelf did not get the source's defaults")
+    eq(draft.series_boxes, true)
+    draft.series_boxes = nil      -- the reader turned series boxes off
+    draft.source = { kind = "fakesrc", id = "seasonal" }
+    D.applySourceDefaults(draft, "fakesrc")
+    eq(calls, 1, "another list of the same source put the defaults back")
+    eq(draft.series_boxes, nil, "series boxes turned back on")
+    D.applySourceDefaults(draft, "library")
+    eq(calls, 2, "a shelf switched to the source did not get its defaults")
+    package.loaded["lib/bookshelf_sources"] = old
+    -- The picks hand in the kind the shelf had BEFORE it.
+    local simple = editor_src:match("local function set_simple%(kind_value%)(.-)\n        end\n")
+    assert(simple, "set_simple moved")
+    local a, b = simple:find("local prev_kind = draft.source and draft.source.kind", 1, true),
+        simple:find("draft.source = { kind = kind_value }", 1, true)
+    assert(a and b and a < b, "the kind is read after the pick replaced it")
+    assert(simple:find("_applySourceDefaults(draft, prev_kind)", 1, true))
+    assert(editor_src:find("local prev = draft.source\n", 1, true)
+        and editor_src:find('_applySourceDefaults(draft, type(prev) == "table" and prev.kind or nil)', 1, true),
+        "a source with its own pick hands in the kind after it")
+end)
+
 t.test("face out: no tap closes the page", function()
     local body = bodyOf("_openFaceOut")
     assert(not body:find("Editor._closeMenu(", 1, true), "a toggle closes and reopens the page")

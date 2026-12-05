@@ -84,12 +84,16 @@ end)
 
 -- ─── Wiring ────────────────────────────────────────────────────────────────
 local src = io.open("lib/bookshelf_chip_editor.lua"):read("*a")
-local applied = src:match("\nlocal function _applySourceDefaults%(draft%)\n(.-)\nend\n")
+local applied = src:match("\nlocal function _applySourceDefaults%(draft, prev_kind%)\n(.-)\nend\n")
 assert(applied, "could not find _applySourceDefaults - renamed?")
 
 t.test("the shelf editor asks the source for its new-shelf defaults", function()
     assert(applied:match('Sources%.call%(src_spec, "new_shelf", draft%)'),
         "_applySourceDefaults must hand a new shelf to its source's new_shelf")
+    -- A new shelf's, or one just switched to the source: another list of
+    -- the same source keeps what the reader set since.
+    assert(applied:find("src_spec.new_shelf and prev_kind ~= kind then", 1, true),
+        "re-picking the same source puts its defaults back")
 end)
 
 t.done()

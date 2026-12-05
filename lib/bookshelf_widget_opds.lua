@@ -820,6 +820,14 @@ function BookshelfWidget:_opdsRefresh(tab)
         })
         return
     end
+    -- The covers are asked for again too (issue 637): a server can change a
+    -- cover behind a url that stays the same (calibre does), and the cache
+    -- would serve the old one for ever. Every cover of this catalog on disk
+    -- is stale from now, and the cover pass fetches each again the first time
+    -- its book is shown. Here only: the age refetch and page turns are not
+    -- the reader asking, so they leave covers alone. Before the fetch, so the
+    -- pass at its tail is the first to see it.
+    require("lib/bookshelf_opds_covers").noteRefresh(tab.source.id)
     -- Deliberately does NOT arm the nav flag: this calls _opdsFetchMore
     -- directly, so the gate has nothing to gate, and leaving it disarmed keeps
     -- the fetch's own tail rebuild passive (one cover pass, no second fetch).
@@ -1083,10 +1091,18 @@ function BookshelfWidget:_opdsEnsureCovers()
     if want_resolve then
         resolve_queue = _opdsNavResolveQueue(records, chip)
     end
+    -- A stale cover (its catalog was refreshed since it was downloaded, see
+    -- OpdsCovers.isStale) is the other exception: it keeps its
+    -- cover_image_path, so the old picture stays up while the new one
+    -- downloads, and is selected despite having one. Its arrival repaints
+    -- through the same rebuild as any other cover; the image caches are keyed
+    -- on the file's mtime as well as its path, and a replaced file is always
+    -- newer, so nothing has to be dropped for the new picture to be drawn.
     local queue = {}
     if want_covers then
         for _i, rec in ipairs(records) do
-            if rec.is_remote and (not rec.cover_image_path or rec.cover_borrowed)
+            if rec.is_remote and (not rec.cover_image_path or rec.cover_borrowed
+                                  or OpdsCovers.isStale(rec))
                     and OpdsCovers.cachePath(rec) then
                     -- NOT skipped when the tile is also queued for resolution.
                     --
@@ -1344,6 +1360,13 @@ function BookshelfWidget:_opdsCoverPool(queue, token, state)
     local cap = state.concurrency
                 or require("lib/bookshelf_opds_prefs").CONCURRENCY
     local next_i, in_flight, fork_broken = 0, {}, false
+    -- Cache files a cover worker is writing right now, by path. Records can
+    -- share a cover url, and so a file (a server's stock "no cover" picture,
+    -- say): two workers on it at once would write the same .tmp, each
+    -- truncating the other's. fill skips a cover whose file is already being
+    -- fetched; when that one lands, every record sharing it picks it up on
+    -- the repaint, as they do from the disk anyway.
+    local busy_paths = {}
     state.t_begin = state.t_begin or _gettime()
     state.t_fetch = state.t_fetch or 0
     state.t_paint = state.t_paint or 0
@@ -1425,6 +1448,7 @@ function BookshelfWidget:_opdsCoverPool(queue, token, state)
             -- without this a refused cover recorded a back-off against nil
             -- and the pause was never taken.
             item.cover_url = plan.url
+            item.cover_path = plan.path
             payload = function(_pid, fd)
                 local CoverFetch = require("lib/bookshelf_cover_fetch")
                 local got, err = CoverFetch.download(plan.url, plan.path, plan.user,
@@ -1446,6 +1470,7 @@ function BookshelfWidget:_opdsCoverPool(queue, token, state)
         -- fork_broken holds the queue index of the item that failed to
         -- launch: the fallback starts there, so it is fetched, not dropped.
         if not pid then fork_broken = next_i; return false end
+        if item.cover_path then busy_paths[item.cover_path] = true end
         in_flight[#in_flight + 1] =
             { pid = pid, fd = rfd, item = item, t0 = _gettime() }
         return true
@@ -1467,6 +1492,9 @@ function BookshelfWidget:_opdsCoverPool(queue, token, state)
             -- a branch that predates it.
             if item.kind == "cover" and not OpdsCovers.needsFetch(item.rec) then
                 -- Already on disk: costs nothing, and must not occupy a worker.
+            elseif item.kind == "cover"
+                    and busy_paths[OpdsCovers.cachePath(item.rec) or ""] then
+                -- Another record's worker is fetching this very file.
             else
                 launch(item)
                 if pace > 0 then
@@ -1507,6 +1535,8 @@ function BookshelfWidget:_opdsCoverPool(queue, token, state)
             if done or readable then
                 local out = e.fd and ffiutil.readAllFromFD(e.fd) or ""
                 local ms = (_gettime() - e.t0) * 1000
+                local requeued = false
+                if e.item.cover_path then busy_paths[e.item.cover_path] = nil end
                 state.t_fetch = state.t_fetch + ms
                 state.n_fetch = state.n_fetch + 1
                 -- Refused outright: record the back-off the child could not,
@@ -1542,6 +1572,7 @@ function BookshelfWidget:_opdsCoverPool(queue, token, state)
                     if tries <= OPDS_REFUSED_RETRIES then
                         e.item.tries = tries
                         queue[#queue + 1] = e.item
+                        requeued = true
                     else
                         logger.dbg("[bookshelf perf] opds pool: giving up on an item after "
                                    .. tries .. " refusals")
@@ -1622,6 +1653,11 @@ function BookshelfWidget:_opdsCoverPool(queue, token, state)
                     end
                 else
                     if out == "1" then state.landed = state.landed + 1 end
+                    -- Done with, for this refresh (OpdsCovers.noteTried): a
+                    -- stale cover that failed keeps its old file and is not
+                    -- fetched again on every pass. Not one put back after a
+                    -- refusal, which is still owed its turn.
+                    if not requeued then OpdsCovers.noteTried(e.item.rec) end
                 end
                 logger.dbg(string.format(
                     "[bookshelf perf] opds pool item: kind=%s %.0fms ok=%s",

@@ -33,12 +33,19 @@ function M.cacheDir()
     return require("lib/bookshelf_paths").cacheFile("covers/opds")
 end
 
+-- The catalog a record came from: the server key its OPDS://<key>/ path
+-- carries, which also names its folder in the cache.
+local function serverOf(rec)
+    return type(rec) == "table" and type(rec.filepath) == "string"
+        and rec.filepath:match("^OPDS://([^/]+)/") or nil
+end
+
 function M.cachePath(rec)
     local url = coverUrl(rec)
     if not url then return nil end
     if type(rec.filepath) ~= "string" then return nil end
     local OpdsSource = require("lib/bookshelf_opds_source")
-    local server = rec.filepath:match("^OPDS://([^/]+)/") or "unknown"
+    local server = serverOf(rec) or "unknown"
     return M.cacheDir() .. "/" .. server .. "/"
         .. OpdsSource.serverKey(url) .. ".img"
 end
@@ -129,21 +136,23 @@ M.BATCH_BUDGET        = 20
 -- without limit in the meantime.
 M.CACHE_CAP_BYTES = 64 * 1024 * 1024
 
--- Walk the cache and enforce CACHE_CAP_BYTES. Only ever looks at
--- cacheDir()/<server>/<file> -- two levels, files only -- so nothing outside
--- the OPDS cache can be reached, let alone deleted. Every lfs call is pcall'd
--- and a missing dir is simply nothing to do.
-function M.sweepCache()
+-- cacheFiles() -> files, total bytes, server dirs
+-- Every file in the cache. Only ever looks at cacheDir()/<server>/<file> --
+-- two levels, files only -- so nothing outside the OPDS cache can be reached,
+-- let alone deleted, by the sweep or the clear below. Every lfs call is
+-- pcall'd and a missing dir is simply an empty cache.
+local function cacheFiles()
     local lfs = require("libs/libkoreader-lfs")
     local root = M.cacheDir()
+    local files, total, dirs = {}, 0, {}
     local ok_root, iter, dobj = pcall(lfs.dir, root)
-    if not ok_root then return end
-    local files, total = {}, 0
+    if not ok_root then return files, total, dirs end
     for server in iter, dobj do
         if server ~= "." and server ~= ".." then
             local sub = root .. "/" .. server
             local ok_sub, siter, sdobj = pcall(lfs.dir, sub)
             if ok_sub then
+                dirs[#dirs + 1] = sub
                 for name in siter, sdobj do
                     if name ~= "." and name ~= ".." then
                         local path = sub .. "/" .. name
@@ -159,6 +168,12 @@ function M.sweepCache()
             end
         end
     end
+    return files, total, dirs
+end
+
+-- Walk the cache and enforce CACHE_CAP_BYTES.
+function M.sweepCache()
+    local files, total = cacheFiles()
     if total <= M.CACHE_CAP_BYTES then return end
     table.sort(files, function(a, b) return a.mtime < b.mtime end)
     local dropped, freed = 0, 0
@@ -179,8 +194,78 @@ function M.sweepCache()
     end
 end
 
+-- clearCache() -> how many files went
+-- Empty the cache, for Settings > Clear cover cache (issue 637). A server can
+-- change a cover behind a url that stays the same (calibre does), and this is
+-- the reader's way to have every catalog cover downloaded again, whatever the
+-- server does or does not say about it.
+function M.clearCache()
+    local files, _total, dirs = cacheFiles()
+    local n = 0
+    for _i = 1, #files do
+        local ok_rm, done = pcall(os.remove, files[_i].path)
+        if ok_rm and done then n = n + 1 end
+    end
+    local lfs = require("libs/libkoreader-lfs")
+    for _i = 1, #dirs do pcall(lfs.rmdir, dirs[_i]) end
+    return n
+end
+
+-- Explicit refreshes this session, per catalog (the server key above): when
+-- the reader last asked for the catalog again, and which covers have been
+-- fetched since. Memory only; a restart forgets them, which is fine, because
+-- a refresh is a request for now, not a setting.
+local _refreshes = {}
+
+-- noteRefresh(server_key[, now])
+-- The reader refreshed this catalog (a swipe down, or the "refresh the
+-- library" action, which runs the same thing). Every cover of it on disk is
+-- stale from here (isStale), so each is downloaded again the first time its
+-- book is shown, on this page or one reached later. Issue 637: calibre keeps a
+-- cover's url when the cover changes, so a cover cached under it was never
+-- asked for again. The maintainer's choice was a plain "a refresh fetches
+-- covers again" over reading the entries' <updated> stamps.
+function M.noteRefresh(server_key, now)
+    if type(server_key) ~= "string" or server_key == "" then return end
+    _refreshes[server_key] = { at = now or os.time(), tried = {} }
+end
+
+-- isStale(rec) -> boolean
+-- rec's cover is on disk, its catalog has been refreshed since it was
+-- downloaded (the file's mtime is when it landed), and no fetch of it has
+-- finished since that refresh. Never stale without a refresh this session.
+--
+-- A stale cover keeps its cover_image_path, so the old picture stays drawn
+-- while the new one downloads; the download replaces the file in one rename
+-- (CoverFetch.download), so a failed one leaves the old picture too.
+function M.isStale(rec)
+    local server = serverOf(rec)
+    local r = server and _refreshes[server]
+    if not r then return false end
+    local path = M.cachePath(rec)
+    if not path or r.tried[path] then return false end
+    local lfs = require("libs/libkoreader-lfs")
+    local ok_a, mtime = pcall(lfs.attributes, path, "modification")
+    return (ok_a and type(mtime) == "number" and mtime < r.at) and true or false
+end
+
+-- noteTried(rec)
+-- A fetch of rec's cover has finished, landed or not. Once per refresh: one
+-- that landed is newer than the refresh anyway, and one that failed (offline,
+-- server down) keeps its old file and is not asked for again until the next
+-- refresh, rather than on every pass over its page. The mark also keeps a
+-- clock set back after the refresh from making a fresh download look stale.
+function M.noteTried(rec)
+    local server = serverOf(rec)
+    local r = server and _refreshes[server]
+    if not r then return end
+    local path = M.cachePath(rec)
+    if path then r.tried[path] = true end
+end
+
 -- needsFetch(rec) -> boolean
--- Does this record have a cover worth downloading that is not on disk yet?
+-- Does this record have a cover worth downloading that is not on disk yet, or
+-- is on disk but stale (isStale)?
 -- Split out of fetchMissing so the caller can ask the question WITHOUT
 -- spending the download: the shelf's stepwise cover pass drives its own loop
 -- one record per tick and needs to skip cached records without paying a tick
@@ -191,7 +276,8 @@ function M.needsFetch(rec)
     local path = M.cachePath(rec)
     if not path then return false end
     local ok_a, a = pcall(lfs.attributes, path)
-    return not (ok_a and a)
+    if not (ok_a and a) then return true end
+    return M.isStale(rec)
 end
 
 -- fetchOne(rec, creds) -> boolean (did bytes land)
@@ -232,6 +318,7 @@ function M.fetchOne(rec, creds)
     if not plan then return false end
     local got = CoverFetch.download(plan.url, plan.path, plan.user,
                                     plan.password, plan.net_opts)
+    M.noteTried(rec)
     return got and true or false
 end
 

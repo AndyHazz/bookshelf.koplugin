@@ -588,7 +588,8 @@ function M.mapEntries(catalog, feed_url, server_key)
     -- templated=true on a JSON links[] entry rather than the 1.x pairing of
     -- a distinct type and a "{searchTerms}" placeholder in the href (2.0's
     -- href commonly reads "{?query}" instead, an RFC 6570 form-style query
-    -- expansion - substituteQuery below fills in either placeholder style).
+    -- expansion, or calibre's bare "{query}" - substituteQuery below fills in
+    -- each placeholder style).
     -- There is no 2.0 equivalent of the OSD indirection, so rel+templated is
     -- the only signal available; is_opds2 gates it so a 1.x feed can never
     -- take this branch by an accidental field match.
@@ -1016,7 +1017,10 @@ end
 -- anywhere. Handled alongside "{searchTerms}" rather than translated into
 -- it - fewer surprises if a catalog's placeholder name ever isn't "query",
 -- and no change needed to how the 2.0 search link is captured in
--- mapEntries. Anything left over after all of the above (an operator or
+-- mapEntries. A simple expansion of the same variable ("{query}",
+-- "{query,page}", which calibre 9.18+ serves on its 2.0 feeds, #636) takes
+-- the encoded query too, but only under the name "query". Anything left
+-- over after all of the above (an operator or
 -- shape none of these patterns recognise) is dropped whole rather than
 -- left in the URL as literal braces, mirroring the stock plugin's own
 -- catch-all "{.*}" removal for templates it doesn't parse precisely.
@@ -1029,6 +1033,17 @@ function M.substituteQuery(template_or_href, q)
         return "&" .. name .. "=" .. encoded
     end)
     url_str = url_str:gsub("{searchTerms}", function() return encoded end)
+    -- RFC 6570 simple string expansion of the same OPDS 2.0 variable:
+    -- "{query}" (level 1) or "{query,page}" (level 3). calibre's content
+    -- server advertises "/opds/search/{query}?library_id=..." on its OPDS 2.0
+    -- feeds (9.18+); without this the catch-all below deleted the placeholder,
+    -- the search fetched "/opds/search/", and calibre answers an empty query
+    -- with every book sorted by title (#636). Only the name "query": any other
+    -- simple variable (an OSD "{startPage}") keeps falling to the strips below
+    -- rather than being handed the search text (returning nil leaves it as is).
+    url_str = url_str:gsub("{(%a[%w_]*)[^}]*}", function(name)
+        if name == "query" then return encoded end
+    end)
     url_str = url_str:gsub("{%a+%?}", "")
     url_str = url_str:gsub("{[^{}]*}", "")
     return url_str

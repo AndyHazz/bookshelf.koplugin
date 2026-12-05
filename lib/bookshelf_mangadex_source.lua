@@ -1091,7 +1091,12 @@ local function buildDownloaded(drill)
     for _i, g in ipairs(groups) do
         if ratingOk(g.manga) and (not (drill and drill.manga) or g.manga.id == drill.manga) then
             local books = {}
-            local c = Store.chapters[g.manga.id]
+            -- The title's chapter list as kept on the device (read once a
+            -- session), for each volume's own cover. Memory holds it only
+            -- once the title was opened, so after a restart every volume
+            -- wore the title's cover while its file, and so the top panel,
+            -- showed its own.
+            local c = Store.chaptersOf(g.manga.id)
             for _j, v in ipairs(g.volumes or {}) do
                 local rec = M.volumeRecord(g.manga, { volume = v.volume, chapters = v.chapters },
                     M.volumeCover(g.manga, c, v.volume), nil)

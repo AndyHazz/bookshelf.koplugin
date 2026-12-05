@@ -1761,6 +1761,57 @@ t.test("a volume tile never wears another volume's cover", function()
     end
 end)
 
+-- Kobo, The Eminence in Shadow: Shadow Side Story: opened on the Downloaded
+-- shelf after a restart, Vol. 1 and Vol. 2 both wore the title's cover
+-- (another volume's art), while each file, and so the top panel, had its
+-- own. The shelf read the chapter list only from memory, which holds it once
+-- the title was opened.
+t.test("the Downloaded shelf gives each book its own volume's cover after a restart", function()
+    reset()
+    Src.fetch(POPULAR, nil, 0, 12)
+    local id = MANGA
+    local restore = withFeed(id, { { "1", "1" }, { "1", "2" }, { "2", "3" }, { "2", "4" }, { "3", "5" } })
+    Src.fetch(POPULAR, { manga = id }, 0, 500)
+    local c = Store.chaptersOf(id)
+    local v1 = Store.coverIfHeld(id, c.volume_covers["1"])
+    local v2 = Store.coverIfHeld(id, c.volume_covers["2"])
+    local v3 = Store.coverIfHeld(id, c.volume_covers["3"])
+    assert(v1 and v2 and v3 and v1 ~= v2 and v2 ~= v3, "the volume covers held")
+    assert(v1 ~= Store.coverIfHeld(id, Store.manga[id].cover_file), "the title's cover is another")
+    settings.mangadex_volumes = nil
+    assert(Src.downloadVolume(id, "1", {}))
+    assert(Src.downloadVolume(id, "2", {}))
+    settings.mangadex_volumes = false
+    local ch5
+    for _i, ch in ipairs(c.chapters) do if ch.chapter == "5" then ch5 = ch end end
+    assert(Src.download(ch5.id, id, {}))
+    settings.mangadex_volumes = nil
+    restore()
+    local p1, p2 = Store.volumeDownload(id, "1").path, Store.volumeDownload(id, "2").path
+    local p5 = Store.download(ch5.id).path
+    assert(p5 ~= p1 and p5 ~= p2, "a chapter file of its own")
+    eq(custom_covers[p1], v1)
+    eq(custom_covers[p2], v2)
+    eq(custom_covers[p5], v3)
+    -- Restarted, offline, the title not opened since.
+    Store.flush(); Store._reset(); Src._reset()
+    Src._setOnline(false)
+    calls = {}
+    local DL = { kind = "mangadex", list = "downloaded" }
+    local function coverOf(recs, path)
+        for _i, r in ipairs(recs) do if r.filepath == path then return r.cover_image_path end end
+    end
+    local inside = Src.fetch(DL, { manga = id, downloaded = true }, 0, 20)
+    eq(coverOf(inside, p1), v1)
+    eq(coverOf(inside, p2), v2)
+    eq(coverOf(inside, p5), v3)
+    local box = Src.fetch(DL, nil, 0, 20)[1]
+    eq(coverOf(box.books, p1), v1)
+    eq(coverOf(box.books, p2), v2)
+    eq(coverOf(box.books, p5), v3)
+    eq(#calls, 0)
+end)
+
 -- The top panel said just "Volume 22": a remote book's title carries the
 -- manga's name, as a downloaded one does; inside the title, its spine drops
 -- it again.

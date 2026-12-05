@@ -18,7 +18,9 @@ t.test("_rebuild names the shelf first and refreshes the whole screen when the l
     assert(sync and sync:find("TP.setShelf(self.chip)", 1, true), "_syncShelfTheme does not set the shelf")
     -- The whole screen, without a flash (maintainer, PW5 trial): "ui",
     -- unless Anti-ghosting is Ghostbusters (a full flash then).
-    assert(sync:find('UIManager:setDirty("all", (AntiGhost and AntiGhost.refreshFull("ui") or "ui"))', 1, true),
+    -- Through Anti-ghosting's one refresh (AntiGhost.dirty: the colour flash
+    -- on a colour panel).
+    assert(sync:find('if AntiGhost then AntiGhost.dirty("all", "ui", nil, UIManager) else UIManager:setDirty("all", "ui") end', 1, true),
         "a change of look is not a whole-screen refresh without a flash")
 end)
 

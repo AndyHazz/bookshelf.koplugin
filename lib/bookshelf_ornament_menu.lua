@@ -689,7 +689,7 @@ function M.show(entry, bw, piece, widget, opts)
         local r = drawnRect()
         if r and rect then r = r:combine(rect) end
         -- Anti-ghosting: a full refresh under Ghostbusters.
-        if r then UIManager:setDirty(nil, function() return require("lib/bookshelf_anti_ghost").refresh("ui"), r end) end
+        if r then require("lib/bookshelf_anti_ghost").dirty(nil, "ui", r, UIManager) end
     end
     dialog:reinit()
     place()

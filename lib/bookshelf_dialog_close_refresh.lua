@@ -62,7 +62,9 @@ local function wrap(Class, deps)
         if not GZ.shelfBelow(self) then return r end
         local UIManager = deps.UIManager or require("ui/uimanager")
         local region = M.region(self)
-        UIManager:setDirty(nil, function() return "full", region end)
+        -- The colour flash on a colour panel (AntiGhost.dither).
+        local dither = Ghost.dither and Ghost.dither("full") or nil
+        UIManager:setDirty(nil, function() return "full", region, dither end)
         return r
     end
     wrappers[wrapped] = true

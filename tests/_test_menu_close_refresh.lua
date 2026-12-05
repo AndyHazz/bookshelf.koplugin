@@ -9,7 +9,7 @@ local H = dofile("tests/_helpers.lua")
 local t, eq = H.runner(), H.eq
 
 local dirty = {}
-local UIManager = { setDirty = function(_s, w, kind, region) dirty[#dirty + 1] = { w = w, kind = kind, region = region } end }
+local UIManager = { setDirty = function(_s, w, kind, region, dither) dirty[#dirty + 1] = { w = w, kind = kind, region = region, dither = dither } end }
 local shelf_below
 local GZ = { shelfBelow = function(w) return shelf_below end }
 local Screen = { getWidth = function() return 600 end, getHeight = function() return 800 end,
@@ -68,6 +68,23 @@ end)
 t.test("main.lua installs it", function()
     local m = io.open("main.lua"):read("*a")
     assert(m:find('require("lib/bookshelf_menu_close_refresh").install()', 1, true))
+end)
+
+
+-- Ghostbusters on a colour panel: KOReader's flash after all, sent as the
+-- colour waveform (AntiGhost.dither). The greyscale one left the menu's tab
+-- bar ghosted on a Kobo Libra Colour (maintainer).
+t.test("under Ghostbusters on a colour panel, the close flashes in colour", function()
+    dirty = {}
+    local TM = TouchMenuClass()
+    local Ghost = { refresh = function() return "full" end,
+                    dither = function(m) return m == "full" and true or nil end }
+    M.install(TM, { UIManager = UIManager, GZ = GZ, Screen = Screen, Ghost = Ghost })
+    shelf_below = { name = "bookshelf" }
+    local menu = setmetatable({ show_parent = {}, dimen = { x = 10, y = 0, w = 580, h = 400 } }, { __index = TM })
+    menu:onCloseWidget()
+    eq(#dirty, 1); eq(dirty[1].kind, "full")
+    eq(dirty[1].dither, true, "the greyscale flash, which left the menu's ghost")
 end)
 
 t.done()

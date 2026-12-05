@@ -1348,9 +1348,7 @@ function ReviewsModal:onCloseWidget()
         if ok and BW and BW.collectSoon then BW.collectSoon() end
     end)
     -- Ghostbusters (Anti-ghosting): a flash of just where it was.
-    UIManager:setDirty(nil, function()
-        return require("lib/bookshelf_anti_ghost").refresh("ui"), self.frame.dimen
-    end)
+    require("lib/bookshelf_anti_ghost").dirty(nil, "ui", self.frame.dimen, UIManager)
 end
 
 -- _tryPassthrough(ev) -> boolean

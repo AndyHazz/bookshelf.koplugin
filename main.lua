@@ -1314,17 +1314,24 @@ end
 -- The reset happens BEFORE the show so the shelf's first paint is already at
 -- home -- resetting afterwards would flash the old drilldown first.
 function Bookshelf:onBookshelfGoHome()
+    -- Whether the reset below changed what the shelf shows.
+    local reset = false
     if _live_widget then
         -- A live widget (visible, parked, or sitting under the Reader) is the
         -- one that will be re-shown, so reset it directly.
+        -- Quietly: every route below rebuilds the shelf itself, and a refresh
+        -- queued now could land on the book page still on top.
         if _live_widget._drilldown_path and #_live_widget._drilldown_path > 0 then
-            _live_widget:_drillBackTo(0)
+            _live_widget:_drillBackTo(0, true)
+            reset = true
         end
         -- And out of any shelf of shelves, to the top-level shelf.
         if _live_widget.chip then
             local ok_tm, TabModel = pcall(require, "lib/bookshelf_tab_model")
             if ok_tm and TabModel and TabModel.rootOf then
-                _live_widget.chip = TabModel.rootOf(_live_widget.chip)
+                local root = TabModel.rootOf(_live_widget.chip)
+                if root ~= _live_widget.chip then reset = true end
+                _live_widget.chip = root
             end
         end
         _live_widget._pending_restore_drill = nil
@@ -1341,20 +1348,30 @@ function Bookshelf:onBookshelfGoHome()
     -- Hot parking: the shelf is already the visible layer over a parked
     -- reader, so the reset above is all that was needed.
     local Park = require("lib/bookshelf_reader_park")
+    -- The breadcrumb (a drill, a sub-shelf) becomes the shelf menu again:
+    -- Ghostbusters flashes it away below the hero, as the way back up by the
+    -- crumb does (_rebuildRefreshBelowHero, Anti-ghosting).
     if Park.isParked() then
-        if _live_widget then
-            _live_widget:_rebuild()
-            UIManager:setDirty(_live_widget, "ui")
-        end
+        if _live_widget then _live_widget:_rebuildRefreshBelowHero() end
         return true
     end
     -- In a book, or not currently showing: same route the open gesture uses
     -- (parks or closes the book, then shows the shelf).
     if (self.ui and self.ui.document) or not self:_isShowing() then
+        -- That show swaps the hero and the rows into the tree it finds and
+        -- never rebuilds the shelf menu, so after a reset the old breadcrumb
+        -- stayed painted over the top-level shelf; and the reset was not
+        -- saved, so a real close re-created the shelf from the saved drill.
+        -- Rebuild now, with no refresh (the book page is still on top), and
+        -- leave the tree stale so the show still brings the hero up to date
+        -- with the book being closed.
+        if reset and _live_widget then
+            _live_widget:_rebuild()
+            _live_widget._tree_fresh = nil
+        end
         self:_safeShow()
     elseif _live_widget then
-        _live_widget:_rebuild()
-        UIManager:setDirty(_live_widget, "ui")
+        _live_widget:_rebuildRefreshBelowHero()
     end
     return true
 end

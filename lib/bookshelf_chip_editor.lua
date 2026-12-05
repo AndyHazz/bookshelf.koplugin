@@ -2256,9 +2256,7 @@ function Editor:editTab(tab_id, opts)
         -- the flush. Falls back to a tree-less flush if bw isn't
         -- attached (caller didn't pass opts.bw).
         -- Ghostbusters (Anti-ghosting): a flash of just where it was.
-        UIManager:setDirty(bw or nil, function()
-            return require("lib/bookshelf_anti_ghost").refresh("ui"), frame.dimen
-        end)
+        require("lib/bookshelf_anti_ghost").dirty(bw or nil, "ui", frame.dimen, UIManager)
     end
 
     -- The same high anchor every picker this editor opens uses: over the hero,

@@ -47,6 +47,7 @@ local function widget(raw)
         _clearDpadFocus=function() end, _syncPageFromCursor=function() end,
         _clampCursor=function() end, _swapShelvesInPlace=function() end,
         _markOpdsNav=function() end, _rebuild=function() end,
+        _rebuildRefreshBelowHero=function() end,
         _fetchChipItems=function() return raw,#raw end,
         _jumpScanList=function() return raw,"title","test" end,
         _shelfSourceRecordFor=function() return nil end,

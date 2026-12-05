@@ -96,6 +96,7 @@ local function widget(chip, drill)
     w._clearDpadFocus = function() end
     w._syncPageFromCursor = function() end
     w._rebuild = function(self) self.log[#self.log + 1] = "rebuild:" .. self.chip end
+    w._rebuildRefreshBelowHero = function(self) self:_rebuild() end
     w._noteBusy = function() end
     w._drillBackTo = function(self, d) self.log[#self.log + 1] = "drill:" .. d end
     return w
@@ -285,7 +286,8 @@ t.test("go home climbs out of a shelf of shelves on both paths", function()
     assert(src:find('self.chip = require("lib/bookshelf_tab_model").rootOf(self.chip)', 1, true),
         "a fresh widget's go-home leaves the reader in the sub-shelf")
     local m = io.open("main.lua"):read("*a")
-    assert(m:find("_live_widget.chip = TabModel.rootOf(_live_widget.chip)", 1, true),
+    assert(m:find("local root = TabModel.rootOf(_live_widget.chip)", 1, true)
+        and m:find("_live_widget.chip = root", 1, true),
         "a live widget's go-home leaves the reader in the sub-shelf")
 end)
 

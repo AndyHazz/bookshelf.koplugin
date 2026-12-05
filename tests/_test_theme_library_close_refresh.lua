@@ -13,8 +13,8 @@ t.test("closing the Theme library does not flash the screen", function()
     local m = io.open("lib/bookshelf_library_modal.lua"):read("*a")
     local close = m:match("\nfunction LibraryModal:onCloseWidget%(%)(.-)\nend\n")
     -- quiet ("ui") unless Anti-ghosting is Ghostbusters
-    assert(close and close:find('UIManager:setDirty("all", mode)', 1, true)
-        and close:find('require("lib/bookshelf_anti_ghost").refresh("ui")', 1, true), "the modal's own close refresh is gone")
+    assert(close and close:find('Ghost.dirty("all", "ui", nil, UIManager)', 1, true)
+        and close:find('local Ghost = require("lib/bookshelf_anti_ghost")', 1, true), "the modal's own close refresh is gone")
 end)
 
 t.done()

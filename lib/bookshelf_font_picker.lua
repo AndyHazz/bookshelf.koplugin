@@ -391,7 +391,7 @@ function FontPicker.show(current_face, on_select, default_face)
 
     function picker:onCloseWidget()
         -- Anti-ghosting: a full refresh under Ghostbusters.
-        UIManager:setDirty(nil, require("lib/bookshelf_anti_ghost").refresh("ui"))
+        require("lib/bookshelf_anti_ghost").dirty(nil, "ui", nil, UIManager)
     end
 
     picker:rebuild()

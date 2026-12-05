@@ -1075,9 +1075,9 @@ end
 -- Make `key` the active chip and repaint. Mirrors the chip-tap switch in
 -- _rebuild's on_change (reset drilldown + cursor, persist, full rebuild), but
 -- as a reusable method so long-press-to-edit and add-new-chip can select the
--- tab too. Full _rebuild (not the below-hero fast path) because the chip bar
--- itself changes -- the selected highlight moves, and a freshly-added chip
--- needs to appear.
+-- tab too. Refreshed below the hero, as a tapped shelf switch is: that band
+-- holds the shelf menu, so the moved highlight and a new tab are in it, and
+-- the unchanged hero is not flashed (Anti-ghosting).
 function BookshelfWidget:_selectChip(key)
     -- User picked this chip: arm the OPDS fetch gate (see _markOpdsNav).
     self:_markOpdsNav()
@@ -1092,9 +1092,8 @@ function BookshelfWidget:_selectChip(key)
     self:_syncPageFromCursor()
     BookshelfSettings.saveDeferred("active_chip", key)
     self._switching_shelf = true
-    self:_rebuild()
+    self:_rebuildRefreshBelowHero()
     self:_noteBusy()
-    UIManager:setDirty(self, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
 end
 
 -- The shelf side of a chip EDIT: the chip editor changed something and handed
@@ -1162,7 +1161,7 @@ function BookshelfWidget:_syncShelfTheme()
         -- The Theme library still makes a full one as it closes, after a
         -- theme was chosen (TL.previewing). Anti-ghosting's Ghostbusters
         -- flashes the whole screen clean.
-        UIManager:setDirty("all", (AntiGhost and AntiGhost.refreshFull("ui") or "ui"))
+        if AntiGhost then AntiGhost.dirty("all", "ui", nil, UIManager) else UIManager:setDirty("all", "ui") end
     end
     self._shelf_theme_seen = true
     return changed
@@ -2546,7 +2545,7 @@ function BookshelfWidget:_buildChipBar(L)
                     -- Leaving expanded mode also changes the shelf row count,
                     -- so the whole layout shifts — full refresh.
                     self:_rebuild()
-                    UIManager:setDirty(self, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
+                    if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
                 else
                     -- Book hero <-> grid: same hero height, shelves unchanged,
                     -- so scope the refresh to the hero + chip band instead of
@@ -2589,7 +2588,7 @@ function BookshelfWidget:_buildChipBar(L)
                     -- Leaving expanded mode shifts the shelf row count — full
                     -- refresh.
                     self:_rebuild()
-                    UIManager:setDirty(self, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
+                    if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
                 else
                     -- Only the hero + chips change; scope the refresh to that
                     -- band rather than flashing the whole screen.
@@ -6065,7 +6064,7 @@ function BookshelfWidget:_buildExpandedStrip(content_w, strip_h, PAD)
         if not BookshelfSettings.nilOrTrue("expanded_swipe_back") then return true end
         bw:_setExpanded(false)
         bw:_rebuild()
-        UIManager:setDirty(bw, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
+        if AntiGhost then AntiGhost.dirty(bw, "ui", nil, UIManager) else UIManager:setDirty(bw, "ui") end  -- Anti-ghosting
         return true
     end
     return strip
@@ -6951,7 +6950,7 @@ function BookshelfWidget:_shelfCallbacks()
                     bw:_setExpanded(false)
                     bw:_setCursorToShow(gidx, b.filepath)
                     bw:_rebuild()
-                    UIManager:setDirty(bw, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
+                    if AntiGhost then AntiGhost.dirty(bw, "ui", nil, UIManager) else UIManager:setDirty(bw, "ui") end  -- Anti-ghosting
                     return
                 end
                 if action == "open_double" and bw._tap_selected_fp ~= b.filepath then
@@ -12117,7 +12116,8 @@ function BookshelfWidget:_swapShelvesInPlace()
                         self:_flashGapLater(ry, fy)
                         ry = fy
                     end
-                    return refresh_mode, Geom:new{ x = 0, y = ry, w = self.width, h = footer_band.y - ry }
+                    return refresh_mode, Geom:new{ x = 0, y = ry, w = self.width, h = footer_band.y - ry },
+                        (AntiGhost and AntiGhost.dither(refresh_mode, self.dithered)) or self.dithered
                 end)
                 UIManager:setDirty(nil, "ui", footer_rect)
             else
@@ -12128,11 +12128,13 @@ function BookshelfWidget:_swapShelvesInPlace()
                         self:_flashGapLater(ry, fy)
                         ry = fy
                     end
-                    return refresh_mode, Geom:new{ x = 0, y = ry, w = self.width, h = self.height - ry }
+                    return refresh_mode, Geom:new{ x = 0, y = ry, w = self.width, h = self.height - ry },
+                        (AntiGhost and AntiGhost.dither(refresh_mode, self.dithered)) or self.dithered
                 end)
             end
         else
-            UIManager:setDirty(self, refresh_mode)
+            UIManager:setDirty(self, refresh_mode, nil,
+                (AntiGhost and AntiGhost.dither(refresh_mode, self.dithered)) or self.dithered)
         end
     end
     -- Pagination via _swapShelvesInPlace bypasses _rebuild's persist hook;
@@ -16098,7 +16100,7 @@ function BookshelfWidget:_rebuildRefreshBelowHero()
     -- hero from the switch before. When the height holds, which is nearly
     -- every switch, nothing here changes.
     if before and after and before ~= after then
-        UIManager:setDirty(self, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
+        if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
         return
     end
     -- The SHALLOWER of the two. The band used to start below the hero as it
@@ -16135,7 +16137,9 @@ function BookshelfWidget:_rebuildRefreshBelowHero()
         if bar_top and bar_top < below_y then below_y = bar_top end
         -- Ghostbusters (Anti-ghosting): a flash of just this band.
         UIManager:setDirty(self, function()
-            return (AntiGhost and AntiGhost.refresh("ui") or "ui"), Geom:new{ x = 0, y = below_y, w = self.width, h = self.height - below_y }, self.dithered
+            local mode = AntiGhost and AntiGhost.refresh("ui") or "ui"
+            return mode, Geom:new{ x = 0, y = below_y, w = self.width, h = self.height - below_y },
+                (AntiGhost and AntiGhost.dither(mode, self.dithered)) or self.dithered
         end)
     else
         UIManager:setDirty(self, "ui")
@@ -19347,7 +19351,7 @@ function BookshelfWidget:onBookshelfToggleHero()
     -- the cursor clamp that keeps a short shelf reachable (issue 369).
     self:_setExpanded(not self._expanded)
     self:_rebuild()
-    UIManager:setDirty(self, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
+    if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
     return true
 end
 
@@ -19885,7 +19889,7 @@ function BookshelfWidget:onSwipeShelvesUp(_, ges)
     local _diag_t0 = _gettime()
     self:_setExpanded(true)
     self:_rebuild()
-    UIManager:setDirty(self, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
+    if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
     logger.dbg(string.format(
         "[bookshelf perf] toggle: dir=expand TOTAL=%.0fms chip=%s",
         (_gettime() - _diag_t0) * 1000, self.chip))
@@ -19926,7 +19930,7 @@ function BookshelfWidget:onSwipeShelvesDown(_, ges)
             self:_setCursorToShow(gidx, sel_fp)
         end
         self:_rebuild()
-        UIManager:setDirty(self, (AntiGhost and AntiGhost.refresh("ui") or "ui"))  -- Anti-ghosting
+        if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
         logger.dbg(string.format(
             "[bookshelf perf] toggle: dir=collapse TOTAL=%.0fms chip=%s",
             (_gettime() - _diag_t0) * 1000, self.chip))
@@ -21533,14 +21537,19 @@ function BookshelfWidget:_drillInto(entry)
     -- book the user had been reading. Sticky-hero feels less twitchy and
     -- gives the user a stable reference point regardless of where they
     -- navigate.
-    self:_rebuild()
-    UIManager:setDirty(self, "ui")
+    -- The shelf menu becomes the breadcrumb: the old tabs ghost under a quiet
+    -- "ui" (AUTO on a PW5), so Ghostbusters flashes it (Anti-ghosting). Only
+    -- below the hero, which a drill leaves as it was (sticky, above).
+    self:_rebuildRefreshBelowHero()
 end
 
 -- _drillBackTo(depth) — pop the drill path so the new tip is at index
 -- `depth`. depth 0 = back to top level (chips list); depth 1 = keep
 -- only the first crumb; etc.
-function BookshelfWidget:_drillBackTo(depth)
+-- quiet: reset the path without redrawing; the caller rebuilds and repaints
+-- (Go home, which may first show the shelf over a book being closed: a
+-- refresh queued here then flashed the book page).
+function BookshelfWidget:_drillBackTo(depth, quiet)
     depth = math.max(0, depth or 0)
     self:_clearDpadFocus()
     -- The first entry we're about to pop carries `parent_page` — the page
@@ -21588,8 +21597,10 @@ function BookshelfWidget:_drillBackTo(depth)
     -- every non-OPDS pop and every pop onto a still-cached window consumes the
     -- flag and does nothing.
     self:_markOpdsNav()
-    self:_rebuild()
-    UIManager:setDirty(self, "ui")
+    if quiet then return end
+    -- The breadcrumb becomes the shelf menu again, or a shorter breadcrumb:
+    -- the same ghost as drilling in (see _drillInto).
+    self:_rebuildRefreshBelowHero()
 end
 
 -- ── Shelf of shelves: going in and out ───────────────────────────────────────
@@ -21700,10 +21711,11 @@ function BookshelfWidget:_openShelf(id, going_in)
     self._cursor = cursor
     self:_syncPageFromCursor()
     BookshelfSettings.saveDeferred("active_chip", id)
+    -- Into a sub-shelf or back up: the menu and the breadcrumb swap places,
+    -- as in a drill (see _drillInto).
     self._switching_shelf = true
-    self:_rebuild()
+    self:_rebuildRefreshBelowHero()
     self:_noteBusy()
-    UIManager:setDirty(self, "ui")
 end
 
 function BookshelfWidget:_enterSubShelf(id)

@@ -4456,11 +4456,14 @@ function Settings:_performanceSubItems()
         },
         {
             text = _("Clear cover cache"),
-            help_text = _("Drop all cached scaled covers, in memory and on disk. "
+            help_text = _("Drop all cached scaled covers, in memory and on disk, "
+                .. "and the covers downloaded from OPDS catalogs. "
                 .. "Use this when a book's cover has been updated outside "
                 .. "KOReader (e.g. a metadata-enrichment tool rewrote the "
-                .. "EPUB) and the old cover is still showing on the shelf. "
-                .. "The next render fetches fresh covers from the EPUBs."),
+                .. "EPUB, or the cover was changed on a catalog's server) "
+                .. "and the old cover is still showing on the shelf. "
+                .. "The next render fetches fresh covers from the EPUBs "
+                .. "and the catalogs."),
             keep_menu_open = true,
             callback = function()
                 local ScaledCoverCache = require("lib/bookshelf_scaled_cover_cache")
@@ -4468,9 +4471,20 @@ function Settings:_performanceSubItems()
                 -- Spine colours are sampled from the covers and saved, so a
                 -- fresh cover needs a fresh colour too (issue 537).
                 pcall(function() require("lib/bookshelf_spine_shelf").forgetLooks() end)
+                -- Catalog covers too (issue 637): a server can change a cover
+                -- behind the same url, and this is the reader's way to have
+                -- them all downloaded again.
+                pcall(function() require("lib/bookshelf_opds_covers").clearCache() end)
                 if self._bw and self._bw._rebuild then
                     self._bw:_rebuild()
                     UIManager:setDirty("all", "ui")
+                    -- That rebuild is passive, so on a catalog's shelf it
+                    -- would leave placeholders until the next page turn; the
+                    -- cover pass fills them again now. Not a catalog: it
+                    -- returns at once.
+                    if self._bw._opdsEnsureCovers then
+                        pcall(function() self._bw:_opdsEnsureCovers() end)
+                    end
                 end
                 UIManager:show(Notification:new{
                     text    = _("Cover cache cleared"),

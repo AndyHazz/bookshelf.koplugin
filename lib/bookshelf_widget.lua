@@ -1504,8 +1504,12 @@ function BookshelfWidget:_rebuild()
         -- doesn't pay another DocSettings:open() for the same filepath
         -- in the same rebuild cycle. Only when the probe built a
         -- preview-book record (not the fallback to getCurrent), so the
-        -- cache is precisely scoped. Cleared in _buildHero after use.
-        if probe_book and self._preview_book
+        -- cache is precisely scoped. Cleared in _buildHero after use. Not
+        -- the preview record itself (the probe's fallback when nothing was
+        -- built, an OPDS book): _buildHero must hydrate that one, or a cover
+        -- replaced since keeps its old shape (issue 637), as _previewBook's
+        -- own hand-off already guards.
+        if probe_book and self._preview_book and probe_book ~= self._preview_book
                 and probe_book.filepath == self._preview_book.filepath then
             self._hero_book_cache = probe_book
         end
@@ -20047,9 +20051,30 @@ end
 -- for progress / page position). There is no file behind a remote record and
 -- the upgrade would strip it (see _isRemoteRecord), so pass those through
 -- untouched -- the feed record already holds everything the hero can show.
+--
+-- Bar one thing for an OPDS record: its cover_sizetag, the cover's true
+-- shape, which sizes the hero's cover. The repo reads it from the cached file
+-- when it slices a page, but the previewed record is kept across rebuilds, so
+-- a cover replaced on disk (an OPDS refresh fetching it again, issue 637)
+-- would keep the old picture's shape in the hero while the grid took the new
+-- one. Read again here, the way the repo reads it, so the two agree;
+-- imageSizeTag is memoised on the path and the file's mtime, so this costs a
+-- stat. A borrowed cover is another record's, and the repo sizes none of
+-- those, so neither does this.
 function BookshelfWidget:_hydrateBook(book)
     if not book or not book.filepath then return book end
-    if self:_isRemoteRecord(book) then return book end
+    if self:_isRemoteRecord(book) then
+        local cp = book.cover_image_path
+        if type(cp) == "string" and cp ~= "" and not book.cover_borrowed
+                and book.filepath:find("^OPDS://") then
+            local ok_is, ImageSource = pcall(require, "lib/bookshelf_image_source")
+            if ok_is and ImageSource and ImageSource.imageSizeTag then
+                local ok_t, tag = pcall(ImageSource.imageSizeTag, cp)
+                if ok_t then book.cover_sizetag = tag end
+            end
+        end
+        return book
+    end
     return Repo.buildBook(book.filepath) or book
 end
 

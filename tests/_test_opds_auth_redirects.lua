@@ -16,6 +16,9 @@ local foreign = "https://cdn.test/cover"
 local plain_root = "http://catalog.test/opds"
 local upgraded = "https://catalog.test/opds/"
 local dest = "/cache/cover.jpg"
+-- What every final hop answers. It starts like a JPEG because the cover
+-- download keeps only a body that is a picture; the feed takes it as it is.
+local PAYLOAD = "\255\216\255payload"
 local requests, responses, files, resets, timeouts
 
 package.loaded["socket"] = {
@@ -138,9 +141,9 @@ local function auth(index, expected)
     eq(req.headers.Authorization, expected and "Basic encoded:user:p@ss" or nil)
 end
 local function success(kind, result)
-    eq(result, kind == "feed" and "payload" or dest)
+    eq(result, kind == "feed" and PAYLOAD or dest)
     if kind == "cover" then
-        eq(files[dest], "payload", "redirect body must not enter the final image")
+        eq(files[dest], PAYLOAD, "redirect body must not enter the final image")
         eq(files[dest .. ".tmp"], nil)
     end
     assert(resets >= #requests, "every hop resets global timeouts")
@@ -154,7 +157,7 @@ for _, kind in ipairs({ "feed", "cover" }) do
         t.test(kind .. " keeps same-origin auth on " .. code, function()
             reset()
             responses[root] = { code = code, location = "/opds/" }
-            responses[same] = { body = "payload" }
+            responses[same] = { body = PAYLOAD }
             success(kind, fetch(kind))
             eq(#requests, 2); auth(1, true); auth(2, true)
         end)
@@ -162,7 +165,7 @@ for _, kind in ipairs({ "feed", "cover" }) do
     t.test(kind .. " keeps auth on the same host's http -> https upgrade", function()
         reset()
         responses[plain_root] = { code = 301, location = upgraded }
-        responses[upgraded] = { body = "payload" }
+        responses[upgraded] = { body = PAYLOAD }
         success(kind, fetch(kind, plain_root))
         auth(1, true); auth(2, true)
     end)
@@ -170,7 +173,7 @@ for _, kind in ipairs({ "feed", "cover" }) do
         reset()
         local from = "http://catalog.test:8080/opds"
         responses[from] = { code = 301, location = upgraded }
-        responses[upgraded] = { body = "payload" }
+        responses[upgraded] = { body = PAYLOAD }
         success(kind, fetch(kind, from))
         auth(1, true); auth(2, false)
     end)
@@ -178,7 +181,7 @@ for _, kind in ipairs({ "feed", "cover" }) do
         reset()
         responses[root] = { code = 302, location = "//cdn.test/cover" }
         responses[foreign] = { code = 307, location = same }
-        responses[same] = { body = "payload" }
+        responses[same] = { body = PAYLOAD }
         success(kind, fetch(kind))
         auth(1, true); auth(2, false); auth(3, false)
     end)
@@ -186,14 +189,14 @@ for _, kind in ipairs({ "feed", "cover" }) do
         reset()
         local target = "https://evil.test/opds/"
         responses[root] = { code = 302, location = target }
-        responses[target] = { body = "payload" }
+        responses[target] = { body = PAYLOAD }
         success(kind, fetch(kind)); auth(2, false)
     end)
     t.test(kind .. " drops auth on a port change", function()
         reset()
         local target = "https://catalog.test:8443/opds/"
         responses[root] = { code = 302, location = target }
-        responses[target] = { body = "payload" }
+        responses[target] = { body = PAYLOAD }
         success(kind, fetch(kind)); auth(2, false)
     end)
     t.test(kind .. " refuses unsafe redirect targets", function()

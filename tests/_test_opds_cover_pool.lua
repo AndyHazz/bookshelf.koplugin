@@ -14,6 +14,10 @@
 --     nobody is looking at
 --   * a broken fork falls back to the sequential chain rather than dropping
 --     the work
+--   * a stale cover (its catalog refreshed since it landed, issue 637) gets a
+--     worker although it is on disk, and is marked done with for that
+--     refresh whether it landed or failed, unless a refusal put it back
+--   * records sharing one cover file never have two workers writing it
 --
 -- Extracted by name and run against stubs, like the step chain's suite: the
 -- real method needs ffi, UIManager and the widget tree.
@@ -49,10 +53,12 @@ end
 --   fork_fails_after- launch count after which forking starts failing
 --   resolved_covers - feed url -> record id the resolve pipelines in
 --   store_fails     - feed urls whose body will not store
+--   stale           - set of record ids on disk but stale: wanted until a
+--                     finished fetch marks them tried, as OpdsCovers does
 local function rig(opts)
     opts = opts or {}
     local log = { launched = {}, terminated = {}, rebuilds = 0, dirty = 0,
-                  stored = {}, fell_back = nil, max_in_flight = 0 }
+                  stored = {}, fell_back = nil, max_in_flight = 0, tried = {} }
     local pending = nil
     local next_pid = 100
     local live = {}          -- pid -> item, for workers not yet reaped
@@ -94,16 +100,28 @@ local function rig(opts)
             -- here, which is why it could not see a page item being dropped
             -- by the cover-skip branch.
             if type(rec) ~= "table" or rec.id == nil then return false end
+            if opts.stale and opts.stale[rec.id] then return not log.tried[rec.id] end
             return not (opts.cached and opts.cached[rec.id])
         end,
+        noteTried = function(rec)
+            log.tried[rec.id] = (log.tried[rec.id] or 0) + 1
+        end,
+        -- One file per record unless the record names a shared one
+        -- (rec.path), as records with the same cover url do.
         fetchPlan = function(rec, _creds)
             log.planned = (log.planned or 0) + 1
-            return { url = "u", path = "p" }
+            return { url = "u", path = rec.path or ("p" .. tostring(rec.id)) }
         end,
-        cachePath  = function() return "p" end,
+        cachePath  = function(rec)
+            return rec and rec.id and (rec.path or ("p" .. tostring(rec.id))) or nil
+        end,
         sweepCache = function() log.sweeps = (log.sweeps or 0) + 1 end,
     }
-    local feed = { fetch = function() return "<feed/>" end }
+    local feed = { fetch = function() return "<feed/>" end,
+                   RATE_LIMIT_MARKER = "\0ratelimited",
+                   notePaced = function() end,
+                   noteReachable = function() end,
+                   paceFor = function() return 0 end }
 
     local BookshelfWidget = {}
     local self_tbl = {
@@ -191,6 +209,8 @@ local function rig(opts)
         OPDS_LOOKAHEAD_MAX_REQUESTS = 6,
         OPDS_FETCH_CONCURRENCY = 3,
         OPDS_POOL_POLL         = 0.15,
+        -- How many refusals one item may take before the run gives up on it.
+        OPDS_REFUSED_RETRIES   = 3,
     }
 
     local fn = compile("local self, queue, token, state = ... ; " .. body, env)
@@ -584,6 +604,89 @@ do
     r.poll()
     ok(r.log.fell_back ~= nil, "a failed final item is not mistaken for a drained queue")
     eq(r.log.fell_back and r.log.fell_back.n, 1)
+end
+
+-- ── stale covers (issue 637) ────────────────────────────────────────────────
+-- A refresh makes the covers already on disk stale, and the pool must fetch
+-- them like missing ones: needsFetch is what says so, not the disk.
+do
+    local r = rig{ cached = { [1] = true, [2] = true }, stale = { [1] = true } }
+    r.start(cover_queue(2), 7, r.fresh_state())
+    eq(#r.log.launched, 1, "the stale cover gets a worker, the fresh one does not")
+end
+
+do
+    -- Landed or failed, it is done with for this refresh: a failed one keeps
+    -- its old file and must not be fetched on every pass over the page.
+    local r = rig{ cached = { [1] = true, [2] = true },
+                   stale  = { [1] = true, [2] = true } }
+    local st = r.fresh_state()
+    r.start(cover_queue(2), 7, st)
+    r.log.out_by_pid[r.log.launched[1]] = "1"
+    r.log.out_by_pid[r.log.launched[2]] = ""     -- offline
+    r.poll()
+    eq(st.landed, 1, "one landed")
+    eq(r.log.tried[1], 1, "the landed one is marked")
+    eq(r.log.tried[2], 1, "and so is the failed one")
+    local again = rig{ cached = { [1] = true, [2] = true },
+                       stale  = { [1] = true, [2] = true } }
+    again.log.tried[1], again.log.tried[2] = 1, 1
+    again.start(cover_queue(2), 7, again.fresh_state())
+    eq(#again.log.launched, 0, "so the next pass over the page fetches neither")
+end
+
+do
+    -- A refusal puts the cover back in the queue; it is still owed its turn,
+    -- so it must not be marked until that turn finishes.
+    local r = rig{ cached = { [1] = true }, stale = { [1] = true } }
+    local st = r.fresh_state()
+    r.start(cover_queue(1), 7, st)
+    eq(#r.log.launched, 1)
+    r.answer_all("\0ratelimited")
+    r.poll()
+    eq(r.log.tried[1], nil, "refused and put back: not marked")
+    eq(#r.log.launched, 2, "so it is launched again")
+    r.log.out_by_pid[r.log.launched[2]] = "1"
+    r.poll()
+    eq(st.landed, 1, "and lands")
+    eq(r.log.tried[1], 1, "marked once, when it finished")
+end
+
+-- ── one file, one worker ────────────────────────────────────────────────────
+-- Records with the same cover url share a cache file (a server's stock "no
+-- cover" picture, say). Two workers on it at once write the same .tmp and
+-- truncate each other's, so the second waits out the first: it is skipped
+-- while the file is in flight, and the first's landing serves both.
+do
+    local r = rig()
+    local st = r.fresh_state()
+    st.concurrency = 4
+    local q = {
+        { kind = "cover", rec = { id = 1, path = "shared" } },
+        { kind = "cover", rec = { id = 2, path = "shared" } },
+        { kind = "cover", rec = { id = 3 } },
+        { kind = "cover", rec = { id = 4, path = "shared" } },
+    }
+    r.start(q, 7, st)
+    eq(#r.log.launched, 2, "one worker for the shared file, one for the other cover")
+    eq(r.log.max_in_flight, 2, "never two on the shared file")
+end
+
+do
+    -- A shared file put back after a refusal is still fetched: the skip only
+    -- holds while its worker is out.
+    local r = rig()
+    local st = r.fresh_state()
+    st.concurrency = 4
+    local q = {
+        { kind = "cover", rec = { id = 1, path = "shared" } },
+        { kind = "cover", rec = { id = 2, path = "shared" } },
+    }
+    r.start(q, 7, st)
+    eq(#r.log.launched, 1, "the second waits for the first")
+    r.answer_all("\0ratelimited")
+    r.poll()
+    eq(#r.log.launched, 2, "the refused one goes out again once its worker is back")
 end
 
 print(string.format("opds cover pool: %d passed, %d failed", pass, fail))

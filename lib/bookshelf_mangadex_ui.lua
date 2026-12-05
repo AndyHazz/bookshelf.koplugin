@@ -625,6 +625,15 @@ local function showText(title, text, buttons)
     end
     -- No Close row: the title bar's X closes it (STYLE.md).
     v = TextViewer:new{ title = title, text = text, buttons_table = rows, add_default_buttons = false }
+    -- Closed, its area is redrawn as Anti-ghosting asks: a full refresh
+    -- under Ghostbusters, where KOReader's own quiet one left the text's
+    -- ghost on the shelf.
+    function v:onCloseWidget()
+        local frame = self.frame and self.frame.dimen
+        UIManager():setDirty(nil, function()
+            return require("lib/bookshelf_anti_ghost").refresh("partial"), frame
+        end)
+    end
     UIManager():show(v)
     return v
 end

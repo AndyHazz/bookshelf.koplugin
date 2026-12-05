@@ -280,10 +280,37 @@ end
 -- opened from.
 local function listLevel(source, drill)
     if type(drill) == "table" and type(drill.list_source) == "table" then
+        -- A title opened from that list (stamped by viaList): the list's
+        -- source, not the shelf's underneath. On the Downloaded shelf, the
+        -- shelf's would show only the title's downloads ("Nothing
+        -- downloaded yet" for a related title never fetched).
+        if drill.manga then return drill.list_source, drill end
         return drill.list_source, nil
     end
     return source, drill
 end
+
+-- viaList(recs, list_source) -> recs whose drills carry the list they came
+-- from, so a title opened from "Related", "More like this", an author or a
+-- search is fetched as that list's, whatever shelf it was opened on. Copies:
+-- the records are the list's memo.
+local function viaList(recs, list_source)
+    local out = {}
+    for i, r in ipairs(recs) do
+        if type(r) == "table" and type(r.drill) == "table" and r.drill.manga then
+            local c, d = {}, {}
+            for k, v in pairs(r) do c[k] = v end
+            for k, v in pairs(r.drill) do d[k] = v end
+            d.list_source = list_source
+            c.drill = d
+            out[i] = c
+        else
+            out[i] = r
+        end
+    end
+    return out
+end
+M._viaList = viaList
 M._listLevel = listLevel
 
 local _failed = {}   -- key -> time of the last failure
@@ -1266,6 +1293,9 @@ local function buildList(l, whole)
 end
 
 function M.fetch(source, drill, offset, limit)
+    -- A list of its own opened inside a shelf (openList): its titles keep it.
+    local via = type(drill) == "table" and type(drill.list_source) == "table"
+        and not drill.manga and drill.list_source or nil
     source, drill = listLevel(source or {}, drill)
     source = source or {}
     offset, limit = offset or 0, limit or 20
@@ -1274,7 +1304,10 @@ function M.fetch(source, drill, offset, limit)
     if source.list == "downloaded" then return fetchDownloaded(drill, offset, limit) end
     if drill and drill.manga then
         if drill.downloaded then return fetchDownloaded(drill, offset, limit) end
-        return fetchManga(source, drill, offset, limit)
+        local recs, total = fetchManga(source, drill, offset, limit)
+        -- A volume opened from a title opened from a list keeps the list too.
+        if drill.list_source and type(recs) == "table" then recs = viaList(recs, drill.list_source) end
+        return recs, total
     end
     local key = M.levelKey(source)
     local l = Store.level(key)
@@ -1328,7 +1361,9 @@ function M.fetch(source, drill, offset, limit)
     -- view is told how many there are in all, so it offers further pages.
     local total = (whole or l.complete) and #e.recs
         or math.max(#e.recs, math.min(l.total or #e.recs, A.WINDOW) - e.hidden)
-    return slice(e.recs, offset, limit), total
+    local page = slice(e.recs, offset, limit)
+    if via then page = viaList(page, via) end
+    return page, total
 end
 
 -- empty(source, drill) -> title, hint for an empty shelf level: why it is

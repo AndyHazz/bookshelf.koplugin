@@ -993,6 +993,34 @@ end)
 
 -- Lists opened inside a shelf ("More like this", an author), "New for you",
 -- and a title marked Completed counting as read.
+-- A list opened inside the Downloaded shelf (a title's Related, More like
+-- this, an author): a title opened from it shows what it has, not only its
+-- downloads (KLC: "Nothing downloaded yet" for a related title).
+t.test("a title opened from a list keeps the list, whatever shelf it was on", function()
+    reset()
+    local DOWNLOADED = { kind = "mangadex", list = "downloaded" }
+    local drill = { label = "More like Solo Leveling",
+                    list_source = { kind = "mangadex", list = "similar", tags = { "391b0423-d847-456f-aff0-8b0cfc03066b" },
+                                    not_id = "x" } }
+    Src.fetch(DOWNLOADED, drill, 0, 12)
+    local recs = Src.fetch(DOWNLOADED, drill, 0, 12)
+    assert(#recs > 0, "the list is empty")
+    local title
+    for _i, r in ipairs(recs) do if r.drill and r.drill.manga then title = r break end end
+    assert(title, "no title to open")
+    eq(title.drill.list_source, drill.list_source, "the title does not know the list it came from")
+    Src.fetch(DOWNLOADED, title.drill, 0, 50)
+    local inside = Src.fetch(DOWNLOADED, title.drill, 0, 50)
+    assert(#inside > 0, "the title shows nothing")
+    local t1, t2 = Src.empty(DOWNLOADED, title.drill)
+    assert(t1 ~= "Nothing downloaded yet", "read as the Downloaded shelf's")
+    -- The list's own memo is left as it was.
+    local again = Src.fetch({ kind = "mangadex", list = "similar", tags = drill.list_source.tags, not_id = "x" }, nil, 0, 12)
+    for _i, r in ipairs(again) do
+        if r.drill then eq(r.drill.list_source, nil, "the list's own records were changed") end
+    end
+end)
+
 t.test("list drill-downs, new for you, completed reads through", function()
     reset()
     local id = "32d76d19-8a05-4db0-9fc2-e0b0648fe9d0"

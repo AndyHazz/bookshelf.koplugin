@@ -69,7 +69,9 @@ t.test("the panel refreshes the screen when it opens and when it closes", functi
     local src = io.open("lib/bookshelf_link_panel.lua"):read("*a")
     assert(src:find('function dialog:onShow()', 1, true), "nothing refreshes the panel on show")
     assert(src:find('function dialog:onCloseWidget()', 1, true), "nothing refreshes where it was on close")
-    assert(select(2, src:gsub('return "ui", frame.dimen', "")) >= 2, "the refreshes are not the frame's")
+    assert(src:find('return "ui", frame.dimen', 1, true), "the refresh on show is not the frame's")
+    assert(src:find('refresh("ui"), frame.dimen', 1, true),
+        "the refresh on close is not the frame's, or does not ask Anti-ghosting")
 end)
 
 t.done()

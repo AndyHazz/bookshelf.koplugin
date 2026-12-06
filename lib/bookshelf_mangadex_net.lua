@@ -321,18 +321,22 @@ function M.retryAfter(headers, t)
     return wait
 end
 
--- api(url, opts) -> data, err, code
+-- api(url, opts) -> data, err, code, detail
 --   opts.token   Bearer token (api.mangadex.org only)
 --   opts.method, opts.json (table body), opts.form (string body)
 -- err is "ratelimited", "auth", "offline", "not_found", the API's own error
 -- text, or "http <code>". A 429 waits out the window once and tries again,
--- so a page of covers or a long feed survives a brief burst.
+-- so a page of covers or a long feed survives a brief burst. detail is the
+-- transport's error when offline, else MangaDex's X-Request-ID on a refusal
+-- (what MangaDex asks for in a bug report).
 function M.api(url, opts)
     opts = opts or {}
     local tries = 0
     while true do
         tries = tries + 1
-        if banned() then return nil, "forbidden", 403 end
+        -- Held off after an IP ban: nothing is sent, so there is no status
+        -- (and nothing for a refusal note to report, work.lua).
+        if banned() then return nil, "forbidden" end
         if url:find("/at%-home/server/") then paceAtHome() end
         pace()
         local headers = { ["Accept"] = "application/json" }
@@ -352,30 +356,84 @@ function M.api(url, opts)
             headers = headers, body = body,
         }
         if not code then return nil, "offline", nil, err end
+        local rid = header(resp_headers, "X-Request-ID")
         if code == 429 then
             local wait = M.retryAfter(resp_headers)
             M.holdOff(wait)
-            if tries >= 2 or wait > 30 then return nil, "ratelimited", code end
+            if tries >= 2 or wait > 30 then return nil, "ratelimited", code, rid end
         else
             local data = decode(text)
             if code == 200 or code == 201 or code == 204 then
                 if code == 204 then return {}, nil, code end
-                if not data then return nil, "bad_response", code end
+                if not data then return nil, "bad_response", code, rid end
                 local why = require("lib/bookshelf_mangadex_api").errorOf(data)
-                if why then return nil, why, code end
+                if why then return nil, why, code, rid end
                 return data, nil, code
             end
             -- 401 is a sign-in MangaDex no longer takes. A 403 is not: it is
             -- also what a temporary IP ban looks like, and treating that as
             -- a bad sign-in would sign the reader out for nothing.
-            if code == 401 and opts.token then return nil, "auth", code end
+            if code == 401 and opts.token then return nil, "auth", code, rid end
             if code == 403 and not (data and data.result == "error") then M.holdOff(M.BAN_HOLD_S) end
-            if code == 401 or code == 403 then return nil, "forbidden", code end
-            if code == 404 then return nil, "not_found", code end
+            if code == 401 or code == 403 then return nil, "forbidden", code, rid end
+            if code == 404 then return nil, "not_found", code, rid end
             local why = data and require("lib/bookshelf_mangadex_api").errorOf(data)
-            return nil, why or ("http " .. code), code
+            return nil, why or ("http " .. code), code, rid
         end
     end
+end
+
+-- b64url(s) -> the bytes a JWT part encodes (base64url, no padding), or nil.
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+local B64_VAL
+local function b64url(s)
+    if not B64_VAL then
+        B64_VAL = {}
+        for i = 1, 64 do B64_VAL[B64:sub(i, i)] = i - 1 end
+    end
+    local out, bits, nbits = {}, 0, 0
+    for i = 1, #s do
+        local v = B64_VAL[s:sub(i, i)]
+        if not v then return nil end
+        bits, nbits = bits * 64 + v, nbits + 6
+        if nbits >= 8 then
+            nbits = nbits - 8
+            local p = 2 ^ nbits
+            out[#out + 1] = string.char(math.floor(bits / p) % 256)
+            bits = bits % p
+        end
+    end
+    return table.concat(out)
+end
+
+local UUID = "^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$"
+
+-- tokenShape(tok) -> what an access token's claims look like, for a log line
+-- a reader can share: is `sub` there and a UUID (MangaDex's user ids are),
+-- and is `auth_time` there. Never a claim's value, the token or its
+-- signature: a sub that is not a UUID is said only by its prefix ("f:" is a
+-- federated Keycloak user). For comparison, a token MangaDex took on 6 Dec
+-- 2026 read "typ Bearer, sub uuid, auth_time missing" (maintainer's PW5).
+-- Issue 642: MangaDex refused its own token with "Invalid token sub format".
+function M.tokenShape(tok)
+    if type(tok) ~= "string" then return "token: none" end
+    local part = tok:match("^[%w%-_]+%.([%w%-_]+)%.")
+    local raw = part and b64url(part)
+    local claims = raw and decode(raw)
+    if type(claims) ~= "table" then return "token: unreadable" end
+    local sub, kind = claims.sub, nil
+    if sub == nil then kind = "missing"
+    elseif type(sub) ~= "string" then kind = "not text"
+    elseif sub == "" then kind = "empty"
+    elseif sub:match(UUID) then kind = "uuid"
+    else
+        local prefix = sub:match("^(%a%a?%a?:)")
+        kind = prefix and ("other (" .. prefix .. ")") or "other"
+    end
+    local typ = type(claims.typ) == "string" and claims.typ:match("^%a+$") and #claims.typ <= 12
+                and ("typ " .. claims.typ .. ", ") or ""
+    return "token: " .. typ .. "sub " .. kind .. ", auth_time "
+           .. (claims.auth_time ~= nil and "present" or "missing")
 end
 
 -- token(fields) -> data, err. The sign-in server (auth.mangadex.org) takes a

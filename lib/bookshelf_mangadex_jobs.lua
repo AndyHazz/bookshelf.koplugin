@@ -94,7 +94,9 @@ local function runTask(kind, args, write, transport, pace_file)
         result, err = nil, tostring(result)
     end
     write("R\t" .. Serial.encode({ result = result, err = err,
-                                   auth = type(args) == "table" and args._auth_update or nil }) .. "\n")
+                                   auth = type(args) == "table" and args._auth_update or nil,
+                                   -- What MangaDex refused, for the log (work.lua's note).
+                                   diag = type(args) == "table" and args._diag or nil }) .. "\n")
 end
 M._runTask = runTask
 
@@ -151,6 +153,9 @@ local function finish(l, job, reply)
         end
     end
     logDbg(l.name, job.kind, job.key, "done in", os.time() - (job.started or os.time()), "s, err:", tostring(reply.err))
+    -- A signed-in call MangaDex refused: logged here, in the UI process, so
+    -- it reaches crash.log whatever the child's output does (issue 642).
+    if reply.diag then logWarn(job.kind, "refused:", tostring(reply.diag)) end
     for _i, t in ipairs(job.tasks) do
         if t.on_done then
             local ok, e = pcall(t.on_done, reply.result, reply.err, reply)

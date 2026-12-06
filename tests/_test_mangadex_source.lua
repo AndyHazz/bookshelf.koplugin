@@ -3367,4 +3367,53 @@ t.test("Download and open: a tap asks; in the background, the book does not open
     assert(ok, err)
 end)
 
+-- Issue 642: a sign-in whose token MangaDex's API refused showed "Signed
+-- in". The sign-in dialog, driven as a reader would, says MangaDex's
+-- reason for a refusal, and "check your details" only when the details
+-- were refused. The worker's answer is stood in for (its own tests are in
+-- _test_mangadex_token_refused).
+t.test("sign-in dialog: a refused token says MangaDex's reason, not 'check your details'", function()
+    local function signInWith(err)
+        reset()
+        local Account = require("lib/bookshelf_mangadex_account")
+        local real_details, real_signed, real_notify, real_login, real_dlg =
+            Account.details, Account.signedIn, Src.notify, Work.login, package.loaded["ui/widget/multiinputdialog"]
+        local shown = {}
+        local ok, e = pcall(function()
+            package.loaded["ui/widget/multiinputdialog"] = { new = function(_s, o)
+                o.getFields = function() return { "personal-client-x", "secret", "name", "pw" } end
+                o.onShowKeyboard = function()
+                    for _i, row in ipairs(o.buttons) do
+                        for _j, b in ipairs(row) do if b.text == "Sign in" then b.callback() end end
+                    end
+                end
+                return o
+            end }
+            Account.details = function() return { client_id = "personal-client-x" } end
+            Account.signedIn = function() return false end
+            Src.notify = function(text) shown[#shown + 1] = text end
+            Work.login = function() return nil, err end
+            package.loaded["lib/bookshelf_mangadex_ui"] = nil
+            local UI = require("lib/bookshelf_mangadex_ui")
+            local pressed = false
+            for _i, it in ipairs(UI.menuItems()) do
+                if it.text_func and it.text_func() == "Sign in…" then it.callback(); pressed = true end
+            end
+            assert(pressed, "no Sign in… item")
+        end)
+        Account.details, Account.signedIn, Src.notify, Work.login = real_details, real_signed, real_notify, real_login
+        package.loaded["ui/widget/multiinputdialog"] = real_dlg
+        package.loaded["lib/bookshelf_mangadex_ui"] = nil
+        assert(ok, e)
+        return shown
+    end
+    local shown = signInWith("refused: Invalid token sub format")
+    eq(#shown, 1, "said nothing, or more than once")
+    eq(shown[1], "MangaDex accepted those details, but its API then refused the sign-in (Invalid token sub format). Try again later.")
+    eq(signInWith("refused: HTTP 401")[1],
+        "MangaDex accepted those details, but its API then refused the sign-in (HTTP 401). Try again later.")
+    eq(signInWith("auth")[1], "MangaDex did not accept those details. Check your username, password, client id and secret.")
+    eq(signInWith("offline")[1], "Could not reach MangaDex. Check the Wi-Fi connection.")
+end)
+
 t.done()

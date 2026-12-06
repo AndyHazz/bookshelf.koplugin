@@ -509,15 +509,28 @@ end
 -- _shelfPieceAt(pos) -> the shelf module (a pinned ornament, say) drawn
 -- under a point on this page, as the shelf's record has it, or nil. A spine
 -- shelf notes each piece's cell as it draws it (_spine_module_cells, which
--- can outlive a piece: only one still on the shelf's record counts).
+-- can outlive a piece: only one still on the shelf's record counts, and only
+-- a cell in the page on screen).
 function BookshelfWidget:_shelfPieceAt(pos)
     local cells = self._spine_module_cells
     if not (pos and type(cells) == "table") then return nil end
     local ok, SM = pcall(require, "lib/bookshelf_shelf_modules")
     local mods = ok and SM and SM.list(TabModel().getById(self.chip)) or nil
+    -- Only a cell drawn on the page on screen. A page built ahead (the next
+    -- one, for a quick turn) notes its pieces' cells too, at the places they
+    -- will take on the screen: a piece first on the next page was found
+    -- under the first book on this one, and a tap on that book opened the
+    -- piece (maintainer's Arrange tutorial).
+    local shown = {}
+    local function walk(node, depth)
+        if type(node) ~= "table" or depth > 12 or shown[node] then return end
+        shown[node] = true
+        for i = 1, #node do walk(node[i], depth + 1) end
+    end
+    walk(self._inner_vgroup, 0)
     for _i, m in ipairs(mods or {}) do
         local cell = cells[m.id]
-        local r = cell and cell.dimen
+        local r = cell and shown[cell] and cell.dimen
         if r and r.x and pos:intersectWith(r) then return m end
     end
     return nil

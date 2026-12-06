@@ -522,17 +522,24 @@ end)
 
 t.test("the piece drawn under a point is found, by the shelf's own record of it", function()
     local self = shelf({ mods = { { id = "sm_1", module = "ornament", ornament = "cactus.png", after = 1 },
-                                  { id = "sm_2", module = "ornament", ornament = "fern.png", after = 3 } } })
+                                  { id = "sm_2", module = "ornament", ornament = "fern.png", after = 3 },
+                                  { id = "sm_3", module = "ornament", ornament = "fig.png", after = 30 } } })
     local function rect(x) return { x = x, y = 500, w = 100, h = 300 } end
-    self._spine_module_cells = { sm_1 = { dimen = rect(200) }, sm_2 = { dimen = rect(700) },
-                                 sm_gone = { dimen = rect(400) } }   -- unpinned since: no record
+    local c1, c2, c_gone = { dimen = rect(200) }, { dimen = rect(700) }, { dimen = rect(400) }
+    -- sm_3 is first on the NEXT page, built ahead for a quick turn: its cell
+    -- was noted at the place it will take, which is a book's on this page.
+    local c3_ahead = { dimen = rect(450) }
+    self._spine_module_cells = { sm_1 = c1, sm_2 = c2, sm_gone = c_gone, sm_3 = c3_ahead }
+    -- The page on screen holds the drawn cells, nested as rows hold them.
+    self._inner_vgroup = { { "plank", { { c1 }, "book", { c2, c_gone } } } }
     local function at(x)
         return { x = x, y = 600, intersectWith = function(p, r)
             return p.x >= r.x and p.x < r.x + r.w and p.y >= r.y and p.y < r.y + r.h end }
     end
     eq(self:_shelfPieceAt(at(250)).id, "sm_1")
     eq(self:_shelfPieceAt(at(750)).ornament, "fern.png")
-    eq(self:_shelfPieceAt(at(450)), nil, "a piece that is no longer on the shelf")
+    eq(self:_shelfPieceAt(at(410)), nil, "a piece that is no longer on the shelf")
+    eq(self:_shelfPieceAt(at(480)), nil, "a piece on the page built ahead took a tap on this one")
     eq(self:_shelfPieceAt(at(50)), nil)
     self._spine_module_cells = nil
     eq(self:_shelfPieceAt(at(250)), nil, "covers or a list: no pieces drawn this way")

@@ -1302,6 +1302,14 @@ function Bookshelf:onDispatcherRegisterActions()
         title    = _("Bookshelf: shuffle ornaments"),
         general  = true,
     })
+    -- A new random pick of face-out books on the shelf on screen (issue 626),
+    -- as the shelf editor's Face out > Shuffle does.
+    Dispatcher:registerAction("bookshelf_shuffle_face_out", {
+        category = "none",
+        event    = "BookshelfShuffleFaceOut",
+        title    = _("Bookshelf: shuffle face-out books"),
+        general  = true,
+    })
     Dispatcher:registerAction("bookshelf_go_home", {
         category = "none",
         event    = "BookshelfGoHome",

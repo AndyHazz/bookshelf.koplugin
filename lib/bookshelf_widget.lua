@@ -19453,6 +19453,43 @@ function BookshelfWidget:onBookshelfShuffleOrnaments()
     return true
 end
 
+-- A new random pick of the books facing out on the shelf on screen (issue
+-- 626: "a gesture to shuffle the face out books"): the shelf editor's
+-- Face out > Shuffle, without opening the editor. The same rate and every
+-- other reason are kept. A shelf that faces no books out at random (or shows
+-- covers) says so rather than seeming to ignore the gesture.
+function BookshelfWidget:onBookshelfShuffleFaceOut()
+    local TabModel = require("lib/bookshelf_tab_model")
+    local SpineShelf = require("lib/bookshelf_spine_shelf")
+    local tabs = TabModel.load()
+    local tab
+    for _i, x in ipairs(tabs) do
+        if x.id == self.chip then tab = x; break end
+    end
+    local spec = tab and SpineShelf.faceOutSpec(tab.spine_face_out)
+    if not (spec and spec.random and self:_isSpineMode()) then
+        UIManager:show(require("ui/widget/notification"):new{
+            text = _("This shelf doesn't face books out at random."),
+        })
+        return true
+    end
+    local seed = require("lib/bookshelf_chip_editor")._newSeed(spec.random_seed)
+    if type(tab.spine_face_out) == "table" then
+        tab.spine_face_out.random_seed = seed
+    else
+        -- "random" by name: the shape the editor's Shuffle saves.
+        tab.spine_face_out = { random = spec.random, random_seed = seed }
+    end
+    TabModel.save(tabs)
+    -- Which books face out decides where the pages break: the shelf's list
+    -- kept for 30 s and its composed pages are both of the old pick.
+    self:_expireSpineFetch()
+    self:_pageCacheClear()
+    self:_rebuild()
+    UIManager:setDirty(self, "ui")
+    return true
+end
+
 function BookshelfWidget:onBookshelfToggleSelectionMode()
     if self._selection:isActive() then
         self._selection:exitMode()

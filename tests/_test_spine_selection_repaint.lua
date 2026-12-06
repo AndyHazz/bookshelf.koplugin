@@ -75,6 +75,68 @@ t.test("later tap: the old slot drops and the new one lifts", function()
     eq(#dirty, 1)
 end)
 
+-- The region the repaint asked for.
+local function region()
+    local how = dirty[#dirty]
+    assert(type(how) == "function", "no scoped repaint")
+    local _m, r = how()
+    return r
+end
+
+t.test("a spine reaches into the strip above its row; a face-out only its own stack", function()
+    local self = shelf{ { "/a.epub" }, {} }
+    self._spine_lift_headroom = 50
+    dirty = {}
+    fn(self, nil, "/a.epub")
+    local r = region()
+    eq(r.y, 100 - 50, "a spine as tall as the shelf rises above its slot")
+    -- A face-out: raised in place inside its own stack (_setLifted), and
+    -- only the part of the stack the lift moves (_liftRect) is refreshed.
+    self = shelf{ {}, {} }
+    self._spine_lift_headroom = 170
+    local stack = { book = { filepath = "/f.epub" }, dimen = geom(40, 985, 289, 561) }
+    function stack._setLifted() return true end
+    function stack._liftRect() return geom(40, 1094, 289, 452) end
+    self._inner_vgroup[3]._slots_by_fp["/f.epub"] = stack
+    dirty = {}
+    fn(self, nil, "/f.epub")
+    r = region()
+    eq(r.y, 1094, "the empty strip above a cover was flashed")
+    eq(r.h, 452)
+    -- A stand-in with no lift rect of its own (a flat stack's): its dimen.
+    stack._liftRect = nil
+    dirty = {}
+    fn(self, "/f.epub", nil)
+    r = region()
+    eq(r.y, 985); eq(r.h, 561)
+end)
+
+-- The face-out stack's _liftRect, lifted out of rowWidget with the sizes it
+-- closes over: the empty head span above the cover (fo_stand less the cover,
+-- its top block and the lift) stays out of the refresh.
+t.test("a face-out's lift rect starts where the raised cover's head reaches", function()
+    local ss = io.open("lib/bookshelf_spine_shelf.lua"):read("a")
+    local b = ss:match("\n%s*function stack%._liftRect%(self%)\n(.-)\n%s*end\n%s*%-%- Mark the wrapper")
+    assert(b, "the face-out stack's _liftRect moved")
+    local function liftRect(sizes, dimen)
+        local e = setmetatable({ Geom = { new = function(_g, o) return o end } }, { __index = _G })
+        for k, v in pairs(sizes) do e[k] = v end
+        local f = assert(load("return function(self)\n" .. b .. "\nend", "liftRect", "t", e))()
+        return f({ dimen = dimen })
+    end
+    -- 561 tall: a 129 px head, an 8 px top block, a 420 px cover, a 4 px push.
+    local sizes = { fo_stand = 557, cover_h = 420, depth = 8, raise = 20 }
+    local r = liftRect(sizes, geom(40, 985, 289, 561))
+    eq(r.y, 985 + 129 - 20, "not from the head of the cover raised")
+    eq(r.y + r.h, 985 + 561, "the shadow below the cover is part of it")
+    eq(r.x, 40); eq(r.w, 289)
+    -- A cover as tall as the stand: no head span, the whole stack.
+    sizes.cover_h = 549
+    r = liftRect(sizes, geom(40, 985, 289, 561))
+    eq(r.y, 985); eq(r.h, 561)
+    eq(liftRect(sizes, nil), nil, "a stack not yet painted has no rect")
+end)
+
 t.test("a book that is not on the page flips nothing and repaints nothing", function()
     local self = shelf{ { "/a.epub" }, {} }
     dirty = {}

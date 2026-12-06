@@ -6518,6 +6518,20 @@ function SpineShelf.rowWidget(opts)
                         lifted = on
                         return true
                     end
+                    -- _liftRect() -> the part of the stack a lift changes:
+                    -- from where the raised cover's head reaches down. The
+                    -- empty span above that stays as it was, and the
+                    -- selection repaint refreshing the whole stack flashed
+                    -- it as a tall strip over the cover on a colour panel
+                    -- (maintainer, Kobo Libra Colour).
+                    function stack._liftRect(self)
+                        local d = self.dimen
+                        if not d then return nil end
+                        local top = math.min(d.h, math.max(0,
+                            fo_stand - cover_h - depth - raise))
+                        return Geom:new{ x = d.x, y = d.y + top,
+                                         w = d.w, h = d.h - top }
+                    end
                     -- Mark the wrapper so the selection repaint can find it
                     -- (it has no .entry; flips fall back to a full swap).
                     stack.book = e.book

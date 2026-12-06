@@ -12702,6 +12702,9 @@ function BookshelfWidget:_repaintSpineSelection(old_fp, new_fp)
     end
     local changed = 0
     local faceout_hit = false
+    -- A spine flipped: it may rise into the strip above its row (below). A
+    -- face-out raised in place does not: it rises inside its own stack.
+    local spine_flipped = false
     for r = 1, (d.n_shelves or 1) do
         local row = self._inner_vgroup[(d.shelf_top_idx or 1) + 2 * (r - 1)]
         -- Row shape: OverlapGroup{ plank, HorizontalGroup{ slot, span, ... } };
@@ -12734,11 +12737,14 @@ function BookshelfWidget:_repaintSpineSelection(old_fp, new_fp)
                         slot.is_selected = (fp == new_fp)
                         expand(slot.dimen)
                         changed = changed + 1
+                        spine_flipped = true
                     elseif slot._setLifted and slot.dimen
                             and slot:_setLifted(fp == new_fp) then
                         -- A face-out raised or set down in place, its own
-                        -- stack re-arranged (SpineShelf's _setLifted).
-                        expand(slot.dimen)
+                        -- stack re-arranged (SpineShelf's _setLifted): only
+                        -- the part of it the lift moves, not the empty span
+                        -- the stack keeps above the cover (_liftRect).
+                        expand(slot._liftRect and slot:_liftRect() or slot.dimen)
                         changed = changed + 1
                     else
                         faceout_hit = true
@@ -12756,6 +12762,7 @@ function BookshelfWidget:_repaintSpineSelection(old_fp, new_fp)
                         slot.is_selected = (fp == new_fp)
                         expand(slot.dimen)
                         changed = changed + 1
+                        spine_flipped = true
                     else
                         -- A face-out wrapper: its selection LIFT is baked at
                         -- build time, so a flag flip paints nothing.
@@ -12776,11 +12783,20 @@ function BookshelfWidget:_repaintSpineSelection(old_fp, new_fp)
         -- Upward by the lift's full reach: a book as tall as the shelf allows
         -- rises into the strip above its row rather than shrinking (see
         -- SpineBookSlot's paintTo), and a dirty band that stopped at the
-        -- slot would leave the head of it on screen after a deselect.
-        local pad = math.max(Screen:scaleBySize(12),
-                             self._spine_lift_headroom or 0)
-        union.y = math.max(0, union.y - pad)
-        union.h = union.h + pad
+        -- slot would leave the head of it on screen after a deselect. Only
+        -- for a spine: a face-out raised in place rises inside its own stack
+        -- (a lift that would not fit there is a rebuild, SpineShelf's
+        -- _setLifted), so the part of its stack the lift moves is all that
+        -- changes. Refreshing more than changes is not free on a colour
+        -- panel: wallpaper last laid down by a colour flash shows lighter
+        -- after a plain refresh, so an unchanged strip above a cover still
+        -- flashed (maintainer, Kobo Libra Colour).
+        if spine_flipped then
+            local pad = math.max(Screen:scaleBySize(12),
+                                 self._spine_lift_headroom or 0)
+            union.y = math.max(0, union.y - pad)
+            union.h = union.h + pad
+        end
         -- NOT sideways. A lifted book's shadow does not move, so nothing
         -- outside the slot changes and widening this would only cost
         -- refresh area -- which on e-ink is the glitchiness itself. A

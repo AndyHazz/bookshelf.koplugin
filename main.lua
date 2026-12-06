@@ -1398,7 +1398,7 @@ end
 -- been taken out of: above every ordinary window, but under any modal one and
 -- any toast, the order UIManager:show keeps (toasts, then modals, then the
 -- rest). It used to go to the very top, so a show() while a lock screen was
--- up (screenlockpin's PIN pad is modal; issue 635) could put the shelf over
+-- up (a lock screen's PIN pad is modal; issue 635) could put the shelf over
 -- it, and so could any modal dialog. A field, not a local: tests run it.
 function Bookshelf._raiseSlot(stack)
     local pos = #stack + 1

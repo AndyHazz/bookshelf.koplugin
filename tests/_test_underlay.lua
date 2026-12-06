@@ -165,6 +165,34 @@ local function sleepOver()
     return ss
 end
 
+-- A lock screen (a PIN lock plugin, issue 641) shows its PIN pad over the sleep
+-- screen and closes both on unlock. The sleep screen kept the whole shelf;
+-- the pad's draws copied the tiles under it again, which by then showed the
+-- sleep screen, and the closes put those back last: a PIN pad sized patch of
+-- the sleep screen stayed on the shelf until something repainted it.
+t.test("a window over the sleep screen keeps nothing of the sleep screen", function()
+    U._reset()
+    Screen.bb:fillRect(0, 0, W, H, "shelf")
+    U.install({})
+    local ss = sleepOver()
+    local pad, px, py = window("pin", 30, 30, 40, 40)
+    pad.modal = true
+    U.shown(pad); pad:paintTo(Screen.bb, px, py)
+    eq(Screen.bb.px[50][50], "dialog:pin")
+    -- Unlock: the sleep screen goes first, then the pad.
+    assert(U.closing(ss), "the sleep screen's close put nothing back")
+    assert(U.closing(pad), "the pad's close put nothing back")
+    for _i, p in ipairs({ { 50, 50 }, { 31, 31 }, { 69, 69 }, { 10, 10 } }) do
+        eq(Screen.bb.px[p[2]][p[1]], "shelf", "at " .. p[1] .. "," .. p[2])
+    end
+    -- And the other way round.
+    Screen.bb:fillRect(0, 0, W, H, "shelf")
+    ss = sleepOver()
+    U.shown(pad); pad:paintTo(Screen.bb, px, py)
+    assert(U.closing(pad)); assert(U.closing(ss))
+    eq(Screen.bb.px[50][50], "shelf")
+end)
+
 t.test("a sleep screen shown after the screen was cleared isn't kept", function()
     U._reset()
     Screen.bb:fillRect(0, 0, W, H, "shelf")

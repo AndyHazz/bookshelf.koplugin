@@ -387,8 +387,10 @@ function MicroFullscreen:_build()
         -- Recorded so the shelf's minute tick can rebuild it in place
         -- (refreshStatus): the clock and battery on it would otherwise stay as
         -- they were when the view opened.
+        -- Wrapped so it remembers where it was painted: refreshStatus
+        -- refreshes that strip, not the whole view (lib/bookshelf_painted_at).
         self._status_rec = { group = col, idx = #col + 1, content_w = content_w }
-        col[#col + 1] = status_row
+        col[#col + 1] = require("lib/bookshelf_painted_at")(status_row)
         col[#col + 1] = VerticalSpan:new{ width = gap }
     end
     if top_pad > 0 then
@@ -816,14 +818,15 @@ function MicroFullscreen:refreshStatus()
     local state   = (bw and bw._buildDeviceState and bw:_buildDeviceState()) or nil
     local ok, row = pcall(HeroCard.buildStatusRow, current, state, rec.content_w, true, nil, self._status_ink)
     if not ok or not row then return false end
-    rec.group[rec.idx] = row
+    rec.group[rec.idx] = require("lib/bookshelf_painted_at")(row)
     if rec.group.resetLayout then rec.group:resetLayout() end
     if old.free then UIManager:nextTick(function() pcall(function() old:free() end) end) end
+    -- Only where the old line was painted. A line never painted means the
+    -- view has not been painted since it was built, so a repaint is due
+    -- anyway: never the whole view, which on a colour panel is a flash.
     local scope = old.dimen and old.dimen:copy()
     if scope then
         UIManager:setDirty(self, function() return "ui", scope end)
-    else
-        UIManager:setDirty(self, "ui")
     end
     return true
 end

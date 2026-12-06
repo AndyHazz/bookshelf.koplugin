@@ -5848,27 +5848,9 @@ function BookshelfWidget:_heroMicroNav(dir)
 end
 
 -- paintedAt(row) -> the status row in a wrapper that remembers where it was
--- last painted, in its own dimen. _swapHeroStatusStrip refreshes exactly that
--- rectangle when the line changes. The row on its own is a VerticalGroup,
--- which keeps no position, so every swap refreshed the whole screen: once a
--- second while a library job or a MangaDex queue ran its line, and on a
--- colour panel each was a flash (maintainer, Kobo Libra Colour).
-local paintedAt
-do
-    local Class
-    paintedAt = function(row)
-        if not Class then
-            Class = require("ui/widget/container/widgetcontainer"):extend{}
-            function Class:getSize() return self[1]:getSize() end
-            function Class:paintTo(bb, x, y)
-                local s = self[1]:getSize()
-                self.dimen = Geom:new{ x = x, y = y, w = s.w, h = s.h }
-                self[1]:paintTo(bb, x, y)
-            end
-        end
-        return Class:new{ row }
-    end
-end
+-- last painted (lib/bookshelf_painted_at), so _swapHeroStatusStrip refreshes
+-- exactly that rectangle and never the whole screen.
+local function paintedAt(row) return require("lib/bookshelf_painted_at")(row) end
 
 function BookshelfWidget:_buildMicroHero(content_w, hero_h, PAD)
     local HeroModules = require("lib/bookshelf_hero_modules")

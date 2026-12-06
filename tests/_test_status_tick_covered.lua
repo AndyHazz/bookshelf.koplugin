@@ -35,7 +35,9 @@ local RIGHT  = method(w, "\nfunction BookshelfWidget:_swapHeroRightColumnInPlace
                       "_swapHeroRightColumnInPlace")
 local STRIP  = method(w, "\nfunction BookshelfWidget:_swapHeroStatusStrip%(%)\n(.-)\nend\n", "_swapHeroStatusStrip")
 local CLOCKS = method(hm, "\nfunction HeroModules%.tickClocks%(bw%)\n(.-)\nend\n", "tickClocks")
-local PAINTED = method(w, "\n(local paintedAt\ndo\n.-\nend)\n", "paintedAt")
+local PAINTED = io.open("lib/bookshelf_painted_at.lua"):read("*a")
+assert(w:find('local function paintedAt(row) return require("lib/bookshelf_painted_at")(row) end', 1, true),
+    "the widget no longer wraps its status row with lib/bookshelf_painted_at")
 local BGHOLD = method(w, "\nfunction BookshelfWidget:_holdBackgroundUpdate%(%)\n(.-)\nend\n", "_holdBackgroundUpdate")
 
 -- A rect as Geom gives one: copy() hands back a fresh table.
@@ -50,7 +52,7 @@ local function widgetContainer()
     return Base
 end
 local function liftPaintedAt(env)
-    return compile(PAINTED .. "\nreturn paintedAt", env, "paintedAt")()
+    return compile(PAINTED, env, "paintedAt")()
 end
 
 -- A world with a shelf, maybe a window over it, and a record of what was asked.
@@ -70,6 +72,7 @@ local function world(top_is_shelf)
             return { invalidate = function() W.invalidated = W.invalidated + 1 end }
         end
         if name == "ui/widget/container/widgetcontainer" then return widgetContainer() end
+        if name == "ui/geometry" then return env.Geom end
         return require(name)
     end
     env.Geom = { new = function(_g, o) return rect(o.x, o.y, o.w, o.h) end }

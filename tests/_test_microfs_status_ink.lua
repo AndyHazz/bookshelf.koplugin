@@ -24,6 +24,7 @@ t.test("the minute refresh rebuilds the line in the view's ink", function()
             if name == "lib/bookshelf_hero_card" then
                 return { buildStatusRow = function(_b, _s, _w, _h, _j, ink) got = ink; return {} end }
             end
+            if name == "lib/bookshelf_painted_at" then return function(row) return { row } end end
             return require(name)
         end,
     }, { __index = _G })
@@ -52,6 +53,72 @@ t.test("buildStatusRow's ink is the one every text in the row takes", function()
     -- override is never compared, only typed.
     local body = hc:match("\nfunction HeroCard%.buildStatusRow%(.-\nend\n")
     assert(body and not body:find("ink == nil", 1, true) and not body:find("ink ~= nil", 1, true), "compares the colour with nil")
+end)
+
+-- The line is a VerticalGroup, which keeps no position: each minute's swap
+-- refreshed the whole view, a flash on a colour panel (maintainer, Kobo Libra
+-- Colour). It is wrapped to remember where it was painted, and the swap
+-- refreshes only that strip; a line never painted asks for nothing.
+local function statusWorld()
+    local W = { dirty = {} }
+    local body = mf:match("\n(function MicroFullscreen:refreshStatus%(.-\nend)\n")
+    local function rect(x, y, w, h)
+        return { x = x, y = y, w = w, h = h, copy = function(g) return rect(g.x, g.y, g.w, g.h) end }
+    end
+    local Base = {}
+    function Base:extend(o) o = o or {}; o.__index = o; return setmetatable(o, { __index = self }) end
+    function Base:new(o) o = o or {}; return setmetatable(o, self) end
+    local env
+    env = setmetatable({
+        MicroFullscreen = {},
+        UIManager = {
+            setDirty = function(_um, widget, mode, region) W.dirty[#W.dirty + 1] = { widget, mode, region } end,
+            nextTick = function() end,
+        },
+        require = function(name)
+            if name == "lib/bookshelf_hero_card" then
+                return { buildStatusRow = function() return { getSize = function() return { w = 300, h = 40 } end,
+                                                              paintTo = function() end } end }
+            end
+            if name == "lib/bookshelf_painted_at" then
+                local src = io.open("lib/bookshelf_painted_at.lua"):read("*a")
+                return assert(load(src, "painted_at", "t", env))()
+            end
+            if name == "ui/geometry" then return { new = function(_g, o) return rect(o.x, o.y, o.w, o.h) end } end
+            if name == "ui/widget/container/widgetcontainer" then return Base end
+            return require(name)
+        end,
+    }, { __index = _G })
+    assert(load(body, "refreshStatus", "t", env))()
+    W.view = setmetatable({ _status_rec = { group = { {} }, idx = 1, content_w = 300 }, bw = {} },
+                          { __index = env.MicroFullscreen })
+    W.rect = rect
+    return W
+end
+
+t.test("the minute refresh repaints only the status strip", function()
+    local W = statusWorld()
+    W.view._status_rec.group[1] = { dimen = W.rect(20, 30, 300, 40) }
+    assert(W.view:refreshStatus())
+    eq(#W.dirty, 1, "one refresh")
+    local mode, region = W.dirty[1][2]()
+    eq(mode, "ui")
+    eq(region.x .. "," .. region.y .. "," .. region.w .. "," .. region.h, "20,30,300,40", "not the old line's rect")
+    -- The new line remembers where it is painted, for the next minute.
+    local row = W.view._status_rec.group[1]
+    row:paintTo(nil, 20, 30)
+    assert(row.dimen and row.dimen.y == 30 and row.dimen.h == 40, "the swapped-in line keeps no position")
+end)
+
+t.test("a line never painted asks for no refresh, never the whole view", function()
+    local W = statusWorld()
+    assert(W.view:refreshStatus())
+    eq(#W.dirty, 0, "a refresh was asked for with nowhere to put it")
+end)
+
+t.test("the first build wraps the line too", function()
+    assert(mf:find('col[#col + 1] = require("lib/bookshelf_painted_at")(status_row)', 1, true),
+        "the view records a bare status row")
 end)
 
 t.done()

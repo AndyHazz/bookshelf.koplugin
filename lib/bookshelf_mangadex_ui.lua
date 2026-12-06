@@ -1743,8 +1743,13 @@ local function signIn(touchmenu)
                                 Src.syncNow(true)
                                 if touchmenu then touchmenu:updateItems() end
                             else
+                                -- The details were taken, the token they got
+                                -- refused (issue 642): MangaDex's reason, not
+                                -- "check your details".
+                                local refused = type(err) == "string" and err:match("^refused: (.*)$")
                                 Src.notify(err == "auth"
                                     and _("MangaDex did not accept those details. Check your username, password, client id and secret.")
+                                    or refused and T(_("MangaDex accepted those details, but its API then refused the sign-in (%1). Try again later."), refused)
                                     or Src.errorText(err))
                             end
                         end,

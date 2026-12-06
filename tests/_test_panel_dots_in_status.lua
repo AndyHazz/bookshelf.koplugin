@@ -18,7 +18,8 @@ t.test("with a status line, the dots share its row and the grid gets the band", 
         and body:find("local dots    = dotsFor((ok_t and text_h and text_h > 0) and text_h or status_h)", 1, true),
         "dots centred on the whole row, over its hairline")
     local head = body:match("local head = OverlapGroup:new{(.-)}\n")
-    assert(head and head:find("status_row,", 1, true) and head:find("dots,", 1, true))
+    -- The line is wrapped so its swap can refresh only where it was painted.
+    assert(head and head:find("paintedAt(status_row),", 1, true) and head:find("dots,", 1, true))
 end)
 
 t.test("the minute's status swap replaces the status line, not the dots", function()

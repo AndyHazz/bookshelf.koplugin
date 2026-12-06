@@ -148,6 +148,7 @@ t.test("sourceChanged expires the spine shelf's fetch cache before redrawing", f
     assert(rbody, "_redrawForSource moved")
     bw._redrawForSource = compile("return function(self)\n" .. rbody .. "\nend", e, "_redrawForSource")()
     bw._pageDrawSig = function() return nil end
+    bw._holdBackgroundUpdate = function() return false end   -- the shelf is on top
     e.self = bw
     local listener = compile("return " .. cb, e, "listener")()
     listener("komga")

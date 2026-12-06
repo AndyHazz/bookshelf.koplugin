@@ -52,6 +52,9 @@ end
 local function relayout(w)
     if not shown(w) then return end
     w._strip_h_memo = nil
+    -- Under a book or another window: no refresh through it (a MangaDex queue
+    -- starts and ends here; BookshelfWidget:_holdBackgroundUpdate).
+    if w._holdBackgroundUpdate and w:_holdBackgroundUpdate() then return end
     if w._rebuild then
         w:_rebuild()
         UIManager:setDirty(w, "ui")

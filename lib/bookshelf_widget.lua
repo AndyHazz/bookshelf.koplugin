@@ -5847,6 +5847,29 @@ function BookshelfWidget:_heroMicroNav(dir)
     return false
 end
 
+-- paintedAt(row) -> the status row in a wrapper that remembers where it was
+-- last painted, in its own dimen. _swapHeroStatusStrip refreshes exactly that
+-- rectangle when the line changes. The row on its own is a VerticalGroup,
+-- which keeps no position, so every swap refreshed the whole screen: once a
+-- second while a library job or a MangaDex queue ran its line, and on a
+-- colour panel each was a flash (maintainer, Kobo Libra Colour).
+local paintedAt
+do
+    local Class
+    paintedAt = function(row)
+        if not Class then
+            Class = require("ui/widget/container/widgetcontainer"):extend{}
+            function Class:getSize() return self[1]:getSize() end
+            function Class:paintTo(bb, x, y)
+                local s = self[1]:getSize()
+                self.dimen = Geom:new{ x = x, y = y, w = s.w, h = s.h }
+                self[1]:paintTo(bb, x, y)
+            end
+        end
+        return Class:new{ row }
+    end
+end
+
 function BookshelfWidget:_buildMicroHero(content_w, hero_h, PAD)
     local HeroModules = require("lib/bookshelf_hero_modules")
     local mopts = self:_microHeroOpts()
@@ -5903,7 +5926,7 @@ function BookshelfWidget:_buildMicroHero(content_w, hero_h, PAD)
     -- it is the group's first child, the dots its second.
     local head = OverlapGroup:new{
         dimen = Geom:new{ w = content_w, h = status_h },
-        status_row,
+        paintedAt(status_row),
         dots,
     }
     local vg = VerticalGroup:new{
@@ -5968,17 +5991,19 @@ function BookshelfWidget:_swapHeroStatusStrip()
     local new_row = HeroCard.buildStatusRow(current, self:_buildDeviceState(),
                                             rec.content_w, rec.with_hairline, true)
     if not new_row then return false end
+    new_row = paintedAt(new_row)
     vg[rec.idx] = new_row
     if vg.resetLayout then vg:resetLayout() end
     if old.free then
         UIManager:nextTick(function() pcall(function() old:free() end) end)
     end
     if self:_holdTickRefresh() then return true end
+    -- Only where the old line was painted (paintedAt), never the whole shelf.
+    -- A line never painted means the shelf has not been painted since it was
+    -- built, so the repaint that is due shows the new one.
     local scope = old.dimen and old.dimen:copy()
     if scope then
         UIManager:setDirty(self, function() return "ui", scope end)
-    else
-        UIManager:setDirty(self, "ui")
     end
     return true
 end
@@ -6027,7 +6052,7 @@ function BookshelfWidget:_buildExpandedStrip(content_w, strip_h, PAD)
     local slack = strip_h - content_h
     local outer = VerticalGroup:new{ align = "left" }
     if status_row then
-        outer[#outer + 1] = status_row
+        outer[#outer + 1] = paintedAt(status_row)
         -- Record for the in-place status swap (#292), same as the micro page --
         -- one path keeps both surfaces' clock/battery/wifi line current.
         self._hero_status_strip = { group = outer, idx = 1, content_w = content_w,
@@ -9140,6 +9165,9 @@ function BookshelfWidget:_redrawForSource()
     if self._spine_fetch_cache then self._spine_fetch_cache.at = 0 end
     local others = self._spine_fetch_others
     if others then for i = 1, #others do others[i].at = 0 end end
+    -- Under another window (a book, the MangaDex browser): see
+    -- _holdBackgroundUpdate. Each chapter a queue brings in lands here.
+    if self:_holdBackgroundUpdate() then return end
     local before = self:_pageDrawSig()
     self:_rebuild()
     if before and before == self:_pageDrawSig() then
@@ -14042,6 +14070,52 @@ end
 function BookshelfWidget:_holdTickRefresh(target)
     if not self._in_status_tick then return false end
     if UIManager:getTopmostVisibleWidget() == (target or self) then return false end
+    local ok, Underlay = pcall(require, "lib/bookshelf_underlay")
+    if ok and Underlay and Underlay.invalidate then Underlay.invalidate() end
+    return true
+end
+
+-- _holdBackgroundUpdate() -> true when the shelf is under another window and
+-- an update nobody asked for just now (a download finishing, a library job
+-- starting or ending, a book's details changing) must leave the panel alone.
+-- KOReader would repaint the window over the shelf, so nothing wrong is
+-- drawn, but the refresh still drives the panel under it: on a colour panel
+-- a whole-screen flash over the page being read, once for every chapter a
+-- MangaDex queue brought in (maintainer, Kobo Libra Colour).
+--
+-- Under a book, nothing is rebuilt now (each rebuild is a stall in the
+-- reader's page turns): the flag sends the return from the book down
+-- softRefresh's heavy path. Under another full-screen window, the shelf is
+-- rebuilt unseen and the underlay's copy dropped, so that window's close
+-- paints the new tree. A dialog over part of the shelf is not held: its close
+-- refreshes only its own box, and the shelf showing round it would stay as it
+-- was. A toast (or an invisible widget) on top does not cover the shelf.
+-- A shelf not on the stack at all is brought up to date the same way as under
+-- a book, when it is shown again: KOReader still refreshes the whole screen
+-- for a widget it is not showing.
+function BookshelfWidget:_holdBackgroundUpdate()
+    local stack = UIManager._window_stack
+    if type(stack) ~= "table" then return false end
+    local top, shelf_idx
+    for i = #stack, 1, -1 do
+        local w = stack[i].widget
+        if w == self then shelf_idx = i; break end
+        if w and not top and not w.invisible and not w.toast then top = w end
+    end
+    if not shelf_idx then
+        self._metadata_dirty_force_full_refresh = true
+        return true
+    end
+    if not top then return false end
+    for i = shelf_idx + 1, #stack do
+        local w = stack[i].widget
+        if w and w.name == "ReaderUI" then
+            self._metadata_dirty_force_full_refresh = true
+            return true
+        end
+    end
+    if not top.covers_fullscreen then return false end
+    self:_rebuild()
     local ok, Underlay = pcall(require, "lib/bookshelf_underlay")
     if ok and Underlay and Underlay.invalidate then Underlay.invalidate() end
     return true

@@ -23,9 +23,17 @@ local function compile(code, env, chunkname)
 end
 
 local dirty = {}
+local invalidated = 0
 local env = setmetatable({
-    UIManager = { setDirty = function(_s, w, mode) dirty[#dirty + 1] = { w = w, mode = mode } end },
+    UIManager = { setDirty = function(_s, w, mode) dirty[#dirty + 1] = { w = w, mode = mode } end,
+                  _window_stack = {} },
     Geom = { new = function(_g, o) return o end },
+    require = function(name)
+        if name == "lib/bookshelf_underlay" then
+            return { invalidate = function() invalidated = invalidated + 1 end }
+        end
+        return require(name)
+    end,
 }, { __index = _G })
 -- The local the page signature reads, lifted from the file as it is.
 local scalar_src = src:match("\n(local function scalarSig%(r%)\n.-\nend)\n")
@@ -39,7 +47,14 @@ local function methodOf(name)
     return compile("return function(" .. params .. ")\n" .. body .. "\nend", env, name)()
 end
 
-local W = { _redrawForSource = methodOf("_redrawForSource"), _pageDrawSig = methodOf("_pageDrawSig") }
+local W = { _redrawForSource = methodOf("_redrawForSource"), _pageDrawSig = methodOf("_pageDrawSig"),
+            _holdBackgroundUpdate = methodOf("_holdBackgroundUpdate") }
+-- The window stack: the shelf on top unless a test puts something over it.
+local function onTop(s, ...)
+    local stack = { { widget = s } }
+    for _i, wd in ipairs({ ... }) do stack[#stack + 1] = { widget = wd } end
+    env.UIManager._window_stack = stack
+end
 
 -- A shelf whose rebuild puts `next_page` on screen.
 local function shelf(page, next_page)
@@ -50,6 +65,7 @@ local function shelf(page, next_page)
         self.rebuilt = self.rebuilt + 1
         if next_page then self._page_items = next_page(self._page_items) end
     end
+    onTop(s)
     return s
 end
 local function vol(n, o)
@@ -146,6 +162,38 @@ t.test("the source handler goes through it", function()
     local handler = src:match("self%._on_source_changed = function%(id%)(.-)\n    end\n")
     assert(handler and handler:find("self:_redrawForSource()", 1, true), "sourceChanged redraws another way")
     assert(not handler:find('UIManager:setDirty(self, "ui")', 1, true), "the unconditional refresh is back")
+end)
+
+-- A chapter a MangaDex queue brought in lands here with the shelf under the
+-- book being read: each one refreshed the whole screen through the page, a
+-- flash on a colour panel (maintainer, Kobo Libra Colour).
+t.test("under a book: no refresh, no rebuild, caught up when the book closes", function()
+    dirty = {}
+    local s = shelf({ vol(1) }, function(p) local q = copyPage(p); q[1].downloaded = true; return q end)
+    onTop(s, { name = "ReaderUI" })
+    s:_redrawForSource()
+    eq(#dirty, 0, "refreshed through the book")
+    eq(s.rebuilt, 0)
+    eq(s._metadata_dirty_force_full_refresh, true)
+    eq(s._spine_fetch_cache.at, 0, "the kept list was not expired, so the catch-up reads the old one")
+end)
+
+t.test("under another full-screen window: rebuilt unseen, no refresh", function()
+    dirty = {}; invalidated = 0
+    local s = shelf({ vol(1) }, function(p) local q = copyPage(p); q[1].downloaded = true; return q end)
+    onTop(s, { name = "file browser", covers_fullscreen = true }, { toast = true })
+    s:_redrawForSource()
+    eq(#dirty, 0, "refreshed through the window")
+    eq(s.rebuilt, 1)
+    eq(invalidated, 1)
+end)
+
+t.test("a toast over the shelf: refreshed as before", function()
+    dirty = {}
+    local s = shelf({ vol(1) }, function(p) local q = copyPage(p); q[1].downloaded = true; return q end)
+    onTop(s, { toast = true })
+    s:_redrawForSource()
+    eq(#dirty, 1); eq(dirty[1].mode, "ui")
 end)
 
 t.done()

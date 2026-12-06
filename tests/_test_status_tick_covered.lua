@@ -35,6 +35,23 @@ local RIGHT  = method(w, "\nfunction BookshelfWidget:_swapHeroRightColumnInPlace
                       "_swapHeroRightColumnInPlace")
 local STRIP  = method(w, "\nfunction BookshelfWidget:_swapHeroStatusStrip%(%)\n(.-)\nend\n", "_swapHeroStatusStrip")
 local CLOCKS = method(hm, "\nfunction HeroModules%.tickClocks%(bw%)\n(.-)\nend\n", "tickClocks")
+local PAINTED = method(w, "\n(local paintedAt\ndo\n.-\nend)\n", "paintedAt")
+local BGHOLD = method(w, "\nfunction BookshelfWidget:_holdBackgroundUpdate%(%)\n(.-)\nend\n", "_holdBackgroundUpdate")
+
+-- A rect as Geom gives one: copy() hands back a fresh table.
+local function rect(x, y, ww, hh)
+    return { x = x, y = y, w = ww, h = hh, copy = function(g) return rect(g.x, g.y, g.w, g.h) end }
+end
+-- WidgetContainer as far as paintedAt uses it.
+local function widgetContainer()
+    local Base = {}
+    function Base:extend(o) o = o or {}; o.__index = o; return setmetatable(o, { __index = self }) end
+    function Base:new(o) o = o or {}; return setmetatable(o, self) end
+    return Base
+end
+local function liftPaintedAt(env)
+    return compile(PAINTED .. "\nreturn paintedAt", env, "paintedAt")()
+end
 
 -- A world with a shelf, maybe a window over it, and a record of what was asked.
 local function world(top_is_shelf)
@@ -52,8 +69,11 @@ local function world(top_is_shelf)
         if name == "lib/bookshelf_underlay" then
             return { invalidate = function() W.invalidated = W.invalidated + 1 end }
         end
+        if name == "ui/widget/container/widgetcontainer" then return widgetContainer() end
         return require(name)
     end
+    env.Geom = { new = function(_g, o) return rect(o.x, o.y, o.w, o.h) end }
+    env.paintedAt = liftPaintedAt(env)
     env.Repo = {}
     env._device_state_expires_at = 0
     env.HeroCard = { buildStatusRow = function() return { dimen = nil } end }
@@ -65,7 +85,8 @@ local function world(top_is_shelf)
     shelf._currentHeroBook = function() return nil end
     local hero = { replaceRightColumn = function() return true, { x = 391, y = 37, w = 808, h = 30 } end }
     shelf._hero_card, shelf._hero_parent = hero, { hero }
-    shelf._hero_status_strip = { group = { { dimen = nil } }, idx = 1, content_w = 100 }
+    -- The line as painted: where it was drawn is in its dimen (paintedAt).
+    shelf._hero_status_strip = { group = { { dimen = rect(16, 8, 1040, 40) } }, idx = 1, content_w = 100 }
     shelf._hero_clock_cells = { {} }
     local right = compile("local self, regions, region_hint = ... ; " .. RIGHT, env, "right")
     local strip = compile("local self = ... ; " .. STRIP, env, "strip")
@@ -109,6 +130,135 @@ t.test("the minute tick and the device-state repaint mark themselves", function(
     assert(tick and tick:find("self._in_status_tick = true", 1, true), "the minute tick is not marked")
     local gated = w:match("\nfunction BookshelfWidget:_gatedRepaint%(tokens, debounce%)\n.-\nend\n")
     assert(gated and gated:find("self._in_status_tick = true", 1, true), "_gatedRepaint is not marked")
+end)
+
+-- The status strip (micro page header, expanded strip) refreshes where its
+-- line was painted. Its row is a VerticalGroup, which keeps no position, so
+-- every swap refreshed the whole screen: once a second while a library job or
+-- a MangaDex queue ran the line, each a flash on a colour panel (maintainer,
+-- Kobo Libra Colour).
+t.test("the status strip refreshes only the rectangle its line was painted in", function()
+    local W = world(true)
+    W.strip()
+    eq(#W.dirty, 1)
+    local d = W.dirty[1]
+    eq(d[1], W.shelf)
+    assert(type(d[2]) == "function", "the whole shelf was refreshed: " .. tostring(d[2]))
+    local mode, region = d[2]()
+    eq(mode, "ui")
+    eq(region.x, 16); eq(region.y, 8); eq(region.w, 1040); eq(region.h, 40)
+end)
+
+t.test("a line never painted asks for no refresh, never the whole shelf", function()
+    local W = world(true)
+    W.shelf._hero_status_strip.group[1] = {}
+    W.strip()
+    eq(#W.dirty, 0, "fell back to a refresh of the whole shelf")
+end)
+
+t.test("the new line is recorded where it is painted, for the next swap", function()
+    local W = world(true)
+    W.strip()
+    local row = W.shelf._hero_status_strip.group[1]
+    assert(row.paintTo, "the swapped-in line is not wrapped, so the next swap has no rect")
+    local painted
+    row[1].getSize = function() return { w = 900, h = 36 } end
+    row[1].paintTo = function(_r, _bb, x, y) painted = { x, y } end
+    eq(row:getSize().w, 900, "the wrapper's size is not its line's")
+    row:paintTo({}, 30, 12)
+    eq(painted[1], 30); eq(painted[2], 12)
+    eq(row.dimen.x, 30); eq(row.dimen.y, 12); eq(row.dimen.w, 900); eq(row.dimen.h, 36)
+end)
+
+t.test("both surfaces record their line wrapped", function()
+    local micro = method(w, "\nfunction BookshelfWidget:_buildMicroHero%(content_w, hero_h, PAD%)\n(.-)\nend\n", "_buildMicroHero")
+    assert(micro:find("paintedAt(status_row),", 1, true), "the micro page header records a bare row")
+    local exp = method(w, "\nfunction BookshelfWidget:_buildExpandedStrip%(content_w, strip_h, PAD%)\n(.-)\nend\n", "_buildExpandedStrip")
+    assert(exp:find("outer[#outer + 1] = paintedAt(status_row)", 1, true), "the expanded strip records a bare row")
+end)
+
+-- Background updates (a chapter downloaded, a library job starting or
+-- ending, a book's details changed) with another window over the shelf.
+local function bgworld(above)
+    local B = { invalidated = 0, rebuilt = 0 }
+    local shelf = {}
+    local stack = { { widget = { name = "FileManager" } }, { widget = shelf } }
+    for _i, wd in ipairs(above) do stack[#stack + 1] = { widget = wd } end
+    local env = setmetatable({}, { __index = _G })
+    env.UIManager = { _window_stack = stack }
+    env.require = function(name)
+        if name == "lib/bookshelf_underlay" then
+            return { invalidate = function() B.invalidated = B.invalidated + 1 end }
+        end
+        return require(name)
+    end
+    shelf._rebuild = function() B.rebuilt = B.rebuilt + 1 end
+    local hold = compile("local self = ... ; " .. BGHOLD, env, "bghold")
+    B.shelf = shelf
+    B.hold = function() return hold(shelf) end
+    return B
+end
+
+t.test("background update, shelf on top: carried on as before", function()
+    local B = bgworld({})
+    eq(B.hold(), false)
+    eq(B.rebuilt, 0); eq(B.invalidated, 0)
+end)
+
+t.test("background update under a toast: the shelf is still on top", function()
+    local B = bgworld({ { toast = true }, { invisible = true } })
+    eq(B.hold(), false, "a toast or an invisible widget was taken for a window")
+end)
+
+t.test("background update under a book: deferred to the book's close, nothing rebuilt", function()
+    local B = bgworld({ { name = "ReaderUI" }, { toast = true } })
+    eq(B.hold(), true, "refreshed through the page being read")
+    eq(B.rebuilt, 0, "rebuilt under the book: a stall in its page turns")
+    eq(B.shelf._metadata_dirty_force_full_refresh, true, "the return from the book will not catch up")
+end)
+
+t.test("background update under a book with a menu over it: still deferred", function()
+    local B = bgworld({ { name = "ReaderUI" }, { name = "touch menu" } })
+    eq(B.hold(), true)
+    eq(B.rebuilt, 0)
+    eq(B.shelf._metadata_dirty_force_full_refresh, true)
+end)
+
+t.test("background update for a shelf not on the stack: deferred, nothing refreshed", function()
+    local B = bgworld({})
+    local env = setmetatable({ UIManager = { _window_stack = { { widget = { name = "ReaderUI" } } } } },
+                             { __index = _G })
+    local hold = compile("local self = ... ; " .. BGHOLD, env, "bghold_off")
+    eq(hold(B.shelf), true, "KOReader refreshes the whole screen for a widget it is not showing")
+    eq(B.rebuilt, 0)
+    eq(B.shelf._metadata_dirty_force_full_refresh, true)
+end)
+
+t.test("background update under a dialog over part of the shelf: refreshed as before", function()
+    local B = bgworld({ { name = "book details" } })
+    eq(B.hold(), false, "the shelf round the dialog would stay as it was: its close refreshes only its box")
+    eq(B.rebuilt, 0); eq(B.invalidated, 0)
+end)
+
+t.test("background update under another full-screen window: rebuilt unseen, the underlay's copy dropped", function()
+    local B = bgworld({ { name = "file browser", covers_fullscreen = true } })
+    eq(B.hold(), true, "refreshed through the window")
+    eq(B.rebuilt, 1, "the window's close would show the shelf as it was")
+    eq(B.invalidated, 1, "the underlay would paint its old copy back")
+    eq(B.shelf._metadata_dirty_force_full_refresh, nil)
+end)
+
+t.test("background update: every path that runs one asks first", function()
+    local redraw = method(w, "\nfunction BookshelfWidget:_redrawForSource%(%)\n(.-)\nend\n", "_redrawForSource")
+    local ask = redraw:find("if self:_holdBackgroundUpdate() then return end", 1, true)
+    assert(ask, "_redrawForSource does not ask")
+    assert(ask < redraw:find("self:_rebuild()", 1, true), "_redrawForSource asks after rebuilding")
+    assert(redraw:find("._spine_fetch_cache.at = 0", 1, true) < ask,
+        "the kept list is not expired first, so the deferred rebuild reads the old one")
+    local main = io.open("main.lua"):read("*a")
+    local meta = method(main, "\nfunction Bookshelf:onBookMetadataChanged%(prop_updated%)\n(.-)\nend\n", "onBookMetadataChanged")
+    local m_ask = meta:find("_live_widget:_holdBackgroundUpdate()", 1, true)
+    assert(m_ask and m_ask < meta:find("_live_widget:_rebuild()", 1, true), "onBookMetadataChanged does not ask first")
 end)
 
 t.done()

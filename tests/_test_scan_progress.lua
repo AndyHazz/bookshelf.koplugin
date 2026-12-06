@@ -51,7 +51,34 @@ local function reset()
     stack[1] = { widget = shelf }
     top = shelf
     shelf.rebuilds, shelf.repaints = 0, 0
+    shelf._holdBackgroundUpdate, shelf._strip_h_memo = nil, nil
+    dirty = 0
 end
+
+-- A MangaDex queue starts and ends here with the shelf under the book being
+-- read (or the browser): the relayout's whole-screen refresh drove the panel
+-- through it, a flash on a colour panel (maintainer, Kobo Libra Colour). The
+-- shelf decides what to do instead (BookshelfWidget:_holdBackgroundUpdate).
+t.test("start and finish under another window: the shelf is asked, no refresh", function()
+    reset()
+    local asked = 0
+    function shelf:_holdBackgroundUpdate() asked = asked + 1; return true end
+    shelf._strip_h_memo = 42
+    P.begin{ title = "x", shelf = function() return shelf end }
+    eq(asked, 1, "the start did not ask")
+    eq(shelf._strip_h_memo, nil, "the strip's height was kept, so the catch-up lays it out for no line")
+    P.finish()
+    eq(asked, 2, "the end did not ask")
+    eq(shelf.rebuilds, 0); eq(dirty, 0, "refreshed through the window")
+end)
+
+t.test("start and finish with the shelf on top: laid out and refreshed", function()
+    reset()
+    function shelf:_holdBackgroundUpdate() return false end
+    P.begin{ title = "x", shelf = function() return shelf end }
+    P.finish()
+    eq(shelf.rebuilds, 2); eq(dirty, 2)
+end)
 
 t.test("start and finish lay the shelf out again; ticks only repaint the line", function()
     reset()

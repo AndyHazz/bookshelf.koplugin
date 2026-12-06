@@ -3720,6 +3720,12 @@ function Bookshelf:onBookMetadataChanged(prop_updated)
         UIManager:nextTick(function()
             self._metadata_rebuild_pending = false
             if _live_widget and self:_isShowing() and _live_widget._rebuild then
+                -- Shown but under another window (a book, a browser): no
+                -- refresh through it (BookshelfWidget:_holdBackgroundUpdate).
+                if _live_widget._holdBackgroundUpdate
+                        and _live_widget:_holdBackgroundUpdate() then
+                    return
+                end
                 _live_widget:_rebuild()
                 UIManager:setDirty(_live_widget, "ui")
             end

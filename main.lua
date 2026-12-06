@@ -384,6 +384,11 @@ function Bookshelf:init()
     -- applied-theme record is turned into the new keys, once, before any
     -- menu or shelf reads them (bookshelf_theme_pack.migrate).
     pcall(function() require("lib/bookshelf_theme_pack").migrate() end)
+    -- Android: keep the cached covers and pack art out of the gallery and
+    -- every app's photo picker (lib/bookshelf_paths). The fresh-install check
+    -- looks for settings.lua alone, so the file this adds beside it is not
+    -- taken for a settings file.
+    pcall(function() require("lib/bookshelf_paths").hideFromGallery() end)
 
     -- Version marker, written every init. v5 is the FIRST build that
     -- writes it, which makes it the upgrade detector: settings present

@@ -42,4 +42,46 @@ function M.cacheFile(name)
     return d .. "/" .. name
 end
 
+-- hideFromGallery() -- on Android, a .nomedia in each of the two folders, so
+-- the gallery and every app's photo picker leave out the images kept there
+-- (covers, MangaDex pages, pack art). Both folders sit in shared storage, and
+-- the MangaDex cover cache, a folder per title named by its id, filled the
+-- picker on the maintainer's phone. Android hides a folder that holds a
+-- .nomedia and everything under it, so one in each covers every subfolder
+-- (the plugin's own pictures have one shipped in assets/). Only these two:
+-- never KOReader's folders above them, nor the reader's books or MangaDex
+-- downloads, where they may keep pictures they do want to see. One already
+-- there is left alone. Android does not rescan for KOReader's own writes
+-- (it has all-files access), so images it listed before go at its next full
+-- scan: a restart, or its nightly upkeep while charging.
+--
+-- Once a session: KOReader starts the plugin afresh for every book opened
+-- and closed.
+local _hidden = false
+function M.hideFromGallery()
+    if _hidden then return end
+    _hidden = true
+    local ok_d, Device = pcall(require, "device")
+    if not (ok_d and Device and Device.isAndroid and Device:isAndroid()) then return end
+    for _i, dir in ipairs({ M.cacheDir(), M.settingsDir() }) do
+        ensure(dir)
+        local path = dir .. "/.nomedia"
+        local have = io.open(path, "r")
+        if have then
+            have:close()
+        else
+            local f, err = io.open(path, "w")
+            if f then
+                f:close()
+            else
+                -- Said, so a phone where it did not take leaves a trace.
+                local ok_l, logger = pcall(require, "logger")
+                if ok_l and logger then
+                    logger.warn("[bookshelf] could not hide from the gallery:", path, tostring(err))
+                end
+            end
+        end
+    end
+end
+
 return M

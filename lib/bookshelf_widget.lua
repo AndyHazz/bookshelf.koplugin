@@ -14103,11 +14103,22 @@ function BookshelfWidget:_holdBackgroundUpdate()
     return true
 end
 
+-- _statusOnStrip() -> true when the status line is drawn as the full-width
+-- strip, the expanded shelf's or the page header over the micro modules,
+-- rather than in the book hero's right column. Its height is part of the
+-- layout there, so a change to the line is a rebuild, not a swap (the line
+-- editor's preview, the region's on/off).
+function BookshelfWidget:_statusOnStrip()
+    return self._expanded == true or self._hero_mode == "micro"
+end
+
 function BookshelfWidget:_swapHeroRightColumnInPlace(regions, region_hint)
-    -- No book-hero right column under the module grid (micro + not expanded),
-    -- so status ticks / line-editor previews no-op there. When expanded the
-    -- strip is the same widget as book mode, so let it through.
-    if self._hero_mode == "micro" and not self._expanded then return false end
+    -- No book-hero right column on screen under the module grid or on the
+    -- expanded shelf (_statusOnStrip): both show the status strip instead.
+    -- Expanded keeps the book mode's card for the swipe back, off screen:
+    -- swapping its column changed nothing anyone could see and still asked
+    -- for a refresh where the hero used to be.
+    if self:_statusOnStrip() then return false end
     if not self._hero_parent then return false end
     local hero = self._hero_card or self._hero_parent[1]
     if not hero or not hero.replaceRightColumn then return false end

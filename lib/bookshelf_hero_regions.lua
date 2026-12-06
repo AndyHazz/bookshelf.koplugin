@@ -178,6 +178,9 @@ end
 -- change between calls unless the user opens the line editor and saves
 -- a region. Returns the SHARED cached table; callers must not mutate.
 local _read_cache
+-- The line editor's draft while it previews on a surface that rebuilds from
+-- read() (see preview below): { key = region, entry = draft } or nil.
+local _preview
 function Regions.read()
     if _read_cache then return _read_cache end
     local raw = readRaw()
@@ -185,6 +188,7 @@ function Regions.read()
     for _i, key in ipairs(Regions.ORDER) do
         out[key] = resolveOne(key, raw[key])
     end
+    if _preview then out[_preview.key] = resolveOne(_preview.key, _preview.entry) end
     _read_cache = out
     return out
 end
@@ -192,6 +196,19 @@ end
 -- Drop the cache. Called from write() so the next read() reflects the
 -- new state; exposed for tests / one-off cache invalidation.
 function Regions.invalidateCache()
+    _read_cache = nil
+end
+
+-- preview(key, entry) -- read() answers with entry for that region until
+-- preview(nil); nothing is written. For the line editor's live preview where
+-- the line is not swapped in place but rebuilt with the shelf: the status
+-- line on the expanded shelf's strip and over the micro modules, whose height
+-- is part of the layout, so a bigger font has to move what is under it.
+-- write() and restore() end it, so a saved or restored region never keeps
+-- answering with a stale draft.
+function Regions.preview(key, entry)
+    if key ~= nil and not isRegionKey(key) then return end
+    _preview = key ~= nil and { key = key, entry = entry } or nil
     _read_cache = nil
 end
 
@@ -206,6 +223,7 @@ end
 -- to defaults (the entry is removed from storage entirely).
 function Regions.write(key, entry)
     if not isRegionKey(key) then return end
+    if _preview and _preview.key == key then _preview = nil end
     local stored = readRaw()
     stored[key] = entry
     require("lib/bookshelf_settings_store").save(Regions.SETTINGS_KEY, stored)   -- flushes

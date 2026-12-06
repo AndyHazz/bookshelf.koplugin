@@ -754,8 +754,14 @@ function Settings:_toggleRegionEnabled(key, touchmenu_instance)
     local snap = Regions.snapshot(key) or {}
     snap.disabled = not now_disabled  -- explicit true / false
     Regions.write(key, snap)
-    if self._bw and self._bw._swapHeroRightColumnInPlace then
-        self._bw:_swapHeroRightColumnInPlace(Regions.read())
+    local bw = self._bw
+    if key == "status" and bw and bw._statusOnStrip and bw:_statusOnStrip() and bw._rebuild then
+        -- The strip shows or drops the line, and the layout makes or gives
+        -- back its room: a rebuild (see BookshelfWidget:_statusOnStrip).
+        bw:_rebuild()
+        UIManager:setDirty(bw, "ui")
+    elseif bw and bw._swapHeroRightColumnInPlace then
+        bw:_swapHeroRightColumnInPlace(Regions.read())
     end
     if touchmenu_instance and touchmenu_instance.updateItems then
         touchmenu_instance:updateItems()

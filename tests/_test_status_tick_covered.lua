@@ -54,6 +54,7 @@ end
 local function liftPaintedAt(env)
     return compile(PAINTED, env, "paintedAt")()
 end
+local ONSTRIP = method(w, "\nfunction BookshelfWidget:_statusOnStrip%(%)\n(.-)\nend\n", "_statusOnStrip")
 
 -- A world with a shelf, maybe a window over it, and a record of what was asked.
 local function world(top_is_shelf)
@@ -84,6 +85,8 @@ local function world(top_is_shelf)
                         _swapCell = function() return { x = 0, y = 0, w = 10, h = 10 } end }
     local hold = compile("local self, target = ... ; " .. HOLD, env, "hold")
     shelf._holdTickRefresh = function(s, target) return hold(s, target) end
+    local onstrip = compile("local self = ... ; " .. ONSTRIP, env, "onstrip")
+    shelf._statusOnStrip = function(s) return onstrip(s) end
     shelf._buildDeviceState = function() return {} end
     shelf._currentHeroBook = function() return nil end
     local hero = { replaceRightColumn = function() return true, { x = 391, y = 37, w = 808, h = 30 } end }
@@ -126,6 +129,22 @@ t.test("a live preview from a dialog over the shelf still refreshes", function()
     local W = world(false)
     W.right()
     eq(#W.dirty, 1, "the editor's preview was held")
+end)
+
+-- The expanded shelf keeps the book mode's card off screen for the swipe
+-- back. A swap of its column changed nothing anyone could see (the line
+-- editor's preview of the status line, maintainer) and still refreshed where
+-- the hero used to be; the strip has its own path.
+t.test("on the expanded shelf the off-screen hero card is left alone", function()
+    for _i, mode in ipairs({ "current", "micro" }) do
+        local W = world(true)
+        W.shelf._expanded, W.shelf._hero_mode = true, mode
+        eq(W.right(), false, mode .. ": swapped a card that is not on screen")
+        eq(#W.dirty, 0, mode .. ": refreshed where the hero used to be")
+    end
+    local W = world(true)
+    W.shelf._hero_mode = "current"
+    eq(W.right(), true, "the book hero on screen is still swapped")
 end)
 
 t.test("the minute tick and the device-state repaint mark themselves", function()

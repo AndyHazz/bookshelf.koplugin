@@ -54,6 +54,24 @@ package.loaded["ui/uimanager"] = UI
 package.loaded["ui/widget/buttondialog"] = {
     new = function(_self, t) return t end,
 }
+-- The size page (lib/bookshelf_page_dialog): records what it was handed, and
+-- closes the way the real one does (UIManager:close, then on_close only for
+-- the X and Back).
+local PAGE
+package.loaded["lib/bookshelf_page_dialog"] = {
+    show = function(o)
+        o.refreshes = 0
+        function o:refresh() self.refreshes = self.refreshes + 1 end
+        function o:slider() return self.page().blocks[1] end
+        function o:footerButton(label)
+            for _i, b in ipairs(self.footer) do if b.text == label then return b end end
+        end
+        function o:x() UI:close(self); self.on_close() end
+        PAGE = o
+        UI:show(o)
+        return o
+    end,
+}
 
 -- InputDialog: the editor reads getInputText(), writes setInputText(), and
 -- calls reinit()/onCloseKeyboard() after every button. Recorded rather than
@@ -517,6 +535,92 @@ t.test("a toast above the dialog is looked past", function()
     dialog:onTap(nil, {})
     eq(dialog.taps_reaching_dialog, 1, "a toast swallowed the dialog's taps")
     eq(getCancelled(), 1)
+end)
+
+-- ── The size page ───────────────────────────────────────────────────────────
+-- Size opened a stock ButtonDialog of +/- buttons, the old style every other
+-- size setting has left (maintainer). It is now the slim slider page low on
+-- the screen (Settings:_nudgePage's): each change previews, Done and a tap
+-- outside keep it, Cancel, the X and Back put back the size it opened with.
+
+local function openSized(size, default)
+    shown, LAST, PAGE = {}, nil, nil
+    local sizes = {}
+    Editor.edit{
+        line = { template = "x", font_size = size },
+        defaults = { template = "x", font_size = default or 14 },
+        on_preview = function(draft) sizes[#sizes + 1] = draft.font_size end,
+        on_save = function() end,
+    }
+    local dialog = LAST
+    press(dialog, "Size: " .. tostring(size))
+    return dialog, sizes
+end
+
+t.test("Size opens the slider page, low on the screen, not a ButtonDialog", function()
+    local dialog = openSized(18)
+    assert(PAGE, "no size page was shown")
+    eq(PAGE.at_bottom, true, "the page is not low on the screen")
+    eq(PAGE.title(), "Font size: 18 px")
+    local sl = PAGE:slider()
+    eq(sl.type, "slider")
+    eq(sl.value, 18); eq(sl.min, 8); eq(sl.max, 48); eq(sl.step, 1); eq(sl.big, 5)
+    eq(sl.default, 14, "the slider's Default tick is not the line's default")
+    eq(dialog.closed_keyboard >= 1, true, "the keyboard stayed over the page")
+end)
+
+t.test("each change previews, and Done keeps it", function()
+    local dialog, sizes = openSized(18)
+    PAGE:slider().on_change(23)
+    eq(sizes[#sizes], 23, "the change was not previewed")
+    eq(PAGE.title(), "Font size: 23 px")
+    eq(PAGE.refreshes, 1, "the page did not show the new value")
+    PAGE:slider().on_change(99)
+    eq(sizes[#sizes], 48, "the size ran past the maximum")
+    local reinits = dialog.reinits
+    PAGE:footerButton("Done").callback()
+    eq(PAGE._closed, true, "Done left the page up")
+    eq(dialog.reinits, reinits + 1, "the editor's Size button was not brought up to date")
+    press(dialog, "Size: 48")      -- the draft kept the size
+end)
+
+t.test("Cancel, the X and Back put back the size it opened with", function()
+    local _d, sizes = openSized(18)
+    PAGE:slider().on_change(30)
+    PAGE:footerButton("Cancel").callback()
+    eq(sizes[#sizes], 18, "Cancel kept the new size")
+    eq(PAGE._closed, true)
+
+    local dialog2, sizes2 = openSized(18)
+    PAGE:slider().on_change(30)
+    local reinits = dialog2.reinits
+    PAGE:x()
+    eq(sizes2[#sizes2], 18, "the X kept the new size")
+    eq(dialog2.reinits, reinits + 1, "the X skipped the editor's update")
+end)
+
+t.test("a tap outside keeps the size, and Default goes back to the line's default", function()
+    local _d, sizes = openSized(18)
+    PAGE:slider().on_change(20)
+    PAGE.on_tap_outside()
+    eq(PAGE._closed, true, "a tap outside left the page up")
+    eq(sizes[#sizes], 20, "a tap outside put the size back")
+
+    local _d2, sizes2 = openSized(18, 14)
+    eq(PAGE:footerButton("Default").enabled_func(), true)
+    PAGE:footerButton("Default").callback()
+    eq(sizes2[#sizes2], 14, "Default did not go back to the line's default")
+    eq(PAGE:footerButton("Default").enabled_func(), false, "Default stays live at the default")
+end)
+
+t.test("the page ends once: a closing tap after Done does nothing more", function()
+    local dialog, sizes = openSized(18)
+    PAGE:slider().on_change(25)
+    PAGE:footerButton("Done").callback()
+    local n, reinits = #sizes, dialog.reinits
+    PAGE.on_close()
+    eq(#sizes, n, "a late close put the size back after Done")
+    eq(dialog.reinits, reinits, "a late close ran the ending again")
 end)
 
 t.done()

@@ -12642,7 +12642,8 @@ end
 -- book standing twice on one page (in two genres, under two authors) has two
 -- slots, and a look-up by path finds the first only. A book lying in a stack
 -- is found by its stand-in in the row's registry, ahead of the stack widget
--- (whose .book is its top one).
+-- (whose .book is its top one), by the book as drawn: a tap on the spine
+-- beside a flat book picked the flat book (maintainer's Arrange tutorial).
 function BookshelfWidget:_shelfBookAtPos(pos)
     local d = self._shelf_dims
     if not (pos and self._inner_vgroup and d) then return nil end
@@ -12658,7 +12659,12 @@ function BookshelfWidget:_shelfBookAtPos(pos)
         local row = self._inner_vgroup[(d.shelf_top_idx or 1) + 2 * (r - 1)]
         local slots = type(row) == "table" and rawget(row, "_slots_by_fp")
         for fp, px in pairs(type(slots) == "table" and slots or {}) do
-            if type(px) == "table" and not px.entry and inside(px.dimen) then return fp end
+            -- A flat book by the book as drawn (hitRect): its dimen is the
+            -- pile's reach, over the spines beside it. A face-out's stack,
+            -- or a flat book not painted yet, by its dimen.
+            local r = type(px) == "table" and not px.entry
+                and ((px.hitRect and px.hitRect()) or px.dimen) or nil
+            if r and inside(r) then return fp end
         end
         walk(row, 0)
         if found then return found end

@@ -440,7 +440,9 @@ end
 
 -- _proxy(fp) -> the stand-in for one book of the stack in the row's
 -- registry (rowWidget's slots_by_fp): no .entry, so the selection repaint
--- takes its _setLifted path; dimen covers the turn.
+-- takes its _setLifted path; dimen covers the turn. hitRect() -> the book as
+-- drawn, for a tap (BookshelfWidget:_shelfBookAtPos): the turn's reach runs
+-- over the spines either side, which a tap there must not take for this.
 function Stack:_proxy(fp)
     self._proxies = self._proxies or {}
     local px = self._proxies[fp]
@@ -449,7 +451,8 @@ function Stack:_proxy(fp)
         local be = i and self:_stack().books[i]
         local widget = self
         px = { dimen = self._reach, book = be and be.book,
-               _setLifted = function(_, on) return widget:_setSwung(fp, on) end }
+               _setLifted = function(_, on) return widget:_setSwung(fp, on) end,
+               hitRect = function() return widget:_lyingRect(fp) end }
         -- A flat box drills in: none of its members opens from the pile,
         -- so none is drawn out of it if opened some other way.
         if not self._box then

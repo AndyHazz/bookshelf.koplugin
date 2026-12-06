@@ -823,6 +823,28 @@ t.test("swing_registry_in_the_row", function()
     eq(pa:_setLifted(true), true)
 end)
 
+t.test("proxy_hit_rect_is_the_book_as_drawn", function()
+    -- A stand-in's dimen is the pile's reach (a book swung out to either
+    -- side), for the repaint; a tap is hit by the book itself (hitRect), or
+    -- the spine beside a flat book is taken for it (_shelfBookAtPos).
+    local undo = turnStubs()
+    local ok, err = pcall(function()
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local w = Widget:new{ entry = stackEntry(24), width = 200, height = 120, callbacks = {} }
+        local bb = F.surface(400, 200)
+        w:paintTo(bb, 0, 0)
+        local px = w:_proxy("/mid")
+        eq(type(px.hitRect), "function", "no hitRect on the stand-in")
+        local r = px.hitRect()
+        local want = Widget.lyingRect({ x = w._built.books[2].x, y = w._built.books[2].y,
+            w = w._built.books[2].bb:getWidth(), h = w._built.books[2].bb:getHeight() }, w.dimen.x, w.dimen.y)
+        eq(r.x, want.x); eq(r.y, want.y); eq(r.w, want.w); eq(r.h, want.h)
+        assert(r.w <= px.dimen.w, "the drawn book is wider than the reach")
+    end)
+    undo()
+    assert(ok, err)
+end)
+
 t.test("turned_book_shows_three_faces_and_bulk_marked", function()
     -- The selected book turned: its spine scaled by cos and laid in runs of
     -- one drop (most at the left, none at the right end); its page block a

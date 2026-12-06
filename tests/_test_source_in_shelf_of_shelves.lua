@@ -142,6 +142,12 @@ t.test("sourceChanged expires the spine shelf's fetch cache before redrawing", f
     bw._rebuild = function(self)
         order[#order + 1] = "rebuild:at=" .. tostring(self._spine_fetch_cache.at)
     end
+    -- The listener hands over to _redrawForSource (the real one; the page
+    -- signature is _test_source_redraw's to test).
+    local rbody = src:match("\nfunction BookshelfWidget:_redrawForSource%(%)\n(.-)\nend\n")
+    assert(rbody, "_redrawForSource moved")
+    bw._redrawForSource = compile("return function(self)\n" .. rbody .. "\nend", e, "_redrawForSource")()
+    bw._pageDrawSig = function() return nil end
     e.self = bw
     local listener = compile("return " .. cb, e, "listener")()
     listener("komga")

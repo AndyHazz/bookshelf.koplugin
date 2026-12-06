@@ -315,14 +315,7 @@ function BookshelfWidget:init()
         if not ((src and (id == nil or src.kind == id)) or self:_shelvesHoldSource(id)) then return end
         UIManager:nextTick(function()
             if self._closed then return end
-            -- Spines view keeps its whole-list fetch for 30 s, keyed on the
-            -- chip and drill tip, neither of which a source's new records
-            -- change (issue 511). Expire it rather than drop it: a refetch
-            -- that brings back the same list keeps its ornament deal.
-            if self._spine_fetch_cache then self._spine_fetch_cache.at = 0 end
-            local others = self._spine_fetch_others
-            if others then for i = 1, #others do others[i].at = 0 end end
-            self:_rebuild(); UIManager:setDirty(self, "ui")
+            self:_redrawForSource()
         end)
     end
     require("lib/bookshelf_sources").onChanged("widget", self._on_source_changed)
@@ -9079,6 +9072,83 @@ function BookshelfWidget:_spineItemsSig(items)
         end
     end
     return table.concat(parts, "\0")
+end
+
+-- scalarSig(r) -> every simple field (text, number, flag) of a record, in key
+-- order: what decides how it is drawn, short of its pictures' pixels.
+local function scalarSig(r)
+    local keys = {}
+    for k, v in pairs(r) do
+        local t = type(v)
+        if type(k) == "string" and (t == "string" or t == "number" or t == "boolean") then
+            keys[#keys + 1] = k
+        end
+    end
+    table.sort(keys)
+    local out = {}
+    for i, k in ipairs(keys) do out[i] = k .. "=" .. tostring(r[k]) end
+    return table.concat(out, "\1")
+end
+
+-- _pageDrawSig() -> what the page on screen shows, as a string: each record
+-- on it and each book in its boxes and runs (scalarSig), the counts the
+-- footer reads, and the top panel's book. nil when part of it is drawn from
+-- data no record holds (a module other than an ornament, or modules in the
+-- top panel: their cards read their own), which always redraws.
+function BookshelfWidget:_pageDrawSig()
+    if self._hero_mode == "micro" then return nil end
+    local parts = {}
+    local function add(r)
+        if type(r) ~= "table" then parts[#parts + 1] = tostring(r); return end
+        parts[#parts + 1] = scalarSig(r)
+        for _i, key in ipairs({ "books", "_series_display_books" }) do
+            for _j, m in ipairs(type(r[key]) == "table" and r[key] or {}) do
+                if type(m) == "table" then parts[#parts + 1] = "\2" .. scalarSig(m) end
+            end
+        end
+    end
+    for _i, it in ipairs(self._page_items or {}) do
+        local m = type(it) == "table" and it.shelf_module
+        if m and not (type(m) == "table" and m.module == "ornament") then return nil end
+        add(it)
+    end
+    parts[#parts + 1] = table.concat({ tostring(self._total_items), tostring(self._spine_books_total),
+        tostring(self._spine_books_before), tostring(self._cursor) }, "/")
+    if type(self._preview_book) == "table" then add(self._preview_book) end
+    return table.concat(parts, "\3")
+end
+
+-- _redrawForSource(): a registered source has fetched more (sourceChanged)
+-- and the shelf shows that source. Spines view keeps its whole-list fetch
+-- for 30 s, keyed on the chip and drill tip, neither of which a source's new
+-- records change (issue 511): expired rather than dropped, so a refetch that
+-- brings back the same list keeps its ornament deal. Rebuilt, and refreshed
+-- only when the page shows something else: a fetch that brought back what is
+-- drawn already (MangaDex, once a title opened for the first time has its
+-- details) refreshed the whole screen for nothing, and on a colour panel
+-- that quiet refresh redrew the colours a Ghostbusters flash had just laid
+-- down lighter (maintainer, Kobo Libra Colour).
+--
+-- Unchanged, the rebuilt page is still PAINTED, with a refresh of no area:
+-- a widget learns where it is only when it paints, so a page rebuilt and
+-- never painted took no taps until something else repainted the shelf (the
+-- first tap after opening a series did nothing, maintainer). KOReader falls
+-- back to a full-screen refresh for a repaint that asks for none, and the
+-- e-ink driver discards an empty one; at the origin it adds nothing to any
+-- refresh it meets in the queue (only touching regions are combined).
+function BookshelfWidget:_redrawForSource()
+    if self._spine_fetch_cache then self._spine_fetch_cache.at = 0 end
+    local others = self._spine_fetch_others
+    if others then for i = 1, #others do others[i].at = 0 end end
+    local before = self:_pageDrawSig()
+    self:_rebuild()
+    if before and before == self:_pageDrawSig() then
+        UIManager:setDirty(self, function()
+            return "ui", Geom:new{ x = 0, y = 0, w = 0, h = 0 }
+        end)
+        return
+    end
+    UIManager:setDirty(self, "ui")
 end
 
 -- _spineUpdateBookCounts(all_items, total_hint) — the footer's range reads

@@ -197,7 +197,53 @@ function M.changed(background)
     UI:scheduleIn(M.CHANGED_DELAY_S, settle)
 end
 
-local function notify(text)
+-- notify(text, opts) -- a note to the reader, a toast. With opts.stay, a
+-- message that wraps and stays until tapped instead, for what must be read
+-- whole: a folder that could not be made, and why, which a toast (one
+-- line, cut to the screen's width, gone in two seconds) would never show.
+-- Only the caller asks for one, never the text itself: a chapter title or
+-- a server's reply can hold a line break too, and MangaDex's data must not
+-- decide what goes over the screen. The next such message replaces the
+-- last, so a batch of downloads failing the same way leaves one to read,
+-- not one per chapter. While a book is on screen, a stay note is a toast
+-- of opts.brief, the caller's note without the folder and reason (the whole
+-- text when there is none): a message over the page would take the
+-- reader's next tap or page turn key, and a batch failing would put one up
+-- every few seconds. What it leaves out is the caller's to log
+-- (queueDownload logs every failed download's folder and reason).
+local _long_note = nil
+
+-- readerOpen() -> true while KOReader's reader has a book on screen. A
+-- reader parked under the shelf (hot parking keeps its book open for a
+-- while after the reader goes back to the shelf) does not count: the shelf
+-- is in front. The park module is only asked when it is loaded.
+local function readerOpen()
+    local ReaderUI = package.loaded["apps/reader/readerui"]
+    local reader = type(ReaderUI) == "table" and ReaderUI.instance
+    if not (type(reader) == "table" and reader.document ~= nil) then return false end
+    local Park = package.loaded["lib/bookshelf_reader_park"]
+    return not (type(Park) == "table" and Park.isParked and Park.isParked())
+end
+
+local function notify(text, opts)
+    if type(opts) == "table" and opts.stay and type(text) == "string" then
+        if readerOpen() then
+            if type(opts.brief) == "string" then text = opts.brief end
+        else
+            local shown = pcall(function()
+                local UIManager = require("ui/uimanager")
+                local InfoMessage = require("ui/widget/infomessage")
+                if _long_note then UIManager:close(_long_note) end
+                local msg
+                msg = InfoMessage:new{ text = text, dismiss_callback = function()
+                    if _long_note == msg then _long_note = nil end
+                end }
+                _long_note = msg
+                UIManager:show(msg)
+            end)
+            if shown then return end
+        end
+    end
     local ok = pcall(function()
         local Notification = require("ui/widget/notification")
         require("ui/uimanager"):show(Notification:new{ text = text })
@@ -211,8 +257,18 @@ local function notify(text)
 end
 M.notify = notify
 
--- errorText(err) -> what to tell the reader when a request failed.
-function M.errorText(err)
+-- logWarn(...) -- a line in KOReader's log, which a report's crash.log
+-- carries: for what a note on screen leaves out.
+local function logWarn(...)
+    local ok, logger = pcall(require, "logger")
+    if ok and type(logger) == "table" and logger.warn then logger.warn("[bookshelf] mangadex:", ...) end
+end
+
+-- errorText(err, detail) -> what to tell the reader when a request failed.
+-- detail is the worker's (reply.detail): for "no_dir", { dir, reason }, the
+-- folder that could not be made and the system's reason, put on a line of
+-- their own after the usual words.
+function M.errorText(err, detail)
     if err == "offline" then return _("Could not reach MangaDex. Check the Wi-Fi connection.") end
     if err == "ratelimited" then return _("MangaDex asked us to slow down. Try again in a minute.") end
     if err == "auth" then return _("MangaDex did not accept the sign-in. Sign in again under Bookshelf > Settings > MangaDex.") end
@@ -220,7 +276,16 @@ function M.errorText(err)
     if err == "not_found" then return _("MangaDex could not find that.") end
     if err == "no_pages" then return _("This chapter has no pages on MangaDex.") end
     if err == "format" then return _("This chapter's pages are in a format KOReader cannot show.") end
-    if err == "no_dir" then return _("Could not create the download folder.") end
+    if err == "no_dir" then
+        local text = _("Could not create the download folder.")
+        if type(detail) == "table" and type(detail.dir) == "string" and detail.dir ~= "" then
+            text = text .. "\n" .. detail.dir
+            if type(detail.reason) == "string" and detail.reason ~= "" then
+                text = text .. ": " .. detail.reason
+            end
+        end
+        return text
+    end
     if err == "no_zip" then return _("This KOReader cannot write CBZ files. Please update KOReader.") end
     if err == "cancelled" then return _("Download stopped.") end
     return T(_("Something went wrong with MangaDex (%1). Try again later."), tostring(err or "?"))
@@ -1586,8 +1651,10 @@ local function hooks(key, opts, stored)
     Jobs.enqueue("download", {
         key = key, kind = "noop",
         on_progress = opts.on_progress and function(fr) opts.on_progress(fr) end or nil,
-        on_done = function(res, err)
-            if opts.on_done then opts.on_done(type(res) == "table" and res.path or nil, err) end
+        on_done = function(res, err, reply)
+            if opts.on_done then
+                opts.on_done(type(res) == "table" and res.path or nil, err, type(reply) == "table" and reply.detail or nil)
+            end
         end,
     })
 end
@@ -1623,7 +1690,7 @@ local function queueDownload(key, kind, args, label, title_text, at_home_calls, 
             end
             downloadsProgress(t, fraction)
         end,
-        on_done = function(res, err)
+        on_done = function(res, err, reply)
             _queued_paths[dest] = nil
             local ok, e = pcall(function()
                 if type(res) == "table" and res.path then
@@ -1636,7 +1703,23 @@ local function queueDownload(key, kind, args, label, title_text, at_home_calls, 
                         notify(T(_("Downloaded %1, %2"), title_text, label))
                     end
                 elseif err ~= "cancelled" then
-                    notify(T(_("%1: %2"), label, M.errorText(err)))
+                    local detail = type(reply) == "table" and reply.detail or nil
+                    -- The folder and the reason go to the log, in this
+                    -- process, so crash.log has them (what a report brings)
+                    -- even when the note on screen is the one-line toast.
+                    if type(detail) == "table" and detail.dir then
+                        logWarn(kind, "failed:", tostring(err), tostring(detail.dir) .. ":",
+                                tostring(detail.reason or "no reason given"))
+                    end
+                    -- A message that stays only for a folder that could not
+                    -- be made for a download the reader started; one the
+                    -- "ahead" setting started is the one-line toast it
+                    -- always was, as is every other failure.
+                    -- With a book on screen, notify gives brief as a toast.
+                    local stay = err == "no_dir" and not opts.auto
+                    local brief = T(_("%1: %2"), label, M.errorText(err))
+                    notify(stay and T(_("%1: %2"), label, M.errorText(err, detail)) or brief,
+                           stay and { stay = true, brief = brief } or nil)
                 end
                 -- Stopped or failed: back to a plain cloud.
                 if not (type(res) == "table" and res.path) then Store.bump(); M.changed() end
@@ -1695,8 +1778,12 @@ end
 -- (opts.on_done), anything else just lands on the shelf.
 --   opts.quiet        no "Downloading…" note (a batch says it once)
 --   opts.front        ahead of the queue (the one the reader is waiting on)
---   opts.on_done      function(path | nil, err), when it lands or fails
+--   opts.on_done      function(path | nil, err, detail), when it lands or
+--                     fails; detail is for errorText(err, detail)
 --   opts.on_progress  function(fraction)
+--   opts.auto         nobody asked for it (the "ahead" setting): a folder
+--                     that cannot be made is a toast, not a message that
+--                     stays over the page until tapped
 --   opts.reading      it is being opened: the title counts as Reading
 --   opts.in_front     the reader watches its own progress bar (no status line)
 function M.download(chapter_id, manga_id, opts)
@@ -2141,13 +2228,13 @@ local function downloadAhead(book)
             v = M.nextVolume(book.md_manga, v)
             if not v then break end
             if not Store.volumeDownload(book.md_manga, v) then
-                M.downloadVolume(book.md_manga, v, { quiet = true })
+                M.downloadVolume(book.md_manga, v, { quiet = true, auto = true })
             end
         end
         return
     end
     for _i, ch in ipairs(M.nextChapters(book.md_manga, book.md_chapter, ahead)) do
-        if not Store.download(ch.id) then M.download(ch.id, book.md_manga, { quiet = true }) end
+        if not Store.download(ch.id) then M.download(ch.id, book.md_manga, { quiet = true, auto = true }) end
     end
 end
 M.downloadAhead = downloadAhead

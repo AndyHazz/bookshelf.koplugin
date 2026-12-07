@@ -24,9 +24,11 @@ on_progress = function(fraction, text), prepare = function(args) }. `kind`
 names a worker in lib/bookshelf_mangadex_work; the child runs
 Work[kind](args, progress) and whatever it returns comes back as `result`
 (plain data only). `reply.auth` carries tokens the child refreshed, success
-or not. `prepare` runs just before the task starts (not when it is queued),
-for what must be current then: the sign-in, a wait that depends on what
-ran before it.
+or not; `reply.detail` the worker's third value, what more it had to say
+about its error (a download's folder that could not be made, and why).
+`prepare` runs just before the task starts (not when it is queued), for
+what must be current then: the sign-in, a wait that depends on what ran
+before it.
 
 If a child dies without a result (a crash in LuaSocket's SSL on some builds),
 the task is tried once more with curl as the transport, and curl is kept for
@@ -84,16 +86,16 @@ local function runTask(kind, args, write, transport, pace_file)
         write("P\t" .. tostring(fraction or "") .. "\t"
               .. tostring(text or ""):gsub("[\t\n]", " ") .. "\n")
     end
-    local ok, result, err
+    local ok, result, err, detail
     if type(worker) ~= "function" then
         ok, err = true, "no worker " .. tostring(kind)
     else
-        ok, result, err = pcall(worker, args or {}, progress)
+        ok, result, err, detail = pcall(worker, args or {}, progress)
     end
     if not ok then
-        result, err = nil, tostring(result)
+        result, err, detail = nil, tostring(result), nil
     end
-    write("R\t" .. Serial.encode({ result = result, err = err,
+    write("R\t" .. Serial.encode({ result = result, err = err, detail = detail,
                                    auth = type(args) == "table" and args._auth_update or nil,
                                    -- What MangaDex refused, for the log (work.lua's note).
                                    diag = type(args) == "table" and args._diag or nil }) .. "\n")

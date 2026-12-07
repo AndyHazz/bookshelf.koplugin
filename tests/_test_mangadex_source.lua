@@ -3598,4 +3598,434 @@ t.test("sign-in dialog: a refused token says MangaDex's reason, not 'check your 
     eq(signInWith("offline")[1], "Could not reach MangaDex. Check the Wi-Fi connection.")
 end)
 
+-- A download folder that cannot be made (issue: a PocketBook downloading to
+-- its SD card, /mnt/ext2) said only "Could not create the download folder.",
+-- so nobody could tell which folder or why. The same words still open the
+-- message (no new string to translate); the folder the system refused, and
+-- its reason when there is one, follow on a line of their own.
+local NO_DIR = "Could not create the download folder."
+local RO = { dir = "/mnt/ext2/eBooks/MangaDex", reason = "Read-only file system" }
+
+t.test("errorText: a folder that cannot be made says which and why, under the same words", function()
+    eq(Src.errorText("no_dir"), NO_DIR)
+    eq(Src.errorText("no_dir", RO), NO_DIR .. "\n/mnt/ext2/eBooks/MangaDex: Read-only file system")
+    eq(Src.errorText("no_dir", { dir = "/mnt/ext2" }), NO_DIR .. "\n/mnt/ext2", "no reason without lfs")
+    eq(Src.errorText("no_dir", { dir = "/mnt/ext2", reason = "" }), NO_DIR .. "\n/mnt/ext2")
+    eq(Src.errorText("no_dir", {}), NO_DIR)
+    eq(Src.errorText("offline", RO), Src.errorText("offline"), "only no_dir reads a detail")
+end)
+
+-- messageSpy() -> the messages (InfoMessage, not toasts) notify put up,
+-- each with .open while on screen, the widgets closed, and an undo.
+local function messageSpy()
+    local shown, closed = {}, {}
+    local real = { UI.show, UI.close, package.loaded["ui/widget/infomessage"] }
+    package.loaded["ui/widget/infomessage"] = { new = function(_s, o)
+        return { info = true, text = o.text, timeout = o.timeout, dismiss_callback = o.dismiss_callback }
+    end }
+    UI.show = function(_s, w) if w and w.info then shown[#shown + 1] = w; w.open = true end end
+    UI.close = function(_s, w)
+        if not w then return end
+        closed[#closed + 1] = w
+        w.open = false
+        if w.dismiss_callback then w.dismiss_callback() end
+    end
+    return shown, closed, function()
+        UI.show, UI.close, package.loaded["ui/widget/infomessage"] = real[1], real[2], real[3]
+    end
+end
+
+-- childAnswers(reply) -> drain, undo. Download tasks run in a "forked
+-- child" whose reply (what the pipe holds) is the one given; drain() runs
+-- the scheduled ticks that read it, and undo() puts the inline jobs back.
+local function childAnswers(reply)
+    local Serial = require("lib/bookshelf_mangadex_serial")
+    local FU = package.loaded["ffi/util"]
+    local ticks = {}
+    local real_sched = UI.scheduleIn
+    UI.scheduleIn = function(_s, _t, f) ticks[#ticks + 1] = f end
+    FU.runInSubProcess = function() return 41, 7 end
+    FU.getNonBlockingReadSize = function() return 0 end
+    FU.isSubProcessDone = function() return true end
+    FU.readAllFromFD = function() return "R\t" .. Serial.encode(reply) .. "\n" end
+    FU.terminateSubProcess = function() end
+    Jobs._inline = false
+    return function()
+        while #ticks > 0 do table.remove(ticks, 1)() end
+    end, function()
+        UI.scheduleIn = real_sched
+        FU.runInSubProcess, FU.getNonBlockingReadSize, FU.isSubProcessDone, FU.readAllFromFD,
+            FU.terminateSubProcess = nil, nil, nil, nil, nil
+        Jobs._inline = true
+    end
+end
+
+-- warnSpy() -> the lines logged as warnings (each one string), and an undo.
+local function warnSpy()
+    local logger = package.loaded["logger"]
+    local real_warn, warned = logger.warn, {}
+    logger.warn = function(...)
+        local parts = {}
+        for i = 1, select("#", ...) do parts[i] = tostring((select(i, ...))) end
+        warned[#warned + 1] = table.concat(parts, " ")
+    end
+    return warned, function() logger.warn = real_warn end
+end
+
+-- withBookOpen(fn) -- runs fn as if KOReader's reader had a book open.
+local function withBookOpen(fn)
+    local real = package.loaded["apps/reader/readerui"]
+    package.loaded["apps/reader/readerui"] = { instance = { document = { file = "/books/open.epub" } } }
+    local ok, e = pcall(fn)
+    package.loaded["apps/reader/readerui"] = real
+    assert(ok, e)
+end
+
+-- A note is a toast, as it always was, whatever its text holds: a chapter
+-- title or a server's reply can carry a line break, and MangaDex's data
+-- must not decide that a message goes up over the screen.
+t.test("a note with a line break is still a toast, as it always was", function()
+    reset()
+    local shown, _closed, undo = messageSpy()
+    local ok, e = pcall(function()
+        Src.notify("One line")
+        eq(notes[#notes], "One line")
+        Src.notify("Downloaded Solo Leveling, Chapter 1: Arise\nAgain")
+        eq(notes[#notes], "Downloaded Solo Leveling, Chapter 1: Arise\nAgain", "the text as it came")
+        Src.notify("Chapter 1: " .. NO_DIR .. "\n/mnt/ext2: Read-only file system")
+        eq(notes[#notes], "Chapter 1: " .. NO_DIR .. "\n/mnt/ext2: Read-only file system")
+        eq(#shown, 0, "a message over the screen: " .. tostring(shown[1] and shown[1].text))
+    end)
+    undo()
+    assert(ok, e)
+end)
+
+-- A toast is one line, cut to the screen's width and gone in two seconds:
+-- the folder and its reason would never be seen in one, so the caller asks
+-- for a message that stays.
+t.test("a note asked to stay stays up to be read; the next one replaces it", function()
+    reset()
+    local shown, closed, undo = messageSpy()
+    local ok, e = pcall(function()
+        Src.notify("Chapter 1: " .. NO_DIR .. "\n/mnt/ext2: Read-only file system", { stay = true })
+        eq(#shown, 1)
+        eq(#notes, 0, "no toast as well")
+        eq(shown[1].text, "Chapter 1: " .. NO_DIR .. "\n/mnt/ext2: Read-only file system")
+        eq(shown[1].timeout, nil, "it stays until tapped")
+        -- A batch failing the same way leaves one message, not one a chapter.
+        Src.notify("Chapter 2: " .. NO_DIR .. "\n/mnt/ext2: Read-only file system", { stay = true })
+        eq(#shown, 2)
+        eq(shown[1].open, false, "the first one replaced")
+        eq(shown[2].open, true)
+        -- Tapped away: the next one closes nothing.
+        UI:close(shown[2])
+        local n = #closed
+        Src.notify("Chapter 3: " .. NO_DIR .. "\n/mnt/ext2", { stay = true })
+        eq(#closed, n, "closed a message already gone")
+        eq(shown[3].open, true)
+    end)
+    undo()
+    assert(ok, e)
+end)
+
+-- A message over the page takes the reader's next tap or page turn key, and
+-- a batch failing would put one up every few seconds: with a book open, a
+-- note asked to stay is the caller's brief note, as a toast.
+t.test("with a book open, a note asked to stay is its brief note, as a toast", function()
+    reset()
+    local shown, _closed, undo = messageSpy()
+    local ok, e = pcall(function()
+        withBookOpen(function()
+            Src.notify("Chapter 1: " .. NO_DIR .. "\n/mnt/ext2: Read-only file system",
+                       { stay = true, brief = "Chapter 1: " .. NO_DIR })
+        end)
+        eq(#shown, 0, "a message over the page")
+        eq(notes[#notes], "Chapter 1: " .. NO_DIR)
+        -- No brief note given: the whole text, as a toast.
+        withBookOpen(function()
+            Src.notify("Chapter 1: " .. NO_DIR .. "\n/mnt/ext2", { stay = true })
+        end)
+        eq(#shown, 0, "a message over the page")
+        eq(notes[#notes], "Chapter 1: " .. NO_DIR .. "\n/mnt/ext2")
+        -- The reader there with no book in it is not reading.
+        package.loaded["apps/reader/readerui"] = { instance = { } }
+        Src.notify("Chapter 2: " .. NO_DIR .. "\n/mnt/ext2", { stay = true })
+        package.loaded["apps/reader/readerui"] = nil
+        eq(#shown, 1, "no book open: the message")
+    end)
+    package.loaded["apps/reader/readerui"] = nil
+    undo()
+    assert(ok, e)
+end)
+
+-- The real path: a chapter whose title MangaDex gave with a line break in
+-- it. Its "Downloading" and "Downloaded" notes are toasts, as on 6.8.0.
+t.test("a line break in a chapter's title leaves its download notes toasts", function()
+    reset()
+    settings.mangadex_volumes = false
+    Src.fetch(POPULAR, nil, 0, 12)
+    Src.fetch(POPULAR, { manga = MANGA }, 0, 500)
+    local ch = Store.chaptersOf(MANGA).chapters[1]
+    ch.title = "Arise\nAgain"
+    local label = Src.chapterLabel(ch)
+    assert(label:find("\n", 1, true), label)
+    local shown, _closed, undo = messageSpy()
+    local ok, e = pcall(function()
+        assert(Src.download(ch.id, MANGA, {}))
+        assert(Store.download(ch.id), "downloaded")
+        eq(#shown, 0, "a message over the screen: " .. tostring(shown[1] and shown[1].text))
+        local said = {}
+        for _i, n in ipairs(notes) do if n:find(label, 1, true) then said[#said + 1] = n end end
+        eq(said, { "Downloading Solo Leveling, " .. label .. "…", "Downloaded Solo Leveling, " .. label })
+    end)
+    undo()
+    assert(ok, e)
+end)
+
+-- A failure in MangaDex's own words (an error that is not ours) with a line
+-- break in it: a toast, as on 6.8.0.
+t.test("a failure whose words hold a line break is a toast", function()
+    reset()
+    settings.mangadex_volumes = false
+    Src.fetch(POPULAR, nil, 0, 12)
+    Src.fetch(POPULAR, { manga = MANGA }, 0, 500)
+    local ch = Store.chaptersOf(MANGA).chapters[1]
+    local drain, undo_child = childAnswers({ err = "upstream\nsaid no" })
+    local shown, _closed, undo = messageSpy()
+    local ok, e = pcall(function()
+        Src.download(ch.id, MANGA, { quiet = true })
+        drain()
+        eq(#shown, 0, "a message over the screen: " .. tostring(shown[1] and shown[1].text))
+        eq(notes[#notes], Src.chapterLabel(ch) .. ": " .. Src.errorText("upstream\nsaid no"))
+    end)
+    undo()
+    undo_child()
+    assert(ok, e)
+end)
+
+-- The real path: the worker's answer crosses from a forked child (stood in
+-- for: its reply is what the pipe holds), the queued download's note and
+-- the waiting caller's on_done both carry the folder and the reason.
+t.test("a chapter whose folder cannot be made says which and why, from the forked child", function()
+    reset()
+    settings.mangadex_volumes = false
+    Src.fetch(POPULAR, nil, 0, 12)
+    Src.fetch(POPULAR, { manga = MANGA }, 0, 500)
+    local ch = Store.chaptersOf(MANGA).chapters[1]
+    local drain, undo_child = childAnswers({ err = "no_dir", detail = RO })
+    local shown, _closed, undo = messageSpy()
+    local got
+    local ok, e = pcall(function()
+        Src.download(ch.id, MANGA, { quiet = true, on_done = function(...) got = { ... } end })
+        drain()
+        assert(got, "the caller heard nothing")
+        eq(got[1], nil)
+        eq(got[2], "no_dir")
+        eq(got[3], RO, "the caller's on_done carries the detail")
+        eq(#shown, 1, "toasts: " .. table.concat(notes, " | "))
+        eq(shown[1].text, Src.chapterLabel(ch) .. ": " .. NO_DIR .. "\n/mnt/ext2/eBooks/MangaDex: Read-only file system")
+    end)
+    undo()
+    undo_child()
+    assert(ok, e)
+end)
+
+t.test("Download and open: the reader's own message says which folder and why", function()
+    reset()
+    local UI_ = require("lib/bookshelf_mangadex_ui")
+    local real_dl, real_online = Src.downloadBook, Src.whenOnline
+    Src.whenOnline = function(f) f() end
+    Src.downloadBook = function(_b, opts) opts.on_done(nil, "no_dir", RO); return true end
+    local shown, _closed, undo = messageSpy()
+    local ok, e = pcall(function()
+        local book = { filepath = "mangadex://volume/z/1/book", md_manga = "z", md_volume_book = true,
+                       md_volume = "1", title = "T" }
+        local opened
+        UI_.downloadAndOpen(book, function(p) opened = p end)
+        eq(opened, nil)
+        eq(#shown, 1, "toasts: " .. table.concat(notes, " | "))
+        assert(shown[1].text:find(": " .. NO_DIR .. "\n/mnt/ext2/eBooks/MangaDex: Read-only file system", 1, true),
+            shown[1].text)
+    end)
+    undo()
+    Src.downloadBook, Src.whenOnline = real_dl, real_online
+    assert(ok, e)
+end)
+
+-- With a book open, the same failures put nothing over the page: the first
+-- line as a toast, and the folder and the reason in the log (crash.log).
+t.test("with a book open, a folder failure the reader started is a toast, and the log says which and why", function()
+    reset()
+    settings.mangadex_volumes = false
+    Src.fetch(POPULAR, nil, 0, 12)
+    Src.fetch(POPULAR, { manga = MANGA }, 0, 500)
+    local ch = Store.chaptersOf(MANGA).chapters[1]
+    local drain, undo_child = childAnswers({ err = "no_dir", detail = RO })
+    local warned, undo_warn = warnSpy()
+    local shown, _closed, undo = messageSpy()
+    local UI_ = require("lib/bookshelf_mangadex_ui")
+    local real_dl, real_online = Src.downloadBook, Src.whenOnline
+    local ok, e = pcall(function()
+        withBookOpen(function()
+            Src.download(ch.id, MANGA, { quiet = true })
+            drain()
+        end)
+        eq(#shown, 0, "a message over the page: " .. tostring(shown[1] and shown[1].text))
+        eq(notes[#notes], Src.chapterLabel(ch) .. ": " .. NO_DIR)
+        local logged = 0
+        for _i, w in ipairs(warned) do
+            if w:find("no_dir " .. RO.dir .. ": " .. RO.reason, 1, true) then logged = logged + 1 end
+        end
+        eq(logged, 1, "logged: " .. table.concat(warned, " | "))
+        -- Download and open, as well.
+        Src.whenOnline = function(f) f() end
+        Src.downloadBook = function(_b, opts) opts.on_done(nil, "no_dir", RO); return true end
+        withBookOpen(function()
+            UI_.downloadAndOpen({ filepath = "mangadex://volume/z/1/book", md_manga = "z",
+                                  md_volume_book = true, md_volume = "1", title = "T" }, function() end)
+        end)
+        eq(#shown, 0, "a message over the page: " .. tostring(shown[1] and shown[1].text))
+        assert(notes[#notes]:find(": " .. NO_DIR .. "$"), notes[#notes])
+    end)
+    Src.downloadBook, Src.whenOnline = real_dl, real_online
+    undo()
+    undo_warn()
+    undo_child()
+    assert(ok, e)
+end)
+
+-- Hot parking (on by default) keeps the reader, its book still open, under
+-- the shelf for a while after the reader goes back to it. The shelf is in
+-- front, so a download started there right after reading says which folder
+-- and why in a message that stays, as with no book open at all.
+t.test("a reader parked under the shelf is not a book on screen: the folder failure stays up", function()
+    reset()
+    settings.mangadex_volumes = false
+    Src.fetch(POPULAR, nil, 0, 12)
+    Src.fetch(POPULAR, { manga = MANGA }, 0, 500)
+    local ch = Store.chaptersOf(MANGA).chapters[1]
+    local drain, undo_child = childAnswers({ err = "no_dir", detail = RO })
+    local shown, _closed, undo = messageSpy()
+    local real_park = package.loaded["lib/bookshelf_reader_park"]
+    local parked = true
+    package.loaded["lib/bookshelf_reader_park"] = { isParked = function() return parked end }
+    local ok, e = pcall(function()
+        withBookOpen(function()
+            Src.download(ch.id, MANGA, { quiet = true })
+            drain()
+        end)
+        eq(#shown, 1, "toasts: " .. table.concat(notes, " | "))
+        eq(shown[1].text, Src.chapterLabel(ch) .. ": " .. NO_DIR .. "\n/mnt/ext2/eBooks/MangaDex: Read-only file system")
+        -- Unparked, the book is on screen again: the brief note, as a toast.
+        parked = false
+        withBookOpen(function()
+            Src.notify("Chapter 2: " .. NO_DIR .. "\n/mnt/ext2", { stay = true, brief = "Chapter 2: " .. NO_DIR })
+        end)
+        eq(#shown, 1, "a message over the page")
+        eq(notes[#notes], "Chapter 2: " .. NO_DIR)
+    end)
+    package.loaded["lib/bookshelf_reader_park"] = real_park
+    undo()
+    undo_child()
+    assert(ok, e)
+end)
+
+-- With a book open, the toast leaves out only the folder and the reason: a
+-- chapter title (or a book's name) with a line break in it keeps the whole
+-- failure, not the title's first line.
+t.test("with a book open, a line break in the title keeps the whole failure in the toast", function()
+    reset()
+    settings.mangadex_volumes = false
+    Src.fetch(POPULAR, nil, 0, 12)
+    Src.fetch(POPULAR, { manga = MANGA }, 0, 500)
+    local ch = Store.chaptersOf(MANGA).chapters[1]
+    ch.title = "Arise\nAgain"
+    local label = Src.chapterLabel(ch)
+    assert(label:find("\n", 1, true), label)
+    local drain, undo_child = childAnswers({ err = "no_dir", detail = RO })
+    local shown, _closed, undo = messageSpy()
+    local UI_ = require("lib/bookshelf_mangadex_ui")
+    local real_dl, real_online = Src.downloadBook, Src.whenOnline
+    local ok, e = pcall(function()
+        withBookOpen(function()
+            Src.download(ch.id, MANGA, { quiet = true })
+            drain()
+        end)
+        eq(#shown, 0, "a message over the page: " .. tostring(shown[1] and shown[1].text))
+        eq(notes[#notes], label .. ": " .. NO_DIR)
+        -- Download and open, a book whose name holds a line break.
+        Src.whenOnline = function(f) f() end
+        Src.downloadBook = function(_b, opts) opts.on_done(nil, "no_dir", RO); return true end
+        withBookOpen(function()
+            UI_.downloadAndOpen({ filepath = "mangadex://volume/z/1/book", md_manga = "z",
+                                  md_volume_book = true, md_volume = "1", title = "Arise\nAgain" },
+                                function() end)
+        end)
+        eq(#shown, 0, "a message over the page: " .. tostring(shown[1] and shown[1].text))
+        eq(notes[#notes], "Arise\nAgain: " .. NO_DIR)
+    end)
+    Src.downloadBook, Src.whenOnline = real_dl, real_online
+    undo()
+    undo_child()
+    assert(ok, e)
+end)
+
+-- Without lfs (here, as on a build without it) the folder is made by the
+-- shell's mkdir -p, which says nothing back: the folder asked for, no reason.
+t.test("a download folder blocked by a file names the folder, with no reason, without lfs", function()
+    reset()
+    settings.mangadex_volumes = false
+    Src.fetch(POPULAR, nil, 0, 12)
+    Src.fetch(POPULAR, { manga = MANGA }, 0, 500)
+    local ch = Store.chaptersOf(MANGA).chapters[1]
+    local f = assert(io.open(TMP .. "/blocked", "wb")); f:write("x"); f:close()
+    settings.mangadex_dir = TMP .. "/blocked/MangaDex"
+    local dir = TMP .. "/blocked/MangaDex/Solo Leveling"
+    local shown, _closed, undo = messageSpy()
+    local ok, e = pcall(function()
+        Src.download(ch.id, MANGA, { quiet = true })
+        eq(#shown, 1, "toasts: " .. table.concat(notes, " | "))
+        eq(shown[1].text, Src.chapterLabel(ch) .. ": " .. NO_DIR .. "\n" .. dir)
+        assert(not Store.download(ch.id), "nothing filed")
+    end)
+    undo()
+    os.remove(TMP .. "/blocked")
+    assert(ok, e)
+end)
+
+-- A download nobody asked for (the "ahead" setting, when a book is opened)
+-- is the one-line toast it always was: a message that stays would sit over
+-- the page, and the reader's next tap would only close it. The folder and
+-- the reason still reach the log (crash.log), which is what a report brings.
+t.test("download ahead: a folder that cannot be made is a toast, and the log says which and why", function()
+    reset()
+    settings.mangadex_volumes = false
+    settings.mangadex_ahead = 2
+    Src.fetch(POPULAR, nil, 0, 12)
+    Src.fetch(POPULAR, { manga = MANGA }, 0, 500)
+    local chs = Store.chaptersOf(MANGA).chapters
+    local ahead = Src.nextChapters(MANGA, chs[1].id, 2)
+    eq(#ahead, 2)
+    local drain, undo_child = childAnswers({ err = "no_dir", detail = RO })
+    local warned, undo_warn = warnSpy()
+    local shown, _closed, undo = messageSpy()
+    local ok, e = pcall(function()
+        Src.downloadAhead({ md_manga = MANGA, md_chapter = chs[1].id })
+        drain()
+        eq(#shown, 0, "a message over the page: " .. tostring(shown[1] and shown[1].text))
+        local said = {}
+        for _i, n in ipairs(notes) do if n:find(NO_DIR, 1, true) then said[#said + 1] = n end end
+        eq(said, { Src.chapterLabel(ahead[1]) .. ": " .. NO_DIR, Src.chapterLabel(ahead[2]) .. ": " .. NO_DIR })
+        local logged = 0
+        for _i, w in ipairs(warned) do
+            if w:find("no_dir " .. RO.dir .. ": " .. RO.reason, 1, true) then logged = logged + 1 end
+        end
+        eq(logged, 2, "logged: " .. table.concat(warned, " | "))
+    end)
+    undo()
+    undo_warn()
+    undo_child()
+    assert(ok, e)
+end)
+
 t.done()

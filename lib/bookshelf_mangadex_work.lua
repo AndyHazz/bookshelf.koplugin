@@ -1,9 +1,10 @@
 --[[
 bookshelf_mangadex_work.lua -- the work a MangaDex task does, run inside a
 forked child by lib/bookshelf_mangadex_jobs. Each worker is
-  Work.<kind>(args, progress) -> result, err
+  Work.<kind>(args, progress) -> result, err, detail
 blocking, plain data in and out. progress(fraction, text) reports back to
-the UI process.
+the UI process. detail, when there is one, says more about err for the
+reader (a download's "no_dir": the folder that could not be made, and why).
 
 Signed-in work carries args.auth = { client_id, client_secret, refresh,
 access, access_exp }. A worker refreshes an expired access token itself and
@@ -535,18 +536,46 @@ function W.imageKind(path)
     return nil
 end
 
+-- mkdir(path) -> true, or nil, the folder that could not be made, and the
+-- system's reason (lfs.mkdir's, e.g. "Read-only file system"). The folder
+-- and its missing parents are made top down. Each folder is still tried
+-- when a parent failed, as it always was, but the one named is the first
+-- that could not be made: an SD card that is not mounted, or mounted
+-- read-only, reads as the card's folder, not as the title folder that
+-- failed after it for want of a parent. A folder that is there after its
+-- mkdir failed (another task made it meanwhile) counts as made. Without
+-- lfs, mkdir -p says nothing back: the folder asked for, and no reason.
 local function mkdir(path)
+    -- Trailing slashes off (the root kept): a home folder set by hand can
+    -- end in one, which leaves a "//" in the download folder's path, and the
+    -- parent match below finds no parent for a level ending in "/". The
+    -- climb would stop there and name that level, not the first one missing
+    -- above it (an SD card's mount point).
+    path = path:gsub("(.)/+$", "%1")
     local ok, lfs = pcall(require, "libs/libkoreader-lfs")
     if ok and lfs then
         if lfs.attributes(path, "mode") == "directory" then return true end
         local parent = path:match("^(.*)/[^/]+$")
-        if parent and parent ~= "" then mkdir(parent) end
-        return lfs.mkdir(path) and true or false
+        local made_parent, failed, why = true, nil, nil
+        if parent and parent ~= "" then made_parent, failed, why = mkdir(parent) end
+        local made, err = lfs.mkdir(path)
+        if made or lfs.attributes(path, "mode") == "directory" then return true end
+        if not made_parent then return nil, failed, why end
+        return nil, path, err
     end
     local rc = os.execute("mkdir -p " .. require("lib/bookshelf_http").shellQuote(path))
-    return rc == 0 or rc == true   -- 5.1 gives the status, 5.2+ true
+    if rc == 0 or rc == true then return true end   -- 5.1 gives the status, 5.2+ true
+    return nil, path
 end
 W._mkdir = mkdir
+
+-- madeDir(path) -> true, or nil, "no_dir" and what the reader is told about
+-- it: { dir = the folder that could not be made, reason = the system's }.
+local function madeDir(path)
+    local ok, failed, why = mkdir(path)
+    if ok then return true end
+    return nil, "no_dir", { dir = failed or path, reason = why }
+end
 
 local function rmtree(dir)
     local ok, lfs = pcall(require, "libs/libkoreader-lfs")
@@ -696,9 +725,11 @@ end
 function W.download(args, progress)
     local ch, manga = args.chapter or {}, args.manga or {}
     if (args.at_home_wait or 0) > 0 then Net._sleep(args.at_home_wait) end
-    if not mkdir(args.dir) then return nil, "no_dir" end
+    local made, err, detail = madeDir(args.dir)
+    if not made then return nil, err, detail end
     local work = args.dir .. "/.mangadex-" .. tostring(ch.id) .. ".part"
-    if not mkdir(work) then return nil, "no_dir" end
+    made, err, detail = madeDir(work)
+    if not made then return nil, err, detail end
     local files, calls = fetchPages(ch, work, "", args.data_saver, function(i, n)
         if progress then progress(0.95 * i / n, ch.id) end
     end)
@@ -723,9 +754,11 @@ function W.download_volume(args, progress)
     local manga, chapters = args.manga or {}, args.chapters or {}
     if #chapters == 0 then return nil, "no_pages" end
     if (args.at_home_wait or 0) > 0 then Net._sleep(args.at_home_wait) end
-    if not mkdir(args.dir) then return nil, "no_dir" end
+    local made, err, detail = madeDir(args.dir)
+    if not made then return nil, err, detail end
     local work = args.dir .. "/.mangadex-vol-" .. tostring(manga.id) .. "-" .. tostring(args.volume) .. ".part"
-    if not mkdir(work) then return nil, "no_dir" end
+    made, err, detail = madeDir(work)
+    if not made then return nil, err, detail end
     local total = 0
     for _i, ch in ipairs(chapters) do total = total + math.max(1, tonumber(ch.pages) or 1) end
     local done_before = 0

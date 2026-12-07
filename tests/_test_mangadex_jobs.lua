@@ -147,4 +147,46 @@ t.test("a dead child whose curl retry reached MangaDex makes curl the transport"
     package.loaded["ffi/util"], package.loaded["ui/uimanager"] = nil, nil
 end)
 
+-- An error's detail (a worker's third value: the folder a download could
+-- not make, and why) crosses back with it, through the serializer, from
+-- the forked child as well as inline.
+Work.nodir = function()
+    return nil, "no_dir", { dir = "/mnt/ext2", reason = "Read-only file system" }
+end
+
+t.test("an error's detail comes back with it", function()
+    Jobs._reset(); Jobs._inline = true
+    local err, detail
+    Jobs.enqueue("download", { key = "d", kind = "nodir",
+        on_done = function(_r, e, reply) err, detail = e, reply and reply.detail end })
+    eq(err, "no_dir")
+    eq(detail, { dir = "/mnt/ext2", reason = "Read-only file system" })
+end)
+
+t.test("an error's detail comes back from a forked child", function()
+    Jobs._reset(); Jobs._inline = false
+    local ticks, out = {}, {}
+    local real_ffi = package.loaded["ffi"]
+    -- The child closes its end of the pipe when it is done.
+    package.loaded["ffi"] = { C = { close = function() end } }
+    package.loaded["ui/uimanager"] = { scheduleIn = function(_s, _t, f) ticks[#ticks + 1] = f end }
+    package.loaded["ffi/util"] = {
+        -- The child runs here and now; what it writes waits on the "pipe".
+        runInSubProcess = function(fn) fn(41, 7) return 41, 7 end,
+        writeToFD = function(_fd, s) out[#out + 1] = s end,
+        getNonBlockingReadSize = function() return 0 end,
+        isSubProcessDone = function() return true end,
+        readAllFromFD = function() local s = table.concat(out); out = {}; return s end,
+        terminateSubProcess = function() end,
+    }
+    local err, detail
+    Jobs.enqueue("download", { key = "d", kind = "nodir",
+        on_done = function(_r, e, reply) err, detail = e, reply and reply.detail end })
+    while #ticks > 0 do table.remove(ticks, 1)() end
+    package.loaded["ffi"] = real_ffi
+    package.loaded["ffi/util"], package.loaded["ui/uimanager"] = nil, nil
+    eq(err, "no_dir")
+    eq(detail, { dir = "/mnt/ext2", reason = "Read-only file system" })
+end)
+
 t.done()

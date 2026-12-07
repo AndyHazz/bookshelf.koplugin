@@ -11544,6 +11544,22 @@ local function _putFields(self, t)
     end
     for k, v in pairs(t) do self[k] = v end
 end
+-- Both run interpreted. The shelf has some 80 fields of every type, so
+-- under the JIT each copy loop grew a side trace per change of value type:
+-- about 600 traces in six minutes of paging on a PW5, a large share of what
+-- filled LuaJIT's 1000-trace limit and flushed all compiled code every few
+-- page turns. Interpreted they leave the trace cache alone, and in a desktop
+-- measurement of the same loops they were no slower (the side exits cost
+-- more than they saved). A fixed list of fields traced no better there (each
+-- load still checks its value's type), and would let a field the build sets
+-- but the list missed leak onto the shelf.
+do
+    local jit = package.loaded.jit
+    if jit and jit.off then
+        jit.off(_takeFields)
+        jit.off(_putFields)
+    end
+end
 
 -- _pageGenBump(): something changed the page on screen or what pages show
 -- (a turn, a rebuild, the page cache cleared): a page half built ahead of

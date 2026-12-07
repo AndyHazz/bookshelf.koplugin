@@ -2534,6 +2534,11 @@ function Bookshelf:onShowingReader()
     if _live_widget then
         _live_widget._tree_fresh = nil
         _live_widget.dithered = nil
+        -- Leaving the shelf for a book: its place is written now, a natural
+        -- boundary, not by the nav timer, which would fire in the book.
+        if _live_widget._flushNavStateNow then
+            pcall(_live_widget._flushNavStateNow, _live_widget)
+        end
     end
     if _live_widget and UIManager:isWidgetShown(_live_widget) then
         _live_widget._suppress_transition_paint = true

@@ -11,6 +11,8 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local MAIN = "/tmp/bs-pos-test/bookshelf/settings.lua"
 local files, flushes = {}, {}
+local FLUSH_FAILS = false
+os.execute("rm -rf /tmp/bs-pos-test")
 package.loaded["datastorage"] = {
     getDataDir = function() return "/tmp/bs-pos-test-data" end,
     getSettingsDir = function() return "/tmp/bs-pos-test" end,
@@ -27,7 +29,17 @@ package.loaded["luasettings"] = {
             delSetting  = function(_, k) data[k] = nil end,
             isTrue      = function(_, k) return data[k] == true end,
             nilOrTrue   = function(_, k) return data[k] == nil or data[k] == true end,
-            flush       = function() flushes[path] = (flushes[path] or 0) + 1 end,
+            -- Writes the file as LuaSettings does (its tail is what the store
+            -- checks); FLUSH_FAILS cuts it short, as a full disk would.
+            flush       = function()
+                flushes[path] = (flushes[path] or 0) + 1
+                os.execute("mkdir -p '" .. path:match("^(.*)/") .. "'")
+                local f = io.open(path, "wb")
+                if f then
+                    f:write(FLUSH_FAILS and "-- x\nreturn {\n    [\"a" or "-- x\nreturn {\n}\n")
+                    f:close()
+                end
+            end,
         }
     end,
 }
@@ -99,10 +111,80 @@ t.test("a deferred main key waiting goes with it, once", function()
     eq(flushes[MAIN], 1, "written again with nothing waiting")
 end)
 
-t.test("a full flush writes both, as before", function()
+t.test("a full flush writes the main file, and the place only when it moved", function()
     flushes = {}
     Store.flush()
-    eq(flushes[MAIN], 1); eq(flushes[posPath()], 1)
+    eq(flushes[MAIN], 1); eq(flushes[posPath()], nil, "the place rewritten unchanged")
+    Store.saveDeferred("active_cursor", 17)
+    Store.flush()
+    eq(flushes[MAIN], 2); eq(flushes[posPath()], 1)
+end)
+
+t.test("paging there and back between two saves writes nothing", function()
+    -- Each write serialises the file (dump's sorted pairs), which on a PW5
+    -- kept LuaJIT compiling traces: none for a place the file already holds.
+    flushes = {}
+    Store.saveDeferred("active_cursor", 25); Store.saveDeferred("active_page", 4)
+    Store.saveDeferred("active_cursor", 17); Store.saveDeferred("active_page", 7)
+    Store.flushPending()
+    eq(flushes[posPath()], nil, "the same place written again")
+    -- A table equal to the one written (a new drill list each save) too.
+    Store.saveDeferred("drill_path", { { kind = "series", label = "A" } })
+    Store.flushPending()
+    eq(flushes[posPath()], 1)
+    Store.saveDeferred("drill_path", { { kind = "series", label = "A" } })
+    Store.flushPending()
+    eq(flushes[posPath()], 1, "an equal drill written again")
+end)
+
+t.test("a write that failed is tried again, not skipped as unchanged", function()
+    -- LuaSettings:flush logs a failed write (a full disk) and returns as
+    -- usual; recording it as written left the old place on disk for good.
+    flushes = {}
+    FLUSH_FAILS = true
+    Store.saveDeferred("active_cursor", 33)
+    Store.flushPending()
+    eq(flushes[posPath()], 1)
+    FLUSH_FAILS = false
+    Store.flushPending()
+    eq(flushes[posPath()], 2, "the failed write was taken as done")
+    Store.flushPending()
+    eq(flushes[posPath()], 2, "written again once it had worked")
+end)
+
+t.test("a change made in place to a saved table is still written", function()
+    flushes = {}
+    local drill = Store.read("drill_path")
+    drill[1].label = "B"
+    Store.flushPending()
+    eq(flushes[posPath()], 1, "the change was lost")
+end)
+
+t.test("a save of the place (not deferred) writes only when it moved", function()
+    flushes = {}
+    Store.save("active_chip", Store.read("active_chip"))
+    eq(flushes[posPath()], nil)
+    Store.save("active_chip", "authors")
+    eq(flushes[posPath()], 1)
+    Store.delete("orn_resume")
+    eq(flushes[posPath()], 2)
+    eq(Store.read("orn_resume"), nil)
+    Store.delete("orn_resume")
+    eq(flushes[posPath()], 2, "deleting a key that is not there wrote")
+    eq(flushes[MAIN], nil)
+end)
+
+t.test("a start menu open writes no settings file", function()
+    -- Its crash marker was a settings key: two whole-file writes per open.
+    local Breaker = dofile("lib/bookshelf_module_breaker.lua")
+    local mark = os.tmpname(); os.remove(mark)
+    flushes = {}
+    for _i = 1, 3 do
+        assert(not Breaker.openCrashed(Store, mark))
+        Breaker.armOpen(Store, mark)
+        Breaker.endOpen(Store, mark)
+    end
+    eq(next(flushes), nil, "a settings file was written on a start menu open")
 end)
 
 t.test("clearing a key does not bring back an older place from the main file", function()

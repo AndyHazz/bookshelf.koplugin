@@ -10,14 +10,16 @@
 --     set at the next open, the previous open crashed before painting (a paint
 --     segfault, or a render hard-crash that safeText didn't prevent) -> open in
 --     safe mode. This is the recovery layer; safeText is the prevention layer.
+--     The marker is a 0-byte file: as a settings key, every open rewrote the
+--     whole settings file twice.
 --
 -- The store is injected (read/save/delete) so this is unit-testable without
--- KOReader's LuaSettings.
+-- KOReader's LuaSettings; it only holds the key an earlier version kept.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local Breaker = dofile("lib/bookshelf_module_breaker.lua")
 local helpers = dofile("tests/_helpers.lua")
-local t = helpers.runner()
+local t, eq = helpers.runner(), helpers.eq
 
 -- In-memory store that counts writes, so we can assert guard() touches no disk.
 local function fakeStore()
@@ -55,33 +57,85 @@ t.test("guard performs NO store writes (hot path stays off disk)", function()
         "guard must not flush settings; got " .. store.writes() .. " writes")
 end)
 
+-- The start menu's marker file, at a temp path (no DataStorage here).
+local OPEN_MARK = os.tmpname()
+os.remove(OPEN_MARK)
+
 t.test("a clean open arms then ends; nothing looks crashed", function()
     local store = fakeStore()
-    Breaker.armOpen(store)
-    assert(Breaker.openCrashed(store) == true,
+    Breaker.armOpen(store, OPEN_MARK)
+    assert(Breaker.openCrashed(store, OPEN_MARK) == true,
         "while armed and not ended, an open is in-flight")
-    Breaker.endOpen(store)
-    assert(Breaker.openCrashed(store) == false,
+    Breaker.endOpen(store, OPEN_MARK)
+    assert(Breaker.openCrashed(store, OPEN_MARK) == false,
         "a completed paint clears the open marker")
 end)
 
 t.test("an open that armed but never ended is detected as crashed", function()
     local store = fakeStore()
-    Breaker.armOpen(store)
+    Breaker.armOpen(store, OPEN_MARK)
     -- ...paint segfaults before endOpen. Next open sees the stuck marker:
-    assert(Breaker.openCrashed(store) == true)
+    assert(Breaker.openCrashed(store, OPEN_MARK) == true)
+    Breaker.endOpen(store, OPEN_MARK)
 end)
 
 t.test("openCrashed is false on a fresh store", function()
-    assert(Breaker.openCrashed(fakeStore()) == false)
+    assert(Breaker.openCrashed(fakeStore(), OPEN_MARK) == false)
 end)
 
-t.test("open lifecycle costs exactly two writes (arm + end)", function()
+t.test("an open writes nothing to the settings store", function()
+    -- It was a key there: arming and clearing it rewrote the whole settings
+    -- file twice per open (on a PW5, dump's sorted serialisation of every
+    -- key, and LuaJIT compiling traces for it on each open).
     local store = fakeStore()
-    Breaker.armOpen(store)
-    Breaker.endOpen(store)
-    assert(store.writes() == 2,
-        "one arm + one clear per open; got " .. store.writes())
+    for _i = 1, 3 do
+        Breaker.openCrashed(store, OPEN_MARK)
+        Breaker.armOpen(store, OPEN_MARK)
+        Breaker.endOpen(store, OPEN_MARK)
+    end
+    assert(store.writes() == 0, "settings writes per open: " .. store.writes())
+end)
+
+t.test("a marker an earlier version left in the settings still means a crash, and goes once", function()
+    local store = fakeStore()
+    store._data[Breaker.OPEN_KEY] = true          -- crashed just before the upgrade
+    assert(Breaker.openCrashed(store, OPEN_MARK) == true, "safe mode lost across the upgrade")
+    Breaker.armOpen(store, OPEN_MARK)
+    assert(store._data[Breaker.OPEN_KEY] == nil, "the old key stays and reads as a crash for ever")
+    eq(store.writes(), 1)
+    Breaker.endOpen(store, OPEN_MARK)
+    Breaker.armOpen(store, OPEN_MARK)
+    Breaker.endOpen(store, OPEN_MARK)
+    eq(store.writes(), 1, "the old key removed again on a later open")
+    assert(Breaker.openCrashed(store, OPEN_MARK) == false)
+end)
+
+t.test("arming after the cache folder was cleared makes the folder again", function()
+    -- Paths makes a folder only on its first use, so once the cache was
+    -- cleared mid-session every later arm failed quietly: no crash net.
+    local real_lfs = package.loaded["libs/libkoreader-lfs"]
+    package.loaded["libs/libkoreader-lfs"] = {
+        attributes = function(p, what)
+            local h = io.popen("test -d '" .. p .. "' && echo d || (test -e '" .. p .. "' && echo f)")
+            local r = h:read("*l"); h:close()
+            local mode = (r == "d" and "directory") or (r == "f" and "file") or nil
+            if what == "mode" then return mode end
+            return mode and { mode = mode } or nil
+        end,
+        mkdir = function(p) return os.execute("mkdir '" .. p .. "'") end,
+    }
+    local dir = os.tmpname(); os.remove(dir)
+    os.execute("mkdir -p '" .. dir .. "/cache/bookshelf'")
+    local mark = dir .. "/cache/bookshelf/start_menu_inflight"
+    Breaker.armOpen(nil, mark)
+    assert(Breaker.fileCrashed(mark), "first arm")
+    Breaker.endOpen(nil, mark)
+    os.execute("rm -rf '" .. dir .. "/cache'")          -- the cache cleared
+    Breaker.armOpen(nil, mark)
+    local ok = Breaker.fileCrashed(mark)
+    os.execute("rm -rf '" .. dir .. "'")
+    package.loaded["libs/libkoreader-lfs"] = real_lfs
+    assert(ok, "the marker was not made: the start menu has no crash net")
 end)
 
 -- File-marker variant for the home-screen hero (lib/bookshelf_widget). The hero

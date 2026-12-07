@@ -866,10 +866,18 @@ function BookshelfWidget:_serializeDrillPath()
     return out
 end
 
--- Debounce window for the coalesced nav-state flush. Rapid pagination /
--- chip-cycling writes nav state in-memory each time and resets this timer,
--- so the disk write happens once, ~this many seconds after the user settles.
-local NAV_FLUSH_DELAY = 3
+-- How long the shelf's place may wait in memory for its write. The first
+-- turn after a write starts the clock and later ones do not push it back, so
+-- paging writes position.lua at most about this often, and a crash or power
+-- cut loses at most this much paging. It was 3 s from the LAST turn: a reader
+-- paging with short pauses wrote at nearly every pause (each write a
+-- serialisation that kept LuaJIT compiling traces on a PW5). Closing the
+-- shelf, opening a book, a suspend and KOReader's own settings flush still
+-- write it at once.
+local NAV_FLUSH_DELAY = 30
+-- A setting changed with a gesture (a pinch's columns, a row nudge) rides the
+-- same write, sooner: a few seconds after the last step, as before.
+local NAV_PREF_FLUSH_DELAY = 3
 
 -- _persistNavState(): saves chip / page / drill path to settings. Called
 -- after every _rebuild AND every _swapShelvesInPlace pagination so the
@@ -919,11 +927,14 @@ function BookshelfWidget:_persistNavState()
     self:_scheduleNavFlush()
 end
 
--- Schedule (or reschedule) the coalesced nav-state flush. Cancels any
--- pending flush first so a burst of page-turns collapses to a single disk
--- write fired NAV_FLUSH_DELAY seconds after the LAST navigation.
-function BookshelfWidget:_scheduleNavFlush()
-    if self._nav_flush_cb then UIManager:unschedule(self._nav_flush_cb) end
+-- Schedule the coalesced nav-state flush: NAV_FLUSH_DELAY after the first
+-- navigation not yet written. One already waiting is left as it is, so the
+-- navigations after it go with it. delay: when it runs (the busy wait below).
+function BookshelfWidget:_scheduleNavFlush(delay)
+    if self._nav_flush_cb then
+        if not delay then return end
+        UIManager:unschedule(self._nav_flush_cb)
+    end
     self._nav_flush_cb = function()
         self._nav_flush_cb = nil
         -- A settings write (~0.1 s on a PW5): not while the reader is
@@ -931,12 +942,12 @@ function BookshelfWidget:_scheduleNavFlush()
         -- exit, suspend and settings flush still writes it at once.
         local busy = self._inputBusyFor and self:_inputBusyFor() or 0
         if busy > 0 then
-            self:_scheduleNavFlush()
+            self:_scheduleNavFlush(busy)
             return
         end
         self:_flushNavStateNow()
     end
-    UIManager:scheduleIn(NAV_FLUSH_DELAY, self._nav_flush_cb)
+    UIManager:scheduleIn(delay or NAV_FLUSH_DELAY, self._nav_flush_cb)
 end
 
 -- Flush pending nav state to disk immediately and cancel any pending
@@ -19800,7 +19811,7 @@ function BookshelfWidget:_nudgeListRows(delta)
             self:_setChipDensity("list_rows", n)
         end
         self._nav_dirty = true
-        self:_scheduleNavFlush()
+        self:_scheduleNavFlush(NAV_PREF_FLUSH_DELAY)
         self:_clearDpadFocus()
         self:_draftRebuild()
         UIManager:setDirty(self, "ui")
@@ -19827,7 +19838,7 @@ function BookshelfWidget:_nudgeListRows(delta)
     -- new height, for the reason the spine nudge clears its own.
     self:_setChipDensity("list_rows_expanded", nil)
     self._nav_dirty = true
-    self:_scheduleNavFlush()
+    self:_scheduleNavFlush(NAV_PREF_FLUSH_DELAY)
     self:_clearDpadFocus()
     -- Thumbnails are sized off the row height, so a row step resizes every
     -- cover on the page: draft regrid rescales from cache and the settle timer
@@ -19870,7 +19881,7 @@ function BookshelfWidget:_nudgeColumns(delta)
     -- rides the shared nav-flush debounce and every close / suspend boundary.
     BookshelfSettings.saveDeferred("bookshelf_columns", new)
     self._nav_dirty = true
-    self:_scheduleNavFlush()
+    self:_scheduleNavFlush(NAV_PREF_FLUSH_DELAY)
     self:_clearDpadFocus()
     -- Draft regrid so a burst of pinches steps instantly (covers rescaled from
     -- cache, not re-decoded); the settle timer sharpens them once you stop.
@@ -19939,7 +19950,7 @@ function BookshelfWidget:_nudgeSpineRows(delta)
             self:_setChipDensity("spine_rows", base)
         end
         self._nav_dirty = true
-        self:_scheduleNavFlush()
+        self:_scheduleNavFlush(NAV_PREF_FLUSH_DELAY)
         self:_clearDpadFocus()
         self:_rebuild()
         UIManager:setDirty(self, "ui")
@@ -19962,7 +19973,7 @@ function BookshelfWidget:_nudgeSpineRows(delta)
     -- describes the one the reader just asked for.
     self:_setChipDensity("spine_rows_expanded", nil)
     self._nav_dirty = true
-    self:_scheduleNavFlush()
+    self:_scheduleNavFlush(NAV_PREF_FLUSH_DELAY)
     self:_clearDpadFocus()
     self:_rebuild()
     UIManager:setDirty(self, "ui")
@@ -20024,7 +20035,7 @@ function BookshelfWidget:_setExpanded(expanded)
         self:_clampCursor(self._total_items)
         self:_syncPageFromCursor()
     end
-    -- Remembered now, written with the nav state at the next pause (or a
+    -- Remembered now, written with the nav state (NAV_FLUSH_DELAY, or a
     -- suspend, an exit, KOReader's settings flush), to the small file the
     -- page is kept in (bookshelf_settings_store, POSITION_KEYS). Saved and
     -- flushed here, it rewrote the whole settings file on the swipe: 128, 159
@@ -20062,7 +20073,7 @@ function BookshelfWidget:_nudgeCoverRows(delta, before_rebuild)
     BookshelfSettings.saveDeferred("bookshelf_rows", new)
     if before_rebuild then before_rebuild() end
     self._nav_dirty = true
-    self:_scheduleNavFlush()
+    self:_scheduleNavFlush(NAV_PREF_FLUSH_DELAY)
     self:_clearDpadFocus()
     if self:_isListMode() or self:_isSpineMode() then
         self:_rebuild()

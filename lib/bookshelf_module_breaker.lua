@@ -17,17 +17,33 @@ A micro-module's render runs on every menu open. Two cheap protections:
     paint-pass segfault (or a render hard-crash safeText didn't prevent) kills
     the app before the clear, the marker survives on disk and the next open
     detects it and comes up in SAFE MODE (all modules suppressed) so the user
-    can still get in. Two writes per open, total.
+    can still get in. The marker is a 0-byte file, as the hero's is below: it
+    was a key in the settings file, and arming and clearing it rewrote the
+    whole file twice on every open (dump's sorted serialisation of every
+    key, which on a PW5 also kept LuaJIT compiling traces for it).
 
-The store is injected (read/save/delete, matching lib/bookshelf_settings_store)
-so the logic is unit-testable without KOReader's LuaSettings.
+The store is injected (read/delete, matching lib/bookshelf_settings_store)
+for the marker an earlier version kept there, and the marker's path can be
+injected, so the logic is unit-testable without KOReader.
 ]]
 
 local M = {}
 
--- "An open is in progress and hasn't completed a paint yet." Survives a crash
--- because the real store flushes on save.
+-- "An open is in progress and hasn't completed a paint yet." The settings
+-- key an earlier version kept it in: still read once, then removed.
 M.OPEN_KEY = "start_menu_open_inflight"
+
+-- openMarkerPath() -> the marker file's path, or nil without DataStorage
+-- (the standalone test runner).
+local _open_marker
+function M.openMarkerPath()
+    if _open_marker then return _open_marker end
+    local ok, DataStorage = pcall(require, "datastorage")
+    if ok and DataStorage then
+        _open_marker = require("lib/bookshelf_paths").cacheFile("start_menu_inflight")
+    end
+    return _open_marker
+end
 
 -- Run a module render under pcall. Returns (true, result) or (false, err).
 -- No store access: the hot path stays off disk.
@@ -38,29 +54,35 @@ function M.guard(fn)
 end
 
 -- Mark that an open is in progress (before the menu is shown). Durable: the
--- real store flushes, so it survives a crash before the first paint.
-function M.armOpen(store)
-    store.save(M.OPEN_KEY, true)
+-- file survives a crash before the first paint. path: the marker's (tests);
+-- by default openMarkerPath(). The old settings key goes, if it is there
+-- (one settings write, once).
+function M.armOpen(store, path)
+    if store and store.read(M.OPEN_KEY) ~= nil then store.delete(M.OPEN_KEY) end
+    M.armFile(path or M.openMarkerPath())
 end
 
--- Clear the open marker once the first paint has succeeded.
-function M.endOpen(store)
-    store.delete(M.OPEN_KEY)
+-- Clear the open marker once the first paint has succeeded. No settings write.
+function M.endOpen(_store, path)
+    M.endFile(path or M.openMarkerPath())
 end
 
 -- True if an open armed but never completed a paint (it crashed). Read at the
--- start of the next open, BEFORE armOpen re-arms it.
-function M.openCrashed(store)
-    return store.read(M.OPEN_KEY) == true
+-- start of the next open, BEFORE armOpen re-arms it. The old settings key
+-- counts too: a crash just before an upgrade still opens in safe mode.
+function M.openCrashed(store, path)
+    if M.fileCrashed(path or M.openMarkerPath()) then return true end
+    return store ~= nil and store.read(M.OPEN_KEY) == true
 end
 
 --[[
 Light-touch crash marker for the HOME-SCREEN hero micro-module grid.
 
 The hero repaints on every shelf render - far more often than the start menu
-opens - so the start-menu marker (a key in the 100KB+ settings store, flushed
-to e-ink on every save) is too heavy here. The hero marker is instead a 0-byte
-sentinel FILE: arming creates it, surviving the paint removes it. That's a
+opens - so a key in the 100KB+ settings store, flushed to e-ink on every save,
+is too heavy here (the start menu's marker has since become a file too). The
+hero marker is a 0-byte sentinel FILE: arming creates it, surviving the paint
+removes it. That's a
 directory-entry write, not a settings flush, and it's just as durable against a
 segfault (the kernel keeps buffered writes across a process crash; only a power
 cut would lose them, which this doesn't defend against).
@@ -79,10 +101,20 @@ function M.heroMarkerPath()
     return nil
 end
 
--- Create the sentinel (arm). No-op if the path is unavailable.
+-- Create the sentinel (arm). No-op if the path is unavailable. Its folder is
+-- made again when it has gone (the cache cleared while KOReader runs): the
+-- paths module makes a folder only on its first use, so without this every
+-- arm after the clear failed quietly and the crash net was off until restart.
 function M.armFile(path)
     if not path then return end
     local f = io.open(path, "w")
+    if not f then
+        local dir = path:match("^(.*)/[^/]+$")
+        local ok, fs = pcall(require, "lib/bookshelf_fs")
+        if dir and ok and fs and fs.ensureDir and fs.ensureDir(dir) then
+            f = io.open(path, "w")
+        end
+    end
     if f then f:close() end
 end
 

@@ -17890,8 +17890,13 @@ end
 -- _askDirections(items, view) -- whether the page's books read right to left
 -- (manga), so an opening effect knows which edge to swing from: a stored
 -- answer is a table lookup, and a book not read yet is queued for the
--- background read (lib/bookshelf_manga). Spine shelves ask while laying out.
+-- background read (lib/bookshelf_manga). Spine shelves ask while laying out
+-- (plan(), for each book it places), so they are not asked here: a spine
+-- page's view is the most books it could ever hold (every spine at its
+-- narrowest), which reached past the page to every book left in the list:
+-- about a hundred asks a turn on a PW5-sized shelf, for books not drawn.
 function BookshelfWidget:_askDirections(items, view)
+    if self:_isSpineMode() then return end
     local Manga = require("lib/bookshelf_manga")
     if not (items and Manga.enabled()) then return end
     for i = 1, view or #items do

@@ -32,6 +32,20 @@ t.test("every nearest-neighbour scale goes through Scale.nearest", function()
     assert(cover:find("return M.nearest(src, w, h)", 1, true), "Scale.cover's fallback still scales in Lua")
 end)
 
+t.test("no Lua nearest-neighbour scale anywhere else in the plugin", function()
+    local list = io.popen("ls lib/*.lua micromodules/*.lua main.lua 2>/dev/null")
+    local n = 0
+    for p in list:lines() do
+        n = n + 1
+        local s = read(p)
+        if p ~= "lib/bookshelf_scale.lua" then
+            assert(not s:find(":scale(", 1, true), p .. " calls Blitbuffer:scale; use Scale.nearest")
+        end
+    end
+    list:close()
+    assert(n > 100, "found the plugin's files (" .. n .. ")")
+end)
+
 t.test("no Blitbuffer: falls back on src:scale", function()
     local Scale = require("lib/bookshelf_scale")
     local fake = { scale = function(_s, w, h) return { w = w, h = h, by = "lua" } end }

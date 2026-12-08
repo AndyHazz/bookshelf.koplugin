@@ -42,6 +42,9 @@ M.PLANK_SETTING     = "theme_plank_pack"
 -- and with it off the shelf has its coloured plank.
 M.WOOD_SETTING      = "plank_wood"
 M.SCAN_TTL          = 15
+-- How long a scan stands, once SCAN_TTL lapses, while nothing it read has a
+-- new mtime (see M.theme). Ornaments' WINDOW_TTL, for the same reason.
+M.WINDOW_TTL        = 600
 M.MANIFEST          = "theme.json"
 M._clock            = os.time
 
@@ -201,7 +204,37 @@ function M._plankPart(file)
     return name, part
 end
 
+-- scanStamp(pdir, tdir, names, now) -> the pack folder, the theme folder and
+-- each file a scan read (the listing's names), with their mtimes, as one
+-- string; stats only. nil when any of them changed within MTIME_STEP of
+-- `now`: a later write in that same step would not move its mtime. FAT
+-- (Kobo storage, the vfat under the Kindle's FUSE mount) keeps mtimes in
+-- 2 s steps, so a mtime of now-1 is not yet to be trusted either.
+M.MTIME_STEP = 2
+local function scanStamp(pdir, tdir, names, now)
+    local f = fs()
+    local parts = {}
+    local function add(path)
+        local m = path and f.attributes(path, "modification") or nil
+        if m and m > now - M.MTIME_STEP then return false end
+        parts[#parts + 1] = tostring(path) .. "\3" .. tostring(m)
+        return true
+    end
+    if not (add(pdir) and add(tdir)) then return nil end
+    for _i, n in ipairs(names) do
+        if not add(tdir .. "/" .. n) then return nil end
+    end
+    return table.concat(parts, "\4")
+end
+
 -- theme(pack) -> what the pack's theme/ holds (fields nil when absent).
+--
+-- Listed again once SCAN_TTL lapses, unless the last scan is under
+-- WINDOW_TTL old and nothing it read has moved (scanStamp): then it stands
+-- for another SCAN_TTL. A listing reads the folder and every file's mode and
+-- parses the JSON; a stamp is a stat per file. A delete does not move the
+-- folder's mtime on the Kindle's FUSE mount (lib/bookshelf_asset_folder),
+-- but the deleted file's own stat shows it; an added file moves the folder's.
 M._cache = {}
 function M.theme(pack)
     local now = M._clock()
@@ -213,12 +246,19 @@ function M.theme(pack)
     local pdir = (O.packDir and O.packDir(pack))
                  or (O.dir() and (O.dir() .. "/" .. pack)) or nil
     local tdir = pdir and (pdir .. "/" .. M.SUBDIR) or nil
+    if hit and hit.stamp and M.SCAN_TTL > 0 and M.WINDOW_TTL > 0
+            and (now - hit.scanned) < M.WINDOW_TTL
+            and scanStamp(pdir, tdir, hit.names, now) == hit.stamp then
+        hit.at = now
+        return hit.v
+    end
     -- exists: the pack folder is there, checked once per scan rather than on
     -- every colour read (a stat is dear on a Kindle's FUSE storage).
     local v = { dir = tdir, planks = {},
                 exists = pdir and fs().attributes(pdir, "mode") == "directory" or false }
+    local names = {}
     if tdir and fs().attributes(tdir, "mode") == "directory" then
-        local names = listDir(tdir)
+        names = listDir(tdir)
         local w = {}
         local planks = {}          -- by name ("" = the unnamed plank)
         for _i, n in ipairs(names) do
@@ -249,7 +289,8 @@ function M.theme(pack)
             return (a.name or ""):lower() < (b.name or ""):lower()
         end)
     end
-    M._cache[pack] = { at = now, v = v }
+    M._cache[pack] = { at = now, scanned = now, v = v, names = names,
+                       stamp = scanStamp(pdir, tdir, names, now) }
     return v
 end
 

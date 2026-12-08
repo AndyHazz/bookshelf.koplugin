@@ -254,4 +254,30 @@ t.test("bookshelf's status-line code reads bookshelf's own settings", function()
     end
 end)
 
+t.test("a key's store is worked out once, not on every read", function()
+    -- Every read asked which file the key lives in (some 1,200-1,500 reads a
+    -- page turn on the rig with a PW5's settings), and the micromodule_ test
+    -- cut a new string from the key each time.
+    lua_store = { migrated = true, reader_keys_moved = true, chip_font_scale = 120 }
+    local S = loadStore()
+    eq(S.read("chip_font_scale"), 120)
+    local real_sub, cuts = string.sub, 0
+    string.sub = function(...) cuts = cuts + 1; return real_sub(...) end
+    local ok, err = pcall(function()
+        for _i = 1, 500 do
+            S.read("chip_font_scale")
+            S.isTrue("chip_flex_widths")
+            S.nilOrTrue("manga_detect")
+        end
+    end)
+    string.sub = real_sub
+    assert(ok, err)
+    assert(cuts <= 3, "the key's name was tested again on reads: " .. cuts)
+    -- and still routed where it was
+    S.save("micromodule_quote_x", 1)
+    eq(S.read("micromodule_quote_x"), 1)
+    eq(lua_store.micromodule_quote_x, nil, "a micromodule_ key went to the main file")
+    eq(S.read("chip_font_scale"), 120)
+end)
+
 t.done()

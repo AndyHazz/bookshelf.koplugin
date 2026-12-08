@@ -173,14 +173,25 @@ local function _dropOldPlace(s, key)
     end
 end
 
+-- Where each key lives depends on its name alone, so it is worked out once
+-- per key: every read asks (some 1,200-1,500 a page turn on the rig with a
+-- PW5's settings), and the name test made a new string each time.
+local SUB_STORES = { pos = pos, od = od, mm = mm, hc = hc, opds = opds }
+local _route = {}       -- key -> a SUB_STORES name, or false (the main file)
 local function subStoreFor(key)
     if type(key) ~= "string" then return nil end
-    if POSITION_KEYS[key] then return pos() end
-    if key == "ornament_decks" then return od() end
-    if key:sub(1, 12) == "micromodule_" then return mm() end
-    if key == "hardcover_links" then return hc() end
-    if key == "opds_cache" then return opds() end
-    return nil
+    local r = _route[key]
+    if r == nil then
+        if POSITION_KEYS[key] then r = "pos"
+        elseif key == "ornament_decks" then r = "od"
+        elseif key:sub(1, 12) == "micromodule_" then r = "mm"
+        elseif key == "hardcover_links" then r = "hc"
+        elseif key == "opds_cache" then r = "opds"
+        else r = false end
+        _route[key] = r
+    end
+    if not r then return nil end
+    return SUB_STORES[r]()
 end
 
 function Store.wasPresent() return _file_present_at_load end

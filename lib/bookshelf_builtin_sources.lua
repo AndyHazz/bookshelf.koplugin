@@ -133,6 +133,9 @@ return function(Sources)
         local_detail = via("local_detail"),
         shelf_name  = via("shelf_name"),
         search      = via("search"),
+        -- "Search MangaDex" in the library search on any shelf, while it is on.
+        search_anywhere = via("search_anywhere"),
+        search_anywhere_text = function() return _("Search MangaDex") end,
         folder_info = via("folder_info"),
         refresh     = via("refresh"),
         pick        = via("pick"),

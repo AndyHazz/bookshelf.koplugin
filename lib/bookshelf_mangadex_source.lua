@@ -2723,6 +2723,7 @@ function M.spec()
         local_detail = function(book, ctx) return UI().localDetail(book, ctx) end,
         shelf_name = function(source) return UI().shelfName(source) end,
         search = function(source, ctx) return UI().openSearch(source, ctx) end,
+        search_anywhere = function(query, ctx) return UI().searchAnywhere(query, ctx) end,
         folder_info = function(rec, ctx) return UI().folderDialog(rec, ctx) end,
         refresh = function(source, drill, done) return M.refresh(source, drill, done) end,
         pick = function(draft, done) return UI().pick(draft, done) end,

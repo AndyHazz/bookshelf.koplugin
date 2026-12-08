@@ -22490,34 +22490,56 @@ end
 -- (kind = "search") so the breadcrumb arrow pill doubles as a "back to
 -- whatever I was on" affordance and the existing east-swipe / chip-pill
 -- tap clears the search.
+--
+-- A registered source that can search from anywhere (MangaDex, while it is
+-- on) adds a button of its own, so it can be searched without a shelf of it.
+-- The library keeps the Enter key; with two scopes on offer the title says
+-- only "Search" and each button names its own.
 function BookshelfWidget:_openSearchDialog(prefill)
     local InputDialog = require("ui/widget/inputdialog")
+    local Sources = require("lib/bookshelf_sources")
     local dlg
+    local function submit(fn)
+        return function()
+            local query = dlg:getInputText()
+            UIManager:close(dlg)
+            if query and query:match("%S") then fn(query) end
+        end
+    end
+    local others = {}
+    for _i, id in ipairs(Sources.searchAnywhereIds()) do
+        local spec = Sources.get(id)
+        local ok, text = Sources.call(spec, "search_anywhere_text")
+        if ok and type(text) == "string" and text ~= "" then
+            others[#others + 1] = {
+                text = text,
+                callback = submit(function(query)
+                    Sources.call(spec, "search_anywhere", query:match("^%s*(.-)%s*$"), { widget = self })
+                end),
+            }
+        end
+    end
+    local buttons = {
+        {
+            {
+                text = _("Cancel"),
+                id   = "close",
+                callback = function() UIManager:close(dlg) end,
+            },
+            {
+                text             = #others > 0 and _("Search my library") or _("Search"),
+                is_enter_default = true,
+                callback = submit(function(query) self:_searchAndDrill(query) end),
+            },
+        },
+    }
+    for _i, b in ipairs(others) do buttons[#buttons + 1] = { b } end
     dlg = InputDialog:new{
-        title      = _("Search library"),
+        title      = #others > 0 and _("Search") or _("Search library"),
         input      = prefill or "",
         input_hint = BookshelfSettings.read("search_include_genres") == false
             and _("title, author, series…") or _("title, author, series, genre…"),
-        buttons = {
-            {
-                {
-                    text = _("Cancel"),
-                    id   = "close",
-                    callback = function() UIManager:close(dlg) end,
-                },
-                {
-                    text             = _("Search"),
-                    is_enter_default = true,
-                    callback = function()
-                        local query = dlg:getInputText()
-                        UIManager:close(dlg)
-                        if query and query:match("%S") then
-                            self:_searchAndDrill(query)
-                        end
-                    end,
-                },
-            },
-        },
+        buttons = buttons,
     }
     UIManager:show(dlg)
     dlg:onShowKeyboard()

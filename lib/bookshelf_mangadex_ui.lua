@@ -1182,6 +1182,13 @@ function M.openSearch(_source, ctx)
     return true
 end
 
+-- searchAnywhere(query, ctx) -> true. "Search MangaDex" in the library search
+-- on any shelf, MangaDex shelf or not: the same results list as the search
+-- on a MangaDex shelf, opened on the shelf on screen.
+function M.searchAnywhere(query, ctx)
+    return openList(ctx, query, { list = "search", query = query })
+end
+
 -- How a title is related, in the order a reader wants them: the story's own
 -- line first, other versions after, fan works last.
 M.RELATION_ORDER = { "sequel", "prequel", "main_story", "side_story", "spin_off", "preserialization",

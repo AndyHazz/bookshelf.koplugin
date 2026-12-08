@@ -72,6 +72,11 @@ Spec fields (label, available, and one of list / fetch are required):
                  one of its folders). ctx.widget is the shelf, ctx.prefill the
                  text to start from (a search being edited). Default, or
                  false: Bookshelf's library search.
+    search_anywhere function(query, ctx) -> true when the source showed its
+                 results for `query`: offered from the library search on any
+                 shelf, beside "Search my library", while the source is
+                 available. ctx.widget is the shelf.
+    search_anywhere_text function() -> the button's text ("Search MangaDex").
     local_detail function(book, ctx) -> model or nil: one of the source's
                  books that is a file on the device (a download), shown with
                  Bookshelf's own Edit tab and, beside it, a tab of the
@@ -161,7 +166,8 @@ function M.register(id, spec)
     local has_list, has_fetch = type(spec.list) == "function", type(spec.fetch) == "function"
     if has_list == has_fetch then return false, "give exactly one of list or fetch" end
     for _i, f in ipairs({ "cover", "owns", "open", "invalidate", "new_shelf",
-                          "open_folder", "refresh", "info", "detail", "shelf_name", "folder_info", "pick", "search", "local_detail",
+                          "open_folder", "refresh", "info", "detail", "shelf_name", "folder_info", "pick", "search", "search_anywhere",
+                          "search_anywhere_text", "local_detail",
                           "editor_rows", "empty" }) do
         if spec[f] ~= nil and type(spec[f]) ~= "function" then
             return false, f .. " must be a function"
@@ -443,6 +449,20 @@ function M.pickerIds()
     local out = {}
     for _i, id in ipairs(_order) do
         if _specs[id].picker ~= false and M.isAvailable(id) then out[#out + 1] = id end
+    end
+    return out
+end
+
+-- searchAnywhereIds() -> ids that can search for a query from any shelf's
+-- library search (search_anywhere and its button text), and are available.
+function M.searchAnywhereIds()
+    local out = {}
+    for _i, id in ipairs(_order) do
+        local spec = _specs[id]
+        if type(spec.search_anywhere) == "function" and type(spec.search_anywhere_text) == "function"
+            and M.isAvailable(id) then
+            out[#out + 1] = id
+        end
     end
     return out
 end

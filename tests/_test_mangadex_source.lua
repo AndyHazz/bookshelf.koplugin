@@ -2312,6 +2312,26 @@ local function fakeShelf()
     return w
 end
 
+t.test("search from any shelf: offered while MangaDex is on, opens the results list", function()
+    reset()
+    settings.mangadex_enabled = nil
+    eq(#Sources.searchAnywhereIds(), 0, "off: not offered")
+    settings.mangadex_enabled = true
+    eq(table.concat(Sources.searchAnywhereIds(), ","), "mangadex")
+    local spec = Sources.get("mangadex")
+    local ok, text = Sources.call(spec, "search_anywhere_text")
+    assert(ok and text == "Search MangaDex", tostring(text))
+    local w = fakeShelf()
+    w._drilldown_path = { { kind = "folder", label = "Some folder" } }
+    local ok2, done = Sources.call(spec, "search_anywhere", "berserk", { widget = w })
+    assert(ok2 and done == true, "opened")
+    eq(#w.opened, 1)
+    eq(#w._drilldown_path, 0, "a new search, not nested in the folder")
+    local ls = w.opened[1].drill.list_source
+    eq(ls.list, "search"); eq(ls.query, "berserk")
+    eq(w.opened[1].source_kind, "mangadex")
+end)
+
 t.test("a tag's list is a new search: the trail it was tapped in goes", function()
     local chs = loaded()
     local UI = require("lib/bookshelf_mangadex_ui")

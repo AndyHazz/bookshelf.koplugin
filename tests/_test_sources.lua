@@ -54,6 +54,23 @@ t.test("search: an optional hook, a function when given", function()
     assert(not ok and why:match("search"), why)
 end)
 
+t.test("search anywhere: both hooks needed, and only while available", function()
+    Sources._reset()
+    local avail = true
+    local run = function() return true end
+    local text = function() return "Search Demo" end
+    assert(Sources.register("anyw", spec({ search_anywhere = run, search_anywhere_text = text,
+        available = function() return avail end })))
+    assert(Sources.register("half", spec({ search_anywhere = run })))
+    assert(Sources.register("plain", spec()))
+    local ok, why = Sources.register("bad", spec({ search_anywhere = "yes" }))
+    assert(not ok and why:match("search_anywhere"), why)
+    eq(table.concat(Sources.searchAnywhereIds(), ","), "anyw")
+    avail = false
+    eq(#Sources.searchAnywhereIds(), 0, "an unavailable source offers nothing")
+    Sources._reset()
+end)
+
 t.test("every kind the shelf editor names itself is reserved (5.4: shelves, none)", function()
     Sources._reset()
     local f = assert(io.open("lib/bookshelf_chip_editor.lua"))

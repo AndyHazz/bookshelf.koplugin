@@ -8264,6 +8264,10 @@ end
 -- render pass -- so left to plan() it showed N face-outs on every screen.
 -- Memoised on the fetch cache, which a chip switch, a chip edit and the
 -- 30-second TTL all replace, so it cannot outlive the list it describes.
+-- One answer per list: a turn and the page built ahead of it are handed
+-- different tables holding the same books, and a single slot swapped between
+-- them, so the whole shelf was flattened and sorted again once or twice a
+-- turn. Keyed weakly, so a list nobody holds takes its answer with it.
 function BookshelfWidget:_spineFaceRecent(all_items)
     if type(all_items) ~= "table" then return nil end
     local SpineShelf = require("lib/bookshelf_spine_shelf")
@@ -8271,12 +8275,16 @@ function BookshelfWidget:_spineFaceRecent(all_items)
     local n = spec and spec.recent
     if not n then return nil end
     local c = self._spine_fetch_cache
-    if c and c.face_recent_n == n and c.face_recent_for == all_items then
-        return c.face_recent
-    end
+    local memo = c and c.face_recent_by
+    local hit = memo and memo[all_items]
+    if hit and hit.n == n then return hit.set end
     local set = SpineShelf.recentSetForItems(all_items, n)
     if c then
-        c.face_recent, c.face_recent_n, c.face_recent_for = set, n, all_items
+        if not memo then
+            memo = setmetatable({}, { __mode = "k" })
+            c.face_recent_by = memo
+        end
+        memo[all_items] = { n = n, set = set }
     end
     return set
 end

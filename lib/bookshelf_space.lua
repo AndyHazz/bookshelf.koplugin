@@ -42,8 +42,11 @@ local function screen() return Device.screen end
 local function panelScale()
     local s = screen()
     if not (s and s.getWidth and s.getHeight) then return nil end
-    local ok, w, h = pcall(function() return s:getWidth(), s:getHeight() end)
-    if not ok or type(w) ~= "number" or type(h) ~= "number" then return nil end
+    -- Two plain pcalls, not one over a closure: this runs for every spacing
+    -- worked out during a paint.
+    local ok_w, w = pcall(s.getWidth, s)
+    local ok_h, h = pcall(s.getHeight, s)
+    if not (ok_w and ok_h) or type(w) ~= "number" or type(h) ~= "number" then return nil end
     return math.min(w, h) / 600
 end
 

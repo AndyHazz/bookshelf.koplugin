@@ -26,11 +26,22 @@ local M = {}
 
 M.SETTING = "manga_detect"
 
+-- No closure per call: this runs for every book a spine page lays out, and a
+-- function made on each call is garbage, and a trace the JIT gives up on.
 function M.enabled()
-    local ok, on = pcall(function()
-        return require("lib/bookshelf_settings_store").nilOrTrue(M.SETTING)
-    end)
-    return ok and on or false
+    local ok, Store = pcall(require, "lib/bookshelf_settings_store")
+    if not (ok and type(Store) == "table" and Store.nilOrTrue) then return false end
+    local ok_on, on = pcall(Store.nilOrTrue, M.SETTING)
+    return ok_on and on or false
+end
+
+-- published(book) -> lib/bookshelf_published's rtl(book), or nil when it fails.
+local function published(book)
+    local ok, P = pcall(require, "lib/bookshelf_published")
+    if not (ok and type(P) == "table" and P.rtl) then return nil end
+    local ok_r, r = pcall(P.rtl, book)
+    if ok_r then return r end
+    return nil
 end
 
 -- A series box has no file of its own: it reads right to left when most of
@@ -43,10 +54,7 @@ local function boxRtl(book)
         local d
         if type(m) == "table" then
             d = m.reads_rtl
-            if d == nil then
-                local ok, r = pcall(function() return require("lib/bookshelf_published").rtl(m) end)
-                if ok then d = r end
-            end
+            if d == nil then d = published(m) end
         end
         if d == true then yes = yes + 1 elseif d == false then no = no + 1 end
     end
@@ -58,8 +66,7 @@ function M.rtl(book)
     if type(book) ~= "table" or not M.enabled() then return false end
     if book.reads_rtl ~= nil then return book.reads_rtl == true end
     if book._series_box and type(book.books) == "table" then return boxRtl(book) end
-    local ok, r = pcall(function() return require("lib/bookshelf_published").rtl(book) end)
-    return ok and r == true
+    return published(book) == true
 end
 
 return M

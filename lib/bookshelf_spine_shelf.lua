@@ -1246,6 +1246,35 @@ local function _paintBorderRGB32(bb, x, y, w, h, bw, c)
     end
 end
 
+-- Painting a ramp that changes along one axis only: paint one line of it,
+-- then copy that line across the rest of the rect in doubling blocks (1, 2,
+-- 4 ... lines), a handful of C blits instead of a fill per line. Byte for
+-- byte the same as a fill per line. Only on a real blitbuffer with the whole
+-- rect on it: a ClipBB stand-in (lib/bookshelf_clip_bb, a table) may clip
+-- the first line away, and a line off the buffer is not there to copy.
+local function _doublable(bb, x, y, w, h)
+    return type(bb) == "cdata" and w >= 1 and h >= 1 and x >= 0 and y >= 0
+        and x + w <= bb:getWidth() and y + h <= bb:getHeight()
+end
+-- Row y copied down through (x, y, w, h).
+local function _fillDown(bb, x, y, w, h)
+    local done = 1
+    while done < h do
+        local n = math.min(done, h - done)
+        bb:blitFrom(bb, x, y + done, x, y, w, n)
+        done = done + n
+    end
+end
+-- Column x copied right through (x, y, w, h).
+local function _fillRight(bb, x, y, w, h)
+    local done = 1
+    while done < w do
+        local n = math.min(done, w - done)
+        bb:blitFrom(bb, x + done, y, x, y, n, h)
+        done = done + n
+    end
+end
+
 local function _tintColor(look, f, night)
     if look.binding_skin then
         local shade = look.binding_skin.shade
@@ -2232,11 +2261,14 @@ local function _paintRotatedTitle(bb, x, y, run_len, band_w, text, face_size, lo
         -- Read ONCE, outside the row loop: this runs per scratch row.
         local rot_deg   = SpineShelf.titleRotation()
         local band_flip = (rot_deg == 270)
+        -- One pixel per row, copied along it (_fillRight) when it can be.
+        local double = _doublable(scratch, 0, 0, sw, sh)
         for ry = 0, sh - 1 do
             local jx = band_flip and (sh - 1 - ry) or ry
-            scratch:paintRectRGB32(0, ry, sw, 1,
+            scratch:paintRectRGB32(0, ry, double and 1 or sw, 1,
                 _tintColor(look, _rampF(band_off + jx, band_w, look), night))
         end
+        if double then _fillRight(scratch, 0, 0, sw, sh) end
         -- Line one on scratch row 0: the rotation then puts it on the side the
         -- letters' tops face, which is where a reader tilting their head
         -- starts, in either text direction. Each line centred along the run,
@@ -2893,10 +2925,13 @@ function SpineBookSlot:_renderIntoAt(bb, x, y, night)
     -- (body = false), so the cover tints the spines without dimming what is
     -- written on them.
     if e.body ~= false then
+        -- One pixel per column, copied down it (_fillDown) when it can be.
+        local double = _doublable(bb, x, body_top, spine_w, body_h)
         for i = 0, spine_w - 1 do
-            bb:paintRectRGB32(x + i, body_top, 1, body_h,
+            bb:paintRectRGB32(x + i, body_top, 1, double and 1 or body_h,
                               _tintColor(look, _rampF(i, spine_w, look), night))
         end
+        if double then _fillDown(bb, x, body_top, spine_w, body_h) end
         _paintBorderRGB32(bb, x, body_top, spine_w, spine_h - edge_h, hairline,
                           skin and _tintColor(e.look, 0.8, night) or _boardColor(e.look, night))
     end

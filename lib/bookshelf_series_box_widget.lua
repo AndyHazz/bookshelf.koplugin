@@ -231,6 +231,39 @@ local function stickerSpan(w, h, r, nw, nh, row)
     end
     return left, math.max(left, right)
 end
+Box._stickerSpan = stickerSpan
+
+-- stickerOutline(SW, SH, R, E, nw, nh) -> per row of the sticker, four
+-- values from index row * 4 + 1: the outline's columns [l, r) and, inside
+-- the edge E, the cover's [il, ir) (false on a row that is all edge). It
+-- depends on the sizes alone, so it is worked out once for a shape, not
+-- twice a row on every paint of every box (some 3,400 span calls a page
+-- turn on the rig with a PW5's settings).
+local _outlines, _n_outlines = {}, 0
+local function stickerOutline(SW, SH, R, E, nw, nh)
+    local key = SW .. "," .. SH .. "," .. R .. "," .. E .. "," .. nw .. "," .. nh
+    local o = _outlines[key]
+    if o then return o end
+    o = {}
+    local ir = math.max(1, R - E)
+    for row = 0, SH - 1 do
+        local l, r_ = stickerSpan(SW, SH, R, nw, nh, row)
+        local il, ir_ = false, false
+        local irow = row - E
+        if not (irow < 0 or irow >= SH - 2 * E) then
+            il, ir_ = stickerSpan(SW - 2 * E, SH - 2 * E, ir, nw, nh, irow)
+            il, ir_ = il + E, ir_ + E
+        end
+        local n = row * 4
+        o[n + 1], o[n + 2], o[n + 3], o[n + 4] = l, r_, il, ir_
+    end
+    -- a handful of shapes in use at once; a long session's worth is dropped
+    if _n_outlines >= 64 then _outlines, _n_outlines = {}, 0 end
+    _outlines[key] = o
+    _n_outlines = _n_outlines + 1
+    return o
+end
+Box._stickerOutline = stickerOutline
 
 function Box:_initSlipcase()
     local entry, shape = self.entry, self.entry.series_box
@@ -482,19 +515,17 @@ function Box:_paintSlipcase(bb, x, y)
         edge = BB.ColorRGB32(half(c.r), half(c.g), half(c.b), 255)
     end)
     edge = edge or lit(1.6)
-    local ir = math.max(1, R - E)
     -- A plain box has no sticker: the board alone, already painted.
+    local outline = not p.plain and stickerOutline(SW, SH, R, E, nw, nh)
     for row = 0, p.plain and -1 or SH - 1 do
-        local l, r_ = stickerSpan(SW, SH, R, nw, nh, row)
+        local n = row * 4
+        local l, r_, il, ir_ = outline[n + 1], outline[n + 2], outline[n + 3], outline[n + 4]
         local yy = sy + row
         if l > 0 then bb:paintRectRGB32(sx, yy, l, 1, board) end
         if r_ < SW then bb:paintRectRGB32(sx + r_, yy, SW - r_, 1, board) end
-        local irow = row - E
-        if irow < 0 or irow >= SH - 2 * E then
+        if not il then
             if r_ > l then bb:paintRectRGB32(sx + l, yy, r_ - l, 1, edge) end
         else
-            local il, ir_ = stickerSpan(SW - 2 * E, SH - 2 * E, ir, nw, nh, irow)
-            il, ir_ = il + E, ir_ + E
             if il > l then bb:paintRectRGB32(sx + l, yy, il - l, 1, edge) end
             if r_ > ir_ then bb:paintRectRGB32(sx + ir_, yy, r_ - ir_, 1, edge) end
         end

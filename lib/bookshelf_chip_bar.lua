@@ -1089,12 +1089,15 @@ function ChipBar:_cornerSet()
     if self._breadcrumb_zones then
         -- Drilled in: the left end of the trail (its first button). The
         -- right end is an arrow.
-        if self._crumb_left_roofed then return {} end
-        return { tl = true, bl = true }
+        -- A roofed button there keeps its top corner square for the roof
+        -- and rounds its bottom one, as the strip does.
+        return { tl = not self._crumb_left_roofed, bl = true }
     end
+    -- A roof rises from a button's top edge, so only a top corner under a
+    -- roofed button stays square; the bottom corners round whatever stands
+    -- in them.
     local c = self._corner_chips or {}
-    return { tl = not _roofed(c.tl), tr = not _roofed(c.tr),
-             bl = not _roofed(c.bl), br = not _roofed(c.br) }
+    return { tl = not _roofed(c.tl), tr = not _roofed(c.tr), bl = true, br = true }
 end
 
 -- _cornerWidths() -> { tl=, tr=, bl=, br= } each corner's arc thickness:

@@ -280,8 +280,9 @@ test("corners: what is put back can come from another buffer (the page wipe)", f
     assert(wipe:getPixel(0, H - 1) == "panel", "corner put back from: " .. tostring(wipe:getPixel(0, H - 1)))
 end)
 
--- Which corners a bar rounds: all four, except where a SELECTED currently
--- reading or micro modules button stands (its roof needs the square corner).
+-- Which corners a bar rounds: all four, except a TOP corner where a SELECTED
+-- currently reading or micro modules button stands (its roof needs it
+-- square); its bottom corner rounds.
 local function cornersOf(b)
     b.round_corners = true
     local fake = { getSize = function() return { w = b.width, h = b.dimen.h } end }
@@ -303,7 +304,7 @@ test("corners: a selected currently-reading button keeps its corner square", fun
     assert(cornersOf(b) == "tr bl br", cornersOf(b))
     local b1 = ChipBar:new{ chips = makeChips(SIX), active = "HOME", width = 900, height = 40, rows = 1 }
     b1.chips[1].selected = true; b1:_buildChipRow()
-    assert(cornersOf(b1) == "tr br", "one row: its top and bottom: " .. cornersOf(b1))
+    assert(cornersOf(b1) == "tr bl br", "one row: its top square, its bottom round: " .. cornersOf(b1))
 end)
 
 test("corners: a selected modules button on the right keeps its corner square", function()
@@ -364,7 +365,7 @@ test("corners, drilled in: the left end of the trail rounds", function()
     assert(cornersOf(b) == "tl bl", cornersOf(b))
     local chips = makeChips(SIX); chips[1].selected = true
     local b2 = crumbBar(2, { chips = chips })
-    assert(cornersOf(b2) == "", "a selected currently-reading button there: square: " .. cornersOf(b2))
+    assert(cornersOf(b2) == "bl", "a selected currently-reading button there: top square, bottom round: " .. cornersOf(b2))
 end)
 
 test("drilled, several rows: the ground stays on the trail's row", function()

@@ -1002,10 +1002,11 @@ end
 -- bar's must stay square: a SELECTED currently-reading or micro-modules
 -- button has its roof standing on the strip's edge there. So the bar is
 -- painted square as ever and the corners wanted are cut afterwards: what
--- lay under each corner square is kept before the paint, put back outside
--- the arc, and the arc drawn in the strip's ink. That works over a solid
--- ground, a see-through one and a wallpaper alike, and a few hundred pixels
--- a paint costs nothing. (Shelf menu > Rounded corners, on by default.)
+-- lay outside each corner's arc is kept before the paint and put back, and
+-- the arc drawn in the strip's ink. That works over a solid ground, a
+-- see-through one and a wallpaper alike. Which pixels those are is worked
+-- out once per radius (cornerMask), not per pixel on every paint.
+-- (Shelf menu > Rounded corners, on by default.)
 
 local CORNERS = { "tl", "tr", "bl", "br" }
 
@@ -1020,22 +1021,55 @@ local function cornerSquare(x, y, w, h, r, k)
     return x0, y0, cx, cy
 end
 
--- _snapCorners(bb, x, y, w, h, r, which) -> what is under those corners now.
+-- cornerMask(r, k) -> the pixels of corner k's r x r square, as offsets in
+-- it, that face out of the corner, and how far each lies from the arc's
+-- centre: { i1, j1, i2, j2, ... }, { d1, d2, ... }. It depends on r and k
+-- alone, so it is worked out once, not per pixel on every paint of the strip
+-- (a square root, four name tests and a string key a pixel, each paint).
+local _masks = {}
+local function cornerMask(r, k)
+    local key = k .. r
+    local m = _masks[key]
+    if m then return m[1], m[2] end
+    local left, top = (k == "tl" or k == "bl"), (k == "tl" or k == "tr")
+    -- the arc's centre in the square's own coordinates (see cornerSquare)
+    local ox, oy = left and r or 0, top and r or 0
+    local ij, dist = {}, {}
+    for j = 0, r - 1 do
+        for i = 0, r - 1 do
+            local dx, dy = (i + 0.5) - ox, (j + 0.5) - oy
+            -- only the quadrant facing out of the corner
+            if (left and dx < 0 or not left and dx > 0) and (top and dy < 0 or not top and dy > 0) then
+                ij[#ij + 1] = i
+                ij[#ij + 1] = j
+                dist[#dist + 1] = math.sqrt(dx * dx + dy * dy)
+            end
+        end
+    end
+    _masks[key] = { ij, dist }
+    return ij, dist
+end
+
+-- _snapCorners(bb, x, y, w, h, r, which) -> what is under those corners now:
+-- snap[y][x], for the pixels outside the arc, the only ones put back.
 function ChipBar._snapCorners(bb, x, y, w, h, r, which)
     -- getPixel hands back a REFERENCE into the buffer (a struct read
     -- through a pointer), which the paint about to happen would change under
     -- us: each pixel is copied.
-    local function get(i, j)
-        local c = bb:getPixel(i, j)
-        if type(c) == "cdata" then return c:getColorRGB32() end
-        return c
-    end
     local snap = {}
     for _i, k in ipairs(CORNERS) do
         if which[k] then
             local x0, y0 = cornerSquare(x, y, w, h, r, k)
-            for j = y0, y0 + r - 1 do
-                for i = x0, x0 + r - 1 do snap[i .. "," .. j] = get(i, j) end
+            local ij, dist = cornerMask(r, k)
+            for n = 1, #dist do
+                if dist[n] > r then
+                    local i, j = x0 + ij[2 * n - 1], y0 + ij[2 * n]
+                    local c = bb:getPixel(i, j)
+                    if type(c) == "cdata" then c = c:getColorRGB32() end
+                    local row = snap[j]
+                    if not row then row = {}; snap[j] = row end
+                    row[i] = c
+                end
             end
         end
     end
@@ -1053,24 +1087,19 @@ function ChipBar._cutCorners(bb, x, y, w, h, r, bw_all, ink_all, snap, which)
         local ink = ink_all
         if type(ink_all) == "table" then ink = ink_all[k] end
         if which[k] then
-            local x0, y0, cx, cy = cornerSquare(x, y, w, h, r, k)
-            for j = y0, y0 + r - 1 do
-                for i = x0, x0 + r - 1 do
-                    local dx, dy = (i + 0.5) - cx, (j + 0.5) - cy
-                    -- only the quadrant facing out of the corner
-                    local outward = ((k == "tl" or k == "bl") and dx < 0 or (k == "tr" or k == "br") and dx > 0)
-                        and ((k == "tl" or k == "tr") and dy < 0 or (k == "bl" or k == "br") and dy > 0)
-                    if outward then
-                        local d = math.sqrt(dx * dx + dy * dy)
-                        if d > r then
-                            -- type(), not ~= nil: a colour is cdata with an
-                            -- __eq that crashes on nil (see has_custom).
-                            local c = snap[i .. "," .. j]
-                            if type(c) ~= "nil" then bb:setPixel(i, j, c) end
-                        elseif d > r - bw then
-                            bb:setPixel(i, j, ink)
-                        end
-                    end
+            local x0, y0 = cornerSquare(x, y, w, h, r, k)
+            local ij, dist = cornerMask(r, k)
+            for n = 1, #dist do
+                local d = dist[n]
+                local i, j = x0 + ij[2 * n - 1], y0 + ij[2 * n]
+                if d > r then
+                    -- type(), not ~= nil: a colour is cdata with an
+                    -- __eq that crashes on nil (see has_custom).
+                    local row = snap[j]
+                    local c = row and row[i]
+                    if type(c) ~= "nil" then bb:setPixel(i, j, c) end
+                elseif d > r - bw then
+                    bb:setPixel(i, j, ink)
                 end
             end
         end

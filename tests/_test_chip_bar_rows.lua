@@ -383,5 +383,92 @@ test("drilled, several rows: the ground stays on the trail's row", function()
         .. ", the trail's row is " .. tostring(b._crumb_band_h))
 end)
 
+-- The corners as they were first written, per pixel on every paint: the
+-- reference the precomputed masks must match pixel for pixel.
+local function refCorners(bb, x, y, w, h, r, bw_all, ink_all, which, paint)
+    local CORNERS = { "tl", "tr", "bl", "br" }
+    local function sq(k)
+        local left, top = (k == "tl" or k == "bl"), (k == "tl" or k == "tr")
+        return left and x or (x + w - r), top and y or (y + h - r),
+               left and (x + r) or (x + w - r), top and (y + r) or (y + h - r)
+    end
+    local snap = {}
+    for _i, k in ipairs(CORNERS) do
+        if which[k] then
+            local x0, y0 = sq(k)
+            for j = y0, y0 + r - 1 do for i = x0, x0 + r - 1 do snap[i .. "," .. j] = bb:getPixel(i, j) end end
+        end
+    end
+    paint()
+    for _i, k in ipairs(CORNERS) do
+        local bw = type(bw_all) == "table" and (bw_all[k] or 1) or bw_all
+        local ink = type(ink_all) == "table" and ink_all[k] or ink_all
+        if which[k] then
+            local x0, y0, cx, cy = sq(k)
+            for j = y0, y0 + r - 1 do
+                for i = x0, x0 + r - 1 do
+                    local dx, dy = (i + 0.5) - cx, (j + 0.5) - cy
+                    local outward = ((k == "tl" or k == "bl") and dx < 0 or (k == "tr" or k == "br") and dx > 0)
+                        and ((k == "tl" or k == "tr") and dy < 0 or (k == "bl" or k == "br") and dy > 0)
+                    if outward then
+                        local d = math.sqrt(dx * dx + dy * dy)
+                        if d > r then
+                            local c = snap[i .. "," .. j]
+                            if c ~= nil then bb:setPixel(i, j, c) end
+                        elseif d > r - bw then
+                            bb:setPixel(i, j, ink)
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+test("corners: the same pixels as the per-pixel original, from far fewer reads", function()
+    -- A different ground under every pixel, so a pixel put back from the
+    -- wrong place shows.
+    local function groundBB()
+        local bb, px = fakeBB()
+        local reads = 0
+        local get = bb.getPixel
+        function bb:getPixel(i, j) reads = reads + 1; return get(self, i, j) end
+        for i = -2, 130 do for j = -2, 60 do px[i .. "," .. j] = "g" .. i .. "/" .. j end end
+        return bb, px, function() return reads end
+    end
+    local whichs = { ALL, { tr = true, bl = true }, { tl = true }, {} }
+    local bws = { 1, 2, 3, { tl = 1, tr = 2, bl = 3, br = 1 } }
+    local inks = { "ink", { tl = "a", tr = "b", bl = "c", br = "d" } }
+    local checked = 0
+    for r = 2, 15 do
+        for _wi, which in ipairs(whichs) do
+            for _bi, bw in ipairs(bws) do
+                for _ii, ink in ipairs(inks) do
+                    local W, H, X, Y = 100, 40, 3, 5
+                    local a, apx = groundBB()
+                    refCorners(a, X, Y, W, H, r, bw, ink, which, function() a:fill(X, Y, W, H, "bar") end)
+                    local b, bpx, reads = groundBB()
+                    local snap = ChipBar._snapCorners(b, X, Y, W, H, r, which)
+                    local n_reads = reads()
+                    b:fill(X, Y, W, H, "bar")
+                    ChipBar._cutCorners(b, X, Y, W, H, r, bw, ink, snap, which)
+                    for key, v in pairs(apx) do
+                        assert(bpx[key] == v, string.format("r=%d pixel %s: %s, was %s", r, key, tostring(bpx[key]), tostring(v)))
+                    end
+                    for key, v in pairs(bpx) do assert(apx[key] == v, "extra pixel " .. key) end
+                    local corners = 0
+                    for _k, on in pairs(which) do if on then corners = corners + 1 end end
+                    -- only what lies outside the arc is read: about a fifth
+                    -- of each square, where every pixel of it was
+                    assert(n_reads <= math.ceil(corners * r * r * 0.4),
+                        string.format("r=%d: %d pixels read for %d corners", r, n_reads, corners))
+                    checked = checked + 1
+                end
+            end
+        end
+    end
+    assert(checked == 14 * 4 * 4 * 2)
+end)
+
 print(string.format("%d passed, %d failed", pass, fail))
 os.exit(fail == 0 and 0 or 1)

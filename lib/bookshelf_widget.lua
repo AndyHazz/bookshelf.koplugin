@@ -13537,7 +13537,7 @@ function BookshelfWidget.squashCoverOpen(rect, opts)
     local ok = pcall(function()
         local src = Blitbuffer.new(iw, ih, bb:getType())
         src:blitFrom(require("lib/bookshelf_clip_bb").real(bb), 0, 0, ix, iy, iw, ih)
-        local scaled = src:scale(new_w, ih)
+        local scaled = require("lib/bookshelf_scale").nearest(src, new_w, ih)
         local art_x = rtl and (ix + iw - new_w) or ix
         local page_x = rtl and ix or (ix + new_w)
         bb:blitFrom(scaled, art_x, iy, 0, 0, new_w, ih)
@@ -13629,7 +13629,7 @@ function BookshelfWidget.flexCoverOpen(rect, opts)
                 -- capture's right end leftward.
                 local src_x = rtl and (rw - sx) or prev_sx
                 band:blitFrom(src_bb, 0, 0, src_x, 0, bw_src, rh)
-                local scaled = band:scale(bw_dst, bh)
+                local scaled = require("lib/bookshelf_scale").nearest(band, bw_dst, bh)
                 -- Clamp the dest vertically into the framebuffer: shave any
                 -- overshoot above 0 / below scr_h and feed blitFrom the
                 -- matching source offset + reduced height, so the C blitter

@@ -15,6 +15,8 @@ local BookshelfSettings = require("lib/bookshelf_settings_store")
 local ScaledCoverCache = require("lib/bookshelf_scaled_cover_cache")
 -- The cheaper scaler for each cover (MuPDF or the Lua loop): bookshelf_scale.
 local _scaleCover = require("lib/bookshelf_scale").cover
+-- Nearest neighbour (Blitbuffer:scale's bytes) on the C blitter.
+local _scaleNearest = require("lib/bookshelf_scale").nearest
 -- A pause point for work run in steps (bookshelf_slice): before a decode.
 local _sliceCheck = require("lib/bookshelf_slice").check
 local HeroTier         = require("lib/bookshelf_hero_tier")
@@ -1252,8 +1254,8 @@ function SpineWidget.externalCover(path, img_w, img_h, cover_fill)
                     end
                     local sw, sh = native:getWidth(), native:getHeight()
                     local f = math.min(img_w / sw, img_h / sh)
-                    return native:scale(math.max(1, math.floor(sw * f)),
-                                        math.max(1, math.floor(sh * f)))
+                    return _scaleNearest(native, math.max(1, math.floor(sw * f)),
+                                         math.max(1, math.floor(sh * f)))
                 end)
                 if ok_g then external_bb = grown end
             end
@@ -2539,8 +2541,8 @@ function SpineWidget:_renderCover(bb)
                 else
                     local sw, sh = cached_any:getWidth(), cached_any:getHeight()
                     local f = math.min(img_w / sw, img_h / sh)
-                    grown = cached_any:scale(math.max(1, math.floor(sw * f)),
-                                             math.max(1, math.floor(sh * f)))
+                    grown = _scaleNearest(cached_any, math.max(1, math.floor(sw * f)),
+                                          math.max(1, math.floor(sh * f)))
                 end
             end)
             if ok_g and grown then
@@ -2749,11 +2751,11 @@ function SpineWidget:_renderDraftCover(fp, img_w, img_h, card_w, card_h, border)
         if not self.cover_fill then img_args.scale_factor = 0 end
         return self:_wrapCoverInCard(ImageWidget:new(img_args), card_w, card_h, border)
     end
-    -- Cached smaller than the slot: upscale via bb:scale (Lua nearest-neighbour,
+    -- Cached smaller than the slot: upscale by nearest neighbour (Scale.nearest,
     -- Kindle-safe in both directions; MuPDF upscale corrupts). Private copy,
     -- owned by this widget.
     local scaled = self.cover_fill and _coverFillBB(src, img_w, img_h)
-        or src:scale(img_w, img_h)
+        or _scaleNearest(src, img_w, img_h)
     return self:_wrapCoverInCard(
         ImageWidget:new{
             image            = scaled,

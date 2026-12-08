@@ -48,7 +48,8 @@ KO_LUAJIT="${KOREADER_LUAJIT:-/usr/lib/koreader/luajit}"
 needs_koreader() {
     case "$1" in
         _test_opds_db.lua|_test_book_facts_db.lua|_test_ornament_decks_db.lua|\
-        _test_mangadex_db.lua|_test_mangadex_prune.lua|_test_reading_time_db.lua) return 0;;
+        _test_mangadex_db.lua|_test_mangadex_prune.lua|_test_reading_time_db.lua|\
+        _test_scale_nearest.lua) return 0;;
         *)                          return 1;;
     esac
 }

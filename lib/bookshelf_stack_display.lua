@@ -1247,7 +1247,7 @@ function M.collageBB(filepaths, width, height)
             for q = 1, 4 do
                 if not filled[q] then
                     local cell = quarters[q]
-                    local band = strip:scale(cell.w, height)
+                    local band = require("lib/bookshelf_scale").nearest(strip, cell.w, height)
                     if band then
                         out:blitFrom(band, cell.x, cell.y, 0, cell.y,
                                      cell.w, cell.h)

@@ -7344,7 +7344,7 @@ function SpineShelf._paintFaceOutTip(tile)
         -- Squash the cover toward its (raised) feet.
         local src = Blitbuffer.new(rect.w, rect.h, bb:getType())
         src:blitFrom(require("lib/bookshelf_clip_bb").real(bb), 0, 0, rect.x, rect.y, rect.w, rect.h)
-        local scaled = src:scale(rect.w, rect.h - freed)
+        local scaled = require("lib/bookshelf_scale").nearest(src, rect.w, rect.h - freed)
         local dy, sy, hh = ny, 0, rect.h - freed
         if dy < 0 then sy = -dy; hh = hh + dy; dy = 0 end
         if hh > 0 then

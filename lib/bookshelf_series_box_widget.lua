@@ -192,7 +192,7 @@ local function scaled(src, w, h)
     if src:getWidth() == w and src:getHeight() == h then return src:copy() end
     local ok, out = pcall(function() return require("ui/renderimage"):scaleBlitBuffer(src, w, h) end)
     if ok and out then return out end
-    return src:scale(w, h)
+    return require("lib/bookshelf_scale").nearest(src, w, h)
 end
 
 local function name_ink_for(night)
@@ -799,7 +799,7 @@ function Box:_paintSpines(bb, x, y)
         -- Black text on white, inverted: the coverage colorblitFrom wants
         -- (see lib/bookshelf_transparent_text.lua).
         m:invertRect(0, 0, cs.w, cs.h)
-        local sq = m:scale(cs.w, sq_h)
+        local sq = require("lib/bookshelf_scale").nearest(m, cs.w, sq_h)
         m:free()
         local function t(c)
             local lid = math.min(255, c)

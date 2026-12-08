@@ -157,6 +157,23 @@ end
 -- night-mode flag a painter flips around a blit it wants left uninverted.
 local PASS = { setInverse = true }
 
+-- passes(k) -> true for a method that goes to the real buffer as it is. Its
+-- name is looked at once, not on every access.
+local _passes = {}
+local function passes(k)
+    local yes = _passes[k]
+    if yes == nil then
+        yes = PASS[k] or (type(k) == "string" and (k:find("^get") or k:find("^is")
+                or k:find("^can") or k:find("^has"))) and true or false
+        _passes[k] = yes
+    end
+    return yes
+end
+
+-- A method passed through is bound to the real buffer once per stand-in and
+-- kept on it: a painter asks for the same few (getWidth, getType...) over and
+-- over, and each ask made a new function (some 160 to close the
+-- start menu on a PW5).
 local mt = {
     __index = function(self, k)
         local f = Clip[k]
@@ -164,11 +181,12 @@ local mt = {
         local bb = rawget(self, "_bb")
         local v = bb[k]
         if type(v) == "function" then
-            if not PASS[k] and not (type(k) == "string" and (k:find("^get") or k:find("^is")
-                    or k:find("^can") or k:find("^has"))) then
+            if not passes(k) then
                 error("bookshelf_clip_bb: " .. tostring(k) .. " is not clipped", 2)
             end
-            return function(_s, ...) return v(bb, ...) end
+            local bound = function(_s, ...) return v(bb, ...) end
+            rawset(self, k, bound)
+            return bound
         end
         return v
     end,

@@ -235,4 +235,26 @@ t.test("a drawing call it does not know throws rather than draw unclipped", func
     eq(c:getRotation(), 0); eq(c:isRotated(), false); eq(c:canUseCbb(), true)
 end)
 
+t.test("a method passed through is bound once per stand-in", function()
+    -- Each ask made a new function: some 160 of them to close the start menu
+    -- on a PW5. Bound once, kept on the stand-in, still on the real buffer.
+    local screen = fakeBB(100, 100)
+    local c = ClipBB.new(screen, { { x = 0, y = 0, w = 10, h = 10 } })
+    local w1 = c.getWidth
+    eq(rawequal(c.getWidth, w1), true, "a new function on every ask")
+    eq(c:getWidth(), 100)
+    screen.w = 50
+    eq(c:getWidth(), 50, "the bound method reads the buffer as it is now")
+    local c2 = ClipBB.new(screen, { { x = 0, y = 0, w = 10, h = 10 } })
+    eq(c2:getWidth(), 50)
+    eq(rawequal(c2.getWidth, w1), false, "bound to another stand-in")
+    -- a drawing method nobody clips still throws, every time
+    function screen:paintSomethingNew() end
+    for _i = 1, 2 do
+        local ok = pcall(function() return c.paintSomethingNew end)
+        eq(ok, false, "an unclipped drawing call was let through")
+    end
+    eq(c.data, "ptr", "plain fields still read through")
+end)
+
 t.done()

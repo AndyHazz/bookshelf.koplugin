@@ -1005,7 +1005,7 @@ end
 -- lay under each corner square is kept before the paint, put back outside
 -- the arc, and the arc drawn in the strip's ink. That works over a solid
 -- ground, a see-through one and a wallpaper alike, and a few hundred pixels
--- a paint costs nothing. (Shelf menu > Rounded corners, off by default.)
+-- a paint costs nothing. (Shelf menu > Rounded corners, on by default.)
 
 local CORNERS = { "tl", "tr", "bl", "br" }
 

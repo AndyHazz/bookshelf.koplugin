@@ -2481,7 +2481,7 @@ function BookshelfWidget:_buildChipBar(L)
         width             = content_w,
         height            = L.chip_row_h or chip_h,
         rows              = BookshelfWidget.chipRows(),
-        round_corners     = BookshelfSettings.isTrue("chip_round_corners"),
+        round_corners     = BookshelfSettings.nilOrTrue("chip_round_corners"),
         breadcrumb_path   = breadcrumb_path,
         chip_pill_label   = chip_pill_label,
         chip_pill_glyph   = chip_pill_glyph,

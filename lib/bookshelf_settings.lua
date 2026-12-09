@@ -6549,14 +6549,14 @@ function Settings:_tabsMenuItems()
             text = _("Rounded corners"),
             help_text = _("Rounds the shelf menu's corners. A selected"
                 .. " currently reading or micro modules button keeps its"
-                .. " corner square. Drilled into a shelf, the left end of"
+                .. " top corner square. Drilled into a shelf, the left end of"
                 .. " the breadcrumb is rounded."),
             checked_func   = function()
-                return BookshelfSettings.isTrue("chip_round_corners")
+                return BookshelfSettings.nilOrTrue("chip_round_corners")
             end,
             keep_menu_open = true,
             callback = function()
-                local on = BookshelfSettings.isTrue("chip_round_corners")
+                local on = BookshelfSettings.nilOrTrue("chip_round_corners")
                 BookshelfSettings.save("chip_round_corners", not on)
                 rebuild()
             end,

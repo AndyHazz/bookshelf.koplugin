@@ -11382,6 +11382,20 @@ function BookshelfWidget:_pageCompose(turning, ahead)
     return page
 end
 
+-- _footerBand(anchor, row) -> the footer row's band on screen, or nil when
+-- its size is unknown. Worked out from the anchor, not read from the row's
+-- painted place: the row does not record where it paints, so its dimen.y
+-- stayed 0, the band looked to start above the shelf, and every page turn's
+-- animation ran on over the footer (driver record, PW5).
+function BookshelfWidget._footerBand(anchor, row)
+    local rd = row and row.dimen
+    local ad = anchor and anchor.dimen
+    if not (rd and rd.h and ad and ad.h) then return nil end
+    -- Where BottomContainer paints its child: centred, on the bottom edge.
+    return Geom:new{ x = (ad.x or 0) + math.floor(((ad.w or rd.w or 0) - (rd.w or 0)) / 2),
+                     y = (ad.y or 0) + ad.h - rd.h, w = rd.w, h = rd.h }
+end
+
 -- _footerAnchor(d) -> the footer row for the page at the cursor, in its
 -- screen-anchor BottomContainer, ready for the overlap group.
 function BookshelfWidget:_footerAnchor(d)
@@ -11922,7 +11936,7 @@ function BookshelfWidget:_swapShelvesInPlace()
     -- modules button flashing on every page (device report, list view).
     local prev_anchor  = self._overlap_group and self._overlap_group[d.footer_overlap_idx]
     local prev_row     = prev_anchor and prev_anchor[1]
-    local footer_band  = prev_row and prev_row.dimen and prev_row.dimen:copy() or nil
+    local footer_band  = BookshelfWidget._footerBand(prev_anchor, prev_row)
     local label_rect   = self._page_text_button and self._page_text_button.dimen
                          and self._page_text_button.dimen:copy() or nil
     local prev_nav     = self._footer_nav_state

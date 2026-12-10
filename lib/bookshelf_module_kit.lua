@@ -103,8 +103,8 @@ end
 -- it said so. The X does what that tap does (onClose, so a
 -- tap_close_callback runs). ButtonDialog has no place for one, so the
 -- spec's own init (which Widget:new calls in place of the class's) builds
--- the dialog as usual, then lays the X over the title line, the same size,
--- so nothing below moves. With no title, a Close row at the foot instead.
+-- the dialog as usual, then lays the X over the title's first line, one
+-- line high, so nothing below moves. With no title, a Close row at the foot instead.
 function Kit.withClose(spec)
     -- A side swipe off it turns the shelf's page behind (maintainer).
     require("lib/bookshelf_gesture_zones").passSwipesOn(spec)
@@ -124,12 +124,36 @@ function Kit.withClose(spec)
         local sz = title:getSize()
         local Geom = require("ui/geometry")
         local dimen = Geom:new{ w = sz.w, h = sz.h }
+        -- One line high, on the first line: a title that wraps (a long menu
+        -- item's name) had an X as tall as all its lines.
+        local xs = math.min(title.line_height_px or sz.h, sz.h)
         local x = require("ui/widget/iconbutton"):new{
-            icon = "close", width = sz.h, height = sz.h,
+            icon = "close", width = xs, height = xs,
             callback = function() self:onClose() end,
         }
-        group[1] = require("ui/widget/overlapgroup"):new{ dimen = dimen, title,
-            require("ui/widget/container/rightcontainer"):new{ dimen = dimen, x } }
+        -- Wrapped clear of the X (both sides when centred, so it stays
+        -- centred), unless that takes another line: the dialog is already
+        -- laid out for this height.
+        local shown = title
+        if title.text and title.width and title.face then
+            local narrow = title.alignment == "center" and 2 * xs or xs
+            local ok, tb = pcall(function()
+                return require("ui/widget/textboxwidget"):new{ text = title.text,
+                    width = title.width - narrow, face = title.face, alignment = title.alignment }
+            end)
+            if ok and tb then
+                if tb:getSize().h == sz.h then
+                    if title.free then title:free() end
+                    shown = require(title.alignment == "center" and "ui/widget/container/centercontainer"
+                        or "ui/widget/container/leftcontainer"):new{ dimen = dimen, tb }
+                elseif tb.free then
+                    tb:free()
+                end
+            end
+        end
+        group[1] = require("ui/widget/overlapgroup"):new{ dimen = dimen, shown,
+            require("ui/widget/container/rightcontainer"):new{
+                dimen = Geom:new{ w = sz.w, h = xs }, x } }
     end
     return spec
 end

@@ -141,7 +141,7 @@ t.test("on spines, Modules is a page of the shelf's modules", function()
     local src = io.open("lib/bookshelf_chip_editor.lua"):read("*a")
     assert(src:find("if n_mods > 0 and opts.bw:_isSpineMode() then return modulesPage() end", 1, true),
         "Modules on a spines shelf opens nothing")
-    assert(src:find("opts.bw:_spineModuleMenu(m)", 1, true), "a module's row does not open its menu")
+    assert(src:find("opts.bw:_spineModuleMenu(m, { show = true })", 1, true), "a module's row does not open its menu")
 end)
 
 t.done()

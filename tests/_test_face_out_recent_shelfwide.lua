@@ -104,7 +104,7 @@ t.test("both plan callers hand it one, from the WHOLE list", function()
     assert(base and base:find("face_recent_set = self:_spineFaceRecent(all_items)", 1, true),
         "_spinePlanBase no longer builds the set from the list it is handed")
     -- the render pass is handed a PAGE; it must reach past it for this
-    local render = w:match("\nfunction BookshelfWidget:_buildSpineRows%(.-%)\n(.-)\nend\n")
+    local render = w:match("\nfunction BookshelfWidget:_spinePagePlan%(.-%)\n(.-)\nend\n")
     local call = render and render:match("self:_spinePlanBase%(.-%)\n")
     assert(call and call:find("_draft_items_cache", 1, true),
         "the render pass is computing the set from the page it renders")

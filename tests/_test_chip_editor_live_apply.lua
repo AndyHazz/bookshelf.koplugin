@@ -132,6 +132,26 @@ t.test("a run of taps is one rebuild", function()
     eq(e.savedTab().spine_rows, 3)
 end)
 
+-- The real Editor._setUntidy, as the Untidy shelf bar calls it.
+local setUntidy
+do
+    local body = src:match("\nfunction Editor%._setUntidy%(draft, mode%)\n(.-)\nend\n")
+    assert(body, "Editor._setUntidy moved")
+    setUntidy = assert(load("local draft, mode = ...\n" .. body, "_setUntidy", "t", _G))
+end
+
+t.test("Untidy shelf: a burst of taps rebuilds once", function()
+    local e = harness({ shelf("home", "all") }, "home")
+    for _n, mode in ipairs({ "lean", "off", "both", "lean" }) do
+        setUntidy(e.draft, mode)
+        e.api.commit()
+    end
+    eq(#e.changes, 0, "the shelf rebuilt inside a tap")
+    e.fireTimers()
+    eq(#e.changes, 1, "each tap rebuilt the shelf")
+    eq(e.savedTab().spine_untidy, "lean")
+end)
+
 t.test("every field reaches the saved shelf, as a copy", function()
     -- What the old live preview carried field by field (theme, ornaments,
     -- face-out, the + tile...) now goes whole.

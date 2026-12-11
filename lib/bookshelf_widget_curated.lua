@@ -772,14 +772,10 @@ function BookshelfWidget:_curatedStandPiece(fp, entry)
     return made
 end
 
--- _shelfPos(fp) -> the book's place in the spine shelf's whole list, pinned
--- pieces counted (the units of _cursor), and that list; nil when it is not
--- on the shelf. A book standing in a group's run is at the run's place (a
--- piece stands after the whole run). A book on two sub-shelves of a shelf
--- of shelves stands twice: the copy on the page on screen is the one meant.
-function BookshelfWidget:_shelfPos(fp)
-    if not (fp and self._spineCachedFetch) then return nil end
-    local items = self:_spineCachedFetch(100000) or {}
+-- posIn(self, items, fp, base) -> the book's place in a list whose first
+-- item stands at place `base` of the shelf (_cursor's units), the copy on
+-- the page on screen first; nil when the list does not hold it.
+local function posIn(self, items, fp, base)
     local cursor, shown = self._cursor or 1, self._spine_shown or 0
     local first
     local function holds(it)
@@ -791,11 +787,23 @@ function BookshelfWidget:_shelfPos(fp)
     end
     for i, it in ipairs(items) do
         if type(it) == "table" and not it.shelf_module and holds(it) then
-            if i >= cursor and i < cursor + shown then return i, items end
-            first = first or i
+            local p = base + i - 1
+            if p >= cursor and p < cursor + shown then return p end
+            first = first or p
         end
     end
-    return first, items
+    return first
+end
+
+-- _shelfPos(fp) -> the book's place in the spine shelf's whole list, pinned
+-- pieces counted (the units of _cursor), and that list; nil when it is not
+-- on the shelf. A book standing in a group's run is at the run's place (a
+-- piece stands after the whole run). A book on two sub-shelves of a shelf
+-- of shelves stands twice: the copy on the page on screen is the one meant.
+function BookshelfWidget:_shelfPos(fp)
+    if not (fp and self._spineCachedFetch) then return nil end
+    local items = self:_spineCachedFetch(100000) or {}
+    return posIn(self, items, fp, 1), items
 end
 
 -- _shelfBookPlace(fp) -> the book's place among the things on this shelf's
@@ -839,42 +847,70 @@ function BookshelfWidget:_shelfStandPiece(fp, entry)
     return made
 end
 
--- followBook(self, fp): a book pushed off the page on screen, followed a
--- page at a time as a swipe turns them (_spineStep), so the page starts where
--- the shelf's own pages break, partway through a group's run included (an
--- item index alone, as the page map has it, cannot say that). Two turns at
--- most: a look or a piece moves a book a page at most.
-local function followBook(self, fp)
-    if not self._spineStep then return end
-    local pos, items = self:_shelfPos(fp)
-    if not pos then return end
+-- _followWhere(follow, items, base) -> where what a compose follows
+-- (_spineFollowPage) stands on the shelf, and which way from the page on
+-- screen it lies (1 on, -1 back); nil when the list does not hold it. items
+-- is the list the compose fetched, its first item at place `base`: read as
+-- handed, never fetched again (a window would be fetched anew). A book
+-- stands at its run's place; one in the run the page starts partway
+-- through, among the books the page before showed, lies back.
+function BookshelfWidget:_followWhere(follow, items, base)
+    if type(follow) ~= "table" or type(items) ~= "table" then return nil end
     local cursor = self._cursor or 1
+    if follow.piece ~= nil then
+        for i, it in ipairs(items) do
+            if type(it) == "table" and type(it.shelf_module) == "table" and it.shelf_module.id == follow.piece then
+                local p = base + i - 1
+                return p, (p < cursor) and -1 or 1
+            end
+        end
+        return nil
+    end
+    local fp = follow.fp
+    local pos = fp and posIn(self, items, fp, base)
+    if not pos then return nil end
     local dir = 1
     if pos < cursor then
         dir = -1
     elseif pos == cursor then
-        -- In the page's first item, a run the page before began: its books
-        -- up to the page's skip stand there.
         local skip = self._spineSkip and self:_spineSkip() or 0
-        for k, b in ipairs(runOf(items[pos]) or {}) do
+        for k, b in ipairs(runOf(items[pos - base + 1]) or {}) do
             if type(b) == "table" and b.filepath == fp then
                 if k <= skip then dir = -1 end
                 break
             end
         end
     end
-    for _n = 1, 2 do
-        self:_spineStep(dir)
-        if self._syncPageFromCursor then pcall(self._syncPageFromCursor, self) end
-        self:_curatedRedraw()
-        if self:_bookOnPage(fp) then return end
-    end
+    return pos, dir
 end
 
--- _curatedShow(fp): the shelf redrawn on the page that holds the book, with
--- the book picked out.
-function BookshelfWidget:_curatedShow(fp)
+-- _planHolds(plan, follow) -> true when the page a plan lays out shows what
+-- is followed: the book among the records it draws (_planPageBooks, what
+-- _bookOnPage reads once it is drawn), the piece among its entries.
+function BookshelfWidget:_planHolds(plan, follow)
+    if not (plan and plan.rows and follow) then return false end
+    if follow.piece ~= nil then
+        local last = plan.rows[#plan.rows] and plan.rows[#plan.rows].last or 0
+        for i = 1, last do
+            local e = plan.entries[i]
+            if e and type(e.shelf_module) == "table" and e.shelf_module.id == follow.piece then return true end
+        end
+        return false
+    end
+    for _i, b in ipairs((self:_planPageBooks(plan))) do
+        if b.filepath == follow.fp then return true end
+    end
+    return false
+end
+
+-- _curatedShow(fp[, follow]): the shelf redrawn on the page that holds the
+-- book, with the book picked out; on the page that holds follow instead
+-- when one is given (a piece just stood beside the book).
+function BookshelfWidget:_curatedShow(fp, follow)
     local at = self:_curatedPlace(fp)
+    -- The list was fetched again just now (the edge rule below): the
+    -- redraw takes it as it is.
+    local fetched = false
     if at then
         local pos = at
         pcall(function()
@@ -897,7 +933,9 @@ function BookshelfWidget:_curatedShow(fp)
                 local from = pos
                 self._spine_keep_cursor = true
                 if self._expireSpineFetch then self:_expireSpineFetch() end
-                if self._spineCachedFetch then pcall(self._spineCachedFetch, self, 400) end
+                if self._spineCachedFetch then
+                    fetched = pcall(self._spineCachedFetch, self, 400)
+                end
                 self._spine_keep_cursor = nil
                 local ok, firsts = pcall(self._spinePageFirsts, self, true)
                 if ok and type(firsts) == "table" then
@@ -916,14 +954,12 @@ function BookshelfWidget:_curatedShow(fp)
         if self._syncPageFromCursor then pcall(self._syncPageFromCursor, self) end
     end
     self._tap_selected_fp = fp
-    self:_curatedRedraw()
     -- A look changed (a book faced out, laid flat or stood up again), or a
     -- piece stood beside it, moves where pages break on any Spines shelf,
-    -- sorted ones too (no place above): a book pushed off the page on
-    -- screen is followed to the page that now holds it.
-    if fp and self._isSpineMode and self:_isSpineMode() and not self:_bookOnPage(fp) then
-        followBook(self, fp)
-    end
+    -- sorted ones too (no place above): the one redraw turns to the page
+    -- that now holds the book (or the piece), as a swipe turns
+    -- (_spineFollowPage).
+    self:_curatedRedraw(follow or (fp and { fp = fp }) or nil, fetched)
 end
 
 -- _curatedPieces() -> the shelf's module list, its pieces put back beside
@@ -946,13 +982,16 @@ function BookshelfWidget:_curatedPieces(mods)
     return mods
 end
 
--- _curatedRedraw(): the shelf's rows again, and only them: the top panel and
--- the menu over it are as they were, so nothing else is rebuilt or flashed
--- (a whole rebuild per step was most of a step's 300 ms on a PW5).
-function BookshelfWidget:_curatedRedraw()
+-- _curatedRedraw([follow, fresh]): the shelf's rows again, and only them:
+-- the top panel and the menu over it are as they were, so nothing else is
+-- rebuilt or flashed (a whole rebuild per step was most of a step's 300 ms
+-- on a PW5). follow: what the page must show ({ fp = ... } or { piece =
+-- ... }), the page turned to it in this one compose (_spineFollowPage).
+-- fresh: the list was just fetched again, so it is not expired once more.
+function BookshelfWidget:_curatedRedraw(follow, fresh)
     -- A spine shelf keeps its own list for 30 seconds, keyed on the shelf
     -- and its pieces: a book moved past a book changes neither.
-    if self._expireSpineFetch then self:_expireSpineFetch() end
+    if not fresh and self._expireSpineFetch then self:_expireSpineFetch() end
     -- And composed pages for page turns, under a key that knows nothing of
     -- which books are turned spine out: a turn was drawn from the picture
     -- before it.
@@ -963,12 +1002,14 @@ function BookshelfWidget:_curatedRedraw()
     -- book (_anchorSpineCursor): one place off, after a step over a page's
     -- end.
     self._spine_keep_cursor = true
+    self._spine_follow = follow
     if self._swapShelvesInPlace then
         self:_swapShelvesInPlace()
     else
         self:_rebuild()
         UIManager:setDirty(self, "ui")
     end
+    self._spine_follow, self._spine_plan_handoff = nil, nil
     self._spine_keep_cursor = nil
 end
 
@@ -1093,6 +1134,28 @@ function BookshelfWidget:_curatedPoseChips(fp, on_change)
     return chips
 end
 
+-- _arrangeOpen() -> true when the shelf must be drawn again: an Arrange
+-- menu (a book's, or a pinned piece's) opens, and the books stand upright
+-- while one is open (_spineLean). Already open, one Arrange menu handing
+-- over to the other, they stand already (_spineLean is false): nothing
+-- changes, so the books do not shift under the reader between the two.
+function BookshelfWidget:_arrangeOpen()
+    local lean = self._spineLean and self:_spineLean() or false
+    self._arranging = true
+    return lean
+end
+
+-- _arrangeClose() -> true when the shelf must be drawn again: Arrange is
+-- left for anything but the other Arrange menu, and the books lean again if
+-- the shelf has them lean. Every way out of either menu comes through here
+-- (a page dialog's on_close runs only when it closes itself), or the shelf
+-- would plan its books upright for as long as the widget lives.
+function BookshelfWidget:_arrangeClose()
+    if not self._arranging then return false end
+    self._arranging = nil
+    return self._spineLean and self:_spineLean() or false
+end
+
 -- _curatedMoveMenu(book): arranging a shelf, on the shelf. Any Spines shelf
 -- (_poseShelf): each book faced out, turned spine out or laid flat, and
 -- ornaments stood beside it. A hand-ordered one (a collection in its own
@@ -1128,6 +1191,21 @@ function BookshelfWidget:_curatedMoveMenu(book)
     -- title bar cuts a long one at its end.
     local function titleText() return require("ffi/util").template(_("Arrange: %1"), title) end
     local function close() if d then UIManager:close(d) end end
+    -- putDown(redraw, taken): Arrange left by anything but the piece's menu
+    -- (_arrangeClose), the shelf drawn again once for that and for a caller
+    -- with its own reason to. The books leaning again, a page holds fewer of
+    -- them than it did with them standing: the book picked up, set down in a
+    -- place only the standing page had, is over the page's end, and the one
+    -- redraw that leans them turns to the page that holds it, as a swipe
+    -- would (_spineFollowPage). Not one taken off the shelf (taken), nor one
+    -- the page on screen did not show.
+    local function putDown(redraw, taken)
+        local shown = not taken and fp and bw:_bookOnPage(fp)
+        local lean = bw:_arrangeClose()
+        if lean or redraw then bw:_curatedRedraw((lean and shown) and { fp = fp } or nil) end
+    end
+    -- Handed over to a pinned piece's menu (onTapPiece): Arrange goes on.
+    local handing = false
     local function after(moved)
         if not moved then return end
         bw:_curatedShow(fp)
@@ -1140,8 +1218,8 @@ function BookshelfWidget:_curatedMoveMenu(book)
         local _l, tab = bw:_curatedList()
         local gone = bw:_curatedTakeOff(fp)
         bw._tap_selected_fp = nil
+        putDown(gone, gone)
         if gone then
-            bw:_curatedRedraw()
             -- It leaves at once, with no question asked: say what happened
             -- and where, so a slip is seen and can be put right.
             pcall(function()
@@ -1177,6 +1255,7 @@ function BookshelfWidget:_curatedMoveMenu(book)
             actions = {
                 { label = _("Edit shelf"), callback = function()
                     close()
+                    putDown()
                     local t2 = TabModel().getById(bw.chip)
                     if t2 then
                         require("lib/bookshelf_chip_editor"):editTab(t2.id, { bw = bw, on_change = function(info) bw:_afterChipEdit(info) end })
@@ -1184,6 +1263,7 @@ function BookshelfWidget:_curatedMoveMenu(book)
                 end },
                 { icon = "\xEE\x9E\xBD", label = _("Edit"), callback = function()   -- book-open-variant
                     close()
+                    putDown()
                     bw:_showBookDetail(book_now(), { active = "edit" })
                 end },
             } } }
@@ -1194,11 +1274,10 @@ function BookshelfWidget:_curatedMoveMenu(book)
             pick = function(entry)
                 local made = bw:_shelfStandPiece(fp, entry)
                 if made then
-                    bw:_curatedShow(fp)
                     -- Beside a page's last book it can go over the page's
-                    -- end: the page that holds it, as pinning a dealt
-                    -- ornament turns to (_pinOrnament).
-                    if bw._spineShowModule then pcall(bw._spineShowModule, bw, made.id) end
+                    -- end: drawn once, on the page that holds it, as
+                    -- pinning a dealt ornament is (_pinOrnament).
+                    bw:_curatedShow(fp, { piece = made.id })
                     if d then d:refresh() end
                 end
             end,
@@ -1296,15 +1375,19 @@ function BookshelfWidget:_curatedMoveMenu(book)
         return { strip = strip(), blocks = blocks }
     end
     bw._tap_selected_fp = fp
+    -- The books stand upright while one is arranged among them; drawn again
+    -- anyway, to lift the book.
+    bw:_arrangeOpen()
     bw:_curatedRedraw()
     d = require("lib/bookshelf_page_dialog").show{
         title = titleText,
         page = page,
         on_close = function()
-            if bw._tap_selected_fp == fp then
-                bw._tap_selected_fp = nil
-                bw:_curatedRedraw()
-            end
+            -- The book put down; handed to the piece's menu, the books stay
+            -- upright under it.
+            local down = bw._tap_selected_fp == fp
+            if down then bw._tap_selected_fp = nil end
+            if not handing then putDown(down) elseif down then bw:_curatedRedraw() end
         end,
         anchor = function()
             local cw = d and d.frame and d.frame:getSize().w
@@ -1373,8 +1456,10 @@ function BookshelfWidget:_curatedMoveMenu(book)
         if frame and ges.pos:intersectWith(frame) then return false end
         local piece = bw:_shelfPieceAt(ges.pos)
         if not piece then return false end
+        handing = true
         d:_dismiss()
-        bw:_spineModuleMenu(piece)
+        -- Not opened after all (the piece gone meanwhile): Arrange is left.
+        if not bw:_spineModuleMenu(piece) then putDown() end
         return true
     end
     -- A hold on a pinned piece: the book and the piece trade places
@@ -1412,9 +1497,8 @@ function BookshelfWidget:_curatedMoveMenu(book)
         elseif bw._paginatePrev then
             bw:_paginatePrev()
         end
-        -- A page turn drops the shelf's own selection: the book is still up.
-        bw._tap_selected_fp = fp
-        if bw:_bookOnPage(fp) then bw:_curatedRedraw() end
+        -- The turn keeps the book lifted while arranging (_paginateNext),
+        -- so the page turned to is drawn once, with it up when it is there.
         return true
     end
     local handle = d.handleEvent

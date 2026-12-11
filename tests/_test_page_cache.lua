@@ -151,4 +151,117 @@ t.test("the page being left is taken out of the tree the rebuild frees", functio
     eq(self_._page_cur, nil)
 end)
 
+
+-- ── An Untidy shelf switch reaches the next page ───────────────────────────
+-- Neither part is in the key a page is kept under: leaning reaches the rows
+-- through the plan (_spinePlanBase), Twisted stacks straight from the render
+-- (_buildSpineRows asks _spineTwistStacks). Both are a shelf setting like any
+-- other, so the editor's change runs the shelf's _afterChipEdit, whose
+-- rebuild clears every kept page (_rebuildPrepare): the page shown next is
+-- built for the new setting, never a page kept from before it. Run here
+-- with the widget's own code for the edit, the rebuild's cache step, the
+-- key, the cache and the shelf's readers; a page's build is reduced to the
+-- one question its rows ask.
+
+-- method(name, env) -> BookshelfWidget:<name> as written: f(self, ...).
+local function method(name, env)
+    local args, code = W:match("\nfunction BookshelfWidget:" .. name .. "%((.-)%)\n(.-)\nend\n")
+    assert(code, name .. " moved")
+    local src = "local self" .. (args ~= "" and ", " .. args or "") .. " = ...\n" .. code
+    if setfenv then
+        local f = assert(loadstring(src, name)); setfenv(f, env); return f
+    end
+    return assert(load(src, name, "t", env))
+end
+
+t.test("an Untidy shelf switch reaches the next page shown, never a page kept from before it", function()
+    local tabs = {}
+    local SS_ = { twistFor = H.realSpineShelfFn("twistFor"), leanFor = H.realSpineShelfFn("leanFor") }
+    local env = setmetatable({
+        require = function(n)
+            if n == "lib/bookshelf_page_cache" then return PC end
+            if n == "lib/bookshelf_tab_model" then return { getById = function(id) return tabs[id] end } end
+            if n == "lib/bookshelf_spine_shelf" then return SS_ end
+            error("unexpected require " .. n)
+        end,
+        UIManager = { setDirty = function() end },
+        Repo = { dataGeneration = function() return 1 end },
+        Screen = { night_mode = false, getWidth = function() return 1236 end, getHeight = function() return 1648 end },
+    }, { __index = _G })
+    local Wd = {}
+    Wd.__index = Wd
+    for _i, m in ipairs({ "_afterChipEdit", "_pageCache", "_pageCacheClear", "_pageGenBump",
+            "_pageKeepLeaving", "_pageCacheKey", "_spineTwistStacks", "_spineLean" }) do
+        Wd[m] = method(m, env)
+    end
+    -- The rebuild's first step, as written up to the theme: a switch keeps
+    -- the kept pages, anything else clears them.
+    local prep = assert(W:match("\nfunction BookshelfWidget:_rebuildPrepare%(%)\n(.-)\n    self:_syncShelfTheme%(%)\n"),
+        "_rebuildPrepare moved")
+    local prepare
+    if setfenv then prepare = assert(loadstring("local self = ...\n" .. prep)); setfenv(prepare, env)
+    else prepare = assert(load("local self = ...\n" .. prep, "prepare", "t", env)) end
+    for _i, stub in ipairs({ "_ornScanWindow", "_heroKeptClear", "_markOpdsNav", "_syncPageFromCursor" }) do
+        Wd[stub] = function() end
+    end
+    function Wd:_viewMode() return "spines" end
+    function Wd:_isSpineMode() return true end
+    function Wd:_spineSkip() return 0 end
+    function Wd:_selectedFilepath() return nil end
+    function Wd:_inBoxSet() return false end
+    local d = { content_w = 1200, shelf_h = 300, book_gap = 4 }
+    local pages = { { cursor = 1, items = { { filepath = "/a" }, { filepath = "/b" } } },
+                    { cursor = 3, items = { { filepath = "/c" }, { filepath = "/d" } } } }
+    -- show(w, turning): the page w.page composed, as _rebuild (a rebuild)
+    -- or _pageCompose (a turn, which keeps the page it leaves) does it:
+    -- the kept page under its key when there is one, else built, its rows
+    -- asking ask. Both take: _rebuild takes a kept page too (a shelf
+    -- switched back to), so only a turn puts the page it leaves.
+    -- -> what its rows show, and whether it was kept.
+    local function show(w, ask, turning)
+        local pg = pages[w.page]
+        w._cursor = pg.cursor
+        local key = w:_pageCacheKey(pg.items, d, 2)
+        local hit = PC.take(w:_pageCache(), key)
+        local out = w._page_cur
+        if turning and out then PC.put(w:_pageCache(), out) end
+        local shows
+        if hit then shows = hit.shows else shows = w[ask](w) end
+        w._page_cur = { key = key, rows = {}, shows = shows }
+        return shows, hit ~= nil
+    end
+    local function turn(w, ask, n)
+        w:_pageGenBump()
+        w.page = n
+        return show(w, ask, true)
+    end
+    for _i, part in ipairs({ { key = "stacks", ask = "_spineTwistStacks" }, { key = "lean", ask = "_spineLean" } }) do
+        local ask = part.ask
+        tabs.s = { id = "s" }
+        local w = setmetatable({ chip = "s", page = 1, _total_items = 4, _total_pages = 2 }, Wd)
+        function w:_rebuild()
+            prepare(self)
+            show(self, ask, false)
+        end
+        w:_rebuild()
+        eq(w._page_cur.shows, false, part.key .. ": on before the switch")
+        -- Page 2 and back: page 2 is kept, built with the part off.
+        eq({ turn(w, ask, 2) }, { false, false })
+        eq({ turn(w, ask, 1) }, { false, true }, part.key .. ": a turn back was not served from the cache")
+        -- The switch, as the editor saves it: the shelf's copy written, then
+        -- its on_change (the rebuild of the shelf behind).
+        tabs.s = { id = "s", spine_untidy = part.key }
+        local gen = w._page_gen
+        w:_afterChipEdit({ fetch_changed = true })
+        eq(w._page_cur.shows, true, part.key .. ": the page on screen was not built anew")
+        assert(w._page_gen > gen, part.key .. ": a page built ahead before the switch would be kept")
+        eq({ turn(w, ask, 2) }, { true, false }, part.key .. ": the next page came back as kept before the switch")
+        -- And off again.
+        tabs.s = { id = "s" }
+        w:_afterChipEdit({ fetch_changed = true })
+        eq(w._page_cur.shows, false)
+        eq({ turn(w, ask, 1) }, { false, false }, part.key .. ": switched off, the page kept with it on came back")
+    end
+end)
+
 t.done()

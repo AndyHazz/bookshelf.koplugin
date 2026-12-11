@@ -128,7 +128,7 @@ t.test("a changed signature drops every state but the current page's, unless it 
 end)
 
 t.test("the render plans from the start state and records the next page's", function()
-    local b = src:match("\nfunction BookshelfWidget:_buildSpineRows%(.-%)\n(.-)\nend\n")
+    local b = src:match("\nfunction BookshelfWidget:_spinePagePlan%(.-%)\n(.-)\nend\n")
     assert(b:find("opts.orn_state   = self:_ornStartState({ content_w = content_w, shelf_h = shelf_h })", 1, true))
     assert(b:find("c.page_orn[self:_ornKey(self._cursor + (plan.next_item - 1), plan.next_skip or 0)] = plan.orn_end", 1, true))
 end)
@@ -286,7 +286,7 @@ t.test("an open-ended feed neither reads nor writes another chip's page states",
     st_self._spine_fetch_cache.page_orn["9:0"] = { n = 7, shelf = 1, bnd = 0, owed = {} }
     eq(method("_ornStartState")(st_self).n, 0, "a feed page read another chip's state")
     eq(st_self.builds, 0, "a feed page built another chip's page map")
-    local b = src:match("\nfunction BookshelfWidget:_buildSpineRows%(.-%)\n(.-)\nend\n")
+    local b = src:match("\nfunction BookshelfWidget:_spinePagePlan%(.-%)\n(.-)\nend\n")
     assert(b:find("if c and self._spine_fetch_live ~= false and plan.orn_end and plan.next_item then", 1, true),
         "a feed page records its end state into another chip's cache")
 end)

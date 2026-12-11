@@ -82,11 +82,60 @@ local function _facePut(key, bb)
     end
 end
 
+-- ── A twist's parts, across rebuilds ────────────────────────────────────────
+-- A page turn builds new widgets, and a twisted stack's every book makes
+-- its parts again (its sheared cover J and its edges, its end face, its
+-- spine's runs), though none of them depends on the widget: only on the
+-- book's cover and tone, its size and twist, the book on it (its clip),
+-- night and ground. Kept here under all of that (_twistKey), FIFO-bounded;
+-- the cache owns the buffers (a widget's own copy of the spine, rec.bb, is
+-- never in it: the spine's runs are, and paint reads the widget's spine).
+-- An evicted entry is marked dead before its buffers are freed, and a
+-- widget that kept its parts makes them again (_turnedParts checks), so
+-- an eviction never pulls a buffer out from under a paint.
+local TWIST_PARTS_MAX = 48
+local _twparts, _twparts_order = {}, {}
+
+local function _twistDrop(key)
+    local e = _twparts[key]
+    _twparts[key] = nil
+    if not e then return end
+    e.dead = true
+    if e.top then _free(e.top.buf) end
+    if e.ends then _free(e.ends.buf) end
+end
+
+local function _twistPut(key, e)
+    if _twparts[key] then
+        _twistDrop(key)
+        for i = #_twparts_order, 1, -1 do
+            if _twparts_order[i] == key then table.remove(_twparts_order, i) end
+        end
+    end
+    _twparts[key] = e
+    _twparts_order[#_twparts_order + 1] = key
+    while #_twparts_order > TWIST_PARTS_MAX do
+        _twistDrop(table.remove(_twparts_order, 1))
+    end
+end
+
 -- The darker edge round each face's visible part: what the face shows there,
 -- darkened (lightened in a night frame, whose invert turns it dark), 1px.
 local EDGE_STRENGTH = 0.45
 
 local function _edgePx() return math.max(1, Screen:scaleBySize(1)) end
+
+-- _edgeTone(fill, night) -> ColorRGB32: a face's own colour darkened by hand
+-- (lightened in a night frame, whose invert turns it dark), as the edge is
+-- where there is no blender: a coverless square face's, and every twisted
+-- face drawn in its tone.
+local function _edgeV(v, night)
+    if night then return math.floor(v + (255 - v) * EDGE_STRENGTH) end
+    return math.floor(v * (1 - EDGE_STRENGTH))
+end
+local function _edgeTone(fill, night)
+    return Blitbuffer.ColorRGB32(_edgeV(fill.r, night), _edgeV(fill.g, night), _edgeV(fill.b, night), 0xFF)
+end
 
 -- _shadeEdges(bb, rects, night, fill): darken each { x, y, w, h } of an edge.
 local function _shadeEdges(bb, rects, night, fill)
@@ -96,12 +145,7 @@ local function _shadeEdges(bb, rects, night, fill)
                      and Wallpaper.shadeRect(bb, r[1], r[2], r[3], r[4], EDGE_STRENGTH, night)
         if not done and fill and fill.r then
             -- No blender: a coverless face's own colour, darkened by hand.
-            local k = night and EDGE_STRENGTH or 0
-            local function c(v)
-                return math.floor(night and (v + (255 - v) * k) or (v * (1 - EDGE_STRENGTH)))
-            end
-            bb:paintRectRGB32(r[1], r[2], r[3], r[4],
-                              Blitbuffer.ColorRGB32(c(fill.r), c(fill.g), c(fill.b), 0xFF))
+            bb:paintRectRGB32(r[1], r[2], r[3], r[4], _edgeTone(fill, night))
         end
     end
 end
@@ -132,6 +176,11 @@ local Stack = InputContainer:extend{
                        -- the gap before it, the margin at a row's start): a
                        -- turned book may reach that far, never further
     room_right = nil,  -- the same right of it (nil, either: no limit)
+    twist      = nil,  -- true: a loose stack rests untidy, each book a
+                       -- little turned and slid (FlatStack.twistOf); never
+                       -- a box set
+    twist_room_left  = nil,  -- the room a resting twist may reach into
+    twist_room_right = nil,  -- either side (nil: room_left, room_right)
 }
 
 -- A turned book casts no shadow (the shelf under and beside it is as where
@@ -162,27 +211,30 @@ function Stack:init()
     end
     self._drop = math.max(1, Screen:scaleBySize(DROP_DP))
     self._side = Screen:scaleBySize(_shadowDP().side or 16)
-    -- The widget and what a turned book reaches past it: its page block and
-    -- cover out to the left, a bottom book's left end below, the
-    -- side wedges either side. What the selection repaint refreshes (the
+    -- The widget and what a turned or twisted book reaches past it: its page
+    -- block and cover out to either side, a bottom book's forward end below,
+    -- the side wedges either side. What the selection repaint refreshes (the
     -- proxies' dimen), the same for every book of the stack, so a repaint
     -- that sets one down and turns another covers both.
     local left, right, below = 0, 0, 0
     if not self._box and self:_stack() then
         for i, p in ipairs(self:_layout().books) do
-            local pose = self:_poseOf(i)
-            if pose then
-                left = math.max(left, math.ceil(-(p.x + pose.dx + pose.xl)))
-                right = math.max(right, math.ceil(p.x + pose.dx + pose.L - self.width))
-                if i == 1 then below = math.ceil(pose.drop(0)) end
+            for _, pose in ipairs({ self:_poseOf(i) or false, self:_twistOf(i) or false }) do
+                if pose then
+                    left = math.max(left, math.ceil(-(p.x + pose.dx + pose.xl)))
+                    right = math.max(right, math.ceil(p.x + pose.dx + pose.xr - self.width))
+                    if i == 1 then below = math.max(below, math.ceil(pose.below)) end
+                end
             end
         end
         left, right, below = left + self._side, right + self._side, below + self._drop
     end
     self._left, self._right = left, right
     self._reach = Geom:new{ w = self.width + left + right, h = self.height + below }
+    -- A twisted stack's books reach past its box as they rest, so taps
+    -- there are asked too (and fall through off the books: _hit).
     local function range()
-        if self._swung_fp then return self._reach end
+        if self._swung_fp or self:_twisted() then return self._reach end
         return self.dimen
     end
     self.ges_events = {
@@ -202,13 +254,20 @@ function Stack:_stack()
     return e and (e.stack or (e.series_box and e.series_box.stack))
 end
 
--- _poseOf(i, deg) -> FlatStack.turnPose | nil: book i turned by deg
--- (default TURN_DEG), as painted (its drawn spine once built), its cover's
--- depth the one its face is drawn at. Kept per book and turn.
-function Stack:_poseOf(i, deg)
+-- _twisted() -> true for a loose stack resting untidy (twist; never a box
+-- set): every book posed at its twist.
+function Stack:_twisted()
+    return (self.twist and not self._box) and true or false
+end
+
+-- _lieOf(i) -> L, t, fh, D, x | nil: book i as it lies, for a pose: its
+-- length and thickness as painted (its drawn spine once built), its face
+-- height, the cover depth its face is drawn at, and its x in the widget (the
+-- built one, re-centred on its drawn spine, once built). nil when there is
+-- no such book or too little of it to turn.
+function Stack:_lieOf(i)
     local st = self:_stack()
     if not (st and i and st.books and st.books[i]) then return nil end
-    deg = deg or FlatStack.TURN_DEG
     local rec = self._built and self._built.books[i]
     local L = (rec and rec.bb and rec.bb:getWidth()) or (st.lengths and st.lengths[i]) or 0
     local t = (rec and rec.bb and rec.bb:getHeight()) or (st.thick and st.thick[i]) or 0
@@ -217,6 +276,16 @@ function Stack:_poseOf(i, deg)
               or (st.depths and st.depths[i]) or L
     if L < 2 or t < 1 then return nil end
     local x = (rec and rec.x) or self:_layout().books[i].x
+    return L, t, fh, D, x
+end
+
+-- _poseOf(i, deg) -> FlatStack.turnPose | nil: book i turned by deg
+-- (default TURN_DEG), as painted (its drawn spine once built), its cover's
+-- depth the one its face is drawn at. Kept per book and turn.
+function Stack:_poseOf(i, deg)
+    local L, t, fh, D, x = self:_lieOf(i)
+    if not L then return nil end
+    deg = deg or FlatStack.TURN_DEG
     self._poses = self._poses or {}
     local key = table.concat({ i, deg, L, t, fh, x }, ":")
     local P = self._poses[key]
@@ -226,6 +295,70 @@ function Stack:_poseOf(i, deg)
         self._poses[key] = P
     end
     return P
+end
+
+-- _twistOf(i) -> FlatStack.twistPose | nil: book i resting twisted on an
+-- untidy stack: its own twist and slide (FlatStack.twistOf, from its pose
+-- key), kept to the twist room. nil unless the stack is twisted (never a box
+-- set) and book i can be posed. A book fitted square and unslid still gets
+-- its pose, so its whole face is drawn under a twisted or slid book. Its
+-- clip cuts its face and end rows that rise above the book on it, over
+-- that book's twisted outline: square paint shows none of them there, and
+-- taps agree. Worked out from the built spines once built; kept per book
+-- while it and the book on it lie as they did (a build that draws them
+-- as laid out keeps init's).
+function Stack:_twistOf(i)
+    if not self:_twisted() then return nil end
+    local L, t, fh, D, x = self:_lieOf(i)
+    if not L then return nil end
+    self._twists = self._twists or {}
+    local st = self:_stack()
+    -- The book on it, whose outline clips this one.
+    local nL, nt, nfh, nx
+    if i < #st.books then nL, nt, nfh, nx = self:_lieOf(i + 1) end
+    local got = self._twists[i]
+    if got and got.L == L and got.t == t and got.fh == fh and got.x == x
+            and got.nL == nL and got.nt == nt and got.nfh == nfh and got.nx == nx then
+        return got.pose
+    end
+    local deg, slide_dp = FlatStack.twistOf(_shelf().poseKey(st.books[i].book))
+    if not deg then deg, slide_dp = 0, 0 end
+    -- scaleBySize rounds up: scaled unsigned, so a slide either way is as
+    -- long.
+    local slide = (slide_dp < 0 and -1 or 1) * Screen:scaleBySize(math.abs(slide_dp))
+    local room_l, room_r = self.twist_room_left, self.twist_room_right
+    if room_l == nil then room_l = self.room_left end
+    if room_r == nil then room_r = self.room_right end
+    local P = FlatStack.twistPose(L, t, D, deg, slide, x, self.width, room_l, room_r)
+    P.fh = fh
+    local Q = (i < #st.books) and self:_twistOf(i + 1)
+    if Q then
+        -- The book on it, in this book's frame: its twisted outline, its
+        -- face top over its thickness.
+        local _, _, fh_n, _, x_n = self:_lieOf(i + 1)
+        local base = x + P.dx
+        P.clip = { y = -((st.thick and st.thick[i + 1] or 0) + fh_n),
+                   x0 = math.floor(x_n + Q.dx + Q.xl - base),
+                   x1 = math.ceil(x_n + Q.dx + Q.xr - base) }
+    end
+    self._twists[i] = { L = L, t = t, fh = fh, x = x, nL = nL, nt = nt, nfh = nfh, nx = nx, pose = P }
+    return P
+end
+
+-- _posesNow() -> { [i] = pose }: every book drawn posed now: the one turned
+-- out (_turned) with its turn, every other book of a twisted stack with its
+-- twist. Empty for a square stack with nothing turned.
+function Stack:_posesNow()
+    local out = {}
+    local ti, tpose = self:_turned()
+    if self:_twisted() then
+        local st = self:_stack()
+        for i = 1, #((st and st.books) or {}) do
+            if i ~= ti then out[i] = self:_twistOf(i) end
+        end
+    end
+    if ti then out[ti] = tpose end
+    return out
 end
 
 -- _turned() -> i, pose | nil: the book drawn turned and its pose: the one
@@ -238,7 +371,7 @@ function Stack:_turned()
     if not pose then return nil end
     if self._opening then
         -- The same turn and place, slid out toward the viewer.
-        local slid = {}
+        local slid = setmetatable({}, getmetatable(pose))
         for k, val in pairs(pose) do slid[k] = val end
         slid.dy = self:_slideOf(i, pose)
         pose = slid
@@ -254,10 +387,10 @@ function Stack:_slideOf(_i, _pose)
     return math.max(0, Screen:scaleBySize(FlatStack.OPEN_SLIDE_DP))
 end
 
--- _turnMap() -> { [i] = pose } | nil: as FlatStack.bookAt takes it.
+-- _turnMap() -> { [i] = pose }: every book drawn posed now (_posesNow), as
+-- FlatStack.bookAt takes it, so a tap finds each where it is drawn.
 function Stack:_turnMap()
-    local i, pose = self:_turned()
-    return i and { [i] = pose } or nil
+    return self:_posesNow()
 end
 
 -- _indexOf(fp) -> i | nil: where a book lies in the stack, bottom first.
@@ -393,7 +526,9 @@ end
 
 -- _paintHalo(bb, x, y, night): the halo over each column the row paints for
 -- this stack, as ShadowAssets.paintRow paints it for any other (it skips
--- these); none over a turned book.
+-- these); none over a turned book. A twisted stack's: none over the steps
+-- of a slanted end (its side's wedge runs up them), and one over each end
+-- face no column stands under (_halos).
 -- Where the row paints mask shadows only (shadowAssets): without them, or
 -- when the masks do not load, its banded painter draws its own.
 function Stack:_paintHalo(bb, x, y, night)
@@ -412,7 +547,12 @@ function Stack:_paintHalo(bb, x, y, night)
         local stand = self.height
         local x0 = self._recess_x0
         for _, c in ipairs(cols) do
-            ShadowAssets.top(bb, a, x + c.x - x0, c.w, y + stand - math.min(c.h, stand))
+            if not c.slant then
+                ShadowAssets.top(bb, a, x + c.x - x0, c.w, y + stand - math.min(c.h, stand))
+            end
+        end
+        for _, r in ipairs(self._halos or {}) do
+            ShadowAssets.top(bb, a, x + r.x - x0, r.w, y + stand - math.min(r.h, stand))
         end
     end)
 end
@@ -422,7 +562,9 @@ end
 -- it out: the first column's replace, the others' empty), so the recess
 -- paints the empty shelf wherever the turned book uncovers where it lay or
 -- reaches out over the wall beside the pile, and the turned book casts no
--- shadow of its own; set down, the columns paint as they are.
+-- shadow of its own; set down, the columns paint as they are. A twisted
+-- stack's columns always stand in, the posed ones (_posedRecess), the
+-- turned book left out of them as ever.
 function Stack:_syncRecess()
     local cols = self._recess
     if not cols then return end
@@ -432,10 +574,110 @@ function Stack:_syncRecess()
         c.replace = nil
         if not first or c.x < first.x then first = c end
     end
+    self._halos = nil
+    -- With spine shadows off (Performance tweaks) no recess, halo or
+    -- pocket is painted: nothing to work out.
+    local posed = first and self:_twisted() and _shelf().shadowsEnabled()
+                  and self:_posedRecess(i, first.x)
+    if posed then
+        for _, c in ipairs(cols) do c.replace = (c == first) and posed.cols or {} end
+        self._halos = posed.cols.halos
+        return
+    end
     if not (i and first) then return end
     local others = FlatStack.shadowColumns(self:_stack(), first.x, nil, i)
     for _, c in ipairs(others) do c.no_halo = true end
     for _, c in ipairs(cols) do c.replace = (c == first) and others or {} end
+end
+
+-- A twisted pile's posed columns and pockets, across rebuilds: keyed on
+-- everything they are worked out from (_recessKey), FIFO-bounded. Plain
+-- tables, nothing to free.
+local RECESS_MAX = 16
+local _recess, _recess_order = {}, {}
+
+-- _recessKey(st, spans, w, x0, i) -> string: a pile's posed columns' inputs:
+-- where it stands, the book left out, and each book's span, thickness,
+-- face and pose (its size, twist, slide and clip).
+local function _recessKey(st, spans, w, x0, i)
+    local out = { w, x0, i or "-" }
+    for k, sp in ipairs(spans) do
+        local P = sp.pose
+        out[#out + 1] = table.concat({ sp.x, sp.w, (st.thick or {})[k] or 0,
+            (st.face_hs and st.face_hs[k]) or (k == #spans and st.face_h) or 0,
+            P and P.L or "", P and P.t or "", P and P.D or "", P and P.deg or "", P and P.dx or "",
+            sp.at or "", P and P.clip and P.clip.y or "", P and P.clip and P.clip.x0 or "",
+            P and P.clip and P.clip.x1 or "" }, ",")
+    end
+    return table.concat(out, "|")
+end
+
+-- dropRecessCache(): forget the kept posed columns (tests).
+function Stack.dropRecessCache()
+    _recess, _recess_order = {}, {}
+end
+
+-- _posedRecess(i, x0) -> { cols, pockets } | nil: a twisted stack's recess
+-- columns (FlatStack.shadowColumns over its posed spans, from x0, book i
+-- turned out and left out; cols.halos the halo over an end face no column
+-- stands under) and its pockets (FlatStack.pockets over the twists: with
+-- none turned, from these same columns; with one turned, the ones worked
+-- out with none turned, the turned book where it lay). Worked out once per
+-- build, the none-turned result kept beside the turned one, so a select
+-- works out one set of columns and a set-down none; never per paint. nil
+-- when no book rests posed, and before the first build: the twists then
+-- are the laid-out ones, which the build replaces at once (readyRecess
+-- builds before the row's recess reads the columns), so working them out
+-- would be thrown away.
+function Stack:_posedRecess(i, x0)
+    local built = self._built
+    if not built then return nil end
+    local key = i or false
+    local kept = self._posed
+    if not (kept and kept.built == built and kept.x0 == x0) then
+        kept = { built = built, x0 = x0 }
+        self._posed = kept
+    end
+    local got = kept[key]
+    if got ~= nil then return got or nil end
+    local none = i and self:_posedRecess(nil, x0) or nil
+    -- Every book at its twist (not its turn: the turned one is left out).
+    local st, drawn = self:_stack(), self:_drawn()
+    local twists, any = {}, false
+    for k = 1, #st.books do
+        local P = k ~= i and self:_twistOf(k)
+        if P then twists[k], any = P, true end
+    end
+    if not any then kept[key] = false; return nil end
+    local spans = FlatStack.posedSpans(st, self.width, drawn, twists)
+    -- The same pile in the same place worked out before (a page turned
+    -- back to, a rebuild): read, never changed, so shared.
+    local rk = _recessKey(st, spans, self.width, x0, i)
+    got = _recess[rk]
+    if not got then
+        local cols = FlatStack.shadowColumns(st, x0, nil, i, spans)
+        for _, c in ipairs(cols) do c.no_halo = true end
+        -- The pockets read the pile's columns with every book in: these,
+        -- when none is turned out.
+        local pockets = none and none.pockets
+            or FlatStack.pockets(st, self.width, drawn, spans, (not i) and cols or nil, x0)
+        got = { cols = cols, pockets = pockets }
+        _recess[rk] = got
+        _recess_order[#_recess_order + 1] = rk
+        while #_recess_order > RECESS_MAX do _recess[table.remove(_recess_order, 1)] = nil end
+    end
+    kept[key] = got
+    return got
+end
+
+-- readyRecess(): the row's recess paints before the books, from the columns
+-- this stack hands it; a twisted stack's follow its spines as built
+-- (_posedRecess), so before the recess reads them the stack builds them
+-- now if they are stale (as its own paint would, just after), and the
+-- build re-syncs the columns. Nothing for a square stack, whose columns are
+-- its lengths'.
+function Stack:readyRecess()
+    if self._recess and self:_twisted() then self:_ready() end
 end
 
 -- _proxy(fp) -> the stand-in for one book of the stack in the row's
@@ -483,7 +725,10 @@ function Stack.lyingRect(rec, x0, y0)
 end
 
 -- _lyingRect(fp) -> Geom | nil: that book as last painted (laid out, before
--- the first paint), unturned.
+-- the first paint), unturned; on a twisted stack moved by its slide (the
+-- twist's dx), not boxed round its twisted outline, which overlaps the
+-- books beside it. The book drawn turned (_turned) is drawn from where it
+-- lies: its turn replaces its twist, slide and all, so no dx.
 function Stack:_lyingRect(fp)
     local i = self:_indexOf(fp)
     if not (i and self.dimen.x) then return end
@@ -492,8 +737,11 @@ function Stack:_lyingRect(fp)
     if got and got.bb then
         rec = { x = got.x, y = got.y, w = got.bb:getWidth(), h = got.bb:getHeight() }
     else
-        rec = self:_layout().books[i]
+        local p = self:_layout().books[i]
+        rec = { x = p.x, y = p.y, L = p.L, t = p.t }
     end
+    local tw = self:_twistOf(i)
+    if tw and self:_turned() ~= i then rec.x = rec.x + tw.dx end
     return Stack.lyingRect(rec, self.dimen.x, self.dimen.y)
 end
 
@@ -506,8 +754,8 @@ function Stack:_openRect(i, pose)
     local rec = self._built.books[i]
     local pad = Screen:scaleBySize(12)
     local left = math.max(self._left, math.ceil(-(rec.x + pose.dx + pose.xl)) + self._side)
-    local right = math.max(self._right, math.ceil(rec.x + pose.dx + pose.L - self.width) + self._side)
-    local bottom = math.max(self.height, math.ceil(rec.y + rec.bb:getHeight() + pose.drop(0) + pose.dy))
+    local right = math.max(self._right, math.ceil(rec.x + pose.dx + pose.xr - self.width) + self._side)
+    local bottom = math.max(self.height, math.ceil(rec.y + rec.bb:getHeight() + pose.below + pose.dy))
     return Geom:new{ x = x0 - left, y = y0 - pad, w = self.width + left + right,
                      h = bottom + self._drop + pad }
 end
@@ -595,8 +843,13 @@ function Stack:_layout()
     local st = self:_stack()
     local w = self.width
     local y = self.height - (self._band or 0)
+    -- Read, never changed: kept for the stack and box it was made for
+    -- (each book's twist asks it, and the one on it, before the build).
+    local got = self._lay
+    if got and got.st == st and got.w == w and got.y == y then return got end
     local depths = st.depths or {}
-    local out = { books = {} }
+    local out = { books = {}, st = st, w = w, y = y }
+    self._lay = out
     for i, be in ipairs(st.books) do
         local L, t = st.lengths[i], st.thick[i]
         y = y - t
@@ -915,6 +1168,14 @@ function Stack.dropFaces(fp)
             _faceDrop(key)
         end
     end
+    -- A twist's parts are keyed from its face's key, so they go with it.
+    for i = #_twparts_order, 1, -1 do
+        local key = _twparts_order[i]
+        if key:sub(1, #prefix) == prefix then
+            table.remove(_twparts_order, i)
+            _twistDrop(key)
+        end
+    end
 end
 
 -- _build(night, see, bulk, bulk_key) -> the turned spines (each with the
@@ -956,7 +1217,7 @@ function Stack:_build(night, see, bulk, bulk_key)
             stand.look = flat
         end
         local rec = { x = p.x, y = p.y, L = p.L, t = p.t, D = p.D, book = be.book,
-                      look = be.look }
+                      look = be.look, binding = be.binding }
         local ok, err = pcall(function()
             local face, owned
             if art then
@@ -1002,7 +1263,9 @@ function Stack:_build(night, see, bulk, bulk_key)
     local top = built.books[#built.books]
     if self._box and top then top.face_book = self:_boxFace() end
     self._built = built
-    -- The poses and the turned columns follow the spines as drawn now.
+    -- The poses and the turned columns follow the spines as drawn now. A
+    -- twist is kept where its book and the one on it lie as before
+    -- (_twistOf checks), so init's is not worked out again.
     self._poses = nil
     self:_syncRecess()
     return built
@@ -1034,24 +1297,40 @@ function Stack:_faceOf(rec, fw, fh, turn, night)
         end
         if mapped then return mapped end
     end
-    if not rec.fill then
-        -- Its spine's own color (a box member's may be its series' look).
-        local look = rec.look or _shelf().shownLook(rec.book) or {}
-        local r, g, b = look.r or 128, look.g or 128, look.b or 128
-        if night then r, g, b = 255 - r, 255 - g, 255 - b end
-        rec.fill = Blitbuffer.ColorRGB32(r, g, b, 0xFF)
-    end
+    if not rec.fill then rec.fill = self:_toneOf(rec, night) end
     return nil, rec.fill
+end
+
+-- _toneOf(rec, night) -> ColorRGB32: a book's tone, its spine's own color (a
+-- box member's may be its series' look), inverted at night: its face where it
+-- has no cover, and a twisted face no faces() span decodes. Never decodes.
+function Stack:_toneOf(rec, night)
+    local look = rec.look or _shelf().shownLook(rec.book) or {}
+    local r, g, b = look.r or 128, look.g or 128, look.b or 128
+    if night then r, g, b = 255 - r, 255 - g, 255 - b end
+    return Blitbuffer.ColorRGB32(r, g, b, 0xFF)
 end
 
 function Stack:_dropBuilt()
     local b = self._built
     if not b then return end
     for _, rec in ipairs(b.books or {}) do
-        for _, parts in pairs(rec.poses or {}) do
-            for _, part in pairs(parts) do
-                -- The page block's columns come straight from end_bb.
-                if part.buf and part.buf ~= rec.end_bb then _free(part.buf) end
+        for _, degs in pairs(rec.poses or {}) do
+            for _, slot in pairs(degs) do
+                for _, parts in pairs(slot) do
+                    if parts.shared then
+                        -- A twist's: the cache owns its cover and end face;
+                        -- only a scaled spine is this build's.
+                        local fb = parts.front and parts.front.buf
+                        if fb and fb ~= rec.bb then _free(fb) end
+                    else
+                        for _, part in pairs(parts) do
+                            -- The page block's columns come straight from
+                            -- end_bb, and a twist's spine runs from the spine.
+                            if part.buf and part.buf ~= rec.end_bb and part.buf ~= rec.bb then _free(part.buf) end
+                        end
+                    end
+                end
             end
         end
         rec.poses = nil
@@ -1059,30 +1338,44 @@ function Stack:_dropBuilt()
         _free(rec.end_bb); rec.end_bb = nil
     end
     self._built = nil
+    self._posed = nil
+end
+
+-- _ready() -> built, night, see: the turned spines for the night state,
+-- ground and bulk marks of this paint, built again if they were made for
+-- others.
+function Stack:_ready()
+    local night = _night()
+    local see = _shelf().seeThrough() and true or false
+    local bulk, bulk_key = self:_bulk()
+    local built = self._built
+    if not (built and built.night == night and built.see == see and built.bulk == bulk_key) then
+        built = self:_build(night, see, bulk, bulk_key)
+    end
+    return built, night, see
 end
 
 function Stack:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     self._reach.x, self._reach.y = x - (self._left or 0), y
-    local SpineShelf = _shelf()
-    local night = _night()
-    local see = SpineShelf.seeThrough() and true or false
-    local bulk, bulk_key = self:_bulk()
-    if self._box then self:_paintBand(bb, x, y, night) end
-    local built = self._built
-    if not (built and built.night == night and built.see == see and built.bulk == bulk_key) then
-        built = self:_build(night, see, bulk, bulk_key)
-    end
-    local faces = {}
-    for _, f in ipairs(FlatStack.faces(self:_stack(), self.width, self:_drawn())) do
-        faces[f.i] = f
+    if self._box then self:_paintBand(bb, x, y, _night()) end
+    local built, night, see = self:_ready()
+    -- The faces follow the spines as built: worked out once a build.
+    local faces = built.faces
+    if not faces then
+        faces = {}
+        for _, f in ipairs(FlatStack.faces(self:_stack(), self.width, self:_drawn())) do
+            faces[f.i] = f
+        end
+        built.faces = faces
     end
     self:_paintHalo(bb, x, y, night)
     self:_paintPockets(bb, x, y, night)
-    -- The selected (or opening) book, turned toward the viewer.
-    local ti, pose = self:_turned()
+    -- The selected (or opening) book turned toward the viewer, and on a
+    -- twisted stack every other book at its twist.
+    local poses = self:_posesNow()
     for i = 1, #built.books do
-        self:_paintBook(bb, x, y, i, (i == ti) and pose or nil, faces[i], night, see)
+        self:_paintBook(bb, x, y, i, poses[i], faces[i], night, see)
     end
 end
 
@@ -1099,7 +1392,9 @@ end
 -- sliver there and left the rest of the strip white.
 -- Before any book paints, so what covers the strip still does. A turned
 -- book casts nothing: none beside it, and none under it (no column of the
--- books still lying ends there).
+-- books still lying ends there). A twisted stack's pockets are its posed
+-- ones (_posedRecess), each flush to the shorter book's spine as drawn; at
+-- a slanted end the wedge outside stands on its corner (left_h / right_h).
 function Stack:_paintPockets(bb, x, y, night)
     local P = self.plank
     local built = self._built
@@ -1114,21 +1409,29 @@ function Stack:_paintPockets(bb, x, y, night)
         if not a then return end
         local floor = y + self.height
         local stack, drawn = self:_stack(), self:_drawn()
-        local spans = FlatStack.bookSpans(stack, self.width, drawn)
         local ti = self:_turned()
         local cols, x0 = self:_columns(), self._recess_x0 or 0
-        if not cols then cols, x0 = FlatStack.shadowColumns(stack, 0, nil, ti), 0 end
-        for _, p in ipairs(FlatStack.pockets(stack, self.width, drawn)) do
+        local posed = self:_twisted() and self:_posedRecess(ti, cols and x0 or 0)
+        local pockets
+        if posed then
+            if not cols then cols, x0 = posed.cols, 0 end
+            pockets = posed.pockets
+        else
+            if not cols then cols, x0 = FlatStack.shadowColumns(stack, 0, nil, ti), 0 end
+            pockets = FlatStack.pockets(stack, self.width, drawn)
+        end
+        for _, p in ipairs(pockets) do
             local rec = p.i ~= ti and built.books[p.i]
             if rec then
-                local s_ = spans[p.i]
-                local left = p.x < s_.x
+                local left = p.left == true
                 local edge = left and p.x or (p.x + p.w)
                 local h, raise
                 for _, c in ipairs(cols) do
                     local cx = c.x - x0
-                    if (left and cx == edge) or (not left and cx + c.w == edge) then
-                        h, raise = c.h, c.foot or 0
+                    if left and cx == edge then
+                        h, raise = c.left_h or c.h, c.foot or 0
+                    elseif not left and cx + c.w == edge then
+                        h, raise = c.right_h or c.h, c.foot or 0
                     end
                 end
                 if h and ShadowAssets.edgeFill then
@@ -1143,20 +1446,19 @@ end
 
 -- _paintBook(bb, x, y, i, pose, f, night, see): one book of the stack at the
 -- widget's corner x, y, f its face as FlatStack.faces gives it (nil: none
--- shows). pose (FlatStack.turnPose): turned, drawn by _paintTurned instead.
+-- shows). pose (FlatStack.turnPose, or a twist): posed, drawn by
+-- _paintTurned instead, which f tells whether its cover is decoded.
 function Stack:_paintBook(bb, x, y, i, pose, f, night, see)
     local built = self._built
     local rec = built and built.books[i]
     if not rec then return end
-    if pose and rec.bb then return self:_paintTurned(bb, x, y, i, pose, night, see) end
+    if pose and rec.bb then return self:_paintTurned(bb, x, y, i, pose, night, see, f) end
     local SeeThrough = require("lib/bookshelf_see_through")
     local strength = require("lib/bookshelf_cover_progress").FADE_STRENGTH
-    local function fade_take(rx, ry, rw, rh)
-        if rec.faded then return SeeThrough.take(bb, rx, ry, rw, rh) end
-    end
+    local faded = rec.faded
     if rec.bb then
         local w, h = rec.bb:getWidth(), rec.bb:getHeight()
-        local keep = fade_take(x + rec.x, y + rec.y, w, h)
+        local keep = faded and SeeThrough.take(bb, x + rec.x, y + rec.y, w, h)
         if see and bb.alphablitFrom then
             bb:alphablitFrom(rec.bb, x + rec.x, y + rec.y, 0, 0, w, h)
         else
@@ -1170,7 +1472,7 @@ function Stack:_paintBook(bb, x, y, i, pose, f, night, see)
         for _, sp in ipairs(f.spans) do
             if sp.w > 0 then
                 local fx = x + sp.x
-                local keep = fade_take(fx, y + fy, sp.w, f.h)
+                local keep = faded and SeeThrough.take(bb, fx, y + fy, sp.w, f.h)
                 if mapped then
                     bb:blitFrom(mapped, fx, y + fy, sp.x - f.x, 0, sp.w, f.h)
                 elseif fill then
@@ -1198,123 +1500,502 @@ local function _scaledCopy(src, w, h)
     return out
 end
 
--- _turnedParts(i, pose, night) -> parts: book i's three faces turned to pose,
--- made once a pose (rec.poses): each a source buffer and the blits that lay
--- it down, { sx, sy, w, h, dx, dy } in px from the unturned spine's top left
--- corner. Everything a column or a row at a time, never a pixel:
+-- LAP rows more of a top face's front row under the spine (which paints over
+-- them): rounding left a dashed gap of wall along the edge.
+local LAP = 2
+
+-- _faceShear(pose, Wf, fh) -> sh: how a top face Wf wide and fh rows deep
+-- lies turned to pose, turnPose's map split into two shears: face row r
+-- goes to the rows jr of J where r = floor(jr cos), moved right by
+-- floor(r sh.shift - sh.m + 0.5) (its depth times sin, left for a negative
+-- turn); then J's columns move down, in runs (sh.runs, { sx, sy, w, h, dx,
+-- dy } from J to the pose's frame). J is sh.Jw x (sh.Jh + LAP). Each J
+-- column's rows shown (sh.j0, sh.j1) and its drop (sh.A) are kept, indexed
+-- Xi + 1, for the edges. A column shows only rows J holds there, so a run
+-- never shows a pixel J leaves empty: a turn's, the rows whose unrounded
+-- shift reaches it (as it always has); a twist's, every row J holds (its
+-- rounded shift), pose.coverAt's pixel centres. Unturned (s = 0) it is one
+-- run of the whole face. No closures: the column loop runs for every
+-- posed book of a page and stays compiled.
+local function _faceShear(pose, Wf, fh)
+    local floor, ceil, min, max = math.floor, math.ceil, math.min, math.max
+    local c, s, v, p = pose.c, pose.s, pose.v, pose.p or pose.L
+    local twist = pose.twist == true
+    local shift = s / v
+    local m = min(0, fh * shift)
+    local Jh = max(1, floor(fh / c + 0.5))
+    local Jw = Wf + ceil(math.abs(fh * shift)) + 1
+    local Xl_true = pose.X0 - max(0, (fh / v) * s)
+    local Xl = floor(Xl_true + 0.5)
+    -- A twist's rows sit where they truly are against the pixel grid (its
+    -- end face columns read true centres): d, how far Xl rounded right.
+    local d = twist and (Xl - Xl_true) or 0
+    local runs, J0, J1, As = {}, {}, {}, {}
+    local n, last = 0, nil
+    for Xi = 0, Jw - 1 do
+        -- The face rows whose shifted row reaches column Xi.
+        local rlo, rhi
+        if s == 0 then
+            rlo, rhi = 0, (Xi < Wf) and (fh - 1) or -1
+        elseif twist then
+            -- A twist shows every row J holds here (its rounded shift
+            -- reaches Xi): the pixel centres pose.coverAt puts on the
+            -- cover, so no bare pixel opens between it and the end face.
+            local a, b = (Xi + 0.5 + m + d) / shift, (Xi - Wf + 0.5 + m + d) / shift
+            if shift > 0 then
+                rlo, rhi = max(0, ceil(b)), min(fh - 1, ceil(a) - 1)
+            else
+                rlo, rhi = max(0, floor(a) + 1), min(fh - 1, floor(b))
+            end
+        else
+            local a, b = (Xi + m) / shift, (Xi + m - Wf + 1) / shift
+            rlo = max(0, ceil(min(a, b)))
+            rhi = min(fh - 1, floor(max(a, b)))
+        end
+        if rhi >= rlo then
+            local j0 = max(0, ceil(rlo / c))
+            local j1 = min(Jh - 1, floor((rhi + 1) / c) - 1)
+            if rhi == fh - 1 then j1 = Jh - 1 + LAP end
+            if j1 >= j0 then
+                local A = floor(p * s * v - fh * c - (Xi + m) * s * v / c + 0.5)
+                J0[Xi + 1], J1[Xi + 1], As[Xi + 1] = j0, j1, A
+                if last and last.sy == j0 and last.h == j1 - j0 + 1 and last.dy == A + j0
+                        and last.sx + last.w == Xi then
+                    last.w = last.w + 1
+                else
+                    last = { sx = Xi, sy = j0, w = 1, h = j1 - j0 + 1, dx = Xl + Xi, dy = A + j0 }
+                    n = n + 1
+                    runs[n] = last
+                end
+            end
+        end
+    end
+    return { Jw = Jw, Jh = Jh, Xl = Xl, shift = shift, m = m, d = d, runs = runs, j0 = J0, j1 = J1, A = As }
+end
+
+-- _edgeAdd(out, sh, posed, Xi, ja, jb): J column Xi's rows ja..jb onto a
+-- face's edge list, joined to the last rect where they continue it.
+local function _edgeAdd(out, sh, posed, Xi, ja, jb)
+    local h = jb - ja + 1
+    local last = out[#out]
+    if posed then
+        local x, y = sh.Xl + Xi, sh.A[Xi + 1] + ja
+        if last and last.dx + last.w == x and last.dy == y and last.h == h then
+            last.w = last.w + 1
+        else
+            out[#out + 1] = { sx = 0, sy = 0, w = 1, h = h, dx = x, dy = y }
+        end
+    elseif last and last[1] + last[3] == Xi and last[2] == ja and last[4] == h then
+        last[3] = last[3] + 1
+    else
+        out[#out + 1] = { Xi, ja, 1, h }
+    end
+end
+
+-- _faceEdges(sh, posed, px) -> rects: a sheared face's darker edge, px
+-- (_edgePx()) thick as the square face's edge is, round what shows: its
+-- back rows (face rows 0 to px - 1) and both slanted ends (the px pixels
+-- at each end of what each J column shows), not its front (under the
+-- spine). In J ({ x, y, w, h }) for a cover baked into J; posed: as runs
+-- in the pose's frame ({ sx, sy, w, h, dx, dy }) for a tone face.
+local function _faceEdges(sh, posed, px)
+    px = math.max(1, px or 1)
+    local J0, J1, Jw = sh.j0, sh.j1, sh.Jw
+    local huge = math.huge
+    local out = {}
+    for k = 1, Jw do
+        local a, b = J0[k], J1[k]
+        if a then
+            -- A row is an end where a column within px beside does not show
+            -- it (or there is none): above the lowest first row of those,
+            -- or below the highest last row.
+            local hi, lo = -huge, huge
+            for n = k - px, k + px do
+                if n ~= k then
+                    local na, nb = J0[n], J1[n]
+                    if not na then hi, lo = huge, -huge; break end
+                    if na > hi then hi = na end
+                    if nb < lo then lo = nb end
+                end
+            end
+            local T = math.min(b, hi - 1)
+            local B = math.max(a, lo + 1)
+            -- The back rows, wherever this column shows them.
+            if a < px then T = math.max(T, math.min(b, px - 1)) end
+            if T >= B - 1 then
+                _edgeAdd(out, sh, posed, k - 1, a, b)
+            else
+                if T >= a then _edgeAdd(out, sh, posed, k - 1, a, T) end
+                if B <= b then _edgeAdd(out, sh, posed, k - 1, B, b) end
+            end
+        end
+    end
+    return out
+end
+
+-- _clipRuns(runs, clip) -> runs: a twist's runs (pose frame) with the rows
+-- above clip.y left out over the columns clip.x0 <= X < clip.x1 (a run that
+-- crosses x0 or x1 split there): the book on it covers them, and square
+-- paint shows none of them there. Made once with the parts, so paint does
+-- no more and agrees with pose.contains.
+local function _clipRuns(runs, clip)
+    if not clip then return runs end
+    local out = {}
+    for _, r in ipairs(runs) do
+        local x0, x1 = r.dx, r.dx + r.w
+        if r.dy >= clip.y or x1 <= clip.x0 or x0 >= clip.x1 then
+            out[#out + 1] = r
+        else
+            local a, b = math.max(x0, clip.x0), math.min(x1, clip.x1)
+            local cut = clip.y - r.dy
+            for _, piece in ipairs({ { x0, a, 0 }, { a, b, cut }, { b, x1, 0 } }) do
+                local pa, pb, d = piece[1], piece[2], piece[3]
+                if pb > pa and d < r.h then
+                    out[#out + 1] = { sx = r.sx + (pa - x0), sy = r.sy + d, w = pb - pa, h = r.h - d,
+                                      dx = pa, dy = r.dy + d }
+                end
+            end
+        end
+    end
+    return out
+end
+
+-- ── A twist's end face ──────────────────────────────────────────────────────
+-- At a twist's small angle the end face climbs many rows a column (c v /
+-- |s|: 6 at 2 deg, 15 at 0.8), so the page block's 1-2 px stripes, a
+-- column of it per screen column, land out of step from one column to the
+-- next and read as a checker, and its boards (the dark lips across its top
+-- and bottom) as dashes. A twist's end face is its own small buffer, made
+-- once with its parts: each screen column the page block's column there,
+-- its paper the mean of that column's paper, its boards kept and run on
+-- half the step to meet the next column's, so each lip is one line, as a
+-- steep edge is drawn a column at a time. The same end face, where it is,
+-- only not aliased. A turn's (about 1 row a column) keeps the page block's
+-- stripes as ever.
+
+-- _rgba(bb, x, y) -> r, g, b, alpha: a pixel as 8-bit channels.
+local function _rgba(bb, x, y)
+    local c = bb:getPixel(x, y)
+    if c and c.getColorRGB32 then c = c:getColorRGB32() end
+    if type(c) ~= "table" and type(c) ~= "cdata" then return 0, 0, 0, 0 end
+    return c.r or 0, c.g or 0, c.b or 0, c.alpha or c.a or 0xFF
+end
+
+-- _boardRun(bb, k, h, from, step) -> n: how many rows of column k, from row
+-- from going step, are the colour of the first: that end's board. At most a
+-- third of the column.
+local function _boardRun(bb, k, h, from, step)
+    local r0, g0, b0, a0 = _rgba(bb, k, from)
+    local n, limit = 1, math.floor(h / 3)
+    while n < limit do
+        local r, g, b, a = _rgba(bb, k, from + n * step)
+        if r ~= r0 or g ~= g0 or b ~= b0 or a ~= a0 then break end
+        n = n + 1
+    end
+    return n, Blitbuffer.ColorRGB32(r0, g0, b0, a0)
+end
+
+-- _neighbours(dys, k) -> up, down: the steps from column k (1-based) to
+-- the neighbour drawn higher (up, >= 0) and the one drawn lower (down).
+local function _neighbours(dys, k)
+    local dy = dys[k]
+    local hi, lo = dy, dy
+    local a, b = dys[k - 1], dys[k + 1]
+    if a and a < hi then hi = a end
+    if b and b < hi then hi = b end
+    if a and a > lo then lo = a end
+    if b and b > lo then lo = b end
+    return dy - hi, lo - dy
+end
+
+-- _twistEnds(src, runs, h) -> part: a twist's end face (see above) from the
+-- page block src and the runs a turn would lay from it (one column each,
+-- h rows): its own buffer, a column per run, and the runs from it. Each
+-- board runs half the step toward each neighbour's (a steep line drawn a
+-- column at a time): the top one down over its column's paper toward the
+-- lower neighbour and up past its top toward the higher one, the bottom
+-- one the other way, so the halves meet and each lip is one line.
+local function _twistEnds(src, runs, h)
+    local n = #runs
+    local dys = {}
+    for k = 1, n do dys[k] = runs[k].dy end
+    local smooth = h >= 3 and src.getPixel and true or false
+    local up_max, down_max = 0, 0
+    local ups, downs = {}, {}
+    for k = 1, n do
+        local su, sd = _neighbours(dys, k)
+        ups[k], downs[k] = smooth and math.floor(su / 2) or 0, smooth and math.ceil(sd / 2) or 0
+        if ups[k] > up_max then up_max = ups[k] end
+        if downs[k] > down_max then down_max = downs[k] end
+    end
+    local buf = Blitbuffer.new(n, up_max + h + down_max, src:getType())
+    local out = {}
+    for k = 1, n do
+        buf:blitFrom(src, k - 1, up_max, runs[k].sx, 0, 1, h)
+        out[k] = { sx = k - 1, sy = up_max - ups[k], w = 1, h = ups[k] + h + downs[k],
+                   dx = runs[k].dx, dy = dys[k] - ups[k] }
+    end
+    if not (smooth and buf.getPixel and buf.paintRectRGB32) then return { buf = buf, runs = out } end
+    -- Each page block column's boards and paper mean, read once (a book's
+    -- end face shows a few of them), then filled a run at a time.
+    local looks = {}
+    for k = 1, n do
+        local x, y0, ce = k - 1, up_max, runs[k].sx
+        local lk = looks[ce]
+        if lk == nil then
+            local bt, top_c = _boardRun(buf, x, h, y0, 1)
+            local bb_, bot_c = _boardRun(buf, x, h, y0 + h - 1, -1)
+            lk = false
+            if bt + bb_ < h then
+                local sr, sg, sb, sa, m = 0, 0, 0, 0, 0
+                for r = y0 + bt, y0 + h - 1 - bb_ do
+                    local cr, cg, cb, ca = _rgba(buf, x, r)
+                    sr, sg, sb, sa, m = sr + cr, sg + cg, sb + cb, sa + ca, m + 1
+                end
+                lk = { bt = bt, bb = bb_, top = top_c, bot = bot_c,
+                       mean = Blitbuffer.ColorRGB32(math.floor(sr / m + 0.5), math.floor(sg / m + 0.5),
+                                                    math.floor(sb / m + 0.5), math.floor(sa / m + 0.5)) }
+            end
+            looks[ce] = lk
+        end
+        if lk then
+            local bt, bb_ = lk.bt, lk.bb
+            local p0, p1 = y0 + bt, y0 + h - 1 - bb_   -- the paper's rows
+            -- The paper: one tone, the mean of the column's.
+            buf:paintRectRGB32(x, p0, 1, p1 - p0 + 1, lk.mean)
+            -- The boards, half a step on toward each neighbour: the top one
+            -- up past the column's top and down over its paper, the bottom
+            -- one the other way.
+            local su, sd = _neighbours(dys, k)
+            if ups[k] > 0 then buf:paintRectRGB32(x, y0 - ups[k], 1, ups[k], lk.top) end
+            local te = math.min(p1, y0 + math.ceil(sd / 2) - 1)
+            if te >= p0 then buf:paintRectRGB32(x, p0, 1, te - p0 + 1, lk.top) end
+            local bs = math.max(p0, y0 + h - math.floor(su / 2))
+            if bs <= p1 then buf:paintRectRGB32(x, bs, 1, p1 - bs + 1, lk.bot) end
+            if downs[k] > 0 then buf:paintRectRGB32(x, y0 + h, 1, downs[k], lk.bot) end
+        end
+    end
+    return { buf = buf, runs = out }
+end
+
+-- _posesSlot(rec, twist, deg) -> slot: where rec's parts for a turn or a
+-- twist (twist) to deg keep, by source ("c" its cover, "f" its tone):
+-- rec.poses[kind][deg].
+local function _posesSlot(rec, twist, deg)
+    local kinds = rec.poses
+    if not kinds then kinds = {}; rec.poses = kinds end
+    local kind = twist and "w" or "t"
+    local degs = kinds[kind]
+    if not degs then degs = {}; kinds[kind] = degs end
+    local slot = degs[deg]
+    if not slot then slot = {}; degs[deg] = slot end
+    return slot
+end
+
+-- dropTwistParts(): forget every kept twist's parts (tests, and a stack
+-- that wants its parts made afresh).
+function Stack.dropTwistParts()
+    for i = #_twparts_order, 1, -1 do _twistDrop(_twparts_order[i]) end
+    _twparts_order = {}
+end
+
+-- _turnedParts(i, pose, night, f) -> parts: book i's three faces turned to
+-- pose (the selected book's turn, or a resting twist), made once a pose
+-- (rec.poses, _posesSlot): each a source buffer and the blits that lay it down, { sx,
+-- sy, w, h, dx, dy } in px from the unturned spine's top left corner.
+-- Everything a column or a row at a time, never a pixel:
 --   front  the spine scaled by cos (its length turned), its columns in runs
---          of one drop (pose.drop);
+--          of one drop (pose.drop); at a twist's small angle, where the
+--          length turns to the same pixel, straight from the spine;
 --   top    the cover (the stack's mapped face) scaled by cos, each row moved
---          left by its depth (z sin), the rows scaled by 1 / cos, then its
+--          along by its depth (z sin), the rows scaled by 1 / cos, then its
 --          columns moved down (an affine map split into two shears), in runs;
---   ends   the page block (renderSpineTop, turned with the book) a column per
---          screen column, each at the end face's height there.
-function Stack:_turnedParts(i, pose, night)
+--   ends   the end face that comes forward (renderSpineTop's page block,
+--          turned with the book), a column per screen column, each at the
+--          end face's height there.
+-- f: the book's faces() entry (nil: none shows square). A turn maps its
+-- cover as it always has. A twist decodes no more than the square stack:
+-- with f its cover (already mapped under the same key), its edge baked in;
+-- without f, or with no cover, its tone: no buffer, its runs and its edge
+-- painted (part.tone, part.edge, part.edges). A twist's top and ends leave
+-- out what its clip cuts.
+function Stack:_turnedParts(i, pose, night, f)
     local built = self._built
     local rec = built.books[i]
-    rec.poses = rec.poses or {}
-    local key = pose.deg
-    if rec.poses[key] then return rec.poses[key] end
-    local L, t, c, s, v = pose.L, pose.t, pose.c, pose.s, pose.v
+    local twist = pose.twist == true
+    local tone_only = twist and not f
+    -- Kept apart by kind, angle and source (a turn and a twist can share an
+    -- angle), in nested tables: a paint's lookup makes nothing.
+    local slot = _posesSlot(rec, twist, pose.deg)
+    local key = (tone_only or rec.no_cover) and "f" or "c"
+    local hit = slot[key]
+    if hit and not (hit.shared and hit.shared.dead) then return hit end
+    if hit then
+        -- Its kept parts went (dead): the scaled spine was this build's own.
+        local fb = hit.front and hit.front.buf
+        if fb and fb ~= rec.bb then _free(fb) end
+        slot[key] = nil
+    end
+    local L, t, c, s = pose.L, pose.t, pose.c, pose.s
+    local H = rec.bb:getHeight()
+    local Wc = math.max(1, math.floor(L * c + 0.5))
+    local same = twist and Wc == rec.bb:getWidth()
+    local ck
+    if twist then
+        -- Kept across builds (_twparts): its cover's kind decides the key,
+        -- so find it first (the faces cache's, as the build would).
+        local fh_ = pose.fh or 0
+        if fh_ > 0 and key == "c" and not self:_faceOf(rec, L, fh_, built.turn, night) then key = "f" end
+        ck = self:_twistKey(rec, pose, night, key)
+        local e = _twparts[ck]
+        if e then
+            local parts = { top = e.top, shared = e,
+                            ends = e.ends or (rec.end_bb and { buf = rec.end_bb, runs = {} }),
+                            front = { buf = same and rec.bb or _scaledCopy(rec.bb, Wc, H), runs = e.fruns } }
+            slot[key] = parts
+            return parts
+        end
+    end
     local parts = {}
     -- The spine.
-    local Wc = math.max(1, math.floor(L * c + 0.5))
-    local front = { buf = _scaledCopy(rec.bb, Wc, rec.bb:getHeight()), runs = {} }
+    local front = { buf = same and rec.bb or _scaledCopy(rec.bb, Wc, H), runs = {} }
     local X0 = math.floor(pose.X0 + 0.5)
     for k = 0, Wc - 1 do
-        local dy = math.floor(pose.drop(k / c) + 0.5)
+        local dy = math.floor(pose:drop(k / c) + 0.5)
         local last = front.runs[#front.runs]
         if last and last.dy == dy and last.sx + last.w == k then last.w = last.w + 1
-        else front.runs[#front.runs + 1] = { sx = k, sy = 0, w = 1, h = rec.bb:getHeight(), dx = X0 + k, dy = dy } end
+        else front.runs[#front.runs + 1] = { sx = k, sy = 0, w = 1, h = H, dx = X0 + k, dy = dy } end
     end
     parts.front = front
     -- The cover.
     local fh = pose.fh or 0
     if fh > 0 then
-        local mapped, fill = self:_faceOf(rec, L, fh, built.turn, night)
-        local src = mapped
-        if not src and fill then
-            src = Blitbuffer.new(L, fh, rec.bb:getType())
-            src:paintRectRGB32(0, 0, L, fh, fill)
-        end
-        if src then
-            local Wf = math.max(1, math.floor(src:getWidth() * c + 0.5))
-            local Hs = _scaledCopy(src, Wf, fh)
-            if src ~= mapped then _free(src) end
-            local shift = s / v                    -- px left per face row
-            local Jh = math.max(1, math.floor(fh / c + 0.5))
-            local Jw = Wf + math.ceil(fh * shift) + 1
-            -- LAP rows more of the front row under the spine (which paints
-            -- over them): rounding left a dashed gap of wall along the edge.
-            local LAP = 2
-            local J = Blitbuffer.new(Jw, Jh + LAP, Hs:getType())
-            for jr = 0, Jh + LAP - 1 do
-                local r = math.min(fh - 1, math.floor(jr * c))
-                J:blitFrom(Hs, math.floor(r * shift + 0.5), jr, 0, r, Wf, 1)
+        local mapped, fill
+        if not tone_only then mapped, fill = self:_faceOf(rec, L, fh, built.turn, night) end
+        if not mapped then key = "f" end
+        if twist and not mapped then
+            -- Its tone, painted: what is never decoded makes no buffer.
+            local Wf = math.max(1, math.floor(L * c + 0.5))
+            local sh = _faceShear(pose, Wf, fh)
+            local tone = self:_toneOf(rec, night)
+            parts.top = { tone = tone, edge = _edgeTone(tone, night),
+                          runs = _clipRuns(sh.runs, pose.clip),
+                          edges = _clipRuns(_faceEdges(sh, true, _edgePx()), pose.clip) }
+        else
+            local src = mapped
+            if not src and fill then
+                src = Blitbuffer.new(L, fh, rec.bb:getType())
+                src:paintRectRGB32(0, 0, L, fh, fill)
             end
-            _free(Hs)
-            local top = { buf = J, runs = {} }
-            local Xl = math.floor(pose.X0 - (fh / v) * s + 0.5)
-            for Xi = 0, Jw - 1 do
-                -- The rows of face row r whose shifted column reaches Xi.
-                local rlo = math.max(0, math.ceil((Xi - Wf + 1) / shift))
-                local rhi = math.min(fh - 1, math.floor(Xi / shift))
-                if rhi >= rlo then
-                    local j0 = math.max(0, math.ceil(rlo / c))
-                    local j1 = math.min(Jh - 1, math.floor((rhi + 1) / c) - 1)
-                    if rhi == fh - 1 then j1 = Jh - 1 + LAP end
-                    if j1 >= j0 then
-                        local A = math.floor(L * s * v - fh * c - Xi * s * v / c + 0.5)
-                        local last = top.runs[#top.runs]
-                        if last and last.sy == j0 and last.h == j1 - j0 + 1 and last.dy == A + j0
-                                and last.sx + last.w == Xi then
-                            last.w = last.w + 1
-                        else
-                            top.runs[#top.runs + 1] = { sx = Xi, sy = j0, w = 1, h = j1 - j0 + 1,
-                                                        dx = Xl + Xi, dy = A + j0 }
-                        end
-                    end
+            if src then
+                local Wf = math.max(1, math.floor(src:getWidth() * c + 0.5))
+                -- A twist whose face keeps its width reads the mapped face
+                -- itself (the cache's: read, never freed).
+                local Hs = src
+                if not (twist and Wf == src:getWidth()) then
+                    Hs = _scaledCopy(src, Wf, fh)
+                    if src ~= mapped then _free(src) end
                 end
+                local sh = _faceShear(pose, Wf, fh)
+                local shift, m = sh.shift, sh.m
+                local J = Blitbuffer.new(sh.Jw, sh.Jh + LAP, Hs:getType())
+                for jr = 0, sh.Jh + LAP - 1 do
+                    local r = math.min(fh - 1, math.floor(jr * c))
+                    J:blitFrom(Hs, math.floor(r * shift - m - sh.d + 0.5), jr, 0, r, Wf, 1)
+                end
+                if Hs ~= mapped then _free(Hs) end
+                if twist then
+                    -- Its darker edge, as the square face has, baked in once.
+                    _shadeEdges(J, _faceEdges(sh, false, _edgePx()), night)
+                end
+                parts.top = { buf = J, runs = twist and _clipRuns(sh.runs, pose.clip) or sh.runs }
             end
-            parts.top = top
         end
     end
-    -- The page block at the left end: column 0 of it the far side for the
-    -- usual turn (its top went left when turned), the near side otherwise.
+    -- The end that comes forward: column 0 of its page block the far side
+    -- for the usual turn (its top went left when turned), the near side
+    -- otherwise, at either end (depth runs the same way at both).
     if rec.end_bb then
-        local E, H = rec.end_bb:getWidth(), rec.end_bb:getHeight()
+        local E, EH = rec.end_bb:getWidth(), rec.end_bb:getHeight()
         local D = pose.D
         local far_left = built.turn ~= 270
         local ends = { buf = rec.end_bb, runs = {} }
-        for X = math.ceil(pose.xl), math.floor(pose.X0 + 0.5) - 1 do
-            local z = math.max(0, math.min(D, (pose.X0 - X - 0.5) / s))
+        local h = math.min(EH, t)
+        -- A twist's: every column whose centre is on the end face, as its
+        -- cover's runs, its shadow columns (FlatStack.shadowColumns) and
+        -- taps (pose:contains) read it; a turn's as it always was.
+        local X0, X1, Xs
+        if s >= 0 then
+            X0 = twist and math.ceil(pose.xl - 0.5) or math.ceil(pose.xl)
+            X1 = math.floor(pose.X0 + 0.5) - 1
+        else
+            X0 = math.floor(pose.X1 + 0.5)
+            X1 = twist and (math.ceil(pose.xr - 0.5) - 1) or (math.floor(pose.xr) - 1)
+        end
+        for X = X0, X1 do
+            local z
+            if s >= 0 then Xs = (pose.X0 - X - 0.5) / s else Xs = (X - pose.X1 + 0.5) / -s end
+            z = math.max(0, math.min(D, Xs))
             local u = z / D
             local ce = math.min(E - 1, math.max(0, math.floor((far_left and (1 - u) or u) * E)))
-            ends.runs[#ends.runs + 1] = { sx = ce, sy = 0, w = 1, h = math.min(H, t), dx = X,
-                                          dy = math.floor(pose.endTop(z) + 0.5) }
+            ends.runs[#ends.runs + 1] = { sx = ce, sy = 0, w = 1, h = h, dx = X,
+                                          dy = math.floor(pose:endTop(z) + 0.5) }
         end
+        if twist and #ends.runs > 0 then ends = _twistEnds(rec.end_bb, ends.runs, h) end
+        if twist then ends.runs = _clipRuns(ends.runs, pose.clip) end
         parts.ends = ends
     end
-    rec.poses[key] = parts
+    if ck then
+        -- The cache frees what it holds, so it holds only buffers made for
+        -- it: an end face with no columns is still the stack's own end_bb.
+        local ends = parts.ends
+        if ends and ends.buf == rec.end_bb then ends = nil end
+        local e = { top = parts.top, ends = ends, fruns = parts.front.runs }
+        _twistPut(ck, e)
+        parts.shared = e
+    end
+    slot[key] = parts
     return parts
 end
 
--- _paintTurned(bb, x, y, i, pose, night, see): book i turned to pose, back
--- to front: its cover, its page block, its spine; no shadow. The books
--- above it paint over it after (they stay put).
-function Stack:_paintTurned(bb, x, y, i, pose, night, see)
+-- _twistKey(rec, pose, night, kind) -> string: what a twist's parts depend
+-- on (_twparts): its face's key (book, cover, size, turn, night, boost)
+-- first, so dropFaces finds it; its kind (cover or tone), tone, size,
+-- twist and clip; its spine's and page block's sizes, the ground (the
+-- page block's corners show it) and the edge's width.
+function Stack:_twistKey(rec, pose, night, kind)
+    local built = self._built
+    local src = rec.face_book or rec.book
+    local tone = self:_toneOf(rec, night)
+    local clip = pose.clip
+    local e = rec.end_bb
+    return table.concat({ _faceKey(src, pose.L, pose.fh or 0, built.turn, night), kind,
+        pose.t, pose.D, pose.deg, clip and clip.y or "", clip and clip.x0 or "", clip and clip.x1 or "",
+        tone.r, tone.g, tone.b, rec.bb:getWidth(), rec.bb:getHeight(),
+        e and e:getWidth() or "", e and e:getHeight() or "", built.see and "s" or "o",
+        tostring(rec.binding), _edgePx() }, "|")
+end
+
+-- _paintTurned(bb, x, y, i, pose, night, see, f): book i posed, back to
+-- front: its cover, its end face, its spine; no shadow. The books above it
+-- paint over it after. A tone face is painted (opaque, as a square face
+-- span is); every blit blends over a wallpaper (see).
+function Stack:_paintTurned(bb, x, y, i, pose, night, see, f)
     local rec = self._built.books[i]
-    local parts = self:_turnedParts(i, pose, night)
+    local parts = self:_turnedParts(i, pose, night, f)
     local ox, oy = x + rec.x + pose.dx, y + rec.y + pose.dy
     local SeeThrough = require("lib/bookshelf_see_through")
     local keep
     if rec.faded then
-        keep = SeeThrough.take(bb, ox + math.floor(pose.xl), oy + math.floor(pose.endTop(pose.D)),
-                               math.ceil(pose.L - pose.xl), math.ceil(pose.drop(0) + pose.t - pose.endTop(pose.D)))
+        -- A twist's cover rises highest at its pivot's back corner; the
+        -- turn keeps the rect it has always faded.
+        local top = pose.twist and -pose.D * pose.c * pose.v or pose:endTop(pose.D)
+        keep = SeeThrough.take(bb, ox + math.floor(pose.xl), oy + math.floor(top),
+                               math.ceil(pose.xr - pose.xl), math.ceil(pose.below + pose.t - top))
     end
     for _, name in ipairs({ "top", "ends", "front" }) do
         local part = parts[name]
-        if part then
+        if part and part.buf then
             local buf = part.buf
             for _, r in ipairs(part.runs) do
                 if see and bb.alphablitFrom then
@@ -1322,6 +2003,13 @@ function Stack:_paintTurned(bb, x, y, i, pose, night, see)
                 else
                     bb:blitFrom(buf, ox + r.dx, oy + r.dy, r.sx, r.sy, r.w, r.h)
                 end
+            end
+        elseif part and part.tone then
+            for _, r in ipairs(part.runs) do
+                bb:paintRectRGB32(ox + r.dx, oy + r.dy, r.w, r.h, part.tone)
+            end
+            for _, r in ipairs(part.edges) do
+                bb:paintRectRGB32(ox + r.dx, oy + r.dy, r.w, r.h, part.edge)
             end
         end
     end
@@ -1359,6 +2047,7 @@ function Stack:_paintBand(bb, x, y, night)
 end
 
 Stack._mapFace, Stack._faceKey, Stack._frontArt, Stack._relief = _mapFace, _faceKey, _frontArt, relief
+Stack._faceShear, Stack._faceEdges, Stack._twistEnds = _faceShear, _faceEdges, _twistEnds
 
 function Stack:free()
     self:_dropBuilt()

@@ -38,7 +38,8 @@ skip_reason() {
 # Suites that drive REAL SQLite or KOReader's lfs (stubbing a database would
 # only assert my own assumptions back at me), so they need KOReader's luajit
 # and its ffi/loadlib shim: the book facts, OPDS and ornament deck stores, the
-# MangaDex stores and the MangaDex cache prune. They run under KOReader's
+# MangaDex stores and the MangaDex cache prune; and the leaning render
+# against KOReader's own blitbuffer. They run under KOReader's
 # luajit when it is installed ($KOREADER_LUAJIT, default the AUR/desktop
 # path), so the local gate and a release run them; without it they are named
 # as skipped out loud (each also self-skips, but a silent "ok" is worse than
@@ -49,7 +50,7 @@ needs_koreader() {
     case "$1" in
         _test_opds_db.lua|_test_book_facts_db.lua|_test_ornament_decks_db.lua|\
         _test_mangadex_db.lua|_test_mangadex_prune.lua|_test_reading_time_db.lua|\
-        _test_scale_nearest.lua|_test_spine_row_doubling.lua) return 0;;
+        _test_lean_render_ko.lua|_test_scale_nearest.lua|_test_spine_row_doubling.lua) return 0;;
         *)                          return 1;;
     esac
 }

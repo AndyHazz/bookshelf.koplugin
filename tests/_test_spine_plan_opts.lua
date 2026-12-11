@@ -32,7 +32,7 @@ end
 
 local SHARED = { "content_w", "row_h", "gap", "group_gap", "face_out",
                  "face_recent_set", "thickness_pct", "same_size", "hang_gap", "book_binding", "series_bindings",
-                 "series_box_style", "text_scale" }
+                 "series_box_style", "text_scale", "lean" }
 
 -- ── the helper, run for real ───────────────────────────────────────────────
 
@@ -61,6 +61,8 @@ local base = assert(load("return function(self, " .. args .. ")\n" .. body .. "\
 local seen_recent_list
 local shelf = {
     _spineFaceOut    = function() return "favorites" end,
+    -- Leaning books take room: false is a choice, as face_out's is.
+    _spineLean       = function() return false end,
     _spineFaceRecent = function(_s, list) seen_recent_list = list; return { list = list } end,
     _chipListValue   = function(_s, key) return key == "spine_thickness_pct" and 120 or nil end,
     _layoutPrimitives = function() return 16, "second value" end,
@@ -97,6 +99,7 @@ t.test("the rest are read, not invented", function()
     eq(o.gap, 0)
     eq(o.group_gap, 24)
     eq(o.face_out, "favorites")
+    eq(o.lean, false)
     eq(o.thickness_pct, 120)
     -- A hanging piece's room includes the row gap above it: the layout's,
     -- so both passes size hanging pieces alike.
@@ -121,8 +124,9 @@ local function planCall(fname)
     return b, b:sub(1, at - 1)
 end
 
--- (_spineFirstsOf is the plan behind _spinePageFirsts.)
-for _i, fname in ipairs({ "_buildSpineRows", "_spineFirstsOf" }) do
+-- (_spineFirstsOf is the plan behind _spinePageFirsts; _spinePagePlan the
+-- one behind the render, _buildSpineRows, and the follow, _spineFollowPage.)
+for _i, fname in ipairs({ "_spinePagePlan", "_spineFirstsOf" }) do
     t.test(fname .. " builds its options from _spinePlanBase", function()
         local b = planCall(fname)
         assert(b:find("self:_spinePlanBase(", 1, true),
@@ -144,7 +148,7 @@ for _i, fname in ipairs({ "_buildSpineRows", "_spineFirstsOf" }) do
 end
 
 t.test("the render adds only its row count, where it resumes, and its page", function()
-    local b = planCall("_buildSpineRows")
+    local b = planCall("_spinePagePlan")
     assert(b:find("opts.n_rows     = n_rows", 1, true), "the render's row count")
     assert(b:find("opts.skip       = self:_spineSkip()", 1, true), "where it resumes")
     assert(b:find("opts.page_index = self.page", 1, true), "which page it is")
@@ -158,9 +162,96 @@ t.test("pagination adds an unbounded plan, how it is cut, and no balancing", fun
 end)
 
 t.test("the render's row widget uses the same book gap the plan did", function()
-    local b = planCall("_buildSpineRows")
+    local _a, b = fnBody("_buildSpineRows")
+    assert(b, "_buildSpineRows moved")
     assert(b:find("local gap = opts.gap", 1, true),
         "the row widget computes its own gap, a second source for one number")
+end)
+
+t.test("the render and the follow plan a page only through _spinePagePlan", function()
+    for _i, fname in ipairs({ "_buildSpineRows", "_spineFollowPage" }) do
+        local _a, b = fnBody(fname)
+        assert(b, fname .. " moved")
+        assert(not b:find("SpineShelf.plan(", 1, true), fname .. " plans a page with options of its own")
+        assert(b:find("_spinePagePlan(", 1, true), fname .. " does not plan through _spinePagePlan")
+    end
+    -- The rows build takes the plan as it is: no option of its own on top.
+    local _a, b = fnBody("_buildSpineRows")
+    local code = b:gsub("%-%-[^\n]*", "")
+    for _j, k in ipairs(SHARED) do
+        assert(not code:find("opts%." .. k .. "%s*="), "_buildSpineRows overrides the shared " .. k)
+    end
+end)
+
+
+-- ── Untidy shelf > Twisted stacks: paint only ──────────────────────────────
+-- A twist moves no book along the row, so pagination never plans with it:
+-- the render asks once a page and hands every row it, as the Shelf module
+-- hands its own rows the shelf's choice.
+
+-- realTwistFor() -> SpineShelf.twistFor as written, run alone.
+local function realTwistFor() return helpers.realSpineShelfFn("twistFor") end
+
+t.test("_spineTwistStacks asks the shelf's Twisted stacks", function()
+    local args, b = fnBody("_spineTwistStacks")
+    assert(b, "BookshelfWidget:_spineTwistStacks is missing")
+    local tabs = {
+        stacks = { id = "stacks", spine_untidy = "stacks" },
+        lean   = { id = "lean", spine_untidy = "lean" },
+        both   = { id = "both", spine_untidy = "both" },
+    }
+    local TabModel = { getById = function(id) return tabs[id] end }
+    local SS_ = { twistFor = realTwistFor() }
+    local fn = assert(load("return function(self" .. (args ~= "" and ", " .. args or "") .. ")\n"
+        .. b .. "\nend", "_spineTwistStacks", "t", {
+        require = function(name)
+            if name == "lib/bookshelf_tab_model" then return TabModel end
+            assert(name == "lib/bookshelf_spine_shelf", "unexpected require " .. name)
+            return SS_
+        end,
+    }))()
+    local function on(chip, boxed, arranging)
+        return fn({ chip = chip, _arranging = arranging,
+                    _inBoxSet = function() return boxed == true end })
+    end
+    eq(on("stacks"), true)
+    eq(on("both"), true)
+    eq(on("lean"), false, "a lean-only shelf twists its stacks")
+    eq(on("gone"), false, "no such shelf")
+    eq(on("stacks", true), false, "inside a box set")
+    eq(on("stacks", false, true), true, "twists stay while arranging: paint only, taps follow")
+end)
+
+t.test("the render asks for Twisted stacks once and hands every row it", function()
+    local _a, b = fnBody("_buildSpineRows")
+    local code = b:gsub("%-%-[^\n]*", "")
+    local n = 0
+    for _ in code:gmatch("self:_spineTwistStacks%(%)") do n = n + 1 end
+    eq(n, 1, "asked other than once a page")
+    local loop = code:find("for r = 1, n_rows do", 1, true)
+    assert(loop, "the row loop moved")
+    assert(code:find("self:_spineTwistStacks()", 1, true) < loop, "asked inside the row loop")
+    local var = code:match("local%s+([%w_]+)%s*=%s*self:_spineTwistStacks%(%)")
+    assert(var, "the answer is not kept in a local")
+    local call = code:match("SpineShelf%.rowWidget(%b{})", loop)
+    assert(call, "no rowWidget call in the row loop")
+    assert(call:find("[{,%s]twist_stacks%s*=%s*" .. var .. "%s*[,}]"), "the rows are not handed twist_stacks")
+end)
+
+t.test("a Shelf module's rows twist as the shelf's own do", function()
+    local card = io.open("micromodules/shelf.lua"):read("*a")
+    local body = assert(card:match("\nlocal function spineBody%(.-\nend\n"), "spineBody moved")
+    local code = body:gsub("%-%-[^\n]*", "")
+    local call = code:match("SpineShelf%.rowWidget(%b{})")
+    assert(call, "the module builds no spine rows")
+    assert(call:find("[{,%s]twist_stacks%s*=%s*SpineShelf%.twistFor%(tab%)%s*[,}]"),
+           "the module's rows are not handed the shelf's Twisted stacks")
+end)
+
+t.test("pagination never plans with twists", function()
+    local _a, b = fnBody("_spinePlanBase")
+    assert(b, "_spinePlanBase moved")
+    assert(not b:find("twist", 1, true), "_spinePlanBase plans with twisted stacks")
 end)
 
 t.done()

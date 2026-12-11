@@ -54,6 +54,7 @@ package.loaded["lib/bookshelf_book_repository"] = {
 }
 package.loaded["lib/bookshelf_chip_editor"] = {
     sourceSortDefaults = function() return { { key = "collection_order", reverse = false } } end,
+    editTab = function() end,
 }
 
 local tabs, saves
@@ -564,7 +565,7 @@ t.test("arranging a book: a tap on a pinned piece opens that piece's menu", func
 end)
 
 t.test("a piece's menu: a tap on a book Arrange can open on picks that book up", function()
-    local menu = MSRC:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
+    local menu = MSRC:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
     assert(menu, "_spineModuleMenu moved")
     local tap = menu:match("local function onTapOther%(ges%)(.-)\n    end\n")
     assert(tap, "from a piece's menu there is no way to a book but closing it")
@@ -579,7 +580,7 @@ t.test("a piece's menu: a tap on a book Arrange can open on picks that book up",
 end)
 
 t.test("the two menus are laid out alike: move first, then what else it can do", function()
-    local menu = MSRC:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
+    local menu = MSRC:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
     local page = menu:match("local function page%(%)(.-)\n    end\n    d = require")
     assert(page, "the piece menu's page moved")
     local move = page:find('{ type = "chips", fill = true, items = {', 1, true)
@@ -928,6 +929,22 @@ t.test("_arrangeShelf opens Arrange on the book picked out, else the first on th
     eq(self:_arrangeShelf(), nil, "covers or a list: nothing to arrange")
 end)
 
+-- press(pg, text): a menu page's button, found by its words (a chip's text
+-- or a strip action's label), pressed.
+local function press(pg, text)
+    for _i, s in ipairs(pg.strip or {}) do
+        for _j, a in ipairs(s.actions or {}) do
+            if a.label == text then return a.callback() end
+        end
+    end
+    for _i, b in ipairs(pg.blocks or {}) do
+        for _j, it in ipairs(b.items or {}) do
+            if it.text == text then return it.callback() end
+        end
+    end
+    error("no button " .. text)
+end
+
 -- Arrange opened for real: the dialog hands back what it was given, and a
 -- stand-in for it takes the gestures. Every book on the page has a slot 100
 -- wide, side by side; a tap that reaches the dialog's own handler closes it.
@@ -935,7 +952,8 @@ local function openArrange(self, book, page)
     local spec
     local d = { refreshed = 0 }
     function d:refresh() self.refreshed = self.refreshed + 1 end
-    function d:_dismiss() self.dismissed = true end
+    -- As lib/bookshelf_page_dialog closes it from within (PageDialog:_dismiss).
+    function d:_dismiss() self.dismissed = true; if spec.on_close then spec.on_close() end end
     function d.handleEvent() return "dialog" end
     package.loaded["lib/bookshelf_page_dialog"] = { show = function(sp) spec = sp; return d end }
     package.loaded["lib/bookshelf_module_grid_session"] = {
@@ -961,6 +979,9 @@ local function openArrange(self, book, page)
     end
     function m.strip() return spec.page().strip[1].text end
     function m.title() return spec.title() end
+    -- As lib/bookshelf_page_dialog closes it.
+    function m.close() spec.on_close() end
+    function m.press(text) return press(spec.page(), text) end
     -- A gesture on the slot of the k-th thing on the page.
     function m.on(ges, k, dir)
         local pos = { x = (k - 1) * 100 + 50, y = 50 }
@@ -982,6 +1003,1034 @@ t.test("Arrange on a sorted shelf: the looks and an ornament, nothing that moves
     self._drilldown_path = { { kind = "author" } }
     m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" } })
     eq(m.texts(), "Face out,Lay flat")
+end)
+
+-- Untidy shelf > Leaning books: the books stand upright while one is
+-- arranged among them, and lean again once it is put down.
+t.test("arranging a book stands the shelf's books up; closing leans them again", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    local lean_on = true
+    self._spineLean = function(s) return lean_on and not s._arranging end
+    local m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" }, { filepath = "B" } })
+    eq(self._arranging, true, "the books lean while one is moved among them")
+    eq(self.swapped, 1, "the shelf was not drawn again upright")
+    -- Put down by something else meanwhile: the shelf still leans again.
+    self._tap_selected_fp = nil
+    m.close()
+    eq(self._arranging, nil)
+    eq(self.swapped, 2, "the books stay upright after Arrange closed")
+    -- A shelf whose books do not lean has nothing to draw again for it.
+    lean_on = false
+    m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" }, { filepath = "B" } })
+    self._tap_selected_fp = nil
+    m.close()
+    eq(self.swapped, 3, "drawn again for nothing")
+end)
+
+-- Every way out of Arrange puts the book down alike (_arrangeClose): the
+-- dialog closing itself (a tap outside, X, Back: on_close) or one of its
+-- buttons closing it. A leaning shelf's books lean again, in one redraw.
+-- leanShelf(opts) -> a shelf whose books lean, and a record of each redraw
+-- (draws: "up" or "lean", as the books were drawn in it).
+local function leanShelf(opts)
+    local self = shelf(opts)
+    self._drilldown_path = {}
+    local st = { lean = true, draws = {} }
+    self._spineLean = function(s) return st.lean and not s._arranging end
+    self._swapShelvesInPlace = function(s) st.draws[#st.draws + 1] = s:_spineLean() and "lean" or "up" end
+    self._showBookDetail = function() end
+    function st.drawn() return table.concat(st.draws, " ") end
+    return self, st
+end
+local AB = { { filepath = "A", title = "A" }, { filepath = "B", title = "B" } }
+
+t.test("_arrangeOpen and _arrangeClose: a redraw only when the books change how they stand", function()
+    local self, st = leanShelf({})
+    eq(self:_arrangeOpen(), true, "leaning books not stood up")
+    eq(self:_arrangeOpen(), false, "the other Arrange menu opening stood them up again")
+    eq(self:_arrangeClose(), true, "the books not leant again")
+    eq(self:_arrangeClose(), false, "put down twice: drawn again for nothing")
+    st.lean = false
+    eq(self:_arrangeOpen(), false)
+    eq(self:_arrangeClose(), false)
+    eq(self._arranging, nil)
+end)
+
+t.test("Arrange left by Remove from collection: one redraw, and the books lean again", function()
+    local self, st = leanShelf({})
+    local m = openArrange(self, { filepath = "B", title = "B" }, AB)
+    eq(st.drawn(), "up")
+    m.press("Remove from collection")
+    eq(has("B"), false, "the book stayed in the collection")
+    eq(self._arranging, nil, "the shelf plans its books upright from now on")
+    eq(st.drawn(), "up lean", "drawn twice, or left upright")
+end)
+
+t.test("Arrange left by Edit shelf or Edit: the books lean again, drawn only if they lean", function()
+    for _i, button in ipairs({ "Edit shelf", "Edit" }) do
+        local self, st = leanShelf({})
+        local m = openArrange(self, { filepath = "B", title = "B" }, AB)
+        m.press(button)
+        eq(self._arranging, nil, button .. ": the shelf plans its books upright from now on")
+        eq(st.drawn(), "up lean", button)
+        -- A shelf whose books stand: nothing to draw again for it.
+        self, st = leanShelf({})
+        st.lean = false
+        m = openArrange(self, { filepath = "B", title = "B" }, AB)
+        m.press(button)
+        eq(self._arranging, nil, button)
+        eq(st.drawn(), "up", button .. ": drawn again for nothing")
+    end
+end)
+
+t.test("Arrange handing over to a piece's menu keeps the books upright", function()
+    local self, st = leanShelf({})
+    local at_open
+    self._shelfPieceAt = function(_s, pos) if pos.x >= 200 then return { id = "p1" } end end
+    self._spineModuleMenu = function(s) at_open = s._arranging; return {} end
+    local m = openArrange(self, { filepath = "B", title = "B" }, AB)
+    eq(m.on("tap", 3), true, "the piece's menu did not open")
+    eq(at_open, true, "the piece's menu opened on a shelf leaning again")
+    eq(self._arranging, true)
+    eq(self._tap_selected_fp, nil, "the book was not put down")
+    eq(st.drawn(), "up up", "the books leaned between the two menus")
+    -- A piece whose menu does not open after all: Arrange is left.
+    self, st = leanShelf({})
+    self._shelfPieceAt = function(_s, pos) if pos.x >= 200 then return { id = "p1" } end end
+    self._spineModuleMenu = function() return nil end
+    m = openArrange(self, { filepath = "B", title = "B" }, AB)
+    m.on("tap", 3)
+    eq(self._arranging, nil, "the books stay upright with no menu open")
+    eq(st.draws[#st.draws], "lean")
+end)
+
+-- The real methods (lib/bookshelf_widget.lua), each as a method of the
+-- shelf here.
+local function method(name, args)
+    local body = MSRC:match("\nfunction BookshelfWidget:" .. name .. "%(" .. args:gsub("%W", "%%%0") .. "%)\n(.-)\nend\n")
+    assert(body, name .. " moved")
+    local code = "local self" .. (args ~= "" and (", " .. args) or "") .. " = ...\n" .. body
+    local env = setmetatable({}, { __index = _G })
+    local f
+    if _G.setfenv then f = assert(loadstring(code, name)); setfenv(f, env)
+    else f = assert(load(code, name, "t", env)) end
+    return f
+end
+local REAL = {
+    _spineStep             = method("_spineStep", "direction"),
+    _setSpineCursor        = method("_setSpineCursor", "cursor, skip"),
+    _spineSkip             = method("_spineSkip", ""),
+    _spineFollowPage       = method("_spineFollowPage",
+        "items, all_items, total_hint, view, content_w, shelf_h, n_rows, turning, ahead"),
+    _composeFollowing      = method("_composeFollowing", "follow, compose"),
+    _spineModuleOnPage     = method("_spineModuleOnPage", "id"),
+    _spineModulePageStart  = method("_spineModulePageStart", "id"),
+    _planPageBooks         = method("_planPageBooks", "plan"),
+}
+
+-- A pinned piece's Arrange menu (lib/bookshelf_widget.lua), run for real:
+-- the modules it asks for are stand-ins, and each dialog shown is one of
+-- its own, closing as lib/bookshelf_page_dialog does.
+local pieceMenu
+do
+    local body = MSRC:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
+    assert(body, "_spineModuleMenu moved")
+    local env = setmetatable({
+        UIManager = { close = function() end, show = function() end, setDirty = function() end,
+                      nextTick = function(_u, fn) fn() end },
+        Screen = { getWidth = function() return 600 end, scaleBySize = function(_s, n) return n end },
+        _ = function(s) return s end,
+    }, { __index = _G })
+    local code = "local self, entry, how = ...\n" .. body
+    if _G.setfenv then pieceMenu = assert(loadstring(code, "_spineModuleMenu")); setfenv(pieceMenu, env)
+    else pieceMenu = assert(load(code, "_spineModuleMenu", "t", env)) end
+end
+local function piece(id, after) return { id = id, module = "ornament", ornament = "x/Cup.png", after = after } end
+local shown
+-- withPieceMenu(fn): fn run with the piece menu's modules stood in, put
+-- back after.
+local function withPieceMenu(fn)
+    local stand = {
+        ["lib/bookshelf_start_menu_modules"] = { get = function() return { title = "Ornament" } end,
+                                                 notifyRemoved = function() end },
+        ["lib/bookshelf_hero_modules"] = {},
+        ["lib/bookshelf_module_card"] = { rows = function() return {} end },
+        ["lib/bookshelf_module_grid_session"] = { PAGE_PREV = "pp", PAGE_NEXT = "pn", CHEV_LEFT = "<", CHEV_RIGHT = ">" },
+        ["lib/bookshelf_ornaments"] = { listAll = function() return { { name = "x/Cup.png" } } end,
+                                        displayName = function() return "Cup" end },
+        ["lib/bookshelf_ornament_menu"] = { show = function() end },
+        ["lib/bookshelf_page_dialog"] = { show = function(sp)
+            local d = { spec = sp }
+            function d:refresh() end
+            function d:_dismiss() if sp.on_close then sp.on_close() end end
+            function d.handleEvent() return "dialog" end
+            shown[#shown + 1] = d
+            return d
+        end },
+    }
+    local old = {}
+    for k, v in pairs(stand) do old[k] = package.loaded[k]; package.loaded[k] = v end
+    shown = {}
+    local ok, err = pcall(fn)
+    for k in pairs(stand) do package.loaded[k] = old[k] end
+    if not ok then error(err, 0) end
+end
+-- tapAt(d, k): a tap on the slot of the k-th thing on the page, as openArrange's.
+local function tapAt(d, k)
+    local pos = { x = (k - 1) * 100 + 50, y = 50 }
+    function pos.intersectWith(p, r) return r ~= nil and p.x >= r.x and p.x < r.x + r.w and p.y >= r.y and p.y < r.y + r.h end
+    return d:handleEvent({ handler = "onGesture", args = { { ges = "tap", pos = pos } } })
+end
+-- pieceShelf(lean) -> a leaning shelf (or one whose books stand) with two
+-- pinned pieces, p1 drawn in the third slot and p2 in the fourth, and its record.
+local function pieceShelf(lean)
+    local self, st = leanShelf({ mods = { piece("p1", 2), piece("p2", 3) } })
+    st.lean = lean
+    self._spineModulePageMove = function() return nil end
+    self._spineModuleMenu = pieceMenu
+    self._spineModuleOnPage = REAL._spineModuleOnPage
+    self._spineModulePageStart = REAL._spineModulePageStart
+    self._shelfPieceAt = function(_s, pos)
+        if pos.x >= 300 then return piece("p2", 3) elseif pos.x >= 200 then return piece("p1", 2) end
+    end
+    return self, st
+end
+
+t.test("a piece's Arrange menu stands the books up too, and every way out leans them again", function()
+    withPieceMenu(function()
+        local self, st = pieceShelf(true)
+        assert(self:_spineModuleMenu(piece("p1", 2)), "the piece's menu did not open")
+        eq(self._arranging, true, "the books lean while a piece is moved among them")
+        eq(st.drawn(), "up", "the shelf was not drawn again upright")
+        -- Another piece's menu from this one: the books stay as they are.
+        eq(tapAt(shown[1], 4), true, "the other piece's menu did not open")
+        eq(#shown, 2)
+        eq(self._arranging, true)
+        eq(st.drawn(), "up", "drawn again between two pieces' menus")
+        -- A tap outside, X or Back.
+        shown[2]:_dismiss()
+        eq(self._arranging, nil)
+        eq(st.drawn(), "up lean")
+        -- A shelf whose books stand: nothing to draw again, either way.
+        self, st = pieceShelf(false)
+        self:_spineModuleMenu(piece("p1", 2))
+        shown[#shown]:_dismiss()
+        eq(self._arranging, nil)
+        eq(st.drawn(), "", "drawn again for nothing")
+        -- Edit shelf, and Edit: the ornament's own menu, which is no Arrange
+        -- menu (its X never comes back here).
+        for _i, button in ipairs({ "Edit shelf", "Edit" }) do
+            self, st = pieceShelf(true)
+            self:_spineModuleMenu(piece("p1", 2))
+            press(shown[#shown].spec.page(), button)
+            eq(self._arranging, nil, button .. ": the shelf plans its books upright from now on")
+            eq(st.drawn(), "up lean", button)
+        end
+    end)
+end)
+
+t.test("a piece's menu: Remove ornament leans the books again in the one redraw it has", function()
+    withPieceMenu(function()
+        local self, st = pieceShelf(true)
+        -- As lib/bookshelf_widget: the list rewritten, then the shelf drawn again.
+        self._changeShelfModule = function(s, id, fn)
+            local l = tabs[2].shelf_modules
+            for i, m in ipairs(l) do if m.id == id then fn(l, i); break end end
+            s:_swapShelvesInPlace()
+        end
+        self:_spineModuleMenu(piece("p1", 2))
+        press(shown[1].spec.page(), "Remove ornament")
+        eq(#tabs[2].shelf_modules, 1, "the piece is still pinned")
+        eq(self._arranging, nil)
+        eq(st.drawn(), "up lean", "drawn twice, or upright")
+    end)
+end)
+
+-- The controller's ruling: from a book's Arrange menu to a piece's and back
+-- the shelf is not planned again leaning in between, so its books do not
+-- shift under the reader twice.
+t.test("book menu > piece menu > book menu: the books stay upright all the way", function()
+    withPieceMenu(function()
+        local self, st = pieceShelf(true)
+        local m = openArrange(self, { filepath = "B", title = "B" }, AB)
+        package.loaded["lib/bookshelf_page_dialog"] = { show = function(sp)
+            local d = { spec = sp }
+            function d:refresh() end
+            function d:_dismiss() if sp.on_close then sp.on_close() end end
+            function d.handleEvent() return "dialog" end
+            shown[#shown + 1] = d
+            return d
+        end }
+        eq(m.on("tap", 3), true, "the piece's menu did not open")
+        eq(#shown, 1)
+        eq(self._arranging, true)
+        -- A tap on a book: its Arrange menu, that book picked up.
+        eq(tapAt(shown[1], 1), true, "the book's Arrange menu did not open")
+        eq(#shown, 2)
+        eq(self._tap_selected_fp, "A")
+        eq(self._arranging, true)
+        eq(st.drawn(), "up up up", "the books leaned between the menus")
+        -- Closed at last: one redraw, the book put down and the books leaning.
+        shown[2]:_dismiss()
+        eq(self._arranging, nil)
+        eq(st.drawn(), "up up up lean")
+    end)
+end)
+
+-- Untidy shelf > Leaning books: a leaning page holds fewer books than the
+-- same page with them standing, as they stand while Arrange is open. A book
+-- or piece set down in one of the places only the standing page has is over
+-- the page's end once the books lean again: the page follows it there, in
+-- the one compose that leans them (_spineFollowPage), not in a second one.
+
+-- composeShelf(spec) -> a leaning shelf whose every compose is counted, and
+-- its record. Its list is spec.names (default A to F; "pN" a pinned piece,
+-- spec.mods its modules), and a page holds spec.per of it, standing (up)
+-- or leaning (default 3 and 2): standing A B C | D E F, leaning A B | C D |
+-- E F. A compose is _swapShelvesInPlace as lib/bookshelf_widget runs it: the
+-- list fetched, the page cut at the cursor, the REAL follow hook, then the
+-- page planned (the hook's plan taken when it hands one over) and what the
+-- rows build leaves behind written. spec.window: the list comes back as a
+-- window from the cursor to its end (Spines search results past page 1),
+-- with spec.total as the source's count. spec.live: the list is made again
+-- at each fetch from the collection's books and the shelf's modules as they
+-- now stand (ShelfModules.insertItems), so a move or a new piece shows. A
+-- module that is not a pinned piece takes its width (w) of a page's places.
+-- st counts composes, fetches, page plans, page maps (and whether the books
+-- leaned for each), full rebuilds, and the list fetches made outside a
+-- compose (cached); st.per can be changed (a look widening a book).
+local function composeShelf(spec)
+    spec = spec or {}
+    local names = spec.names or { "A", "B", "C", "D", "E", "F" }
+    local books, list = {}, {}
+    for i, n in ipairs(names) do
+        if n:match("^p%d") then
+            for _j, m in ipairs(spec.mods or {}) do if m.id == n then list[i] = { shelf_module = m } end end
+        else
+            list[i] = { filepath = n, title = n }
+            books[#books + 1] = n
+        end
+    end
+    local self, st = leanShelf({ books = books, mods = spec.mods })
+    for k, f in pairs(REAL) do self[k] = f end
+    st.lean = spec.lean ~= false
+    local per = spec.per or { up = 3, lean = 2 }
+    st.per = per
+    local VIEW = spec.live and 100 or #list
+    st.list = list
+    local book_of = {}
+    for _i, it in ipairs(list) do if it.filepath then book_of[it.filepath] = it end end
+    local function relist()
+        local items = {}
+        for i, n in ipairs(coll) do
+            book_of[n] = book_of[n] or { filepath = n, title = n }
+            items[i] = book_of[n]
+        end
+        local now = require("lib/bookshelf_shelf_modules").insertItems(items, tabs[2].shelf_modules)
+        for i = #list, 1, -1 do list[i] = nil end
+        for i, it in ipairs(now) do list[i] = it end
+        self._total_items = #list
+    end
+    -- What a page holds from items[from]: as many as fill its places.
+    local function cost(it)
+        local m = it.shelf_module
+        return (m and m.module ~= "ornament") and math.max(1, tonumber(m.w) or 1) or 1
+    end
+    local function fit(items, from, n)
+        local used, k = 0, 0
+        for i = from, #items do
+            local c = cost(items[i])
+            if k > 0 and used + c > n then break end
+            used, k = used + c, k + 1
+        end
+        return k
+    end
+    function st.reset()
+        st.composes, st.fetches, st.plans, st.maps, st.rebuilt, st.cached = 0, 0, 0, 0, 0, 0
+        st.map_lean, st.draws, st.follows = {}, {}, {}
+    end
+    self._cursor = spec.cursor or 1
+    self._total_items = spec.total or #list
+    self._viewSize = function() return VIEW end
+    self._isSpineMode = function() return true end
+    self._syncPageFromCursor = function(s) s.page = s._cursor end
+    self._askDirections = function() end
+    self._takeFetchedPage = function(s, all, hint, view)
+        s:_syncPageFromCursor()
+        local items = {}
+        if hint then
+            items = all
+        else
+            for i = 0, (view or VIEW) - 1 do items[i + 1] = all[s._cursor + i] end
+        end
+        s._page_items = items
+        return items
+    end
+    local function window(s)
+        local w = {}
+        for i = s._cursor, #list do w[#w + 1] = list[i] end
+        return w
+    end
+    -- The list as the shelf fetches it. A compose fetches it once; anything
+    -- else that does (the edge rule's in _curatedShow) is counted apart.
+    local function fetch(s)
+        if spec.live then relist() end
+        if spec.window then return window(s), spec.total or #list end
+        return list, nil
+    end
+    self._spineCachedFetch = function(s)
+        st.cached = st.cached + 1
+        return fetch(s)
+    end
+    self._spinePagePlan = function(s, items)
+        st.plans = st.plans + 1
+        local n = fit(items, 1, per[s:_spineLean() and "lean" or "up"])
+        local entries = {}
+        for i = 1, math.min(n, #items) do
+            entries[i] = { book = items[i], shelf_module = items[i].shelf_module }
+        end
+        return { entries = entries, rows = { { first = 1, last = #entries } }, shown = #entries,
+                 next_item = items[n + 1] and (n + 1) or nil, next_skip = 0 }, { gap = 0 }
+    end
+    self._spinePageFirsts = function(s, build)
+        if build then
+            st.maps = st.maps + 1
+            st.map_lean[#st.map_lean + 1] = s:_spineLean()
+        end
+        local n, out, c = per[s:_spineLean() and "lean" or "up"], {}, 1
+        while c <= #list do
+            out[#out + 1] = c
+            c = c + math.max(1, fit(list, c, n))
+        end
+        return out
+    end
+    self._swapShelvesInPlace = function(s)
+        st.composes = st.composes + 1
+        st.follows[#st.follows + 1] = s._spine_follow or false
+        st.draws[#st.draws + 1] = s:_spineLean() and "lean" or "up"
+        st.fetches = st.fetches + 1
+        local all, hint = fetch(s)
+        local items = s:_takeFetchedPage(all, hint, VIEW)
+        items = s:_spineFollowPage(items, all, hint, VIEW, 600, 100, 2, false, false)
+        local h = s._spine_plan_handoff
+        s._spine_plan_handoff = nil
+        local plan
+        if h and h.items == items and h.cursor == s._cursor and h.skip == s:_spineSkip()
+                and h.page == s.page then
+            plan = h.plan
+        else
+            plan = s:_spinePagePlan(items, 600, 100, 2)
+        end
+        s._spine_shown = plan.shown
+        s._spine_next_item, s._spine_next_skip = plan.next_item, plan.next_skip or 0
+        s._spine_page_books = (s:_planPageBooks(plan))
+    end
+    -- A whole rebuild (as the old followers made) is counted apart.
+    self._rebuild = function(s)
+        st.rebuilt = st.rebuilt + 1
+        s:_swapShelvesInPlace()
+    end
+    self._shelfModuleOwner = function(s) return { refresh = function() s:_swapShelvesInPlace() end } end
+    self._spineModuleMenu = pieceMenu
+    self._spineModulePageMove = function() return nil end
+    self._shelfPieceAt = function() return nil end
+    st.reset()
+    self:_swapShelvesInPlace()       -- the page on screen
+    st.reset()
+    return self, st
+end
+local function hist(self)
+    local h = self._spine_hist and self._spine_hist[#self._spine_hist]
+    return h and (h.c .. ":" .. h.s) or "-"
+end
+local function bookOf(st, fp) for _i, it in ipairs(st.list) do if it.filepath == fp then return it end end end
+-- arrangeOn(self, st, fp) -> Arrange opened on that book, and the counts
+-- started afresh.
+local function arrangeOn(self, st, fp)
+    local m = openArrange(self, bookOf(st, fp), self._spine_page_books)
+    assert(m, "Arrange did not open")
+    eq(st.composes, 1, "Arrange opened in other than one compose")
+    eq(st.drawn(), "up")
+    eq(st.maps, 0)
+    assert(self:_bookOnPage(fp), fp .. " is not on the standing page")
+    st.reset()
+    return m
+end
+
+-- 1-4
+t.test("Arrange opens on a leaning shelf: one compose, standing", function()
+    local self, st = composeShelf()
+    arrangeOn(self, st, "B")
+end)
+
+t.test("Arrange closes on a book the leaning page holds: one compose, cursor kept", function()
+    local self, st = composeShelf()
+    local m = arrangeOn(self, st, "B")
+    m.close()
+    eq(st.composes, 1)
+    eq(st.plans, 1, "the page was planned again after the follow's plan")
+    eq(self._cursor, 1)
+    eq(self:_spineSkip(), 0)
+    eq(#(self._spine_hist or {}), 0, "a page that stayed was pushed onto the history")
+    eq(st.drawn(), "lean")
+end)
+
+t.test("Arrange closes on a book over the leaning page's end: one compose, on its page", function()
+    local self, st = composeShelf()
+    local m = arrangeOn(self, st, "C")
+    m.close()
+    eq(st.composes, 1, "the shelf was composed again to follow the book")
+    eq(st.fetches, 1)
+    eq(st.cached, 0, "the list was fetched outside the compose")
+    eq(st.plans, 2)
+    eq(st.maps, 0)
+    eq(self._cursor, 3)
+    eq(hist(self), "1:0", "a back swipe does not return to the page left")
+    assert(self:_bookOnPage("C"), "the book set down is off the page")
+    eq(st.drawn(), "lean")
+end)
+
+t.test("Arrange closes on a book two pages over the leaning page's end: still one compose", function()
+    local self, st = composeShelf({ per = { up = 5, lean = 2 } })
+    local m = arrangeOn(self, st, "E")
+    m.close()
+    eq(st.composes, 1)
+    eq(st.plans, 3)
+    eq(st.maps, 0)
+    eq(self._cursor, 5)
+    assert(self:_bookOnPage("E"), "the book set down is off the page")
+end)
+
+-- 5-6
+t.test("Edit shelf and Edit, the book over the end: one compose, then the editor", function()
+    for _i, button in ipairs({ "Edit shelf", "Edit" }) do
+        local self, st = composeShelf()
+        local at
+        local real = package.loaded["lib/bookshelf_chip_editor"].editTab
+        package.loaded["lib/bookshelf_chip_editor"].editTab = function() at = st.composes end
+        self._showBookDetail = function() at = st.composes end
+        local m = arrangeOn(self, st, "C")
+        m.press(button)
+        package.loaded["lib/bookshelf_chip_editor"].editTab = real
+        eq(st.composes, 1, button)
+        eq(self._cursor, 3, button .. " left the book off the page")
+        eq(at, 1, button .. ": the editor opened before the shelf was drawn")
+    end
+end)
+
+t.test("Remove from collection: one compose, nothing followed", function()
+    local self, st = composeShelf()
+    local m = arrangeOn(self, st, "C")
+    m.press("Remove from collection")
+    eq(st.composes, 1)
+    eq(st.plans, 1)
+    eq(st.follows[1], false, "a book taken off the shelf was followed")
+    eq(self._cursor, 1)
+end)
+
+-- 7
+t.test("search results past page 1: the fallen book is followed inside the window", function()
+    -- A window from the cursor to the list's end, as Spines search results
+    -- come back past page 1: D E F standing, D E leaning.
+    local self, st = composeShelf({ window = true, cursor = 4, total = 6 })
+    local m = arrangeOn(self, st, "F")
+    m.close()
+    eq(st.composes, 1)
+    eq(st.fetches, 1)
+    eq(st.cached, 0, "the follow fetched the window again")
+    eq(self._cursor, 6, "the book was not followed forward")
+    eq(hist(self), "4:0")
+    assert(self:_bookOnPage("F"), "the book set down is off the page")
+    -- A window that stops short of the list's end is not followed.
+    self, st = composeShelf({ window = true, cursor = 4, total = 9 })
+    m = arrangeOn(self, st, "F")
+    m.close()
+    eq(st.composes, 1)
+    eq(self._cursor, 4)
+    eq(#(self._spine_hist or {}), 0)
+end)
+
+-- 8-11: a pinned piece's menu. A B p1 C p2 D: the standing page holds the
+-- first five, the leaning page the first four (p2 starts the page after).
+local function pieceCompose(spec)
+    spec = spec or {}
+    spec.names = spec.names or { "A", "B", "p1", "C", "p2", "D" }
+    spec.mods = spec.mods or { piece("p1", 2), piece("p2", 3) }
+    spec.per = spec.per or { up = 5, lean = 4 }
+    return composeShelf(spec)
+end
+
+t.test("a piece's menu opens on a leaning shelf: one compose, standing", function()
+    withPieceMenu(function()
+        local self, st = pieceCompose()
+        assert(self:_spineModuleMenu(piece("p2", 3)), "the piece's menu did not open")
+        eq(st.composes, 1)
+        eq(st.drawn(), "up")
+    end)
+end)
+
+t.test("a piece's menu closes on a piece the leaning page holds: one compose, no map, no rebuild", function()
+    withPieceMenu(function()
+        local self, st = pieceCompose()
+        self:_spineModuleMenu(piece("p1", 2))
+        st.reset()
+        shown[#shown]:_dismiss()
+        eq(st.composes, 1)
+        eq(st.maps, 0)
+        eq(st.rebuilt, 0)
+        eq(self._cursor, 1)
+        eq(st.drawn(), "lean")
+    end)
+end)
+
+t.test("a piece's menu closes on a piece over the leaning page's end: one rows-only compose", function()
+    withPieceMenu(function()
+        local self, st = pieceCompose()
+        self:_spineModuleMenu(piece("p2", 3))
+        st.reset()
+        shown[#shown]:_dismiss()
+        eq(st.composes, 1)
+        eq(st.rebuilt, 0, "a whole rebuild to follow the piece")
+        eq(st.maps, 0, "the whole shelf planned to follow the piece")
+        eq(self._cursor, 5)
+        eq(hist(self), "1:0")
+        eq(st.drawn(), "lean")
+    end)
+end)
+
+t.test("every way out of a piece's menu follows in one compose", function()
+    withPieceMenu(function()
+        -- A module that is not a pinned piece (a clock) has Settings and
+        -- Style where a piece has Swap and Remove; a piece's Edit is Adjust
+        -- ornament (its own ornament menu).
+        local clock = { id = "p2", module = "clock", after = 3 }
+        local Mods = package.loaded["lib/bookshelf_start_menu_modules"]
+        Mods.get = function(name)
+            if name == "clock" then return { title = "Clock", show_settings = function() end } end
+            return { title = "Ornament" }
+        end
+        package.loaded["lib/bookshelf_hero_modules"]._ctx = function() return {} end
+        package.loaded["lib/bookshelf_hero_modules"].adopt = function(m) return m end
+        package.loaded["lib/bookshelf_module_card"].rows = function(def)
+            return def and def.title == "Clock" and { {} } or {}
+        end
+        local had_style = package.loaded["lib/bookshelf_module_card_menu"]
+        package.loaded["lib/bookshelf_module_card_menu"] = { show = function() end }
+        local ways = {
+            X = function() shown[#shown]:_dismiss() end,
+            ["Edit shelf"] = function() press(shown[#shown].spec.page(), "Edit shelf") end,
+            ["Edit (Adjust ornament)"] = function() press(shown[#shown].spec.page(), "Edit") end,
+            Settings = function() press(shown[#shown].spec.page(), "Settings") end,
+            Style = function() press(shown[#shown].spec.page(), "Style") end,
+        }
+        local ok, err = pcall(function()
+            for name, out in pairs(ways) do
+                local m = (name == "Settings" or name == "Style") and clock or piece("p2", 3)
+                local self, st = pieceCompose({ mods = { piece("p1", 2), m } })
+                self:_spineModuleMenu(m)
+                st.reset()
+                out()
+                eq(self._arranging, nil, name)
+                eq(st.composes, 1, name)
+                eq(st.rebuilt, 0, name)
+                eq(self._cursor, 5, name .. " left the piece off the page")
+            end
+        end)
+        package.loaded["lib/bookshelf_module_card_menu"] = had_style
+        if not ok then error(err, 0) end
+    end)
+end)
+
+-- 12-13
+t.test("Pin here, the piece on the page: one compose, standing", function()
+    withPieceMenu(function()
+        local self, st = composeShelf()
+        tabs[2].shelf_modules = {}
+        method("_pinOrnament", "entry, piece")(self, { name = "x/Vase.png" }, { pin_after_idx = 1 })
+        eq(#shown, 1, "the piece's menu did not open")
+        eq(st.composes, 1)
+        eq(st.rebuilt, 0)
+        eq(st.drawn(), "up")
+    end)
+end)
+
+t.test("Add module: one compose", function()
+    withPieceMenu(function()
+        local had = package.loaded["lib/bookshelf_hero_modules_edit"]
+        package.loaded["lib/bookshelf_hero_modules_edit"] = { showAdd = function(_bw, _x, done)
+            done({ type = "module", module = "ornament", ornament = "x/Cup.png" })
+        end }
+        local ok, err = pcall(function()
+            local self, st = composeShelf()
+            method("_addSpineModule", "pick")(self)
+            eq(#shown, 1, "the new module's menu did not open")
+            eq(st.composes, 1)
+            eq(st.drawn(), "up")
+        end)
+        package.loaded["lib/bookshelf_hero_modules_edit"] = had
+        if not ok then error(err, 0) end
+    end)
+end)
+
+-- 14
+t.test("editor > Modules > a module off the page: the leaning map's page, then one compose", function()
+    withPieceMenu(function()
+        -- A B C D p1 E, leaning A B | C D | p1 E: p1 is on the third page.
+        local spec = function(o)
+            o.names, o.mods = { "A", "B", "C", "D", "p1", "E" }, { piece("p1", 4) }
+            return o
+        end
+        local self, st = composeShelf(spec({}))
+        assert(self:_spineModuleMenu(piece("p1", 4), { show = true }), "the piece's menu did not open")
+        eq(st.maps, 1)
+        eq(st.map_lean[1], true, "the page was chosen from a standing map")
+        eq(self._cursor, 5)
+        eq(st.composes, 1)
+        eq(st.rebuilt, 0, "a whole rebuild to show the module")
+        eq(st.drawn(), "up")
+        -- On the page: no map; a leaning shelf stands up, one that does not
+        -- lean has nothing to draw.
+        self, st = composeShelf({ names = { "A", "p1", "B", "C", "D", "E" }, mods = { piece("p1", 1) } })
+        self:_spineModuleMenu(piece("p1", 1), { show = true })
+        eq(st.maps, 0)
+        eq(st.composes, 1)
+        self, st = composeShelf({ names = { "A", "p1", "B", "C", "D", "E" }, mods = { piece("p1", 1) }, lean = false })
+        self:_spineModuleMenu(piece("p1", 1), { show = true })
+        eq(st.maps, 0)
+        eq(st.composes, 0, "drawn again for nothing")
+        -- Off the page of a shelf that does not lean: A B C | D p1 E.
+        self, st = composeShelf(spec({ lean = false }))
+        self:_spineModuleMenu(piece("p1", 4), { show = true })
+        eq(st.maps, 1)
+        eq(self._cursor, 4)
+        eq(st.composes, 1)
+        eq(st.rebuilt, 0)
+    end)
+    local ed = io.open("lib/bookshelf_chip_editor.lua"):read("*a")
+    assert(ed:find("opts.bw:_spineModuleMenu(m, { show = true })", 1, true),
+        "the editor's Modules row does not ask the menu to show its module")
+    assert(not ed:find("_spineShowModule", 1, true), "the editor's Modules row composes the shelf before its menu")
+end)
+
+-- 15
+t.test("a follow leaves nothing behind", function()
+    local self, st = composeShelf()
+    self:_curatedRedraw({ fp = "C" })
+    eq(self._spine_follow, nil)
+    eq(self._spine_plan_handoff, nil)
+    -- A compose that never reached the follow (a list mode, an empty page)
+    -- leaves none behind either.
+    local swap = self._swapShelvesInPlace
+    self._swapShelvesInPlace = function(s) s._spine_plan_handoff = {} end
+    self:_curatedRedraw({ fp = "C" })
+    self._swapShelvesInPlace = swap
+    eq(self._spine_follow, nil, "a follow outlived its redraw")
+    eq(self._spine_plan_handoff, nil, "a handoff outlived its redraw")
+    -- An owner gone: the refresh composes nothing.
+    self:_composeFollowing({ piece = "p1" }, function() end)
+    eq(self._spine_follow, nil)
+    eq(self._spine_plan_handoff, nil)
+    -- A stray follow reaching a page turn's compose is used up, and nothing moves.
+    st.reset()
+    self._cursor = 1
+    self._spine_follow = { fp = "C" }
+    local items = self:_takeFetchedPage(st.list, nil, 6)
+    self:_spineFollowPage(items, st.list, nil, 6, 600, 100, 2, true, false)
+    eq(self._spine_follow, nil, "a page turn left the follow for the next compose")
+    eq(self._cursor, 1)
+    eq(st.plans, 0)
+end)
+
+-- 21
+t.test("the follow runs in every compose and nowhere else", function()
+    local function body(name)
+        local b = MSRC:match("\nfunction BookshelfWidget:" .. name .. "%(.-%)\n(.-)\nend\n")
+        assert(b, name .. " moved")
+        return b
+    end
+    for _i, name in ipairs({ "_pageCompose", "_rebuild" }) do
+        local b = body(name)
+        local cut = b:find("self:_takeFetchedPage(", 1, true)
+        local hook = b:find("self:_spineFollowPage(", 1, true)
+        local key = b:find("self:_pageCacheKey(", 1, true)
+        assert(cut and hook and key, name .. ": the cut, the follow or the page key is missing")
+        assert(cut < hook and hook < key, name .. ": the follow runs before the cut or after the page key")
+    end
+    assert(body("_pageCompose"):find("self:_spineFollowPage%([^)]*turning, ahead%)"),
+        "a page turn's compose does not tell the follow it is one")
+    local h = body("_spineFollowPage")
+    local first = h:find("return", 1, true)
+    local used = h:find("self._spine_follow = nil", 1, true)
+    assert(used and used < first, "a follow can outlive the compose that met it")
+end)
+
+-- Commit 2: the older paths, which drew the shelf and then turned the page
+-- in a second compose (or a whole rebuild).
+-- liveShelf(mods[, o]) -> composeShelf over A to H, its list following its
+-- modules (spec.live), the books standing three a page: A B C | D E F | G H.
+local function liveShelf(mods, o)
+    o = o or {}
+    local self, st = composeShelf({ names = { "A", "B", "C", "D", "E", "F", "G", "H" }, mods = mods,
+                                    live = true, lean = o.lean == true, cursor = o.cursor })
+    self._spineLiesFlatAt = function() return nil end
+    self._spineModuleNextPage = function() return nil end
+    self._spineModulePageMove = method("_spineModulePageMove", "id, dir")
+    self._changeShelfModule = method("_changeShelfModule", "id, fn, follow")
+    return self, st
+end
+-- openPiece(self, st, id) -> the piece's menu open, its page as it stands,
+-- and the counts started afresh.
+local function openPiece(self, st, id)
+    local m
+    for _i, x in ipairs(tabs[2].shelf_modules) do if x.id == id then m = x end end
+    assert(self:_spineModuleMenu(m), "the piece's menu did not open")
+    local pg = shown[#shown].spec.page()
+    st.reset()
+    return pg
+end
+local function pressIcon(pg, icon)
+    for _i, b in ipairs(pg.blocks or {}) do
+        for _j, it in ipairs(b.items or {}) do if it.icon == icon then return it.callback() end end
+    end
+    error("no button " .. icon)
+end
+local function withBrowser(fn)
+    local had = package.loaded["lib/bookshelf_ornament_browser"]
+    package.loaded["lib/bookshelf_ornament_browser"] = { show = function(_x, o) o.pick({ name = "x/Bowl.png" }) end }
+    local ok, err = pcall(fn)
+    package.loaded["lib/bookshelf_ornament_browser"] = had
+    if not ok then error(err, 0) end
+end
+
+-- 23
+t.test("Pin here, the piece pushed over the page's end: one compose, no rebuild", function()
+    withPieceMenu(function()
+        local self, st = liveShelf(nil, { lean = true })
+        st.reset()
+        -- Beside C, the standing page's last book: fourth, over its end.
+        method("_pinOrnament", "entry, piece")(self, { name = "x/Vase.png" }, { pin_after_idx = 3 })
+        eq(#shown, 1, "the piece's menu did not open")
+        eq(st.composes, 1)
+        eq(st.rebuilt, 0, "a whole rebuild to show the piece")
+        eq(st.maps, 0, "the whole shelf planned to follow the piece")
+        eq(self._cursor, 4)
+        eq(self:_spineModuleOnPage("sm_1"), true, "the piece is not on the page")
+        eq(st.drawn(), "up")
+    end)
+end)
+
+-- 25
+t.test("a move past the page's last place: one compose, one fetch", function()
+    local self, st = composeShelf({ live = true })
+    local m = arrangeOn(self, st, "C")
+    self.expired = 0
+    m.press("Right")
+    eq(order(), "A B D C E F")
+    eq(st.composes, 1)
+    eq(self.expired, 1, "the list expired twice")
+    eq(st.cached, 1, "the edge rule's own fetch")
+    eq(st.maps, 1, "the edge rule's own map")
+    eq(self._cursor, 4)
+    assert(self:_bookOnPage("C"), "the book is not on the page")
+end)
+
+-- 26
+t.test("Add ornament from a book's Arrange, the piece over the end: one compose", function()
+    withBrowser(function()
+        local self, st = composeShelf({ live = true })
+        local m = arrangeOn(self, st, "C")
+        m.press("Add ornament\xE2\x80\xA6")
+        local id = tabs[2].shelf_modules and tabs[2].shelf_modules[1] and tabs[2].shelf_modules[1].id
+        assert(id, "no piece stood beside the book")
+        eq(st.composes, 1)
+        eq(st.rebuilt, 0, "a whole rebuild to show the piece")
+        eq(self._cursor, 4)
+        eq(self:_spineModuleOnPage(id), true, "the piece is not on the page")
+    end)
+end)
+
+-- 27
+t.test("every piece-menu change follows its piece in one compose", function()
+    local function start(pg) press(pg, "Start") end
+    local function finish(pg) press(pg, "End") end
+    local function hold()
+        local pos = { x = 50, y = 50 }
+        function pos.intersectWith() return false end
+        shown[#shown]:handleEvent({ handler = "onGesture", args = { { ges = "hold", pos = pos } } })
+    end
+    -- name, the shelf's modules, the cursor, the press, then the cursor it
+    -- ends on, the maps the follow made and the history's top.
+    local cases = {
+        { "Right, over the page's end", { piece("p1", 2) }, 1, function(pg) pressIcon(pg, ">") end, 4, 0, "1:0" },
+        { "Left, before the page's start", { piece("p1", 3) }, 4, function(pg) pressIcon(pg, "<") end, 1, 1, "-" },
+        { "Start, the piece elsewhere", { piece("p1", 4) }, 4, start, 1, 1, "-" },
+        { "Start, held where it is", { piece("p1", 1) }, 1, start, 1, 0, "-" },
+        { "End, the piece elsewhere", { piece("p1", 1) }, 1, finish, 7, 1, "-" },
+        { "End, held where it is", { piece("p1", 6) }, 7, finish, 7, 0, "-" },
+        { "Page on", { piece("p1", 1) }, 1, function(pg) pressIcon(pg, "pn") end, 3, 0, "-" },
+        { "Width +, at the page's end", { { id = "p1", module = "clock", after = 2, w = 1 } }, 1, function(pg)
+            for _i, b in ipairs(pg.blocks) do if b.type == "stepper" then return b.on_inc() end end
+            error("no Width")
+        end, 3, 0, "1:0" },
+        { "Swap ornament", { piece("p1", 2) }, 1, function(pg) press(pg, "Swap ornament\xE2\x80\xA6") end, 1, 0, "-" },
+        { "Add ornament", { piece("p1", 2) }, 1, function(pg) press(pg, "Add ornament\xE2\x80\xA6") end, 1, 0, "-" },
+        { "long-press swap", { piece("p1", 1), piece("p2", 5) }, 1, hold, 7, 0, "4:0" },
+    }
+    withPieceMenu(function() withBrowser(function()
+        for _i, c in ipairs(cases) do
+            local name = c[1]
+            local self, st = liveShelf(c[2], { cursor = c[3] })
+            self._shelfPieceAt = function() return { id = "p2" } end
+            eq(self._cursor, c[3], name)
+            local pg = openPiece(self, st, "p1")
+            c[4](pg)
+            eq(st.composes, 1, name)
+            eq(st.rebuilt, 0, name .. ": a whole rebuild")
+            eq(st.maps, c[6], name .. ": maps")
+            eq(self._cursor, c[5], name .. ": the page")
+            eq(self:_spineModuleOnPage("p1"), true, name .. ": the piece is not on the page")
+            eq(hist(self), c[7], name .. ": history")
+            eq(self._spine_follow, nil, name)
+        end
+    end) end)
+end)
+
+-- The follow's page-map branch: a jump to the page that starts with the
+-- cursor's own item, the cursor partway through its run (a skip): the page
+-- starts at the run's start again, not left where the skip hid the piece.
+t.test("a jump onto the cursor's own item from partway through its run drops the skip", function()
+    -- Two a page: A B | p1 C | D E, the map's starts 1, 3, 5.
+    local self, st = composeShelf({ names = { "A", "B", "p1", "C", "D", "E" }, mods = { piece("p1", 2) },
+                                    per = { up = 2, lean = 2 }, lean = false })
+    local plan = self._spinePagePlan
+    -- From partway through the run at 3 the page does not show p1.
+    self._spinePagePlan = function(s, items, ...)
+        local p, o = plan(s, items, ...)
+        if s:_spineSkip() > 0 then
+            for i, e in ipairs(p.entries) do if e.shelf_module then p.entries[i] = { book = { filepath = "x" } } end end
+        end
+        return p, o
+    end
+    self:_setSpineCursor(3, 2)
+    st.reset()
+    self:_composeFollowing({ piece = "p1", jump = true }, function() self:_swapShelvesInPlace() end)
+    eq(st.composes, 1)
+    eq(st.maps, 1)
+    eq(self._cursor, 3)
+    eq(self:_spineSkip(), 0, "left partway through the run, the piece hidden")
+    eq(self:_spineModuleOnPage("p1"), true)
+end)
+
+-- 28
+t.test("no caller of the old followers is left", function()
+    local files = io.popen("ls lib/*.lua lib/*/*.lua 2>/dev/null")
+    local n = 0
+    for f in files:lines() do
+        n = n + 1
+        local src = io.open(f):read("*a")
+        for _j, name in ipairs({ "_spineShowModule(", "_spineFollowModule(", "_spineShowFrom(", "followBook(" }) do
+            assert(not src:find(name, 1, true), f .. " still calls " .. name)
+        end
+    end
+    files:close()
+    assert(n > 10, "lib/ not read")
+end)
+
+-- 29: a swipe in Arrange turns the page with the book still lifted (the
+-- turn keeps the selection while arranging); onto the book's page it is
+-- that one turn, not a turn and then a redraw.
+t.test("an Arrange swipe onto the book's page draws once", function()
+    local self, st = composeShelf({ live = true })
+    local m = arrangeOn(self, st, "B")
+    self.expired = 0
+    local during = {}
+    local function turn(s)
+        st.composes = st.composes + 1
+        during[#during + 1] = tostring(s._tap_selected_fp)
+    end
+    self._paginateNext, self._paginatePrev = turn, turn
+    eq(m.on("swipe", 3, "west"), true, "the swipe did not turn the page")
+    eq(m.on("swipe", 3, "east"), true, "the swipe did not turn the page")
+    eq(st.composes, 2, "a turn and then a redraw")
+    eq(self.expired, 0, "the list expired to draw the turned page again")
+    eq(table.concat(during, ","), "B,B", "the book was put down for the turn")
+    local src = MSRC
+    for _i, name in ipairs({ "_paginateNext", "_paginatePrev" }) do
+        local body = src:match("\nfunction BookshelfWidget:" .. name .. "%(%)\n(.-)\nend\n")
+        assert(body, name .. " moved")
+        assert(body:find("if not self._arranging then self._tap_selected_fp = nil end", 1, true),
+            name .. " puts the lifted book down")
+        assert(not body:find("\n    self._tap_selected_fp = nil", 1, true), name .. " puts the lifted book down")
+    end
+end)
+
+t.test("a book set down at the page's end stays in sight when the books lean again", function()
+    local self, st = composeShelf()
+    local m = openArrange(self, bookOf(st, "C"), self._spine_page_books)
+    assert(self:_bookOnPage("C"), "C is not on the standing page")
+    m.close()
+    eq(self._cursor, 3, "the page did not follow the book over its end")
+    assert(self:_bookOnPage("C"), "the book set down is off the page")
+    eq(st.drawn(), "up lean")
+    -- B, still on the leaning page: left where it is, drawn once.
+    self, st = composeShelf()
+    m = openArrange(self, bookOf(st, "B"), self._spine_page_books)
+    m.close()
+    eq(self._cursor, 1, "the page turned away from a book still on it")
+    eq(st.drawn(), "up lean", "drawn again for nothing")
+end)
+
+t.test("a piece set down at the page's end stays in sight when the books lean again", function()
+    withPieceMenu(function()
+        local self, st = pieceCompose()
+        assert(self:_spineModuleMenu(piece("p2", 3)), "the piece's menu did not open")
+        shown[#shown]:_dismiss()
+        eq(self._cursor, 5, "the page did not follow the piece over its end")
+        eq(st.rebuilt, 0)
+        eq(st.drawn(), "up lean")
+        -- p1, still on the leaning page: left where it is, drawn once.
+        self, st = pieceCompose()
+        self:_spineModuleMenu(piece("p1", 2))
+        shown[#shown]:_dismiss()
+        eq(self._cursor, 1, "the page turned away from a piece still on it")
+        eq(st.drawn(), "up lean", "drawn again for nothing")
+    end)
+end)
+
+-- Pin here, or a module added: the piece's menu opens at once, and the books
+-- stand under it (_arrangeOpen). Stood up before the shelf is drawn with the
+-- piece on it, the shelf is drawn once, not leaning and then standing.
+t.test("pinning or adding a piece draws a leaning shelf once, standing", function()
+    withPieceMenu(function()
+        local function shelfOf()
+            local self, st = pieceShelf(true)
+            self._shelfModuleOwner = function(s) return { refresh = function() s:_swapShelvesInPlace() end } end
+            self._composeFollowing = REAL._composeFollowing
+            return self, st
+        end
+        local self, st = shelfOf()
+        method("_pinOrnament", "entry, piece")(self, { name = "x/Vase.png" }, { pin_after_idx = 1 })
+        eq(#shown, 1, "the piece's menu did not open")
+        eq(self._arranging, true, "the books lean under the piece's menu")
+        eq(st.drawn(), "up", "drawn leaning, then standing")
+        shown[1]:_dismiss()
+        eq(self._arranging, nil)
+        eq(st.drawn(), "up lean")
+        local had = package.loaded["lib/bookshelf_hero_modules_edit"]
+        package.loaded["lib/bookshelf_hero_modules_edit"] = { showAdd = function(_bw, _x, done)
+            done({ type = "module", module = "ornament", ornament = "x/Cup.png" })
+        end }
+        local ok, err = pcall(function()
+            self, st = shelfOf()
+            method("_addSpineModule", "pick")(self)
+            eq(#shown, 2, "the new module's menu did not open")
+            eq(self._arranging, true)
+            eq(st.drawn(), "up", "drawn leaning, then standing")
+        end)
+        package.loaded["lib/bookshelf_hero_modules_edit"] = had
+        if not ok then error(err, 0) end
+    end)
 end)
 
 t.test("Arrange on a collection's shelf: moves when it is in its own order, else why", function()
@@ -1056,29 +2105,22 @@ t.test("Arrange opens only on a plain book of a Spines shelf, and not inside a b
     eq(self:_arrangeTarget(), nil, "a book past the page's end")
 end)
 
-t.test("a look that pushes the book off the page on a sorted shelf turns to its page", function()
-    local self = shelf({ chip = "home" })
-    local list = { { filepath = "A" }, { filepath = "B" }, { filepath = "C" }, { filepath = "D" } }
-    self._spineCachedFetch = function() return list end
-    -- The pages as the shelf draws them, by cursor; a turn as a swipe turns.
-    local pages = { [1] = { "A", "B", "C" } }
-    local steps = {}
-    self._spineStep = function(s, dir) steps[#steps + 1] = dir; s._cursor = dir > 0 and 3 or 1 end
-    self._swapShelvesInPlace = function(s)
-        s.swapped = (s.swapped or 0) + 1
-        s._spine_page_books = {}
-        for _i, fp in ipairs(pages[s._cursor] or {}) do s._spine_page_books[#s._spine_page_books + 1] = { filepath = fp } end
-    end
-    self._cursor = 1
+t.test("a look that pushes the book over the page's end: one compose, on its page", function()
+    -- A sorted shelf (no place of its own): A B C | D E F standing.
+    local self, st = composeShelf({ lean = false })
+    self._curatedPlace = function() return nil end
     self:_curatedShow("C")
     eq(self._cursor, 1, "the page turned with the book still on it")
-    eq(#steps, 0)
-    -- C faced out: too wide for page 1 now; page 2 starts with it.
-    pages = { [1] = { "A", "B" }, [3] = { "C", "D" } }
-    self.swapped = 0
+    eq(st.composes, 1)
+    -- C faced out: too wide for page 1 now, which holds A B.
+    st.reset()
+    st.per.up = 2
     self:_curatedShow("C")
-    eq(table.concat(steps, ","), "1", "not turned forward a page")
+    eq(st.composes, 1, "drawn, looked at and drawn again")
+    eq(st.fetches, 1)
+    eq(st.cached, 0, "the list fetched again to follow the book")
     eq(self._cursor, 3, "the page did not follow the book")
+    eq(hist(self), "1:0", "not turned as a swipe turns")
     eq(self._tap_selected_fp, "C")
 end)
 
@@ -1102,41 +2144,29 @@ t.test("a run cut by a page break: only its books drawn here count as on the pag
     eq(self:_arrangeTarget(true).filepath, "V2", "the book picked out passed over")
 end)
 
-t.test("a look on a book still drawn at the page's end leaves the page where it is", function()
+t.test("a book in a run cut by the page's end: held only while the page draws it", function()
     local self = shelf({ chip = "home" })
+    self._planPageBooks = REAL._planPageBooks
     local v = { { filepath = "V1" }, { filepath = "V2" }, { filepath = "V3" } }
-    local list = { { filepath = "A" }, { filepath = "G", books = v } }
-    self._spineCachedFetch = function() return list end
-    local stepped = 0
-    self._spineStep = function() stepped = stepped + 1 end
-    self._swapShelvesInPlace = function(s) s._spine_page_books = { list[1], v[1], v[2] } end
-    self._cursor, self._spine_shown = 1, 1
-    self:_curatedShow("V2")
-    eq(stepped, 0, "turned away from a page the book is on")
-    eq(self._cursor, 1)
-    -- A run that fills the page: a book pushed past its end is followed.
-    self._swapShelvesInPlace = function(s) s._spine_page_books = { v[1] } end
-    self._spineStep = function(s, dir)
-        stepped = stepped + dir
-        s._swapShelvesInPlace = function(s2) s2._spine_page_books = { v[2], v[3] } end
-    end
-    self._cursor = 2
-    list = { { filepath = "A" }, { filepath = "G", books = v } }
-    self:_curatedShow("V2")
-    eq(stepped, 1, "a book pushed onto the next page was not followed")
+    local entries = { { book = { filepath = "A" } }, { book = v[1] }, { book = v[2] }, { book = v[3] } }
+    eq(self:_planHolds({ entries = entries, rows = { { first = 1, last = 3 } } }, { fp = "V2" }), true,
+        "turned away from a page the book is on")
+    eq(self:_planHolds({ entries = entries, rows = { { first = 1, last = 2 } } }, { fp = "V2" }), false,
+        "a book pushed onto the next page counted as on this one")
 end)
 
-t.test("a book from before the page's skip is followed back a page", function()
+t.test("a book from before the page's skip lies back a page", function()
     local self = shelf({ chip = "home" })
     local v = { { filepath = "V1" }, { filepath = "V2" }, { filepath = "V3" } }
-    self._spineCachedFetch = function() return { { filepath = "G", books = v } } end
-    self._spineSkip = function() return 2 end
-    local dirs = {}
-    self._spineStep = function(_s, dir) dirs[#dirs + 1] = dir end
-    self._swapShelvesInPlace = function(s) s._spine_page_books = (#dirs > 0) and { v[1], v[2] } or { v[3] } end
+    local list = { { filepath = "G", books = v } }
     self._cursor = 1
-    self:_curatedShow("V2")
-    eq(table.concat(dirs, ","), "-1", "not turned back to the page it stands on")
+    self._spineSkip = function() return 2 end
+    local pos, dir = self:_followWhere({ fp = "V2" }, list, 1)
+    eq(pos, 1)
+    eq(dir, -1, "not turned back to the page it stands on")
+    self._spineSkip = function() return 1 end
+    pos, dir = self:_followWhere({ fp = "V2" }, list, 1)
+    eq(dir, 1, "a book the page shows turned back from")
 end)
 
 t.test("a tap finds the book under it by position on Spines, a box set's books left out", function()

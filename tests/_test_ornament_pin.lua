@@ -52,7 +52,7 @@ t.test("Pin here is offered where it can pin, and pins there", function()
     assert(f, "no _pinOrnament")
     assert(f:find('module = "ornament"', 1, true) and f:find("ornament = entry.name", 1, true), "not an Ornament module of the piece")
     assert(f:find("local pos = (self._cursor or 1) + idx - 1", 1, true), "not where it stood")
-    assert(f:find("self:_spineShowModule(m.id)", 1, true), "the shelf doesn't follow it")
+    assert(f:find("self:_composeFollowing({ piece = m.id }", 1, true), "the shelf doesn't follow it")
 end)
 
 -- A pinned piece is drawn as the shelf draws the piece -- the same placement
@@ -67,7 +67,7 @@ t.test("a pinned piece looks as it did dealt, and its menu adjusts the piece", f
     assert(tile:find("w_.hold_fn = function()", 1, true), "its long-press is the ornament menu")
     local orn = io.open("lib/bookshelf_ornaments.lua"):read("*a")
     assert(orn:find("if self.hold_fn then", 1, true), "the piece ignores its own hold handler")
-    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
+    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
     -- One way in for a pinned piece: the piece's own ornament menu, in
     -- place of Width and the module's own settings.
     -- Maintainer: "Rename the adjust ornament button ... edit ornament and
@@ -86,7 +86,7 @@ end)
 -- adjust ornament menu by tapping outside, it should return the arrange
 -- ornament menu."
 t.test("leaving Adjust ornament by a tap outside, or Back, returns to the piece's menu", function()
-    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
+    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
     local adj = m:match("local function adjustPiece%(%)(.-)\n    end\n")
     assert(adj and adj:find("on_back = function() UIManager:nextTick(function()", 1, true)
         and adj:find("if now then bw:_spineModuleMenu(now) end", 1, true),
@@ -98,7 +98,7 @@ t.test("leaving Adjust ornament by a tap outside, or Back, returns to the piece'
 end)
 
 t.test("a pinned piece's menu can add another ornament beside it", function()
-    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
+    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
     assert(m:find('bar[#bar + 1] = { icon = CUI_ORN, text = _("Add ornament") .. "\\xE2\\x80\\xA6", callback = addPiece }', 1, true),
         "no Add ornament in the piece's menu")
     local add = m:match("local function addPiece%(%)(.-)\n    end\n")
@@ -108,7 +108,7 @@ end)
 -- Maintainer: "arrange ornament menu should have a swap ornament button to
 -- pick another".
 t.test("a pinned piece's menu can swap it for another ornament, in the same spot", function()
-    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
+    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
     assert(m:find('bar[#bar + 1] = { icon = "\\xEE\\xAF\\xA0", text = _("Swap ornament") .. "\\xE2\\x80\\xA6", callback = swapPiece }', 1, true),
         "no Swap ornament in the piece's menu")
     local swap = m:match("local function swapPiece%(%)(.-)\n    end\n")
@@ -118,7 +118,7 @@ t.test("a pinned piece's menu can swap it for another ornament, in the same spot
 end)
 
 t.test("arranging a piece: a hold on another piece or a book swaps them; a tap still switches", function()
-    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
+    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
     local hold = m:match("local function onHoldOther%(ges%)(.-)\n    end\n")
     assert(hold and hold:find("bw:_shelfSwap({ piece = id }, { piece = piece.id })", 1, true), "no piece swap")
     assert(hold:find("bw:_shelfSwap({ piece = id }, { book = fp })", 1, true), "no piece-with-book swap")
@@ -130,7 +130,7 @@ end)
 -- names the menu as a book's Arrange menu is named (maintainer), and the
 -- strip under it says what pinning did.
 t.test("a pinned piece's menu is titled as an Arrange menu", function()
-    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry%)\n(.-)\nend\n")
+    local m = w:match("\nfunction BookshelfWidget:_spineModuleMenu%(entry[^)]*%)\n(.-)\nend\n")
     assert(m and m:find('template(_("Arrange: %1"), pieceName() or (def and def.title) or entry.module)', 1, true),
            "titled like any Ornament module")
     -- The piece by the name its file has ("Arrange: Cactus"), as the ornament

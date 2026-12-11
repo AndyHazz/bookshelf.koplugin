@@ -992,6 +992,92 @@ t.test("shelf style: Book sizes stores only Equal height and Same", function()
     eq(draft.spine_same_size, nil)
 end)
 
+-- ── Untidy shelf ───────────────────────────────────────────────────────────
+-- One bar after Book sizes: Off, Spines (the books lean), Stacks (the
+-- stacks twist) or Both. Stored as tab.spine_untidy = "lean", "stacks" or
+-- "both", and nil for Off.
+
+-- The shelf's own readers of the setting, so what the editor writes is
+-- checked against what the shelf reads rather than against a copy of it.
+local function realLeanFor() return helpers.realSpineShelfFn("leanFor") end
+local function realTwistFor() return helpers.realSpineShelfFn("twistFor") end
+
+t.test("shelf style: Untidy shelf is a bar right after Book sizes, reading Off", function()
+    local draft = { view_mode = "spines" }
+    local p = openStyle(draft, nil, "Spines")
+    local i = indexOf(p.blocks(), "Book sizes")
+    local j, row = indexOf(p.blocks(), "Untidy shelf")
+    assert(i and j, "Book sizes or Untidy shelf is missing")
+    eq(j, i + 1, "Untidy shelf is not right after Book sizes")
+    eq(row.type, "segmented")
+    local keys, labels = {}, {}
+    for n, it in ipairs(row.items) do keys[n] = it.key; labels[n] = it.label end
+    eq(table.concat(keys, " "), "off lean stacks both")
+    eq(table.concat(labels, " "), "Off Spines Stacks Both")
+    eq(row.active, "off")
+    eq(draft.spine_untidy, nil, "laying the page out gave the shelf the setting")
+end)
+
+t.test("shelf style: Untidy shelf is a spine shelf's alone", function()
+    assert(not openStyle({ view_mode = "covers" }).find("Untidy shelf"), "offered on Covers")
+    assert(not openStyle({ view_mode = "list" }).find("Untidy shelf"), "offered on List")
+    local auto = { view_mode = "auto", view_level1 = "spines", view_level2 = "covers" }
+    assert(openStyle(auto, nil, "Top level").find("Untidy shelf"), "not on a spine level's page")
+    assert(not openStyle(auto, nil, "Inside folders and stacks").find("Untidy shelf"),
+        "offered on a Covers level's page")
+end)
+
+t.test("Untidy shelf: each segment stores what the shelf reads, Off stores nothing", function()
+    local leanFor, twistFor = realLeanFor(), realTwistFor()
+    local draft = { view_mode = "spines" }
+    local p = openStyle(draft, nil, "Spines")
+    local cases = {
+        { "lean",   "lean",   true,  false },
+        { "stacks", "stacks", false, true },
+        { "both",   "both",   true,  true },
+        { "off",    nil,      false, false },
+    }
+    for n, c in ipairs(cases) do
+        p.find("Untidy shelf").on_pick(c[1])
+        eq(draft.spine_untidy, c[2], c[1] .. " stored the wrong value")
+        eq(leanFor(draft), c[3], c[1] .. ": the shelf's lean does not match")
+        eq(twistFor(draft), c[4], c[1] .. ": the shelf's twist does not match")
+        eq(p.changes(), n, "the change did not reach the shelf behind")
+        eq(openStyle(draft, nil, "Spines").find("Untidy shelf").active, c[1],
+            "the bar does not read back " .. c[1])
+    end
+end)
+
+t.test("Untidy shelf: a stored value shows as its segment", function()
+    local function active(u)
+        return openStyle({ view_mode = "spines", spine_untidy = u }, nil, "Spines").find("Untidy shelf").active
+    end
+    eq(active(nil), "off")
+    eq(active("lean"), "lean")
+    eq(active("stacks"), "stacks")
+    eq(active("both"), "both")
+    eq(active("later"), "off", "a value the shelf ignores reads as on")
+end)
+
+t.test("Untidy shelf: the Spines summary says so when a part is on", function()
+    local function desc(draft)
+        draft.view_mode, draft.view_level1, draft.view_level2 = "auto", "spines", "covers"
+        for _i, b in ipairs(openStyle(draft).blocks()) do
+            if b.type == "option" and b.text:find("Top level", 1, true) == 1 then return b.desc end
+        end
+        error("no Top level card")
+    end
+    assert(not desc({}):find("untidy shelf", 1, true), "an upright shelf reads as untidy")
+    local d = desc({ spine_thickness_pct = 120, spine_same_size = "height",
+        spine_untidy = "lean", book_binding = "paperback" })
+    assert(d:find("120% thick, equal height books, untidy shelf, paperbacks", 1, true),
+        "not beside the book sizes: " .. d)
+    d = desc({ spine_untidy = "stacks" })
+    assert(d:find("untidy shelf", 1, true), "Stacks alone does not read as untidy: " .. d)
+    d = desc({ spine_untidy = "both" })
+    eq(select(2, d:gsub("untidy shelf", "")), 1, "said twice with both parts on: " .. d)
+end)
+
 t.test("shelf style: Author on spine can be turned off and back on (#439)", function()
     local draft = { view_mode = "spines" }
     local p = openStyle(draft, nil, "Spines")

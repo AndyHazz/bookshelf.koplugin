@@ -120,8 +120,8 @@ SpineShelf.FACE_GAP_DP = 12
 -- side. Spines in a run stand flush -- the plan leaves them no gap -- so the
 -- pixel left of a lifted spine is the next book, and stretching it paints a
 -- band of that book (maintainer, on seeing it). A spine passes the column just
--- left of its whole flush block instead (flush_dx, from rowWidget). Omitted,
--- it is x-1.
+-- left of its whole flush block instead (flush_dx, from rowWidget; drawn
+-- mirrored, right of it: SpineBookSlot:_liftFrom). Omitted, it is x-1.
 --
 -- A column that is off the buffer, or would be inside the gap itself, falls
 -- back to the one just right of the gap. Clipped to the buffer; a gap with no
@@ -370,6 +370,13 @@ local _render_cache, _render_order = {}, {}
 -- place every eviction goes through.
 local _render_after = {}
 local _render_bytes = 0
+-- Leaned renders (_leanedRender) by key, and their bytes: each is kept
+-- beside its book's upright render, so without an allowance of their own
+-- leaning would push the uprights of the pages a turn comes back to out of
+-- the cache. They get up to a quarter of the cap on top of it, so the
+-- uprights keep the share they have with leaning off. Leaning off, the
+-- tally stays 0 and costs a compare.
+local _render_lean, _render_lean_bytes = {}, 0
 -- Byte budget, not a count: a count cap that fits a greyscale device
 -- would balloon 4x on an RGB32 screen. ~5MB holds roughly three pages of
 -- slots on a PW5.
@@ -393,24 +400,44 @@ local function _renderCacheDrop(key)
     local old_bb = _render_cache[key]
     if not old_bb then return end
     _render_cache[key] = nil
-    _render_bytes = _render_bytes - _bbBytes(old_bb)
+    local n = _bbBytes(old_bb)
+    _render_bytes = _render_bytes - n
+    if _render_lean_bytes > 0 and _render_lean[key] then
+        _render_lean[key] = nil
+        _render_lean_bytes = _render_lean_bytes - n
+    end
     pcall(function() old_bb:free() end)
 end
 
-local function _renderCachePut(key, bbuf)
+-- _renderCachePut(key, bbuf, leaned): leaned, it counts toward the leaned
+-- renders' allowance too.
+local function _renderCachePut(key, bbuf, leaned)
     if _render_cache[key] then
+        -- Put again: one place in the order, the newest. Its old place
+        -- left behind would be taken for the oldest render and drop this
+        -- one early.
         _renderCacheDrop(key)
-        _render_order[#_render_order + 1] = key
-    else
-        _render_order[#_render_order + 1] = key
+        for i = #_render_order, 1, -1 do
+            if _render_order[i] == key then
+                table.remove(_render_order, i)
+                break
+            end
+        end
     end
+    _render_order[#_render_order + 1] = key
     _render_cache[key] = bbuf
-    _render_bytes = _render_bytes + _bbBytes(bbuf)
+    local n = _bbBytes(bbuf)
+    _render_bytes = _render_bytes + n
+    if leaned then
+        _render_lean[key] = true
+        _render_lean_bytes = _render_lean_bytes + n
+    end
     -- Over a wallpaper the slot buffers are BB8A, two bytes a pixel, so the
     -- same byte cap holds half as many slots and a page turn misses twice as
     -- often. The cap grows with them, within what a 512MB device can spare.
     local cap = SpineShelf.has_wallpaper and RENDER_CACHE_MAX_BYTES * 7 / 5
                 or RENDER_CACHE_MAX_BYTES
+    if _render_lean_bytes > 0 then cap = cap + math.min(_render_lean_bytes, cap / 4) end
     while _render_bytes > cap and #_render_order > 1 do
         local old_key = table.remove(_render_order, 1)
         _renderCacheDrop(old_key)
@@ -1364,6 +1391,30 @@ function SpineShelf.faceOutFor(tab)
         return c
     end
     return { _base = v, poses = poses }
+end
+
+-- leanFor(tab) -> true when a shelf's standing books lean now and then
+-- (Untidy shelf: Spines or Both). Stored per shelf as tab.spine_untidy =
+-- "lean", "stacks" or "both"; unset, or "stacks" only, every book stands
+-- upright. The main shelf and a Shelf module showing it both ask here.
+-- Under a right-to-left UI too: the plan is in shelf order either way, and
+-- rowWidget turns each lean to the side its support is drawn on.
+function SpineShelf.leanFor(tab)
+    if type(tab) ~= "table" then return false end
+    local u = tab.spine_untidy
+    return u == "lean" or u == "both"
+end
+
+-- twistFor(tab) -> true when a shelf's loose stacks rest untidy, each flat
+-- book a little turned and slid (Untidy shelf: Stacks or Both). Stored per
+-- shelf as tab.spine_untidy = "stacks" or "both" (leanFor); unset, or "lean"
+-- only, every stack lies square. Paint only: no book
+-- moves along the row, so the plan never asks (rowWidget's twist_stacks).
+-- The main shelf and a Shelf module showing it both ask here.
+function SpineShelf.twistFor(tab)
+    if type(tab) ~= "table" then return false end
+    local u = tab.spine_untidy
+    return u == "stacks" or u == "both"
 end
 
 -- posesOf(tab): the shelf's hand-set looks (lib/bookshelf_shelf_poses).
@@ -2399,6 +2450,15 @@ local SpineBookSlot = InputContainer:extend{
     show_series = true,
     lift_headroom = 0, -- px of empty strip above the row a selected
                        -- book may rise into before it has to shrink
+    -- Untidy shelf: Spines (set by rowWidget): lean = { deg, room }
+    -- for a book the plan leans (deg as it is drawn; room the px between it
+    -- and its support as laid out, see _standDx); lean_layer, the row's
+    -- layer that paints it after the books beside it; leaned_on, a book
+    -- something leans on (lifted, it paints after the leaning book, in
+    -- front of it).
+    lean       = nil,
+    lean_layer = nil,
+    leaned_on  = nil,
 }
 
 -- Route a gesture to the callback the item's kind wants -- the same
@@ -2496,6 +2556,21 @@ end
 -- still switched off by spine_no_shadows (Performance tweaks).
 function SpineShelf.shadowAssets()
     return BookshelfSettings.read("spine_shadow_assets", true) ~= false
+end
+-- recessSideReach() -> px: how far a book's side shadow reaches past its
+-- edge in the recess painter in use: the side mask's width with the masks
+-- on (or the banded side, should the masks fail to load and that be the
+-- wider), the banded side with them off; 0 with the shadows off.
+function SpineShelf.recessSideReach()
+    if not SpineShelf.shadowsEnabled() then return 0 end
+    local dp = RECESS_SIDE_DP
+    if SpineShelf.shadowAssets() then
+        local ok, SA = pcall(require, "lib/bookshelf_shadow_assets")
+        if ok and type(SA) == "table" and SA.DP and SA.DP.side then
+            dp = math.max(dp, SA.DP.side)
+        end
+    end
+    return math.max(1, Screen:scaleBySize(dp))
 end
 -- paintShadowAssets(bb, x, y, cols, opts) -> true when the masks painted
 -- the row's recess; false (masks missing, or a paint error) leaves it to the
@@ -2664,8 +2739,242 @@ function SpineBookSlot:_cachedRender(night)
     return cached, key
 end
 
+-- ── Leaning (Untidy shelf: Spines) ─────────────────────────────────
+-- A book the plan leans is drawn as its upright render tipped about its foot
+-- on the lean side (Lean.render), reaching out of its slot into the room the
+-- plan left beside it. Its tap area stays its slot. A lifted book, or one
+-- tipping off the shelf, stands upright to move, as any book does.
+
+-- _leaning() -> the degrees this book is drawn leaning by now, or nil.
+function SpineBookSlot:_leaning()
+    local l = self.lean
+    if not l or self.is_selected or self._tilt then return nil end
+    return l.deg
+end
+
+-- _liftFrom(x) -> the screen column a lifted spine drawn at x fills its lift
+-- gap from (SpineShelf.fillLiftGap): the shelf just past its flush block, on
+-- the side the block begins: its left, or under a right-to-left UI (the row
+-- drawn mirrored, flush_right) its right. Inside the block it would be the
+-- next book, a band of it stretched over the gap.
+function SpineBookSlot:_liftFrom(x)
+    local f = self.flush_dx or 0
+    if self.flush_right then return x + self.width + f end
+    return x - f - 1
+end
+
+-- _standDx() -> px: where a leaning book stands while it stands upright
+-- (lifted, or tipping off the shelf), from its slot: the middle of its room,
+-- the slot and the lean's gap beside it (maintainer: it snapped back against
+-- the book on its far side). Toward the support, by half the gap, rounded
+-- down: by the deg the slot is drawn with, so a row drawn mirrored, its
+-- room on the other side, mirrors this too. 0 for a book that does not lean.
+-- Its tap area stays the slot, and the lean's refresh (refreshRect) already
+-- takes in all of the room.
+function SpineBookSlot:_standDx()
+    local l = self.lean
+    if not (l and l.deg and l.deg ~= 0) then return 0 end
+    local half = math.floor((tonumber(l.room) or 0) / 2)
+    if half <= 0 then return 0 end
+    return l.deg > 0 and half or -half
+end
+
+-- _leanedRender(night, deg) -> bb, key: the leaned book from the module
+-- cache, made from the upright render on a miss; nil when it cannot be.
+-- Keyed by the upright render's key and the angle, so the option turned off
+-- (no lean: the upright key), another angle, or anything that changes the
+-- upright render (a lift, the book's look) never serves it, and
+-- invalidateRender drops it with the book's other renders.
+-- _render_after[key]: where it goes from the slot's top-left (dx, dy), and
+-- the upright foot's nick (its pivot corner stays on the plank).
+--
+-- Over a wallpaper or plank design it is the leaned book alone, see-through
+-- around it. Over a plain page it is that and the slot's own ground, page
+-- white over the slot as above a short spine, so the corners the lean
+-- uncovers in the slot read as the page the upright book would show; the
+-- room beside the slot stays see-through, the recess painted there shows.
+function SpineBookSlot:_leanedRender(night, deg)
+    -- The leaned key first: the cache drops the oldest first, never moving
+    -- a hit to the back, so the upright render made first goes before the
+    -- leaned one made from it. Asked for first, a gone upright render was
+    -- made again on every paint only to name a leaned render still kept.
+    local ukey = self:_renderKey(night)
+    local key = ukey .. "|lean" .. string.format("%.3f", deg)
+    local hit = _render_cache[key]
+    if hit then return hit, key end
+    local up
+    up, ukey = self:_cachedRender(night)
+    if not up then return nil end
+    key = ukey .. "|lean" .. string.format("%.3f", deg)
+    local W, H = self.width, self.height
+    local ok, img, dx, dy = pcall(function()
+        local h = math.min(self.entry.h or H, H)
+        local sp, ox, oy = require("lib/bookshelf_lean").render(up, W, h, deg)
+        if not sp then return nil end
+        if SpineShelf.seeThrough() then return sp, ox, oy end
+        local sw, sh = sp:getWidth(), sp:getHeight()
+        local x0, y0 = math.min(0, ox), math.min(0, oy)
+        local u = Blitbuffer.new(math.max(W, ox + sw) - x0, math.max(H, oy + sh) - y0, sp:getType())
+        u:paintRectRGB32(-x0, -y0, W, H, Blitbuffer.ColorRGB32(0xFF, 0xFF, 0xFF, 0xFF))
+        -- In the slot, the book over its ground. Out of it, the book's own
+        -- pixels copied, alpha and all: an alpha blit keeps the target's
+        -- alpha, and there the target is see-through, so the book would be.
+        local ix0, iy0 = math.max(0, ox), math.max(0, oy)
+        local ix1, iy1 = math.min(W, ox + sw), math.min(H, oy + sh)
+        if ix1 > ix0 and iy1 > iy0 then
+            u:alphablitFrom(sp, ix0 - x0, iy0 - y0, ix0 - ox, iy0 - oy, ix1 - ix0, iy1 - iy0)
+        end
+        local function copy(ax0, ay0, ax1, ay1)
+            if ax1 > ax0 and ay1 > ay0 then
+                u:blitFrom(sp, ax0 - x0, ay0 - y0, ax0 - ox, ay0 - oy, ax1 - ax0, ay1 - ay0)
+            end
+        end
+        copy(ox, oy, math.min(0, ox + sw), oy + sh)      -- left of the slot
+        copy(math.max(W, ox), oy, ox + sw, oy + sh)      -- right of it
+        copy(ix0, oy, ix1, math.min(0, oy + sh))         -- above it
+        sp:free()
+        return u, x0, y0
+    end)
+    if not ok then logger.dbg("[bookshelf] leaned spine render failed:", img) end
+    if not ok or not img then return nil end
+    local rec = _render_after[ukey]
+    _renderCachePut(key, img, true)
+    _render_after[key] = { feet = rec and rec.feet, dx = dx, dy = dy }
+    return img, key
+end
+
+-- _paintLeaned(bb, x, y, night, deg) -> true when the leaned book painted.
+function SpineBookSlot:_paintLeaned(bb, x, y, night, deg)
+    -- The key the deferred paint just looked up (paintTo), when it was for
+    -- this target, night state and angle and the render is still cached:
+    -- one lookup a paint, not two. Otherwise (a paint not deferred, another
+    -- target or state, an eviction since) the whole lookup.
+    local key = (self._lean_key_bb == bb and self._lean_key_night == night
+                 and self._lean_key_deg == deg) and self._lean_key or nil
+    self._lean_key, self._lean_key_bb = nil, nil
+    self._lean_key_night, self._lean_key_deg = nil, nil
+    local img = key and _render_cache[key]
+    if not img then img, key = self:_leanedRender(night, deg) end
+    if not img then return false end
+    local rec = _render_after[key]
+    local ix, iy = x + rec.dx, y + rec.dy
+    local iw, ih = img:getWidth(), img:getHeight()
+    self:_keepUnder(bb, math.min(x, ix), math.min(y, iy),
+                    math.max(x + self.width, ix + iw), math.max(y + self.height, iy + ih))
+    local see = nil
+    if self._faded and not self.is_bulk_selected then
+        see = SeeThrough.take(bb, ix, iy, iw, ih)
+    end
+    bb:alphablitFrom(img, ix, iy, 0, 0, iw, ih)
+    if see then SeeThrough.put(see, bb, CoverProgress.FADE_STRENGTH) end
+    SpineShelf.finishSlot(bb, x, y, rec, self:_liftFrom(x))
+    return true
+end
+
+-- _keepUnder(bb, x0, y0, x1, y1): what the leaned book is about to cover
+-- (its slot and the room it reaches into) is kept: the opening tilt stands
+-- the book upright and puts it back first (paintOpeningTilt). Kept from
+-- whatever it paints into, as the slot's dimen is: its last paint is the one
+-- on screen, painted there or into a page painted ahead and shown as it is
+-- (a page turned to from its kept pixels paints no book). A paint clipped
+-- to a few rects (the selection repaint) has fresh pixels only inside them,
+-- the screen elsewhere still holding the book as it was last painted: it
+-- refreshes those parts of what was kept, or, with nothing whole kept there
+-- yet, keeps nothing. A rect that takes in all of it has repainted all of
+-- it, as a whole paint has, and it is kept whole: the selection repaint that
+-- sets a lifted leaning book down is one (its refreshRect and the pad above
+-- take in the slot and all the lean reaches), and lifted, the book stood
+-- upright with nothing kept, so its opening tilt would have nothing to put
+-- back, leaving the leaned book's overhang on screen beside the tilt.
+function SpineBookSlot:_keepUnder(bb, x0, y0, x1, y1)
+    local real = require("lib/bookshelf_clip_bb").real(bb)
+    pcall(function()
+        local w, h = x1 - x0, y1 - y0
+        local g, at = self._under, self._under_at
+        local same = g and at and at.x == x0 and at.y == y0 and at.w == w and at.h == h
+        -- A real blitbuffer is an ffi cdata, not a table: rawget on it
+        -- throws (ClipBB.real's own guard).
+        local rects = type(bb) == "table" and rawget(bb, "_is_clip") and rawget(bb, "_rects")
+        if rects then
+            for _i, c in ipairs(rects) do
+                if c.x <= x0 and c.y <= y0 and c.x + c.w >= x1 and c.y + c.h >= y1 then
+                    rects = nil
+                    break
+                end
+            end
+        end
+        if not rects then
+            if not (g and g:getWidth() == w and g:getHeight() == h) then
+                if g then g:free() end
+                g = Blitbuffer.new(w, h, real:getType())
+                self._under = g
+            end
+            g:blitFrom(real, 0, 0, x0, y0, w, h)
+            self._under_at = { x = x0, y = y0, w = w, h = h }
+        elseif same then
+            for _i, c in ipairs(rects) do
+                local cx0, cy0 = math.max(c.x, x0), math.max(c.y, y0)
+                local cx1, cy1 = math.min(c.x + c.w, x1), math.min(c.y + c.h, y1)
+                if cx1 > cx0 and cy1 > cy0 then
+                    g:blitFrom(real, cx0 - x0, cy0 - y0, cx0, cy0, cx1 - cx0, cy1 - cy0)
+                end
+            end
+        else
+            self._under_at = nil
+        end
+    end)
+end
+
+-- refreshRect() -> the screen rect a change of this book's state reaches:
+-- its slot, and for a leaning book the leaned book's reach out of it and
+-- the recess shadow that changes with it. Lifted or set down, the book
+-- stands upright or leans again, and its side wedges move between its
+-- upright and its slanted edges, reaching over the books either side of it
+-- (and theirs over it): so the rect takes in the side reach
+-- (recessSideReach) either way past the leaned book. Above, the selection
+-- repaint's upward pad covers the halo. The slot's dimen when it does not
+-- lean or has not painted yet.
+function SpineBookSlot:refreshRect()
+    local d = self.dimen
+    local l = self.lean
+    if not (l and d and d.x) then return d end
+    local h = math.min(self.entry.h or self.height, self.height)
+    local k = require("lib/bookshelf_lean").corners(self.width, h, l.deg)
+    local top = self.height - h
+    local x0, x1, y0 = 0, self.width, 0
+    for _i, c in ipairs({ k.foot, k.far_top, k.near_top }) do
+        x0 = math.min(x0, math.floor(c.x) - 1)
+        x1 = math.max(x1, math.ceil(c.x) + 1)
+        y0 = math.min(y0, top + math.floor(c.y) - 1)
+    end
+    local side = SpineShelf.recessSideReach()
+    x0, x1 = x0 - side, x1 + side
+    return Geom:new{ x = d.x + x0, y = d.y + y0, w = x1 - x0, h = d.h - y0 }
+end
+
 function SpineBookSlot:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
+    -- A leaning book paints after the books of its row (the row's lean
+    -- layer), or the one it rests on would paint over its top; and a lifted
+    -- book something leans on after that, standing in front of it.
+    local layer = self.lean_layer
+    if layer and not self._from_layer
+            and (self:_leaning() or (self.is_selected and self.leaned_on)) then
+        -- Its leaned render made now all the same: painted alone (the build
+        -- ahead warms a page's books one at a time) it reaches no layer, and
+        -- the row's whole paint, meant to find it cached, would make it.
+        -- Its key kept, with the target it was for, for the layer's paint
+        -- of it in the same pass (_paintLeaned).
+        local deg = self:_leaning()
+        if deg then
+            local night = _nightMode()
+            local _img, key = self:_leanedRender(night, deg)
+            self._lean_key, self._lean_key_bb = key, bb
+            self._lean_key_night, self._lean_key_deg = night, deg
+        end
+        layer:defer(self, bb, x, y)
+        return
+    end
     if self.keep_ground then
         -- What is behind this spine before it paints (a micro-module's
         -- tinted ground): the opening tilt puts it back where the spine
@@ -2686,18 +2995,31 @@ function SpineBookSlot:paintTo(bb, x, y)
     if self._faded == nil then
         self._faded = SpineShelf.spineFaded(self.book) and true or false
     end
+    local night = _nightMode()
+    local deg = self:_leaning()
+    if deg and self:_paintLeaned(bb, x, y, night, deg) then return end
+    -- Upright now: nothing of a lean left on screen for the tilt to put back.
+    self._under_at = nil
+    -- A leaning book stands upright in the middle of its room (_standDx);
+    -- the shelf it leaves in its slot shows, as in any gap. The lift gap is
+    -- still filled from past its flush block (_liftFrom): for a book whose
+    -- room starts its own block, that column is under the moved book, and
+    -- fillLiftGap takes the one right of it instead, the strip it left
+    -- (a left lean; drawn mirrored, a right one, the room on its right).
+    -- Only lifted or tipping: a resting leaner whose leaned render failed
+    -- is drawn upright in its slot, where its shadow column still is.
+    local from_x = self:_liftFrom(x)
+    if self.is_selected or self._tilt then x = x + self:_standDx() end
     local see = nil
     if self._faded and not self.is_bulk_selected then
         see = SeeThrough.take(bb, x, y, self.width, self.height)
     end
-    local night = _nightMode()
     local cached, key = self:_cachedRender(night)
     if not cached then
         -- Render straight to the target rather than showing nothing.
         self:_renderIntoAt(bb, x, y, night)
         if see then SeeThrough.put(see, bb, CoverProgress.FADE_STRENGTH) end
-        SpineShelf.finishSlot(bb, x, y, self._paint_after,
-                              x - (self.flush_dx or 0) - 1)
+        SpineShelf.finishSlot(bb, x, y, self._paint_after, from_x)
         return
     end
     -- alphablit only when there is something to blend with: it is markedly
@@ -2709,8 +3031,7 @@ function SpineBookSlot:paintTo(bb, x, y)
         bb:blitFrom(cached, x, y, 0, 0, self.width, self.height)
     end
     if see then SeeThrough.put(see, bb, CoverProgress.FADE_STRENGTH) end
-    SpineShelf.finishSlot(bb, x, y, _render_after[key],
-                          x - (self.flush_dx or 0) - 1)
+    SpineShelf.finishSlot(bb, x, y, _render_after[key], from_x)
 end
 
 function SpineBookSlot:invalidate()
@@ -2720,9 +3041,24 @@ function SpineBookSlot:invalidate()
     SpineShelf.invalidateRender(self.book and self.book.filepath)
 end
 
+-- The per-instance buffers free() lets go of. One list for every slot: a
+-- page turn frees a page of slots, and a table built per call was garbage
+-- for each of them, leaning or not.
+local SLOT_OWN_BUFFERS = { "_under", "_ground" }
+
 function SpineBookSlot:free()
-    -- Nothing owned per instance: renders belong to the module cache and
-    -- outlive the widget precisely so page turns can reuse them.
+    -- Renders belong to the module cache and outlive the widget precisely
+    -- so page turns can reuse them. What is owned per instance is what a
+    -- leaning book keeps under it for its opening tilt (_keepUnder) and a
+    -- spine's kept ground (keep_ground): both go with the widget.
+    for _i, f in ipairs(SLOT_OWN_BUFFERS) do
+        local g = rawget(self, f)
+        if g then pcall(function() g:free() end) end
+        self[f] = nil
+    end
+    self._under_at = nil
+    self._lean_key, self._lean_key_bb = nil, nil
+    self._lean_key_night, self._lean_key_deg = nil, nil
 end
 
 function SpineBookSlot:_renderInto(bb, night)
@@ -2763,6 +3099,33 @@ function SpineShelf.stackRoom(opts, i, side, cursor, lead, lead_pl, lead_pad, w)
     if i < row.last and entries[i + 1] then return inGap(entries[i + 1]) end
     if rowo and rowo.side ~= "left" then return SpineShelf.ornPad(pad_o, rowo) end
     return math.max(0, (opts.width or 0) - (cursor + (w or 0)))
+end
+
+-- twistRoom(opts, i, side, room) -> px: the part of room (stackRoom's for
+-- entry i, a stack, on side "left" or "right") its books may rest twisted in
+-- (Untidy shelf: Stacks). Half of it, rounded down, where the
+-- neighbour across that gap in the same row is a loose stack, which twists
+-- into the gap from its side too, and no ornament stands in it: the two
+-- shares never sum past the gap. Otherwise all of it: at a row's end there
+-- is no neighbour, a spine or a box set laid flat does not twist, and with
+-- an ornament in the gap stackRoom has split it already. The sides and the
+-- gap's entry are stackRoom's (entries[i] on the left, entries[i + 1] on the
+-- right), so the two can never disagree on which gap is which: a change to
+-- stackRoom's frame carries this one with it.
+function SpineShelf.twistRoom(opts, i, side, room)
+    local entries, row = opts.plan.entries, opts.row
+    local gap_e, nb
+    if side == "left" then
+        if i > row.first then gap_e, nb = entries[i], entries[i - 1] end
+    elseif i < row.last then
+        gap_e, nb = entries[i + 1], entries[i + 1]
+    end
+    -- A loose stack's pile is its .stack; a box set laid flat keeps its
+    -- own in series_box and lies square.
+    if gap_e and nb and nb.stack and not gap_e.ornament then
+        return math.floor(room / 2)
+    end
+    return room
 end
 
 -- renderSpineTop(entry, night, opts) -> bb, owned | nil: the page block a
@@ -4714,6 +5077,8 @@ local function _suffixEntries(pc, base, ids)
     if head.item_idx_last then head.item_idx_last = head.item_idx_last - off end
     if head.run_idx then head.run_idx = head.run_idx - run_off end
     head.gap_before, head.gap_base, head.orn_seed = 0, 0, nil
+    -- Nor anything to lean back onto (leanBase): its room went with its gap.
+    if head.lean_base and head.lean_base.side < 0 then head.lean_base = nil end
     local out = { head }
     for j = first + 1, #src do
         local e = src[j]
@@ -4793,6 +5158,213 @@ function SpineShelf.seriesPrefix(label, series_num)
         return rest, series_num or pre
     end
     return label, series_num
+end
+
+-- ── Leaning books ───────────────────────────────────────────────────────────
+-- Untidy shelf, Spines: lib/bookshelf_lean decides which books wish
+-- to lean and how far. The planner's part is the room a leaning book's top
+-- needs: added to the gaps the fill packs with BEFORE the fill (leanBase,
+-- kept with the cached entries as gap_base is), and taken out again after it
+-- for every lean the rows do not keep (leanRows, every plan, as gap_before
+-- is set every plan). A row only ever gets shorter for that, so nothing is
+-- laid out twice.
+
+-- _leanKind(e) -> what a plan entry is to Lean.resolve: "spine" for a book
+-- standing spine out, "face" for one cover forward, and otherwise what it
+-- really is ("flat" books laid flat, "box" a series box, "group" a folder or
+-- group standing as one item, "ornament" a shelf module), none of which
+-- leans or holds a book that does.
+local function _leanKind(e)
+    if e.shelf_module then return "ornament" end
+    if e.stack or e.flat then return "flat" end
+    if e.series_box then return "box" end
+    local bk = e.book
+    -- A folder stands as its first book's spine, "+ Add shelf" and a
+    -- source's folder tile as covers, but none of them is a book.
+    if not (bk and bk.filepath) or bk.kind == "folder" or bk.add_subshelf or bk.is_opds_nav then
+        return "group"
+    end
+    return e.face_out and "face" or "spine"
+end
+
+-- leanBase(entries): which books of a whole list lean, decided once and kept
+-- with the entries as e.lean_base = { deg, gap, side } (side 1 leans right,
+-- -1 left; gap the room the lean takes, 0 where it bridges a gap already
+-- there), the room added to the gap the fill packs with: before the support
+-- for a right lean, before the book itself for a left one (Lean.resolve).
+--
+-- plan() runs twice for a shelf, and the two must break the rows in the same
+-- places: the page map plans the whole list, the render the list from the
+-- page's first book. Lean.resolve lets a book lean only onto one that is not
+-- leaning itself, which runs along a line of books all wishing the same way
+-- (each one granted turns the next down), so where the line starts decides
+-- which of them lean, and the render's list starts at the page where the
+-- map's starts at the shelf's first book. Planned from the top, a book could
+-- stand because the one before it leaned back onto the last page; planned on
+-- its own page it leans, takes room, and the page ends a book early. So a
+-- lean is kept only where its support does not itself wish to lean the same
+-- way: every lean is then settled by its two books alone, the same from
+-- wherever the list starts. (The render's first book starts a row in both
+-- plans, so its lean back is dropped in both; its last stands at or past
+-- the page's end.) Of a line of books wishing one way, only the end one
+-- leans: the last of a line leaning right, the first of a line leaning left.
+function SpineShelf.leanBase(entries)
+    local Lean = require("lib/bookshelf_lean")
+    local seq = {}
+    for i, e in ipairs(entries) do
+        local kind = _leanKind(e)
+        local h = e.h
+        -- A face-out shows its cover and the page block above it, shorter
+        -- than the spine height its book was sized from (see rowWidget):
+        -- that is what a book leaning onto it touches.
+        if kind == "face" and e.face_h then h = math.min(e.h, e.face_h + (e.depth or 0)) end
+        seq[i] = { fp = e.book and e.book.filepath, w = e.w, h = h, kind = kind,
+                   gap_before = e.gap_base or 0 }
+    end
+    local leans = Lean.resolve(seq)
+    for i = 1, #entries do
+        local l = leans[i]
+        if l then
+            local side = l.support > i and 1 or -1
+            local s = seq[l.support]
+            local wish = s.kind == "spine" and Lean.pick(s.fp) or nil
+            if not (wish and (wish > 0) == (side > 0)) then
+                entries[i].lean_base = { deg = l.deg, gap = l.gap, side = side }
+                if l.gap > 0 then
+                    local c = entries[side > 0 and l.support or i]
+                    c.gap_base = (c.gap_base or 0) + l.gap
+                    c.gap_before = (c.gap_before or 0) + l.gap
+                end
+            end
+        end
+    end
+end
+
+-- _runEnd(entries, row, i, j) -> true when entry i, a standing spine on row,
+-- ends a run on the side of its neighbour j (i - 1 or i + 1): j is off the
+-- row, or not a standing spine (a face-out, a piece, a stack, a box, a
+-- folder), or a piece was dealt into the gap between them, or a group's
+-- edge runs there (the wide gap the plan gives a group's side).
+local function _runEnd(entries, row, i, j)
+    if j < row.first or j > row.last then return true end
+    local e, n = entries[i], entries[j]
+    if not n or _leanKind(n) ~= "spine" then return true end
+    if entries[math.max(i, j)].ornament then return true end
+    return e.run_idx ~= n.run_idx and (e.in_group or n.in_group) and true or false
+end
+
+-- _endLeans(entries, rows, row_room): a book at the end of a run (_runEnd on
+-- one side only) leans more often than one inside it (Lean.pickEnd), and
+-- always inward, onto its one neighbour on the row: a standing spine that
+-- is not leaning itself. Not one holding a leaner (nothing rests on a
+-- leaning book), nor one already leaning; earlier in shelf order first.
+--
+-- After the fill, inside a row, and only where the row has the room:
+-- row_room(r) the width row r may hold, less what it holds (as rowWidget
+-- adds it up). Run ends that are only known once the rows are filled (a
+-- row's ends, a dealt piece) and those known before (a face-out, a group's
+-- edge) the same way, because that never moves a break: raising a wish
+-- before the fill by what stands next to a book would read a different
+-- neighbour in the render's plan, which starts at the page's first book,
+-- than in the page map's, and the two would break pages differently
+-- (leanBase).
+local function _endLeans(entries, rows, row_room)
+    local Lean = require("lib/bookshelf_lean")
+    local held = {}
+    for i = 1, #entries do
+        local l = entries[i].lean
+        if l then held[l.support] = true end
+    end
+    for r, row in ipairs(rows) do
+        local cap = row.last > row.first and row_room(r, row)
+        if cap then
+            local slack = cap
+            for i = row.first, row.last do
+                local e = entries[i]
+                slack = slack - (e.w or 0)
+                if i > row.first then slack = slack - (e.gap_before or 0) end
+            end
+            for i = row.first, row.last do
+                local e = entries[i]
+                if not e.lean and not held[i] and _leanKind(e) == "spine" then
+                    local at_l, at_r = _runEnd(entries, row, i, i - 1), _runEnd(entries, row, i, i + 1)
+                    local d = at_l ~= at_r and Lean.pickEnd(e.book.filepath)
+                    local j = d and (at_l and i + 1 or i - 1)
+                    local s = j and entries[j]
+                    if s and not s.lean then
+                        local c = entries[math.max(i, j)]
+                        local seq = {
+                            [i] = { w = e.w, h = e.h, kind = "spine", gap_before = e.gap_before or 0 },
+                            [j] = { w = s.w, h = s.h, kind = "spine", gap_before = s.gap_before or 0 },
+                        }
+                        local l = Lean.onto(seq, i, j, j > i and d or -d)
+                        if l and l.gap <= slack then
+                            e.lean = { deg = l.deg, gap = l.gap, support = j }
+                            c.gap_before = (c.gap_before or 0) + l.gap
+                            slack = slack - l.gap
+                            held[j] = true
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- leanRows(entries, rows, lean_in, row_room): the leans a plan's rows keep,
+-- set on the entries as e.lean = { deg, gap, support } (support the index of
+-- the entry it rests on) or false, and the room of every other lean taken
+-- back out of the gap it was added to. A lean is kept where the book and its
+-- support stand on one row (Lean.trim) and no piece was dealt into the gap
+-- between them: it would stand where the book leans. lean_in: room before
+-- the first entry for a lean of the entry before it, which this plan does
+-- not hold (a page resuming inside a group). Then the books at the ends of
+-- runs lean more often (_endLeans), where row_room(r, row) says how wide
+-- row r may be (none without it). Run after the fill and the balancing, so
+-- a row only gets shorter, or uses room it had spare, and nothing is laid
+-- out again.
+function SpineShelf.leanRows(entries, rows, lean_in, row_room)
+    local Lean = require("lib/bookshelf_lean")
+    local leans, all = {}, {}
+    for i = 1, #entries do
+        local e = entries[i]
+        -- false, not nil: a page's entries can be proxies over the cached
+        -- ones (_suffixEntries), where a nil reads through to the lean
+        -- another plan left on the cached entry.
+        e.lean = false
+        local lb = e.lean_base
+        if lb then
+            local l = { deg = lb.deg, gap = lb.gap, support = i + lb.side }
+            leans[i], all[i] = l, l
+        end
+    end
+    local kept = {}
+    for _r, row in ipairs(rows) do
+        if row.last >= row.first then
+            Lean.trim(entries, leans, row.first, row.last)
+            for i = row.first, row.last do
+                local l = leans[i]
+                if l and not entries[math.max(i, l.support)].ornament then kept[i] = l end
+            end
+        end
+    end
+    for i = 1, #entries do
+        local l = all[i]
+        if l then
+            if kept[i] then
+                entries[i].lean = l
+            elseif l.gap > 0 then
+                -- The room is before the support (a right lean) or before the
+                -- book (a left one): the later of the two either way.
+                local c = entries[math.max(i, l.support)]
+                if c then c.gap_before = (c.gap_before or 0) - l.gap end
+            end
+        end
+    end
+    if (lean_in or 0) > 0 and entries[1] then
+        entries[1].gap_before = (entries[1].gap_before or 0) - lean_in
+    end
+    if row_room then _endLeans(entries, rows, row_room) end
 end
 
 function SpineShelf.plan(items, opts)
@@ -5525,8 +6097,11 @@ function SpineShelf.plan(items, opts)
     -- as a unit. Inside the cached block: the cache holds folded entries.
     if type(face_spec.flat) == "table" and next(face_spec.flat) then
         local FlatStack = require("lib/bookshelf_flat_stack")
-        entries = FlatStack.fold(entries, FlatStack.limit(opts.row_h or 0))
+        entries = FlatStack.fold(entries, FlatStack.stackLimit(opts.row_h or 0))
     end
+    -- Leaning books, decided on the whole list once the stacks are piled and
+    -- kept with it, their room in the gaps the fill packs with (leanBase).
+    if opts.lean then SpineShelf.leanBase(entries) end
     if _n_hydrated == 0 then
         _plan_cache = { key = cache_key, entries = entries, base = base_key, ids = ids }
     end
@@ -5534,7 +6109,12 @@ function SpineShelf.plan(items, opts)
     -- The page's slice. Entries carry no page-relative state: a row start
     -- drops its leading gap in the layout, and next_skip is derived below
     -- from skip itself.
+    local lean_in = 0
     if skip > 0 then
+        -- A right lean of the last book left behind rests on the page's
+        -- first, whose gap holds its room (leanRows takes it back out).
+        local cut = opts.lean and entries[skip]
+        if cut and cut.lean_base and cut.lean_base.side > 0 then lean_in = cut.lean_base.gap end
         local sliced = {}
         for j = skip + 1, #entries do sliced[#sliced + 1] = entries[j] end
         entries = sliced
@@ -5680,6 +6260,19 @@ function SpineShelf.plan(items, opts)
         if even then rows = even end
     end
     if hk then for r = 1, #rows do rows[r].ornament = hk.row_orn[r] end end
+    -- Leaning books: the leans these rows keep, and the room of the rest
+    -- given back (leanRows); and the books at the ends of runs lean more
+    -- often, in what room their row has spare: the width the fill allowed
+    -- it, less its end piece and a section's piece before its first book.
+    if opts.lean then
+        SpineShelf.leanRows(entries, rows, lean_in, function(r, row)
+            local cap = content_w_books
+            if row.ornament then cap = cap - space("rowend", row.ornament) end
+            local fe = entries[row.first]
+            if fe and fe.lead_ornament then cap = cap - space("lead", fe.lead_ornament) end
+            return cap
+        end)
+    end
 
     -- shown is in ITEM units (what the cursor counts): the last item whose
     -- spines ALL made it onto the page. Kept for the callers that still speak
@@ -6013,8 +6606,79 @@ function SpineShelf._moduleTile(e, stand_h, opts, push)
         VerticalSpan:new{ width = push + math.max(0, (opts.height or stand_h) - stand_h) } }
 end
 
+-- _leanShape(x, w, h, deg): Lean.shape, memoised on its arguments as
+-- passed. A page turn back builds the same rows again, so it hits; the
+-- shape is only read downstream (the recess; a plain page copies it). The
+-- memo empties past SHAPE_MEMO_MAX entries.
+local SHAPE_MEMO_MAX = 512
+local _shape_memo, _shape_memo_n = {}, 0
+local function _leanShape(x, w, h, deg)
+    -- (x * 4096 + w) * 4096 + h is exact in a double for whole px below 4096.
+    if not (deg and x == math.floor(x) and w == math.floor(w) and h == math.floor(h)
+            and w >= 0 and w < 4096 and h >= 0 and h < 4096) then
+        return require("lib/bookshelf_lean").shape(x, w, h, deg)
+    end
+    local k = (x * 4096 + w) * 4096 + h
+    local by = _shape_memo[deg]
+    local hit = by and by[k]
+    if hit ~= nil then return hit or nil end
+    if _shape_memo_n >= SHAPE_MEMO_MAX then
+        _shape_memo, _shape_memo_n = {}, 0
+        by = nil
+    end
+    if not by then by = {}; _shape_memo[deg] = by end
+    local shape = require("lib/bookshelf_lean").shape(x, w, h, deg)
+    by[k] = shape or false
+    _shape_memo_n = _shape_memo_n + 1
+    return shape
+end
+
+-- LeanLayer: a row's lean layer (Untidy shelf: Spines), painted
+-- right after its books. A slot that must paint after the books beside it
+-- puts its paint off to it (SpineBookSlot:paintTo): a leaning book, so the
+-- book it rests on is there before it, then a lifted book one of them rests
+-- on, which stands in front of it.
+local LeanLayer = Widget:extend{ is_lean_layer = true }
+
+function LeanLayer:defer(slot, bb, x, y)
+    local q = self.queue
+    -- One entry a slot: a later paint replaces one left from a paint that
+    -- never reached the layer, or a book left queued for the same buffer
+    -- would paint twice over itself and darken its anti-aliased edges.
+    for _i, it in ipairs(q) do
+        if it.slot == slot then
+            it.bb, it.x, it.y = bb, x, y
+            return
+        end
+    end
+    q[#q + 1] = { slot = slot, bb = bb, x = x, y = y }
+end
+
+function LeanLayer:paintTo(bb)
+    local q = self.queue
+    if #q == 0 then return end
+    self.queue = {}
+    for pass = 1, 2 do
+        for _i, it in ipairs(q) do
+            local s = it.slot
+            -- Only this paint's: one left from a paint that never reached the
+            -- layer may name a buffer gone since (a page turn's scratch).
+            if it.bb == bb and (s:_leaning() ~= nil) == (pass == 1) then
+                -- Put back even when the paint fails, or the slot would
+                -- paint itself on the spot ever after, under its support.
+                s._from_layer = true
+                local ok, err = pcall(s.paintTo, s, it.bb, it.x, it.y)
+                s._from_layer = nil
+                if not ok then error(err, 0) end
+            end
+        end
+    end
+end
+
 -- opts.no_pin: the row is in a Shelf module, whose pieces are dealt for the
 -- module, so none offers "Pin here" (it would pin to the main shelf).
+-- opts.twist_stacks: the shelf's Untidy shelf: Stacks (twistFor):
+-- its loose stacks' books rest twisted; a box set laid flat stays square.
 function SpineShelf.rowWidget(opts)
     local HorizontalGroup = require("ui/widget/horizontalgroup")
     local HorizontalSpan  = require("ui/widget/horizontalspan")
@@ -6079,6 +6743,17 @@ function SpineShelf.rowWidget(opts)
     local surf = SpineShelf.plankSurface(opts.height)
     local stand_h = math.max(1, opts.height - fh - inset)
     local group = HorizontalGroup:new{ align = "top" }
+    -- Under a right-to-left UI the group lays the row out mirrored, and the
+    -- row group stands it at the row's right end: an entry laid out at
+    -- cursor c, w wide, is drawn at width - c - w. What is drawn with a book
+    -- but not by the group (its recess columns, the room beside a stack, the
+    -- side a lean tips to) goes where the book is drawn.
+    local mirrored = false
+    pcall(function() mirrored = require("ui/bidi").mirroredUILayout() and true or false end)
+    local function drawnX(c, w) return mirrored and (opts.width - c - w) or c end
+    -- The shelf-order side (stackRoom's) drawn on the left and on the right.
+    local side_l, side_r = "left", "right"
+    if mirrored then side_l, side_r = "right", "left" end
     -- Books stand CENTRED on their plank (user ruling, made obvious by the
     -- all-face-out wall: left-aligned rows left all the slack ragged on the
     -- right). The lead span absorbs half the row's leftover, floored at the
@@ -6129,6 +6804,11 @@ function SpineShelf.rowWidget(opts)
     -- ornament's. Handed to each spine as flush_dx for SpineShelf.fillLiftGap.
     local block_x0 = lead
     local recess_cols = {}
+    -- Where each entry's recess columns start in recess_cols.
+    local col_starts = {}
+    -- The stacks whose columns these are (attachRecess), asked to have them
+    -- ready before the recess paints (readyRecess).
+    local recess_stacks = {}
     -- Each face-out's opening-pose record (faceout_fx), handed its row, its
     -- widget and its recess column once the row exists.
     local faceout_fxs = {}
@@ -6140,6 +6820,10 @@ function SpineShelf.rowWidget(opts)
     local hanging = {}
     -- Pieces off 0% height, for the widget to correct to the real row gap.
     local orn_list = {}
+    -- Leaning books (Untidy shelf: Spines): the row's lean layer,
+    -- made with its first leaning book; the entries those books rest on; and
+    -- each entry's tile, to tell those their book leans on them.
+    local lean_layer, lean_supports, tile_at = nil, {}, {}
     for i = opts.row.first, opts.row.last do
         local e = opts.plan.entries[i]
         if e then
@@ -6280,6 +6964,12 @@ function SpineShelf.rowWidget(opts)
                 -- Books laid flat, piled into one stack (lib/
                 -- bookshelf_flat_stack_widget), standing on the plank as
                 -- spines do.
+                -- The room drawn either side of it: the stack is drawn as it
+                -- is, not mirrored, so its left is the shelf-order side drawn
+                -- there (side_l).
+                local room_l = SpineShelf.stackRoom(opts, i, side_l, cursor, lead, lead_pl, lead_pad, e.w)
+                local room_r = SpineShelf.stackRoom(opts, i, side_r, cursor, lead, lead_pl, lead_pad, e.w)
+                local twist = opts.twist_stacks or nil
                 tile = require("lib/bookshelf_flat_stack_widget"):new{
                     entry = e, width = e.w, height = stand_h,
                     callbacks = opts.callbacks,
@@ -6291,8 +6981,15 @@ function SpineShelf.rowWidget(opts)
                     plank = { b = b, inset = inset, face = fh, surf = surf },
                     -- The empty row either side: a turned book stays in it,
                     -- never over a neighbour (SpineShelf.stackRoom).
-                    room_left = SpineShelf.stackRoom(opts, i, "left", cursor, lead, lead_pl, lead_pad, e.w),
-                    room_right = SpineShelf.stackRoom(opts, i, "right", cursor, lead, lead_pl, lead_pad, e.w),
+                    room_left = room_l,
+                    room_right = room_r,
+                    -- Untidy shelf: Stacks: each book rests a little
+                    -- turned and slid, in the room either side, a gap's
+                    -- share where a stack twists into it from across
+                    -- (SpineShelf.twistRoom). Left out when off: square.
+                    twist = twist,
+                    twist_room_left = twist and SpineShelf.twistRoom(opts, i, side_l, room_l) or nil,
+                    twist_room_right = twist and SpineShelf.twistRoom(opts, i, side_r, room_r) or nil,
                 }
             elseif e.face_out and e.book and e.book.add_subshelf then
                 -- A shelf of shelves' "+ Add shelf": a face-out cover's width,
@@ -6580,6 +7277,7 @@ function SpineShelf.rowWidget(opts)
                                       + (_gettime() - _tile_t0) * 1000
                 SpineShelf._tile_n = (SpineShelf._tile_n or 0) + 1
             end
+            local lean_shape
             if not tile then
                 tile = SpineBookSlot:new{
                     book        = e.book,
@@ -6595,10 +7293,35 @@ function SpineShelf.rowWidget(opts)
                     is_bulk_selected = is_bulk,
                     plank       = { b = b, inset = inset, face = fh, surf = surf },
                     -- How far left this spine's flush block begins: the shelf
-                    -- a lifted spine copies into its gap is just left of that.
+                    -- a lifted spine copies into its gap is just left of that
+                    -- (_liftFrom). Drawn mirrored, the block begins on its
+                    -- right, as far.
                     flush_dx    = cursor - block_x0,
+                    flush_right = mirrored or nil,
                 }
+                -- Its lean, read here, once: the plan sets e.lean on every
+                -- plan, and the slot paints with what its row was built
+                -- with. Its shadow's shape goes in its recess column below.
+                local l = e.lean
+                if l then
+                    lean_layer = lean_layer or LeanLayer:new{
+                        dimen = Geom:new{ w = opts.width, h = opts.height }, queue = {} }
+                    -- The plan's angle is in shelf order (+ toward the next
+                    -- book); drawn mirrored, the next book is to the left.
+                    -- The slot leans as drawn, and everything that reads its
+                    -- angle (its render, refresh, kept pixels, tilt) with it.
+                    -- room: what lies between it and its support as laid
+                    -- out (a bridged lean's gap is 0, its room the gap it
+                    -- spans), the room it stands in the middle of lifted.
+                    local deg = mirrored and -l.deg or l.deg
+                    local ge = opts.plan.entries[math.max(i, l.support)]
+                    tile.lean = { deg = deg, room = ge and (ge.gap_before or opts.gap) or 0 }
+                    tile.lean_layer = lean_layer
+                    lean_shape = _leanShape(drawnX(cursor, e.w), e.w, math.min(e.h, stand_h), deg)
+                    lean_supports[#lean_supports + 1] = l.support
+                end
             end
+            tile_at[i] = tile
             -- Over a ground not the shelf's own (a micro-module's), the spine
             -- keeps what it is painted over, for its opening tilt.
             tile.keep_ground = opts.keep_ground or nil
@@ -6660,29 +7383,40 @@ function SpineShelf.rowWidget(opts)
             -- columns (attachRecess), moves the ones the turned book tops to
             -- its turned skyline, paints their halo itself, and its refresh
             -- reaches the side wedges and as far out as the book turns.
+            --
+            -- Each where its entry is drawn (px); a stack's or a box's own
+            -- columns left to right from there, as it is drawn (not mirrored).
+            local px = drawnX(cursor, e.w)
+            col_starts[#col_starts + 1] = #recess_cols + 1
             if e.series_box then
-                local columns = require("lib/bookshelf_series_boxes").shadowColumns(e.series_box, cursor, inset)
+                local columns = require("lib/bookshelf_series_boxes").shadowColumns(e.series_box, px, inset)
                 for _, col in ipairs(columns) do recess_cols[#recess_cols + 1] = col end
             elseif e.stack then
                 -- The stack's skyline, a column per step of the pile, so each
                 -- step casts its side shadow from its own top corner.
-                local own = require("lib/bookshelf_flat_stack").shadowColumns(e.stack, cursor)
+                local own = require("lib/bookshelf_flat_stack").shadowColumns(e.stack, px)
                 for _, col in ipairs(own) do
                     recess_cols[#recess_cols + 1] = col
                 end
                 -- Its own columns, so a turned book's halo moves with it (the
                 -- widget sets them to its turned skyline while one is out).
-                if tile and tile.attachRecess then tile:attachRecess(own, cursor) end
+                if tile and tile.attachRecess then
+                    tile:attachRecess(own, px)
+                    if tile.readyRecess then recess_stacks[#recess_stacks + 1] = tile end
+                end
             elseif e.shelf_module and SpineShelf._bareModule(e.shelf_module) then
                 -- A module with no card (an ornament, a Shelf module) is see-
                 -- through: the shelf's shading carries on behind it, where a
                 -- solid column would leave a blank box round its drawing.
             else
                 recess_cols[#recess_cols + 1] = {
-                    x = cursor, w = e.w,
+                    x = px, w = e.w,
                     h = (e._drawn_h or e.h or 0),
                     foot = ((e.face_out or e.shelf_module) and inset or 0),
                     fp = e.book and e.book.filepath or nil,
+                    -- A leaning book's shadow (lean, set each paint while it
+                    -- leans: the recess paints before the books).
+                    lean_shape = lean_shape, slot = lean_shape and tile or nil,
                 }
             end
             -- The opening pose draws the shelf as if this book were gone:
@@ -6694,6 +7428,25 @@ function SpineShelf.rowWidget(opts)
             end
             cursor = cursor + e.w
         end
+    end
+    -- Mirrored, the entries' columns came in from the right: the painter
+    -- takes them left to right (each one's neighbours, the row's ends), so
+    -- the entries go last first, each entry's own columns in their order (a
+    -- stack or a box is drawn as it is, not mirrored).
+    if mirrored and #col_starts > 1 then
+        local out = {}
+        for s_ = #col_starts, 1, -1 do
+            for k = col_starts[s_], (col_starts[s_ + 1] or (#recess_cols + 1)) - 1 do
+                out[#out + 1] = recess_cols[k]
+            end
+        end
+        recess_cols = out
+    end
+    -- The books leaning books rest on: lifted, each paints after the book
+    -- leaning on it (a spine; a face-out lifts inside its own stack).
+    for _i, si in ipairs(lean_supports) do
+        local st = tile_at[si]
+        if st and st._leaning then st.leaned_on, st.lean_layer = true, lean_layer end
     end
     -- The row's end piece, when its shelf's turn came round: dealt by the
     -- plan (lib/bookshelf_ornament_deck), which gave up exactly its width,
@@ -6771,7 +7524,68 @@ function SpineShelf.rowWidget(opts)
             local side = Screen:scaleBySize(RECESS_SIDE_DP)
             recess = Widget:extend{}
             local assets = SpineShelf.shadowAssets()
+            -- How far past the row's box the recess paints: above it, the
+            -- halo over a book as tall as the row stands (and a side wedge's
+            -- lip over that book's top); past either end, a side wedge at
+            -- most. Generous on purpose: the box only has to hold every
+            -- pixel the recess can lay. Worked out on the first clipped
+            -- paint, so a row only ever painted whole never reads it.
+            local reach
             function recess:paintTo(bb, x, y)
+                -- A clipped repaint (a book lifted on another row) none of
+                -- whose rects meets this row's recess would cut every one of
+                -- its blits to nothing: skipped, the same pixels, without
+                -- the work. That is about 40 blits a leaning book, and the
+                -- upright row's own Lua, for each row it misses. A real
+                -- blitbuffer is an ffi cdata, not a table: rawget on it
+                -- throws (ClipBB.real's own guard).
+                local rects = type(bb) == "table" and rawget(bb, "_is_clip") and rawget(bb, "_rects")
+                if rects then
+                    reach = reach or halo + math.max(side, SpineShelf.recessSideReach())
+                    local x0, y0 = x - reach, y - reach
+                    local x1, y1 = x + opts.width + reach, y + opts.height + reach
+                    local meets = false
+                    for _, c in ipairs(rects) do
+                        if c.x < x1 and c.x + c.w > x0 and c.y < y1 and c.y + c.h > y0 then
+                            meets = true
+                            break
+                        end
+                    end
+                    if not meets then return end
+                end
+                -- A twisted stack's columns follow its spines as built: on
+                -- the row's first paint (and after a night or ground
+                -- change) the stack builds them now, before they are read,
+                -- not after, when its own paint would.
+                for _, st in ipairs(recess_stacks) do st:readyRecess() end
+                -- A leaning book's column carries its shape while it leans;
+                -- lifted or opening it stands upright, and so does its
+                -- shadow (ShadowAssets.paintRow).
+                --
+                -- Over a plain page no book's halo shows: its slot's page
+                -- white covers it, as above every short spine. A leaning
+                -- book's would show only where its top reaches past its
+                -- slot, a grey tab in the air beside it (rig), so there it
+                -- has none.
+                local opaque
+                for _, c in ipairs(recess_cols) do
+                    if c.lean_shape then
+                        -- Standing upright it stands in the middle of its
+                        -- room (_standDx), its column with it.
+                        c.x0 = c.x0 or c.x
+                        local L = c.slot:_leaning() and c.lean_shape or nil
+                        c.x = c.x0 + (L and 0 or c.slot:_standDx())
+                        if L then
+                            if opaque == nil then opaque = not SpineShelf.seeThrough() end
+                            if opaque then
+                                c.lean_bare = c.lean_bare or { dir = L.dir, shear = L.shear,
+                                    near_h = L.near_h, far_h = L.far_h, halo = {} }
+                                L = c.lean_bare
+                            end
+                        end
+                        c.lean = L
+                    end
+                end
                 -- A stack with a book turned out stands its columns in for
                 -- the ones it has (replace; ShadowAssets.flatten's rule).
                 cols = recess_cols
@@ -6999,7 +7813,11 @@ function SpineShelf.rowWidget(opts)
                     local function wedge(bx, bw, tall, near, foot)
                         if bw <= 0 then return end
                         foot = math.max(0, math.floor(tonumber(foot) or 0))
-                        local n    = RECESS_WEDGE_SLICES
+                        -- No more slices than px: past that each slice kept
+                        -- a px of its own and ran on past the wedge, into
+                        -- the book beside it (the few px a lifted leaner
+                        -- leaves beside it in its room, _standDx).
+                        local n    = math.min(RECESS_WEDGE_SLICES, bw)
                         local step = math.max(1, math.floor(bw / n))
                         local full = stand_h - math.min(tall + halo, stand_h)
                         for k = 0, n - 1 do
@@ -7056,7 +7874,19 @@ function SpineShelf.rowWidget(opts)
                         -- each book's own top, which is what a real shelf
                         -- does. Every shadow that shows is now one of two
                         -- shapes: this halo, or a wedge into open shelf.
-                        place(c.x, c.w, c.h, true)
+                        local L = c.lean
+                        if L then
+                            -- Leaning: the halo over its sloped top, run by
+                            -- run, and the sliver of its slot the lean
+                            -- uncovers on the far side shaded as open shelf
+                            -- (the book paints over the rest of the strip).
+                            for _k, r in ipairs(L.halo) do place(r.x, r.w, r.h, true) end
+                            local top = stand_h - math.min(L.far_h, stand_h)
+                            local uw = math.min(c.w, math.ceil(L.far_h * math.abs(L.shear)))
+                            column((L.dir == "right") and c.x or (c.x + c.w - uw), uw, top, top)
+                        else
+                            place(c.x, c.w, c.h, true)
+                        end
                         local nxt = cols[i + 1]
                         if nxt then
                             local gx, gw = c.x + c.w, nxt.x - (c.x + c.w)
@@ -7117,6 +7947,7 @@ function SpineShelf.rowWidget(opts)
     end
     if ornament then children[#children + 1] = ornament end
     children[#children + 1] = group
+    if lean_layer then children[#children + 1] = lean_layer end
     -- plank_label: one label for the whole row, hung on its plank where a
     -- section's badge would be (the Shelf micro-module's heading). Only on a
     -- row with no section badges of its own.
@@ -7245,7 +8076,19 @@ function SpineShelf.paintOpeningTilt(slot)
     local bb = Screen.bb
     if not bb then return end
     local night = _nightMode()
+    -- A leaning book stands upright to tip off the shelf. What its lean
+    -- covered on screen was kept when it painted (_paintLeaned): it goes
+    -- back first, the room it leaned over included. Over a wallpaper or a
+    -- plank design its slot's part is the ground the tilt is laid on, as a
+    -- kept ground is; over a plain page the slot's ground is page white, as
+    -- for any book (what was kept there is the recess its white covered).
+    local under = slot._under_at and slot._under
+    local u = under and slot._under_at
+    -- And it tips from where it stands lifted, the middle of its room
+    -- (_standDx), not from its slot: the tilt goes on from the lift.
+    local lx = d.x + (slot._standDx and slot:_standDx() or 0)
     local ok = pcall(function()
+        if under then bb:blitFrom(under, u.x, u.y, 0, 0, u.w, u.h) end
         local c = Blitbuffer.new(slot.width, slot.height, bb:getType())
         -- Same page ground the cached render starts from, so the strip the
         -- shrinking spine vacates reads as the shelf background behind it.
@@ -7264,9 +8107,14 @@ function SpineShelf.paintOpeningTilt(slot)
         -- A spine that kept its ground (in a micro-module) has the real one.
         local kept = slot._ground and slot._ground:getWidth() == slot.width
                      and slot._ground:getHeight() == slot.height
-        if kept then c:blitFrom(slot._ground, 0, 0, 0, 0, slot.width, slot.height) end
+        if kept then
+            c:blitFrom(slot._ground, 0, 0, 0, 0, slot.width, slot.height)
+        elseif under and SpineShelf.seeThrough() and lx >= u.x and lx + slot.width <= u.x + u.w then
+            c:blitFrom(under, 0, 0, lx - u.x, d.y - u.y, slot.width, slot.height)
+            kept = true
+        end
         local patched = not kept and Wallpaper and Wallpaper.patch
-            and Wallpaper.patch(c, 0, 0, d.x, d.y, slot.width, slot.height)
+            and Wallpaper.patch(c, 0, 0, lx, d.y, slot.width, slot.height)
         if kept then
             -- Put back exactly; the recess is already in it.
         elseif patched then
@@ -7312,10 +8160,10 @@ function SpineShelf.paintOpeningTilt(slot)
             end
             _shadeTiltFace(c, r.x, r.y + edge, r.w, r.h - edge, night)
         end
-        bb:blitFrom(c, d.x, d.y, 0, 0, slot.width, slot.height)
+        bb:blitFrom(c, lx, d.y, 0, 0, slot.width, slot.height)
         -- The tilt lifts the book too, and renders into a buffer of its own.
-        SpineShelf.finishSlot(bb, d.x, d.y, slot._paint_after,
-                              d.x - (slot.flush_dx or 0) - 1)
+        SpineShelf.finishSlot(bb, lx, d.y, slot._paint_after,
+                              slot._liftFrom and slot:_liftFrom(d.x) or (d.x - 1))
         c:free()
     end)
     slot._tilt = nil
@@ -7330,9 +8178,18 @@ function SpineShelf.paintOpeningTilt(slot)
     local pk = slot.plank
     local band = pk and ((pk.face or pk.b) + pk.inset) or Screen:scaleBySize(8)
     pcall(function()
-        _shadeTiltCast(bb, d.x, d.y + d.h, d.w, band, _nightMode())
+        _shadeTiltCast(bb, lx, d.y + d.h, d.w, band, _nightMode())
     end)
-    return d.x, d.y, d.w, d.h + band
+    -- The slot, where the book tips, and the room the lean reached into,
+    -- put back above.
+    local x0, x1 = math.min(d.x, lx), math.max(d.x, lx) + d.w
+    if u then
+        local y0 = math.min(d.y, u.y)
+        x0, x1 = math.min(x0, u.x), math.max(x1, u.x + u.w)
+        local y1 = math.max(d.y + d.h + band, u.y + u.h)
+        return x0, y0, x1 - x0, y1 - y0
+    end
+    return x0, d.y, x1 - x0, d.h + band
 end
 
 -- paintFaceOutTilt(tile) — the face-out cover's opening feedback, matching

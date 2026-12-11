@@ -179,6 +179,22 @@ function M.install_hardcover_cache_fake()
     }
 end
 
+-- M.realSpineShelfFn(name) -> SpineShelf.<name> as written in
+-- lib/bookshelf_spine_shelf.lua, cut out of the source and run alone. The
+-- shelf module is too big to load in a pure-Lua suite, and a copy of a
+-- setting's reader in a test checks the copy: this checks what the editor
+-- writes against what the shelf reads. Only for a function that needs nothing
+-- of the module but its own body (leanFor, twistFor); one that reaches for
+-- another of the module's functions fails when called.
+function M.realSpineShelfFn(name)
+    local f = assert(io.open("lib/bookshelf_spine_shelf.lua"))
+    local ss = f:read("*a")
+    f:close()
+    local body = assert(ss:match("\nfunction SpineShelf%." .. name .. "%b()\n.-\nend\n"),
+        "SpineShelf." .. name .. " moved")
+    return assert(load("local SpineShelf = {}\n" .. body .. "\nreturn SpineShelf." .. name))()
+end
+
 -- M.shelf_record(fp, extra) -- a record shaped like the ones the shelf
 -- actually renders.
 --

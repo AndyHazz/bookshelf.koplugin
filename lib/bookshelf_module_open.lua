@@ -100,7 +100,9 @@ function M.relift(bw, key, old_fp, new_fp)
     local pad = math.max(require("device").screen:scaleBySize(12), bw._spine_lift_headroom or 0)
     for _i, f in ipairs(found) do
         f.slot.is_selected = f.on
-        local d = f.slot.dimen
+        -- A leaning book reaches out of its slot, and so does the shadow
+        -- that changes with it (SpineShelf's refreshRect).
+        local d = f.slot.refreshRect and f.slot:refreshRect() or f.slot.dimen
         if d then
             local r = { x = d.x, y = math.max(0, d.y - pad), w = d.w, h = d.h + pad }
             UIManager:setDirty(bw, function()

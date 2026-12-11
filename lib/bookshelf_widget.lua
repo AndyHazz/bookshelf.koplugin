@@ -1884,6 +1884,8 @@ function BookshelfWidget:_rebuild()
     self._cursor_clamp_retry = nil
     local items = self:_takeFetchedPage(all_items, _total_hint, VIEW_SIZE)
     self:_askDirections(items, VIEW_SIZE)
+    -- The page that holds what a caller asked to keep in view, if one did.
+    items = self:_spineFollowPage(items, all_items, _total_hint, VIEW_SIZE, content_w, shelf_h, n_shelves)
     -- Only count non-nil entries (the last page may be partial).
     local shown_count = 0
     for i = 1, VIEW_SIZE do if items[i] then shown_count = shown_count + 1 end end
@@ -7545,9 +7547,18 @@ function BookshelfWidget:_editShelfModules(select_id, opts)
     return ed
 end
 
--- _changeShelfModule(id, fn) -> fn(list, i) on this shelf's module list
--- (fn may change or remove the entry), saved, and the shelf redrawn.
-function BookshelfWidget:_changeShelfModule(id, fn)
+-- _composeFollowing(follow, compose): compose() run with the shelf asked to
+-- keep follow in view (see _spineFollowPage); nothing of it is left after.
+function BookshelfWidget:_composeFollowing(follow, compose)
+    self._spine_follow = follow
+    compose()
+    self._spine_follow, self._spine_plan_handoff = nil, nil
+end
+
+-- _changeShelfModule(id, fn[, follow]) -> fn(list, i) on this shelf's module
+-- list (fn may change or remove the entry), saved, and the shelf redrawn,
+-- on the page that holds follow when one is given (_composeFollowing).
+function BookshelfWidget:_changeShelfModule(id, fn, follow)
     local TabModel = require("lib/bookshelf_tab_model")
     local tabs = TabModel.load()
     for _i, t in ipairs(tabs) do
@@ -7559,7 +7570,8 @@ function BookshelfWidget:_changeShelfModule(id, fn)
         end
     end
     TabModel.save(tabs)
-    self:_shelfModuleOwner(self.chip).refresh()
+    local refresh = self:_shelfModuleOwner(self.chip).refresh
+    if follow then self:_composeFollowing(follow, refresh) else refresh() end
 end
 
 -- _spineModuleMenu(entry): a spine shelf's module, edited in place: a spine
@@ -7644,62 +7656,6 @@ function BookshelfWidget:_spineModuleNextPage(id)
     return after, start
 end
 
--- _spineShowFrom(cursor): turn the spine shelf to start at `cursor` (after a
--- page move, so the module doesn't vanish from view).
--- _spineFollowModule(id) -> true when the module had left the page on screen
--- and the view went with it: to the next page when a nudge took it past this
--- page's end, to the page that holds it when it went before the start
--- (maintainer, PW5). Positions count modules too, as _spineModulePageMove's.
-function BookshelfWidget:_spineFollowModule(id)
-    local cursor = self._cursor or 1
-    local mods = self:_activeShelfModules() or {}
-    local _b, at = require("lib/bookshelf_shelf_modules").spineWindow(mods, 1)
-    local mypos
-    for pos, m in pairs(at) do if m.id == id then mypos = pos end end
-    if not mypos then return false end
-    local nxt = self._spine_next_item
-    -- Inside the page it cannot have left it, and the page map (a plan of
-    -- the whole shelf) is not built for a nudge.
-    local last = nxt and (cursor + nxt - 2) or (cursor + (self._spine_shown or 1) - 1)
-    if mypos > cursor and mypos < last then return false end
-    -- At the page's first or last place, or off it: the page that holds it
-    -- BY THE SHELF AS IT NOW STANDS. Where this page ended before the move
-    -- (_spine_next_item) says nothing once the piece has left it: a book
-    -- flows back into its place, or does not, and the break moves. The list
-    -- was fetched again by the change's own redraw, so the map is the new
-    -- shelf's.
-    local ok_m, map = pcall(self._spinePageFirsts, self, true)
-    if ok_m and type(map) == "table" and #map > 0 then
-        local start = 1
-        for i = 1, #map do if map[i] <= mypos then start = map[i] end end
-        if start == cursor then return false end
-        self:_spineShowFrom(start)
-        return true
-    end
-    -- No map to be had: from the page on screen, as before.
-    if nxt and mypos >= cursor + nxt - 1 then
-        self:_spineShowFrom(cursor + nxt - 1)
-        return true
-    end
-    if mypos < cursor then
-        local ok, firsts = pcall(self._spinePageFirsts, self, true)
-        local start = 1
-        if ok and firsts then
-            for i = 1, #firsts do if firsts[i] <= mypos then start = firsts[i] end end
-        end
-        self:_spineShowFrom(start)
-        return true
-    end
-    return false
-end
-
-function BookshelfWidget:_spineShowFrom(cursor)
-    self._cursor = math.max(1, cursor or 1)
-    self:_syncPageFromCursor()
-    self:_rebuild()
-    UIManager:setDirty(self, "ui")
-end
-
 -- _spineModuleMenu(entry): a spine shelf module's own menu (the layout editor
 -- is for cover shelves). Laid out as the editor's toolbar on a shelf: two
 -- rows of four, previous / next page leading them, Narrower above Wider. It
@@ -7734,7 +7690,7 @@ function BookshelfWidget:_spineLiesFlatAt()
     end
 end
 
-function BookshelfWidget:_spineModuleMenu(entry)
+function BookshelfWidget:_spineModuleMenu(entry, how)
     local Modules = require("lib/bookshelf_start_menu_modules")
     local HeroModules = require("lib/bookshelf_hero_modules")
     local Session = require("lib/bookshelf_module_grid_session")
@@ -7750,17 +7706,47 @@ function BookshelfWidget:_spineModuleMenu(entry)
         end
     end
     if not current() then return end
+    -- how.show (the shelf editor's Modules page): the page that holds the
+    -- module, chosen from the page map BEFORE the books stand, so the shelf
+    -- leaning after the menu starts on one of its own page breaks.
+    local moved = false
+    if how and how.show then
+        local from = bw:_spineModulePageStart(id)
+        if from then
+            bw:_setSpineCursor(from, 0)
+            bw:_syncPageFromCursor()
+            moved = true
+        end
+    end
+    -- The books stand upright while a piece is arranged among them, as while
+    -- a book is (_arrangeOpen); opened from a book's Arrange menu, they
+    -- already do. One redraw for that and for the page turned to.
+    local stand = bw._arrangeOpen and bw:_arrangeOpen()
+    if stand or moved then bw:_curatedRedraw() end
+    -- putDown(): this menu left for anything but another Arrange menu; the
+    -- books lean again if the shelf has them lean. A leaning page holds fewer
+    -- of them than it did with them standing: the piece, set down in a place
+    -- only the standing page had, is over the page's end, and the one redraw
+    -- that leans them turns to the page that holds it (_spineFollowPage). Not
+    -- for a piece gone meanwhile, nor one the page on screen did not show.
+    local function putDown()
+        local shown = current() and bw:_spineModuleOnPage(id)
+        if not (bw._arrangeClose and bw:_arrangeClose()) then return end
+        bw:_curatedRedraw(shown and { piece = id } or nil)
+    end
     local d
     local function width(m) return math.max(1, math.floor(tonumber(m.w) or 2)) end
     -- After a change the page is laid out again in place (closing and
     -- reopening it per tap flashed the whole screen); gone, it closes.
     local function redraw()
-        if not current() then UIManager:close(d); return end
+        if not current() then UIManager:close(d); putDown(); return end
         d:refresh()
     end
-    local function change(fn, then_do)
-        bw:_changeShelfModule(id, fn)
-        if then_do then then_do() end
+    -- change(fn[, follow]): the module list changed and the shelf drawn
+    -- again once, on the page that holds this piece (follow, by default the
+    -- piece: _spineFollowPage), whatever the change did to the page breaks.
+    local function change(fn, follow)
+        bw:_changeShelfModule(id, fn, follow or { piece = id })
         redraw()
     end
     -- One thing along the shelf: past a book, or past a module beside it
@@ -7773,10 +7759,6 @@ function BookshelfWidget:_spineModuleMenu(entry)
             if not moved then return end
             for k = #l, 1, -1 do l[k] = nil end
             for k, m in ipairs(moved) do l[k] = m end
-        end, function()
-            -- Nudged off the page: the view follows (the page anchors beside
-            -- the module again on its next paint).
-            bw:_spineFollowModule(id)
         end)
     end
     local function pageMove(dir)
@@ -7790,6 +7772,9 @@ function BookshelfWidget:_spineModuleMenu(entry)
         if not to then to, show_from = bw:_spineModulePageMove(id, dir) end
         if not to then return end
         local lies_flat = bw:_spineLiesFlatAt()
+        -- The page it goes first on, turned to in the change's one compose.
+        bw:_setSpineCursor(show_from, 0)
+        bw:_syncPageFromCursor()
         change(function(l, i)
             l[i].after = to
             -- Landed inside a stack: on to its far side, the way it went.
@@ -7799,7 +7784,7 @@ function BookshelfWidget:_spineModuleMenu(entry)
                     l[i].after = math.max(0, (tonumber(l[i].after) or 0) + (dir > 0 and 1 or -1))
                 end
             end
-        end, function() bw:_spineShowFrom(show_from) end)
+        end)
     end
     -- Where it stands among everything on the shelf, and how many things
     -- there are: for the Start and End buttons.
@@ -7826,7 +7811,7 @@ function BookshelfWidget:_spineModuleMenu(entry)
                 m.after = n_books
                 l[#l + 1] = m
             end
-        end, function() bw:_spineFollowModule(id) end)
+        end, { piece = id, jump = true })
     end
     -- A pinned piece's size is the piece's own (its Size in the ornament
     -- menu), not a module width: Adjust ornament opens that menu, in place
@@ -7846,7 +7831,10 @@ function BookshelfWidget:_spineModuleMenu(entry)
         return ok and type(name) == "string" and name ~= "" and name or nil
     end
     local has_colors = #require("lib/bookshelf_module_card").rows(def) > 0
-    local function close() UIManager:close(d) end
+    -- Closed by one of its own buttons: put down, as a tap outside does
+    -- (on_close). The ornament's own menu (adjustPiece) is no Arrange menu:
+    -- its X never comes back here.
+    local function close() UIManager:close(d); putDown() end
     local function adjustPiece()
         close()
         local Orn = require("lib/bookshelf_ornaments")
@@ -7895,7 +7883,10 @@ function BookshelfWidget:_spineModuleMenu(entry)
         })
     end
     local function remove()
-        close()
+        -- Put down with no redraw of its own: the shelf is drawn again once
+        -- the piece is off it (_changeShelfModule), leaning if it leans.
+        UIManager:close(d)
+        if bw._arrangeClose then bw:_arrangeClose() end
         bw:_changeShelfModule(id, function(l, i)
             Modules.notifyRemoved(l[i])
             table.remove(l, i)
@@ -7999,6 +7990,8 @@ function BookshelfWidget:_spineModuleMenu(entry)
             return require("ffi/util").template(_("Arrange: %1"), pieceName() or (def and def.title) or entry.module)
         end,
         page = page,
+        -- A tap outside, X or Back.
+        on_close = putDown,
         -- Clear of the module by a gap: the module's rect grown by the gap
         -- above and below (maintainer), the page under it or, with no room,
         -- above. The x is its own, centred (KOReader v2026.03 read anchor.x
@@ -8040,10 +8033,12 @@ function BookshelfWidget:_spineModuleMenu(entry)
         local frame = d.frame and d.frame.dimen
         if frame and ges.pos:intersectWith(frame) then return false end
         local piece = bw._shelfPieceAt and bw:_shelfPieceAt(ges.pos)
+        -- Closed with no put-down: the other menu arranges on (_arrangeOpen),
+        -- unless it does not open after all.
         if piece then
             if piece.id == id then return false end
             UIManager:close(d)
-            bw:_spineModuleMenu(piece)
+            if not bw:_spineModuleMenu(piece) then putDown() end
             return true
         end
         if not (bw._canArrangeBook and bw._curatedBookAt and bw._bookOnPage) then return false end
@@ -8051,7 +8046,7 @@ function BookshelfWidget:_spineModuleMenu(entry)
         local item = fp and bw:_bookOnPage(fp)
         if not (item and bw:_canArrangeBook(item)) then return false end
         UIManager:close(d)
-        bw:_curatedMoveMenu(item)
+        if not bw:_curatedMoveMenu(item) then putDown() end
         return true
     end
     -- A hold on another piece, or (on a hand-ordered shelf) a book: the two
@@ -8073,8 +8068,9 @@ function BookshelfWidget:_spineModuleMenu(entry)
             swapped = bw:_shelfSwap({ piece = id }, { book = fp })
         end
         if swapped then
-            if bw._curatedList and bw:_curatedList() then bw:_curatedRedraw()
-            else bw:_shelfModuleOwner(bw.chip).refresh() end
+            -- Drawn once, on the page that holds this piece now.
+            if bw._curatedList and bw:_curatedList() then bw:_curatedRedraw({ piece = id })
+            else bw:_composeFollowing({ piece = id }, bw:_shelfModuleOwner(bw.chip).refresh) end
             redraw()
         end
         return true
@@ -8133,29 +8129,43 @@ function BookshelfWidget:_pinOrnament(entry, piece)
     end
     if not m then return end
     TabModel.save(tabs)
-    self:_shelfModuleOwner(self.chip).refresh()
+    -- Its menu opens next, and the books stand under it (_arrangeOpen):
+    -- stood up first, the shelf is drawn once with the piece on it, as the
+    -- menu shows it, not leaning and then again standing.
+    if self._arrangeOpen then self:_arrangeOpen() end
     -- Taking the piece out of the deal moves the pieces after it along, and
     -- that can push the books it stood by (and so the module) onto the next
-    -- page: turn to the page it is on, as the page buttons do.
-    self:_spineShowModule(m.id)
-    self:_spineModuleMenu(m)
+    -- page: drawn once, on the page it is on (_spineFollowPage).
+    self:_composeFollowing({ piece = m.id }, self:_shelfModuleOwner(self.chip).refresh)
+    -- No menu after all: nothing holds the books standing.
+    if not self:_spineModuleMenu(m) and self._arrangeClose and self:_arrangeClose() then
+        self:_curatedRedraw()
+    end
 end
 
--- _spineShowModule(id): when a spine shelf module isn't on the page on
--- screen, turn to the page of the shelf's page map that holds it.
-function BookshelfWidget:_spineShowModule(id)
+-- _spineModuleOnPage(id) -> true when the spine shelf module stands on the
+-- page on screen; and its place on the shelf (positions count modules too).
+function BookshelfWidget:_spineModuleOnPage(id)
     local _b, at = require("lib/bookshelf_shelf_modules").spineWindow(self:_activeShelfModules() or {}, 1)
     local pos
     for p, mm in pairs(at) do if mm.id == id then pos = p end end
-    if not pos then return end
+    if not pos then return false, nil end
     local cursor, shown = self._cursor or 1, self._spine_shown or 0
-    if pos >= cursor and pos < cursor + shown then return end
+    return pos >= cursor and pos < cursor + shown, pos
+end
+
+-- _spineModulePageStart(id) -> the start of the page of the shelf's page map
+-- (the shelf as it stands now) that holds the module; nil when it is on the
+-- page on screen, or not on the shelf.
+function BookshelfWidget:_spineModulePageStart(id)
+    local on, pos = self:_spineModuleOnPage(id)
+    if on or not pos then return nil end
     local ok, firsts = pcall(self._spinePageFirsts, self, true)
     local from = pos
     if ok and firsts then
         for i = 1, #firsts do if firsts[i] <= pos then from = firsts[i] end end
     end
-    self:_spineShowFrom(from)
+    return from
 end
 
 function BookshelfWidget:_addSpineModule(pick)
@@ -8191,8 +8201,13 @@ function BookshelfWidget:_addSpineModule(pick)
             end
         end
         TabModel.save(tabs)
+        -- The books stand under its menu: stood up first, drawn once (as
+        -- _pinOrnament does).
+        if bw._arrangeOpen then bw:_arrangeOpen() end
         bw:_shelfModuleOwner(bw.chip).refresh()
-        bw:_spineModuleMenu(entry)
+        if not bw:_spineModuleMenu(entry) and bw._arrangeClose and bw:_arrangeClose() then
+            bw:_curatedRedraw()
+        end
     end, pick)
 end
 
@@ -8363,6 +8378,9 @@ function BookshelfWidget:_spinePlanBase(content_w, shelf_h, all_items)
         face_out        = self:_spineFaceOut(),
         face_recent_set = self:_spineFaceRecent(all_items),
         thickness_pct   = self:_chipListValue("spine_thickness_pct"),
+        -- Untidy shelf, Spines: a leaning book takes room, so fewer
+        -- fit a row (SpineShelf.leanBase).
+        lean            = self:_spineLean(),
         -- Book sizes: Same stands every book at the default shape and
         -- thickness (SpineShelf.bookShape). Changes how many fit a row.
         same_size       = self:_spineSameSize(),
@@ -8523,19 +8541,19 @@ function BookshelfWidget:_hangUnder(rows, pitch, top_gap)
     end
 end
 
-function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
+-- _spinePagePlan(items, content_w, shelf_h, n_rows) -> plan, opts: the page
+-- at the cursor planned, no rows built. The options as the rows build plans
+-- with them, and the next page's deal start recorded (paging on then never
+-- needs the page map); nothing else of the shelf's state is written. The
+-- follow (_spineFollowPage) plans with it before the rows are built, and
+-- hands the page it settles on to _buildSpineRows, so that page is planned
+-- once.
+function BookshelfWidget:_spinePagePlan(items, content_w, shelf_h, n_rows)
     local SpineShelf = require("lib/bookshelf_spine_shelf")
-    -- This page's modules with a minute hook, as _makeCell draws them.
-    self._shelf_minute_cells = { chip = self.chip }
-    -- The page's dealt pieces, stops for the keys (_noteKeyOrn).
-    self._key_orns_build = {}
-    local shared = self:_shelfCallbacks()
     -- The options both of plan()'s passes must agree on (see _spinePlanBase),
     -- face-outs chosen from the chip's WHOLE list, not the page drawn here.
     local opts = self:_spinePlanBase(content_w, shelf_h,
         (self._draft_items_cache and self._draft_items_cache.all_items) or items)
-    -- The row widget below spaces books by the same gap the plan packed with.
-    local gap = opts.gap
     opts.n_rows     = n_rows
     -- Resume inside an item. A group bigger than a page is ONE item, so the
     -- cursor alone cannot say "start at its 53rd book".
@@ -8565,11 +8583,6 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
         end
     end
     local plan = SpineShelf.plan(items, opts)
-    self._spine_shown = plan.shown
-    -- Where the next page begins: an item index (into the slice handed to
-    -- plan) and how many of that item's spines are already behind us.
-    self._spine_next_item = plan.next_item
-    self._spine_next_skip = plan.next_skip or 0
     -- The next page starts where this one ended: recorded, so paging on
     -- never needs the page map.
     do
@@ -8579,26 +8592,59 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
             c.page_orn[self:_ornKey(self._cursor + (plan.next_item - 1), plan.next_skip or 0)] = plan.orn_end
         end
     end
-    self:_noteSpineRows(plan)
-    -- Book-unit count for the footer range: a plan entry is a book, except a
-    -- stack of books laid flat, which is one entry of several.
-    -- The hero's swipe-cycle steps through what the page VISIBLY shows,
-    -- which in spine mode is flattened members, not the item window --
-    -- collect their records (books only; folders have no filepath and
-    -- cannot be previewed), each book of a stack in shelf order.
-    local page_books = {}
-    do
-        local FlatStack = require("lib/bookshelf_flat_stack")
-        local n_books = 0
-        for i = 1, (plan.rows[#plan.rows] and plan.rows[#plan.rows].last or 0) do
-            local en = plan.entries[i]
-            n_books = n_books + FlatStack.entryBooks(en)
-            for _, b in ipairs(FlatStack.entryRecords(en)) do
-                if b.filepath then page_books[#page_books + 1] = b end
-            end
+    return plan, opts
+end
+
+-- _planPageBooks(plan) -> page_books, n_books: the book records the page a
+-- plan lays out draws (each book of a run or a stack, in shelf order), and
+-- its book-unit count for the footer range: a plan entry is a book, except a
+-- stack of books laid flat, which is one entry of several.
+-- The hero's swipe-cycle steps through what the page VISIBLY shows,
+-- which in spine mode is flattened members, not the item window --
+-- collect their records (books only; folders have no filepath and
+-- cannot be previewed), each book of a stack in shelf order.
+function BookshelfWidget:_planPageBooks(plan)
+    local FlatStack = require("lib/bookshelf_flat_stack")
+    local page_books, n_books = {}, 0
+    for i = 1, (plan.rows[#plan.rows] and plan.rows[#plan.rows].last or 0) do
+        local en = plan.entries[i]
+        n_books = n_books + FlatStack.entryBooks(en)
+        for _, b in ipairs(FlatStack.entryRecords(en)) do
+            if b.filepath then page_books[#page_books + 1] = b end
         end
-        self._spine_books_shown = n_books
     end
+    return page_books, n_books
+end
+
+function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
+    local SpineShelf = require("lib/bookshelf_spine_shelf")
+    -- This page's modules with a minute hook, as _makeCell draws them.
+    self._shelf_minute_cells = { chip = self.chip }
+    -- The page's dealt pieces, stops for the keys (_noteKeyOrn).
+    self._key_orns_build = {}
+    local shared = self:_shelfCallbacks()
+    -- The page the follow settled on comes planned (_spineFollowPage): taken
+    -- when it is this very page, at these dims.
+    local h = self._spine_plan_handoff
+    self._spine_plan_handoff = nil
+    local plan, opts
+    if h and h.items == items and h.cursor == self._cursor and h.skip == self:_spineSkip()
+            and h.page == self.page and h.content_w == content_w and h.shelf_h == shelf_h
+            and h.n_rows == n_rows then
+        plan, opts = h.plan, h.opts
+    else
+        plan, opts = self:_spinePagePlan(items, content_w, shelf_h, n_rows)
+    end
+    -- The row widget below spaces books by the same gap the plan packed with.
+    local gap = opts.gap
+    self._spine_shown = plan.shown
+    -- Where the next page begins: an item index (into the slice handed to
+    -- plan) and how many of that item's spines are already behind us.
+    self._spine_next_item = plan.next_item
+    self._spine_next_skip = plan.next_skip or 0
+    self:_noteSpineRows(plan)
+    local page_books
+    page_books, self._spine_books_shown = self:_planPageBooks(plan)
     self._spine_page_books = page_books
     -- Page history is per chip: stepping back retraces the pages the reader
     -- actually saw. A chip switch invalidates it.
@@ -8619,6 +8665,8 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
     local layout_pad = select(1, self:_layoutPrimitives())
     local lift_head = math.max(0, self:_rowGap(layout_pad) - Screen:scaleBySize(2))
     self._spine_lift_headroom = lift_head
+    -- Untidy shelf: Stacks, asked once for the page's rows.
+    local twist_stacks = self:_spineTwistStacks()
     local rows = {}
     for r = 1, n_rows do
         rows[r] = SpineShelf.rowWidget{
@@ -8644,6 +8692,8 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
             -- Inside a box set every book faces out (_spineFaceOut), so no
             -- spine beside a cover numbers it: the covers wear their "#N".
             number_face_outs  = self:_inBoxSet(),
+            -- Paint only: the plan laid the row out without it.
+            twist_stacks      = twist_stacks,
         }
     end
     -- Collected fresh on every build, INCLUDING an in-place shelf swap, so
@@ -8771,6 +8821,32 @@ function BookshelfWidget:_spineFaceOut()
     end
     local tab = require("lib/bookshelf_tab_model").getById(self.chip)
     return require("lib/bookshelf_spine_shelf").faceOutFor(tab)
+end
+
+-- _spineLean() -> do this shelf's standing books lean now and then (Untidy
+-- shelf: Spines, SpineShelf.leanFor)? Not while either Arrange menu
+-- is open, a book's (_curatedMoveMenu) or a pinned piece's
+-- (_spineModuleMenu): the books stand upright to be moved among
+-- (_arranging, set by _arrangeOpen).
+function BookshelfWidget:_spineLean()
+    if self._arranging then return false end
+    local tab = require("lib/bookshelf_tab_model").getById(self.chip)
+    return require("lib/bookshelf_spine_shelf").leanFor(tab)
+end
+
+-- _spineTwistStacks() -> do this shelf's loose stacks rest untidy, each flat
+-- book a little turned and slid (Untidy shelf: Stacks,
+-- SpineShelf.twistFor)? Paint only: a twist moves no book along the row, so
+-- pagination never asks (_spinePlanBase) and the render hands it to the rows
+-- (_buildSpineRows). Unlike leaning, twists stay while either Arrange menu is
+-- open (_arranging): they need no reflow, and a tap follows a slid book
+-- (the stack's _lyingRect), so _arrangeOpen and _arrangeClose have nothing to
+-- redraw for them. Never inside a box set (_inBoxSet), whose books all face
+-- out.
+function BookshelfWidget:_spineTwistStacks()
+    if self:_inBoxSet() then return false end
+    local tab = require("lib/bookshelf_tab_model").getById(self.chip)
+    return require("lib/bookshelf_spine_shelf").twistFor(tab)
 end
 
 -- _spineShowAuthor() — author name on the spine, below the title the way a
@@ -9648,6 +9724,87 @@ function BookshelfWidget:_spineStep(direction)
         end
     end
     if self._cursor < 1 then self:_setSpineCursor(1, 0) end
+end
+
+-- _spineFollowPage(items, all_items, total_hint, view, content_w, shelf_h,
+-- n_rows, turning, ahead) -> the page's items, the cursor moved to the page
+-- that holds what a caller asked to keep in view (_spine_follow: { fp = a
+-- book } or { piece = a module's id [, jump = true] }). Run by every compose
+-- right after the page is cut (_pageCompose, _rebuild), so the shelf is
+-- composed once, on the right page, rather than composed, looked at and
+-- composed again. The follow is used up by the first compose to get here,
+-- whatever it is: a page turn or a page built ahead follows nothing.
+-- The page at the cursor is planned first (_spinePagePlan); holding it, the
+-- page stays. Otherwise the cursor moves as a swipe moves it (_spineStep,
+-- from the plan's own next start, history pushed), at most twice; for
+-- Start/End (jump), a piece before the page or one the walk did not find,
+-- the page map's page that holds it. The plan of the page it settles on is
+-- handed to _buildSpineRows (_spine_plan_handoff), so that page is planned
+-- once. A windowed list is followed only forwards, and only when it runs
+-- from the cursor to the list's end (Spines search results), cut here.
+function BookshelfWidget:_spineFollowPage(items, all_items, total_hint, view, content_w, shelf_h, n_rows, turning, ahead)
+    local follow = self._spine_follow
+    self._spine_follow = nil
+    if not follow or turning or ahead or not self:_isSpineMode() then return items end
+    local base = self._cursor
+    -- A window can be followed only when it runs from the cursor to the
+    -- list's end: the page at a later cursor is then its tail.
+    if total_hint and (all_items.opds_open_ended or all_items.spine_books_total
+            or base - 1 + #all_items < total_hint) then return items end
+    local pos, dir = self:_followWhere(follow, all_items, total_hint and base or 1)
+    if not pos then return items end
+    local function recut()
+        if total_hint then
+            local tail = {}
+            for i = self._cursor - base + 1, #all_items do tail[#tail + 1] = all_items[i] end
+            all_items, base = tail, self._cursor
+        end
+        items = self:_takeFetchedPage(all_items, total_hint, view)
+        self:_askDirections(items, view)
+    end
+    local function planHere()
+        local plan, opts = self:_spinePagePlan(items, content_w, shelf_h, n_rows)
+        self._spine_plan_handoff = { items = items, cursor = self._cursor, skip = self:_spineSkip(),
+            page = self.page, content_w = content_w, shelf_h = shelf_h, n_rows = n_rows,
+            plan = plan, opts = opts }
+        return plan
+    end
+    local plan = planHere()
+    if self:_planHolds(plan, follow) then return items end
+    local jump = follow.jump or (follow.piece ~= nil and dir < 0)
+    if total_hint and (jump or dir < 0) then return items end
+    if not jump then
+        local hist_n, c_in, s_in = #(self._spine_hist or {}), self._cursor, self:_spineSkip()
+        for _n = 1, 2 do
+            -- As a swipe turns: the page's own next start, history pushed.
+            self._spine_shown, self._spine_next_item, self._spine_next_skip =
+                plan.shown, plan.next_item, plan.next_skip or 0
+            local c0, s0 = self._cursor, self:_spineSkip()
+            self:_spineStep(dir)
+            if self._cursor == c0 and self:_spineSkip() == s0 then break end
+            recut()
+            plan = planHere()
+            if self:_planHolds(plan, follow) then return items end
+        end
+        -- A book: where the walk left it, as a swipe would have.
+        if not follow.piece then return items end
+        -- A piece not found a page or two on: the walk undone, its history too.
+        for k = #self._spine_hist, hist_n + 1, -1 do self._spine_hist[k] = nil end
+        if self._cursor ~= c_in or self:_spineSkip() ~= s_in then
+            self:_setSpineCursor(c_in, s_in)
+            recut()
+        end
+    end
+    -- Start/End, a piece before the page, or one past the walk: the page
+    -- map's page that holds it (no history, as a jump has none).
+    local firsts = self:_spinePageFirsts(true, { content_w = content_w, shelf_h = shelf_h })
+    local from = pos
+    for i = 1, #(firsts or {}) do if firsts[i] <= pos then from = firsts[i] end end
+    if from ~= self._cursor or self:_spineSkip() ~= 0 then
+        self:_setSpineCursor(from, 0)
+        recut()
+    end
+    return items
 end
 
 -- _buildPaginationFooter — chevron nav (or series-back label when expanded).
@@ -11400,6 +11557,9 @@ function BookshelfWidget:_pageCompose(turning, ahead)
     if total == 0 then return nil end
     local items = self:_takeFetchedPage(all_items, _total_hint, VIEW_SIZE)
     self:_askDirections(items, VIEW_SIZE)
+    -- The page that holds what a caller asked to keep in view, if one did.
+    items = self:_spineFollowPage(items, all_items, _total_hint, VIEW_SIZE, d.content_w, d.shelf_h,
+        n_shelves, turning, ahead)
     -- A page turn back to a page just left reuses its rows (and the page
     -- state their build set) instead of building them again; see
     -- lib/bookshelf_page_cache. Only a page turn reads or fills the cache:
@@ -12171,10 +12331,12 @@ function BookshelfWidget:_swapShelvesInPlace()
     -- #92) aren't clipped. On any failure, fall back to the scoped refresh.
     local anim_steps = _wipe_dir and shelf_top and _pageAnimSteps()
     -- Under another window (a slider page passing side swipes to the
-    -- shelf) the wipe would draw the new page over it: repaint instead,
-    -- which paints the windows above the shelf again. A toast is no cover.
-    local top_window = anim_steps and UIManager:getTopmostVisibleWidget()
-    if top_window and top_window ~= self and not top_window.toast then anim_steps = nil end
+    -- shelf, the Arrange menu) the wipe would draw the new page over it,
+    -- and so would the offscreen copy below: repaint instead, which paints
+    -- the windows above the shelf again. A toast is no cover.
+    local top_window = (shelf_top and (anim_steps or pc_key)) and UIManager:getTopmostVisibleWidget() or nil
+    local covered = top_window ~= nil and top_window ~= self and not top_window.toast
+    if covered then anim_steps = nil end
     -- A turn due a full refresh carries the flash in its animation: swept
     -- as the strong pass where the panel has a sweep of its own
     -- (PageWipe.resolveStrong, PageWipe.sweep's strong), and elsewhere wiped
@@ -12325,7 +12487,7 @@ function BookshelfWidget:_swapShelvesInPlace()
             new_bb:free()
         end)
     end
-    if not wiped and shelf_top and pc_key then
+    if not wiped and shelf_top and pc_key and not covered then
         -- A page turn without the wipe: painted offscreen (or taken from the
         -- page's kept pixels) and copied to the screen, so the page can be
         -- kept as pixels too. Painting offscreen is the wipe's own route,
@@ -12791,6 +12953,11 @@ function BookshelfWidget:_shelfSlotRect(fp)
         local b = rawget(node, "book")
         if b and b.filepath == fp then
             local dm = rawget(node, "dimen")
+            -- A leaning spine reaches out of its slot, and so does the
+            -- shadow that changes with it (refreshRect).
+            if dm and rawget(node, "entry") and type(node.refreshRect) == "function" then
+                dm = node:refreshRect()
+            end
             if dm and dm.w and dm.h and dm.h > 0 then found = dm:copy() return end
         end
         for i = 1, #node do walk(node[i], depth + 1) end
@@ -12921,7 +13088,10 @@ function BookshelfWidget:_repaintSpineSelection(old_fp, new_fp)
                         -- does not lift with the book, so the only thing that
                         -- moves is the slot itself (see recess_cols).
                         slot.is_selected = (fp == new_fp)
-                        expand(slot.dimen)
+                        -- Except a leaning book's (refreshRect): it stands
+                        -- upright to lift and leans again when set down, and
+                        -- its shadow moves with it, out of its slot.
+                        expand(slot.refreshRect and slot:refreshRect() or slot.dimen)
                         changed = changed + 1
                         spine_flipped = true
                     elseif slot._setLifted and slot.dimen
@@ -12946,7 +13116,7 @@ function BookshelfWidget:_repaintSpineSelection(old_fp, new_fp)
                 if fp and (fp == old_fp or fp == new_fp) then
                     if slot.entry then
                         slot.is_selected = (fp == new_fp)
-                        expand(slot.dimen)
+                        expand(slot.refreshRect and slot:refreshRect() or slot.dimen)
                         changed = changed + 1
                         spine_flipped = true
                     else
@@ -12988,7 +13158,9 @@ function BookshelfWidget:_repaintSpineSelection(old_fp, new_fp)
         -- refresh area -- which on e-ink is the glitchiness itself. A
         -- stack's turned book moves its own columns' shadow (the halo and
         -- side wedges), and its proxies' dimen already reaches that far
-        -- sideways (lib/bookshelf_flat_stack_widget).
+        -- sideways (lib/bookshelf_flat_stack_widget); a leaning book's
+        -- refreshRect reaches as far as it leans and its side shadow past
+        -- that, which moves between its slanted and upright edges.
         UIManager:setDirty(self, function() return "ui", union, self.dithered end)
         logger.dbg(string.format(
             "[bookshelf perf] spine selection: flip=%d %.0fms region=%dx%d",
@@ -13234,8 +13406,11 @@ function BookshelfWidget:_refreshSpineSlotInPlace(fp, cover)
                     end
                     -- The cached page fetch still holds the stale record.
                     self:_expireSpineFetch()
+                    -- A leaning book reaches out of its slot (refreshRect):
+                    -- the panel is refreshed as far, or it keeps the old
+                    -- book's pixels there.
                     if slot.dimen then
-                        union = union or slot.dimen:copy()
+                        union = union or (slot.refreshRect and slot:refreshRect() or slot.dimen):copy()
                     end
                 end
             end
@@ -19306,7 +19481,9 @@ function BookshelfWidget:_paginateNext()
     -- choice) is left alone. D-pad arrow paging goes through _moveCursor, not
     -- here, so key navigation keeps its focus cell.
     self:_clearDpadFocus()
-    self._tap_selected_fp = nil
+    -- Arrange's lifted book stays lifted through the turn: the page
+    -- turned to draws it up when it holds it.
+    if not self._arranging then self._tap_selected_fp = nil end
     local _diag_t0     = _gettime()
     local _diag_page0  = self.page
     local total = self._total_pages or 1
@@ -19356,7 +19533,9 @@ function BookshelfWidget:_paginatePrev()
     -- See _paginateNext: clear per-page focus/tap-selection so a stale grid
     -- position can't re-highlight a different book on the new page (issue #265).
     self:_clearDpadFocus()
-    self._tap_selected_fp = nil
+    -- Arrange's lifted book stays lifted through the turn: the page
+    -- turned to draws it up when it holds it.
+    if not self._arranging then self._tap_selected_fp = nil end
     local _diag_t0    = _gettime()
     local _diag_page0 = self.page
     if self:_pageBackPossible() then

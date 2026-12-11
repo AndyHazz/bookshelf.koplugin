@@ -26,6 +26,8 @@ local M = {}
 -- dp layout of the files; keep in step with shadowgen.py
 M.DP = { side = 16, up = 96, wall = 10, below = 0, above = 2,
          halo = 6, tile = 48, cap = 5, foot = 4 }
+-- how deep the shade in the gap under a leaning book's lifted foot is
+M.FOOT_SHADE = 0.4
 -- joined wedges kept per set (a page holds a few dozen book heights)
 M.WEDGE_CACHE = 96
 
@@ -214,7 +216,12 @@ end
 -- wedge shows; the rest is under a neighbour. fit: squeeze the wedge to
 -- that width (the room left at a shelf's end) instead of cutting it off.
 -- Absolute bb coordinates.
-function M.side(bb, a, edge_x, dir, book_top, floor, parts, wall_h, fit, n)
+--
+-- sideSrc finds the joined wedge and where its rows sit; sideParts lays the
+-- parts of it. They are apart so a leaning book's slanted side (leanSide,
+-- below) can lay one wedge in bands, each shifted, without looking it up
+-- again for every band.
+local function sideSrc(a, dir, book_top, floor, wall_h, fit)
     local W = a.side_w
     if fit and fit < W then W = math.max(1, math.floor(fit)) end
     wall_h = math.max(1, math.floor(tonumber(wall_h) or a.wall))
@@ -224,8 +231,11 @@ function M.side(bb, a, edge_x, dir, book_top, floor, parts, wall_h, fit, n)
     local up_h = wall - top
     local up_b = up_h > 0 and (math.ceil(up_h / M.BUCKET) * M.BUCKET) or 0
     local src  = wedge(a, up_b, bot - wall, dir, W)
-    if not src then return end
-    local origin = wall - up_b                 -- the wedge buffer's row 0
+    -- origin: the wedge buffer's row 0
+    return src, wall - up_b, top, bot, W
+end
+
+local function sideParts(bb, src, origin, top, bot, W, edge_x, dir, parts, n)
     for i = 1, n or #parts do
         local p = parts[i]
         local x0, x1 = math.max(0, p[1]), math.min(W, p[2])
@@ -237,6 +247,12 @@ function M.side(bb, a, edge_x, dir, book_top, floor, parts, wall_h, fit, n)
             if r1 > r0 then blit(bb, src, dx, r0, sx, r0 - origin, x1 - x0, r1 - r0) end
         end
     end
+end
+
+function M.side(bb, a, edge_x, dir, book_top, floor, parts, wall_h, fit, n)
+    local src, origin, top, bot, W = sideSrc(a, dir, book_top, floor, wall_h, fit)
+    if not src then return end
+    sideParts(bb, src, origin, top, bot, W, edge_x, dir, parts, n)
 end
 
 -- edgeFill(bb, a, x0, x1, book_top, floor, y0, y1, wall_h): the wedge's
@@ -371,6 +387,216 @@ end
 local DIRS  = { "right", "left" }
 local PARTS = { { 0, 0, 0, 0 }, { 0, 0, 0, 0 } }
 
+-- ── leaning books ───────────────────────────────────────────────────────────
+-- A column for a leaning book (lib/bookshelf_lean) carries lean = { dir,
+-- shear, near_h, far_h, halo }: the side it leans toward, how far its sides
+-- move across for each row up (Lean.corners' shear, signed), the heights of
+-- its top corners over the floor (the one toward the lean, then the other),
+-- and the runs { x, w, h } of columns its sloped top crosses. Its shadow is
+-- the one a book standing that way casts: the halo over the top where the
+-- top is, and each side's wedge running up the slanted side, so the sliver
+-- of the slot that the rotation uncovers on the far side is open shelf with
+-- open shelf's shadow, and nothing is laid over the book.
+
+-- cornerH(c, side) -> the height over the floor of column c's top corner on
+-- that side: a leaning book's two differ, as do a stack's with a book
+-- turned out (left_h / right_h).
+local function cornerH(c, side)
+    local L = c.lean
+    if L then return (side == L.dir) and L.near_h or L.far_h end
+    return ((side == "left") and c.left_h or c.right_h) or c.h
+end
+
+-- ── a posed book's slanted end ──────────────────────────────────────────────
+-- A stack's book twisted askew (lib/bookshelf_flat_stack's posedColumns):
+-- its cover's end runs back at a slant from its pivot corner, drawn as steps
+-- of columns, each a pixel or more across. The outermost column carries them
+-- (stairs_l / stairs_r: { h, d } from it inward, each step's height over the
+-- floor and how far its outer edge stands from the column's own), and its
+-- side's wedge is laid up them as a leaning book's is up its slanted side.
+
+-- stairsOf(c, side) -> the steps column c's side on that side is drawn in,
+-- or nil (spelled out: `side == "left" and c.stairs_l or c.stairs_r` takes
+-- the right's when there is no left).
+local function stairsOf(c, side)
+    if side == "left" then return c.stairs_l end
+    return c.stairs_r
+end
+
+-- overRun(cols, i, dir, side_h, width) -> n, tail_w, tail_h: the steps past
+-- a posed neighbour that column i's wedge on side dir also shows over, in
+-- RUN[1..n] ({ w, h, x }: each one's width, height over the floor and x,
+-- outward from the neighbour): each touching posed column after it that stands
+-- lower than side_h too. A posed skyline is drawn in steps a pixel or so
+-- across, so the neighbour alone would cut the wedge off a pixel out over
+-- the book's top. Where they end at open wall (a gap, the row's end, or an
+-- end face out in the air, which stands on no column), the wedge goes on
+-- over it above the last of them: tail_w px of it (0 where a column touches
+-- them), tail_h that last one's height. 0, 0 past any other neighbour.
+local RUN = {}
+local function overRun(cols, i, dir, side_h, width)
+    local step = (dir == "right") and 1 or -1
+    local prev = cols[i + step]
+    if not (prev and prev.posed) then return 0, 0 end
+    local n, k = 0, i + 2 * step
+    local tail_w
+    while true do
+        local c2 = cols[k]
+        local gap
+        if not c2 then
+            gap = (dir == "right") and (width - (prev.x + prev.w)) or prev.x
+        else
+            gap = (dir == "right") and (c2.x - (prev.x + prev.w)) or (prev.x - (c2.x + c2.w))
+        end
+        if gap > 0 or not c2 then tail_w = math.max(0, gap); break end
+        if not c2.posed or math.max(c2.h, c2.left_h or 0, c2.right_h or 0) >= side_h then
+            tail_w = 0
+            break
+        end
+        n = n + 1
+        local r = RUN[n]
+        if not r then r = {}; RUN[n] = r end
+        r[1], r[2], r[3] = c2.w, c2.h, c2.x
+        prev, k = c2, k + step
+    end
+    return n, tail_w, prev.h
+end
+
+-- partAt(k) -> PARTS[k], made the first time a row needs that many parts.
+local function partAt(k)
+    local p = PARTS[k]
+    if not p then p = { 0, 0, 0, 0 }; PARTS[k] = p end
+    return p
+end
+
+-- leanShift(c, side, floor_row, y) -> whole px that column c's side on that
+-- side stands over from upright at row y (its centre): none at the floor,
+-- the most at its top corner, the same above it (where the side has ended,
+-- the corner is what a wedge meets). 0 for an upright column. For a posed
+-- end's steps (stairsOf), the outer edge of the outermost step reaching
+-- over the row (the corner's above them all).
+local function leanShift(c, side, floor_row, y)
+    local L = c and c.lean
+    if not L then
+        local st = c and stairsOf(c, side)
+        if not st then return 0 end
+        local up = floor_row - y - 0.5
+        for k = 1, #st do
+            if up < st[k].h then return st[k].d end
+        end
+        return st[#st].d
+    end
+    local up = floor_row - y - 0.5
+    local top = (side == L.dir) and L.near_h or L.far_h
+    if up < 0 then up = 0 elseif up > top then up = top end
+    return math.floor(up * L.shear + 0.5)
+end
+
+-- leanSteps(c, side, floor_row, out) -> out, with the rows (absolute) where
+-- column c's side on that side moves on by a pixel (leanShift changes),
+-- added; nothing for an upright column. Worked out rather than found row by
+-- row: a side moves k px or more on the rows whose centre stands at least
+-- (k - 0.5) / |shear| over the floor, so the band moving k px less starts
+-- on the row after the last of those.
+local function leanSteps(c, side, floor_row, out)
+    local L = c and c.lean
+    if not L then
+        -- A posed end's steps: the band under each step but the corner
+        -- starts on that step's top row.
+        local st = c and stairsOf(c, side)
+        if st then
+            for k = 1, #st - 1 do out[#out + 1] = floor_row - st[k].h end
+        end
+        return out
+    end
+    local s = math.abs(L.shear)
+    if s <= 0 then return out end
+    local top = (side == L.dir) and L.near_h or L.far_h
+    for k = math.floor(top * s + 0.5), 1, -1 do
+        out[#out + 1] = math.floor(floor_row - 0.5 - (k - 0.5) / s) + 1
+    end
+    return out
+end
+local CUTS = {}
+
+-- leanSide(...): the wedge on c's side dir where c or its neighbour nb on
+-- that side leans. The rows are laid in bands, each band's wedge shifted to
+-- where c's side stands in it and cut where nb's facing side stands; a band
+-- ends where either has moved on by a whole pixel, so the steps the slant
+-- is drawn in are a pixel each and no wedge reaches in over the book.
+-- room0: the room at the floor (where neither has moved); at a row end the
+-- wedge is squeezed to that, the narrowest the room gets there.
+local function leanSide(bb, a, ox, oy, c, nb, dir, edge, room0, stand_h, floor, plank_end, wall, at_end,
+                        n_run, tail_w, tail_h)
+    local other = (dir == "right") and "left" or "right"
+    local side_top = stand_h - math.min(cornerH(c, dir), stand_h)
+    local src, origin, top, bot, W = sideSrc(a, dir, oy + side_top, oy + floor, wall,
+                                             at_end and room0 or nil)
+    if not src then return end
+    -- Over a shorter neighbour the wedge shows above it (the upright rule).
+    -- A leaning one's top slopes; above its higher corner is clear of it.
+    -- Past a posed one, over each of its steps after it too (overRun's
+    -- n_run, in RUN), each down to its own top, each over its own column:
+    -- where nb is a slanted end facing c, above its corner the room already
+    -- reaches the corner, and the steps it passed are in it.
+    local nb_top
+    if nb then
+        local nbh = nb.lean and math.max(nb.lean.near_h, nb.lean.far_h) or cornerH(nb, other)
+        nb_top = oy + stand_h - math.min(nbh, stand_h)
+        if nb_top <= oy + side_top then nb_top = nil end
+    end
+    n_run = nb_top and n_run or 0
+    tail_w = nb_top and tail_w or 0
+    local sign = (dir == "right") and 1 or -1
+    local floor_row = oy + stand_h
+    local p1, p2 = PARTS[1], PARTS[2]
+    local cuts = CUTS
+    for k = #cuts, 1, -1 do cuts[k] = nil end
+    leanSteps(nb, other, floor_row, leanSteps(c, dir, floor_row, cuts))
+    table.sort(cuts)
+    local y, last, ci = top, math.min(bot, plank_end), 1
+    while y < last do
+        local es = leanShift(c, dir, floor_row, y)
+        local eo = leanShift(nb, other, floor_row, y)
+        while cuts[ci] and cuts[ci] <= y do ci = ci + 1 end
+        local y1 = math.min(cuts[ci] or last, last)
+        -- The room in this band: c's side moving toward nb shrinks it, nb's
+        -- facing side moving away grows it.
+        local room = room0 + sign * (eo - es)
+        p1[1], p1[2], p1[3], p1[4] = 0, math.max(0, room), y, y1
+        local np = 1
+        if nb_top and y < nb_top then
+            p2[1], p2[2], p2[3], p2[4] = room, room + nb.w, y, math.min(y1, nb_top)
+            np = 2
+            -- Parts are px out from c's side as it stands in this band
+            -- (edge + es); none starts inside what p1 and p2 cover.
+            local at, done = edge + es, room + nb.w
+            local off = (sign > 0) and (nb.x + nb.w - at) or (at - nb.x)
+            for r = 1, n_run do
+                local st = RUN[r]
+                local lo = (sign > 0) and (st[3] - at) or (at - st[3] - st[1])
+                off = lo + st[1]
+                if lo < done then lo = done end
+                local st_top = oy + stand_h - math.min(st[2], stand_h)
+                if off > lo and y < st_top then
+                    np = np + 1
+                    local q = partAt(np)
+                    q[1], q[2], q[3], q[4] = lo, off, y, math.min(y1, st_top)
+                end
+            end
+            local t_top = oy + stand_h - math.min(tail_h or 0, stand_h)
+            local lo = math.max(off, done)
+            if tail_w > 0 and y < t_top and off + tail_w > lo then
+                np = np + 1
+                local q = partAt(np)
+                q[1], q[2], q[3], q[4] = lo, off + tail_w, y, math.min(y1, t_top)
+            end
+        end
+        sideParts(bb, src, origin, top, bot, W, ox + edge + es, dir, PARTS, np)
+        y = y1
+    end
+end
+
 -- paintRow(bb, ox, oy, cols, opts): the whole recess of one row.
 --   cols      recess_cols: { x, w, h, foot } left to right, row-local
 --   opts      { stand_h, width, below, wall, night }: the floor row, the
@@ -394,7 +620,22 @@ function M.paintRow(bb, ox, oy, cols, opts)
         local floor = stand_h - (c.foot or 0)
         -- no_halo: a stack paints its own halo (it moves it with a turned
         -- book in a frame that repaints no recess).
-        if not c.no_halo then M.top(bb, a, ox + c.x, c.w, oy + book_top) end
+        if c.lean and not c.no_halo then
+            -- A leaning book's halo runs over its sloped top in steps, each
+            -- run of columns at its own height.
+            for _k, p in ipairs(c.lean.halo) do
+                M.top(bb, a, ox + p.x, p.w, oy + stand_h - math.min(p.h, stand_h))
+            end
+            -- The gap under its lifted foot is in the book's shade: an even
+            -- shade, as deep as the contact line's, over each run of
+            -- columns (a few px tall at most).
+            local op = opts.night and bb.lightenRect or bb.darkenRect
+            for _k, p in ipairs(c.lean.feet or {}) do
+                if op then op(bb, ox + p.x, oy + floor - p.h, p.w, p.h, M.FOOT_SHADE) end
+            end
+        elseif not c.no_halo then
+            M.top(bb, a, ox + c.x, c.w, oy + book_top)
+        end
         -- Each side: the whole wedge in the gap before the next book; over
         -- that book, only what shows above it when it is shorter (under it
         -- the contact line is the shadow). Wedges from both sides of a gap
@@ -420,23 +661,52 @@ function M.paintRow(bb, ox, oy, cols, opts)
                 room = (dir == "right") and (width - edge) or edge
             end
             room = math.max(0, room)
-            -- the visible parts, in two reused tables (a row has ~50 sides)
-            local p1, np = PARTS[1], 1
-            p1[1], p1[2], p1[3], p1[4] = 0, room, 0, plank_end
-            if nb then
-                local nbh = ((dir == "right") and nb.left_h or nb.right_h) or nb.h
-                local nb_top = stand_h - math.min(nbh, stand_h)
-                if nb_top > side_top then
-                    local p2 = PARTS[2]
-                    p2[1], p2[2], p2[3], p2[4] = room, room + nb.w, 0, oy + nb_top
-                    np = 2
-                end
+            local other = (dir == "right") and "left" or "right"
+            -- Touching columns under one posed book are the steps its
+            -- skyline is drawn in: one book, no side between them.
+            local one_book = nb and c.posed and nb.posed == c.posed and room == 0
+            local n_run, tail_w, tail_h = 0, 0, 0
+            if nb and nb.posed and not one_book then
+                n_run, tail_w, tail_h = overRun(cols, i, dir, cornerH(c, dir), width)
             end
-            -- raised: books lying on nothing that casts (the turned book
-            -- under them): their wedge tapers to their foot, no plank part
-            -- in mid air.
-            M.side(bb, a, ox + edge, dir, oy + side_top, oy + floor, PARTS, c.raised and 1 or opts.wall,
-                   (not nb) and room or nil, np)
+            if not one_book and (c.lean or (nb and nb.lean) or stairsOf(c, dir)
+                                 or (nb and stairsOf(nb, other))) then
+                leanSide(bb, a, ox, oy, c, nb, dir, edge, room, stand_h, floor, plank_end,
+                         c.raised and 1 or opts.wall, not nb, n_run, tail_w, tail_h)
+            elseif not one_book then
+                -- the visible parts, in reused tables (a row has ~50 sides)
+                local p1, np = PARTS[1], 1
+                p1[1], p1[2], p1[3], p1[4] = 0, room, 0, plank_end
+                if nb then
+                    local nbh = ((dir == "right") and nb.left_h or nb.right_h) or nb.h
+                    local nb_top = stand_h - math.min(nbh, stand_h)
+                    if nb_top > side_top then
+                        local p2 = PARTS[2]
+                        p2[1], p2[2], p2[3], p2[4] = room, room + nb.w, 0, oy + nb_top
+                        np = 2
+                        -- Past a posed neighbour, over its steps after it,
+                        -- and on over open wall beyond them.
+                        local off = room + nb.w
+                        for r = 1, n_run do
+                            local st = RUN[r]
+                            np = np + 1
+                            local q = partAt(np)
+                            q[1], q[2], q[3], q[4] = off, off + st[1], 0, oy + stand_h - math.min(st[2], stand_h)
+                            off = off + st[1]
+                        end
+                        if tail_w > 0 then
+                            np = np + 1
+                            local q = partAt(np)
+                            q[1], q[2], q[3], q[4] = off, off + tail_w, 0, oy + stand_h - math.min(tail_h, stand_h)
+                        end
+                    end
+                end
+                -- raised: books lying on nothing that casts (the turned book
+                -- under them): their wedge tapers to their foot, no plank part
+                -- in mid air.
+                M.side(bb, a, ox + edge, dir, oy + side_top, oy + floor, PARTS, c.raised and 1 or opts.wall,
+                       (not nb) and room or nil, np)
+            end
         end
     end
     -- contact line: under each run of touching books that stand at the same

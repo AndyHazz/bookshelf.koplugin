@@ -147,16 +147,27 @@ t.test("the row tells each spine how far its flush block reaches left", function
     local row = src:match("\nfunction SpineShelf%.rowWidget%(opts%)\n(.-)\nend\n")
     assert(row, "SpineShelf.rowWidget moved")
     assert(row:find("flush_dx", 1, true), "the slots are never told where their run begins")
+    assert(row:find("flush_right = mirrored or nil", 1, true),
+        "drawn mirrored, the slots are not told their run begins on their right")
     assert(row:find("if gap_w > 0 then block_x0 = cursor end", 1, true),
         "a real gap does not start a new flush block")
 end)
 
 t.test("a lifted spine fills from the shelf left of its run", function()
     local paint = fn("SpineBookSlot:paintTo")
-    local n = select(2, paint:gsub("x %- %(self%.flush_dx or 0%) %- 1", ""))
-    assert(n >= 2, "a spine path still copies the neighbouring book (found " .. n .. ")")
+    -- Taken once, from the slot, before a lifted leaning book moves into
+    -- the middle of its room; both paths fill from it.
+    assert(paint:find("local from_x = self:_liftFrom(x)", 1, true),
+        "a spine path still copies the neighbouring book")
+    local from = fn("SpineBookSlot:_liftFrom")
+    assert(from:find("return x - f - 1", 1, true), "left to right, not from left of its run")
+    -- Drawn mirrored (a right-to-left UI) its run begins on its right.
+    assert(from:find("if self.flush_right then return x + self.width + f end", 1, true),
+        "drawn mirrored, not from right of its run")
+    local n = select(2, paint:gsub("SpineShelf%.finishSlot%(bb, x, y, [^\n]-, from_x%)", ""))
+    assert(n >= 2, "a spine path fills from somewhere else (found " .. n .. ")")
     local tilt = fn("SpineShelf.paintOpeningTilt")
-    assert(tilt:find("d.x - (slot.flush_dx or 0) - 1", 1, true),
+    assert(tilt:find("slot:_liftFrom(d.x)", 1, true),
         "the tilting spine still copies the neighbouring book")
     assert(tilt:find("SpineShelf.finishSlot(", 1, true),
         "the tilting spine fills its gap but not its feet")

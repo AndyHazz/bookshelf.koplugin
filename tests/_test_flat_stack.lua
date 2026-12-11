@@ -131,12 +131,12 @@ t.test("stack_splits_at_limit", function()
     -- Same pages, so every book has one thickness. Find a row height whose
     -- limit seats two of them and the top face, not three.
     local row_h
-    for rh = 60, 2000, 2 do
+    for rh = 20, 2000, 2 do
         local p = plan(items, fl, { row_h = rh })
         local st = p.entries[2].stack
         local t1 = st and st.thick[1]
         if t1 then
-            local lim = FlatStack.limit(rh)
+            local lim = FlatStack.stackLimit(rh)
             local fh = st.face_h
             if 2 * t1 + fh <= lim and 3 * t1 + fh > lim then row_h = rh break end
         end
@@ -144,7 +144,15 @@ t.test("stack_splits_at_limit", function()
     assert(row_h, "no row height seats exactly two")
     local p = plan(items, fl, { row_h = row_h })
     eq(names(p.entries), "s1 [a,b] [c,d] s2")
-    for i = 2, 3 do assert(p.entries[i].h <= FlatStack.limit(row_h), "stack over limit") end
+    for i = 2, 3 do assert(p.entries[i].h <= FlatStack.stackLimit(row_h), "stack over limit") end
+end)
+
+t.test("a loose stack may pile to the row's height, past a default spine", function()
+    for _i, rh in ipairs({ 200, 231, 330, 517 }) do
+        eq(FlatStack.stackLimit(rh), rh)
+        assert(FlatStack.stackLimit(rh) > FlatStack.limit(rh), "no taller than a default spine at " .. rh)
+    end
+    eq(FlatStack.stackLimit(0), 1)
 end)
 
 t.test("lone_flat_book", function()
@@ -619,23 +627,23 @@ t.test("turn_pose_is_the_turned_box", function()
     local P = FlatStack.turnPose(400, 40, 267, 10)
     local c, s = math.cos(math.rad(10)), math.sin(math.rad(10))
     local function near(a, b, what) assert(math.abs(a - b) < 1e-6, what .. ": " .. a .. " ~= " .. b) end
-    near(P.drop(0), 400 * s * v, "the left end's drop"); near(P.drop(400), 0, "the right end moved")
+    near(P:drop(0), 400 * s * v, "the left end's drop"); near(P:drop(400), 0, "the right end moved")
     near(P.X0, 400 * (1 - c), "the spine's left edge"); near(P.xl, P.X0 - 267 * s, "the page block's back edge")
     for _, q in ipairs({ { 10, 20 }, { 200, 100 }, { 399, 266 } }) do
         local X = P.X0 + q[1] * c - q[2] * s
         local Y = (400 - q[1]) * s * v - q[2] * c * v
-        local xc, z = P.coverAt(X, Y)
+        local xc, z = P:coverAt(X, Y)
         near(xc, q[1], "cover x"); near(z, q[2], "cover depth")
     end
     -- The page block: up (rows fall) and to the left with depth.
-    local slope = (P.endTop(0) - P.endTop(267)) / (267 * s)
+    local slope = (P:endTop(0) - P:endTop(267)) / (267 * s)
     near(slope, c * v / s, "the page block's slant")
-    assert(P.topAt(399.9) > -2, "the right end's corner moved up")
-    assert(P.contains(200, P.frontAt(200) + 1) and not P.contains(200, -200))
-    assert(P.contains(P.xl + 2, P.endTop((P.X0 - P.xl - 2) / s) + 5), "the page block is not hit")
+    assert(P:topAt(399.9) > -2, "the right end's corner moved up")
+    assert(P:contains(200, P:frontAt(200) + 1) and not P:contains(200, -200))
+    assert(P:contains(P.xl + 2, P:endTop((P.X0 - P.xl - 2) / s) + 5), "the page block is not hit")
     local R = FlatStack.turnPose(400, 40, 267, 0)
-    near(R.drop(0), 0, "unturned: no drop"); near(R.xl, 0, "unturned: no page block")
-    near(R.topAt(100), -267 * v, "unturned: the cover's back edge is the face height up")
+    near(R:drop(0), 0, "unturned: no drop"); near(R.xl, 0, "unturned: no page block")
+    near(R:topAt(100), -267 * v, "unturned: the cover's back edge is the face height up")
 end)
 
 t.test("a_turned_book_keeps_to_its_room", function()
@@ -715,7 +723,7 @@ t.test("open_from_a_stack", function()
         local slide = require("device").screen:scaleBySize(FlatStack.OPEN_SLIDE_DP)
         local got = partsBlits(Screen.bb, w:_turnedParts(2, pose, false))
         assert(#got.front > 1 and #got.ends > 1 and #got.top > 1, "not all three faces drawn")
-        eq(got.front[1].y, 470 + slide + math.floor(pose.drop(0) + 0.5), "its left end is not slid out")
+        eq(got.front[1].y, 470 + slide + math.floor(pose:drop(0) + 0.5), "its left end is not slid out")
         eq(got.front[#got.front].y, 470 + slide, "its right end is not slid out with it")
         eq(got.front[1].x, 50 + rec.x + pose.dx + math.floor(pose.X0 + 0.5), "the slide moved it sideways")
         -- The region: out to its page block on the left, from above the
@@ -753,7 +761,7 @@ t.test("open_from_a_stack", function()
         Screen.bb = F.surface(1000, 1000)
         local P1 = pw:_poseOf(1)
         local bx, by, bw2, bh2 = pw:_paintOpen("/bot")
-        assert(bx and by + bh2 >= 90 + 30 + math.floor(P1.drop(0)) + slide,
+        assert(bx and by + bh2 >= 90 + 30 + math.floor(P1:drop(0)) + slide,
                "the region stops above where the bottom book lands")
         -- A double tap leaves the same rendezvous.
         SS.last_tapped_slot = nil
@@ -825,8 +833,10 @@ end)
 
 t.test("proxy_hit_rect_is_the_book_as_drawn", function()
     -- A stand-in's dimen is the pile's reach (a book swung out to either
-    -- side), for the repaint; a tap is hit by the book itself (hitRect), or
-    -- the spine beside a flat book is taken for it (_shelfBookAtPos).
+    -- side), for the repaint; a tap is hit by the book itself (hitRect: as
+    -- it lies, moved by its slide on a twisted stack,
+    -- arrange_hit_rect_follows_the_slide), or the spine beside a flat book
+    -- is taken for it (_shelfBookAtPos).
     local undo = turnStubs()
     local ok, err = pcall(function()
         local Widget = require("lib/bookshelf_flat_stack_widget")
@@ -836,6 +846,8 @@ t.test("proxy_hit_rect_is_the_book_as_drawn", function()
         local px = w:_proxy("/mid")
         eq(type(px.hitRect), "function", "no hitRect on the stand-in")
         local r = px.hitRect()
+        local tw = w:_twistOf(2)
+        eq(tw, nil, "a square stack's book twisted")
         local want = Widget.lyingRect({ x = w._built.books[2].x, y = w._built.books[2].y,
             w = w._built.books[2].bb:getWidth(), h = w._built.books[2].bb:getHeight() }, w.dimen.x, w.dimen.y)
         eq(r.x, want.x); eq(r.y, want.y); eq(r.w, want.w); eq(r.h, want.h)
@@ -868,7 +880,7 @@ t.test("turned_book_shows_three_faces_and_bulk_marked", function()
         local fr = got.front
         assert(#fr > 2, "the spine is not laid in runs")
         eq(fr[1].x, rec.x + pose.dx + math.floor(pose.X0 + 0.5))
-        eq(fr[1].y, 70 + math.floor(pose.drop(0) + 0.5))
+        eq(fr[1].y, 70 + math.floor(pose:drop(0) + 0.5))
         eq(fr[#fr].y, 70, "its right end moved down")
         eq(fr[#fr].x + fr[#fr].w, rec.x + pose.dx + rec.bb:getWidth(), "its right end is not where its outline centers it")
         for k = 2, #fr do assert(fr[k].y <= fr[k - 1].y, "the spine does not slope down to the left") end
@@ -882,7 +894,7 @@ t.test("turned_book_shows_three_faces_and_bulk_marked", function()
         assert(#got.top > 0, "no cover")
         for _, bl in ipairs(got.top) do
             local X, Y = bl.x - rec.x - pose.dx + 0.5, bl.y - 70 + 0.5
-            assert(pose.coverAt(X, Y) or pose.contains(X, Y + 1) or pose.contains(X, Y - 1),
+            assert(pose:coverAt(X, Y) or pose:contains(X, Y + 1) or pose:contains(X, Y - 1),
                    "a cover blit off the turned cover at " .. X .. "," .. Y)
         end
         -- The others where they lie, bulk marks on.
@@ -1639,8 +1651,10 @@ end)
 t.test("shadow_columns_can_leave_a_book_out", function()
     -- A turned book casts nothing: the columns of the others where they lie.
     -- None where only it lies; the books on it raised off the foot (by its
-    -- thickness) and their heights unchanged; a middle book left out leaves
-    -- the lowest on the foot.
+    -- thickness) where it lay and their heights unchanged; past its ends a
+    -- book overhanging it still runs down to the foot, as with every book
+    -- in (raised there, its side's shadow broke off under the overhang); a
+    -- middle book left out leaves the lowest on the foot.
     local function be(name, L, t_)
         return { book = { filepath = "/" .. name, title = name }, w = t_, h = L, look = F.look }
     end
@@ -1650,9 +1664,17 @@ t.test("shadow_columns_can_leave_a_book_out", function()
     local all = FlatStack.shadowColumns(st, 7)
     local no_a = FlatStack.shadowColumns(st, 7, nil, 1)
     eq(#no_a, 3)
-    for _, c in ipairs(no_a) do eq(c.foot, 20); eq(c.raised, true) end
+    eq(no_a[2].foot, 20); eq(no_a[2].raised, true)
+    for _, k in ipairs({ 1, 3 }) do
+        eq(no_a[k].foot, 0, "the overhang past the left out book raised"); eq(no_a[k].raised, nil)
+    end
     eq(no_a[2].top, 3); eq(no_a[2].h, 40, "the top book's height moved")
     eq(no_a[1].x, 7); eq(no_a[1].h, 30)
+    -- The same through the posed columns (a twisted stack's).
+    local spans = FlatStack.posedSpans(st, 300, nil, {})
+    local posed = FlatStack.shadowColumns(st, 7, nil, 1, spans)
+    eq(#posed, 3)
+    eq(posed[1].foot, 0); eq(posed[2].foot, 20); eq(posed[3].foot, 0)
     local no_b = FlatStack.shadowColumns(st, 7, nil, 2)
     eq(#no_b, 1, "a column where only the left out book lies")
     eq(no_b[1].x, 7 + 50); eq(no_b[1].w, 200); eq(no_b[1].foot, 0); eq(no_b[1].raised, nil)
@@ -1765,7 +1787,7 @@ t.test("empty_space_round_a_turned_book_is_the_shelfs", function()
     -- On its spine it is the turned book; on the book under it, that one.
     local pose = w:_poseOf(3)
     got = {}
-    eq(w:onTap(nil, { pos = { x = 150, y = 60 + math.ceil(pose.frontAt(150 - pose.dx) or 0) + 3 } }), true)
+    eq(w:onTap(nil, { pos = { x = 150, y = 60 + math.ceil(pose:frontAt(150 - pose.dx) or 0) + 3 } }), true)
     eq(got.tap and got.tap.filepath, "/top")
     w:onTap(nil, { pos = { x = 100, y = 100 } })
     eq(got.tap and got.tap.filepath, "/bot")
@@ -1992,7 +2014,7 @@ t.test("the_refresh_reaches_a_turned_book", function()
     eq(made:swungFilepath(), "/a")
     local pose = made:_poseOf(1)
     local px = row._slots_by_fp["/a"]
-    assert(px.dimen.h >= made.height + pose.drop(0), "the refresh stops above its turned left end")
+    assert(px.dimen.h >= made.height + pose:drop(0), "the refresh stops above its turned left end")
     assert(px.dimen.w >= made.width - math.floor(pose.xl), "the refresh stops short of its page block")
 end)
 
@@ -2109,14 +2131,14 @@ t.test("taps_find_the_turned_book", function()
     -- 38..68 bottom. The middle book turned.
     local P = FlatStack.turnPose(200, 20, 8 / SpineLayout.VIEW_SIN, 20)
     local turned = { [2] = P }
-    local dl = P.drop(P.X0 / P.c + 1)
+    local dl = P:drop(P.X0 / P.c + 1)
     eq(FlatStack.bookAt(st, 18 + dl + 21, 12, 200, nil, turned), 1, "the bottom book under its spine, left")
     eq(FlatStack.bookAt(st, 18 + dl + 19, 12, 200, nil, turned), 2, "its spine at the left, lower")
     eq(FlatStack.bookAt(st, 40, 195, 200, nil, turned), 1, "the bottom book's right end")
     eq(FlatStack.bookAt(st, 20, 195, 200, nil, turned), 2, "its right end where it lies")
     eq(FlatStack.bookAt(st, 12, 100, 200, nil, turned), 3, "the book above stays over it")
     local z = (P.X0 - (-1)) / P.s
-    eq(FlatStack.bookAt(st, 18 + P.endTop(z) + 5, -1, 200, nil, turned), 2, "its page block past the left")
+    eq(FlatStack.bookAt(st, 18 + P:endTop(z) + 5, -1, 200, nil, turned), 2, "its page block past the left")
     -- The widget passes its turn; past the stack's box only the turned book
     -- answers, anything else falls through.
     local Widget = require("lib/bookshelf_flat_stack_widget")
@@ -2518,6 +2540,2293 @@ t.test("lying_books_render_without_the_standing_relief", function()
     end)
     SS.renderSpineFace, SS.renderSpineTop = real_face, real_top
     if not ok then error(err, 0) end
+end)
+
+-- ── Twisted stacks: signed turns and twist poses ────────────────────────────
+local function near9(a, b, what)
+    assert(type(a) == "number" and type(b) == "number" and math.abs(a - b) < 1e-9,
+           what .. ": " .. tostring(a) .. " ~= " .. tostring(b))
+end
+
+t.test("signed_turn_mirrors", function()
+    -- A negative turn pivots on the left front corner: the right end comes
+    -- forward and shows its end face, the mirror of the positive turn about
+    -- the book's middle. Every edge, face and cover point sits at L - X, but
+    -- the cover itself is not mirrored (its x still runs left to right).
+    local function same(a, b, what)
+        if a == nil or b == nil then
+            assert(a == nil and b == nil, what .. ": " .. tostring(a) .. " vs " .. tostring(b))
+            return
+        end
+        near9(a, b, what)
+    end
+    for _, a in ipairs({ 0.8, 2, 10 }) do
+        local P, N = FlatStack.turnPose(400, 40, 267, a), FlatStack.turnPose(400, 40, 267, -a)
+        local c, s = math.cos(math.rad(a)), math.sin(math.rad(a))
+        eq(P.X0, 400 * (1 - c), "the spine's left edge at " .. a)
+        eq(P.xl, P.X0 - 267 * s, "the page block's back edge at " .. a)
+        eq(P.xr, 400, "the right end moved at " .. a)
+        eq(N.xl, 0, "the left end moved at -" .. a)
+        near9(N.xr, 400 - P.xl, "the mirrored page block's back edge at -" .. a)
+        eq(N:drop(400), P:drop(0), "the forward end's drop at -" .. a)
+        for k = -20, 419 do
+            local X = k + 0.5
+            local M = 400 - X
+            same(N:topAt(X), P:topAt(M), "topAt at -" .. a .. ", X " .. X)
+            same(N:bottomAt(X), P:bottomAt(M), "bottomAt at -" .. a .. ", X " .. X)
+            same(N:frontAt(X), P:frontAt(M), "frontAt at -" .. a .. ", X " .. X)
+            for j = -80, 59 do
+                local Y = j + 0.5
+                if N:contains(X, Y) ~= P:contains(M, Y) then
+                    error("contains differs at -" .. a .. ", " .. X .. "," .. Y)
+                end
+                local xp, zp = P:coverAt(M, Y)
+                if xp then
+                    local xn, zn = N:coverAt(X, Y)
+                    assert(xn, "no mirrored cover point at -" .. a .. ", " .. X .. "," .. Y)
+                    near9(xn, 400 - xp, "the mirrored cover x")
+                    near9(zn, zp, "the mirrored cover depth")
+                end
+            end
+        end
+    end
+    -- The cover reads left to right at a negative turn too.
+    local N2 = FlatStack.turnPose(400, 40, 267, -2)
+    local xa = N2:coverAt(100.5, -20)
+    local xb = N2:coverAt(200.5, -20)
+    assert(xa and xb and xa < xb, "the cover is mirrored at a negative turn")
+    -- A clip cuts the rows above its y over its columns, nothing else.
+    local P2 = FlatStack.turnPose(400, 40, 267, 2)
+    local before = { P2:contains(150, -31), P2:contains(250, -31), P2:contains(150, -29) }
+    assert(before[1], "the clip test point is off the cover")
+    P2.clip = { y = -30, x0 = 100, x1 = 200 }
+    eq(P2:contains(150, -31), false, "a clipped point still counts")
+    eq(P2:contains(250, -31), before[2], "the clip reached past its columns")
+    eq(P2:contains(150, -29), before[3], "the clip reached below its row")
+end)
+
+t.test("square_pose_has_a_top_everywhere", function()
+    -- Unturned (s = 0) the cover's back edge is the face height up across
+    -- the whole book, its left end too: nothing divides by s.
+    local v = SpineLayout.VIEW_SIN
+    local R = FlatStack.turnPose(400, 40, 267, 0)
+    near9(R:topAt(0), -267 * v, "the left end's top")
+    near9(R:topAt(0.5), -267 * v, "the first column's top")
+end)
+
+t.test("twist_of_is_stable_and_spread", function()
+    -- Every path twists, either way, by TWIST_MIN_DEG..TWIST_MAX_DEG, and
+    -- slides either way by up to TWIST_SLIDE_DP (0 allowed), the same every
+    -- time; salted apart from the lean pick, so a book's twist and its lean
+    -- do not go the same way more often than chance.
+    eq(FlatStack.TWIST_MIN_DEG, 0.8); eq(FlatStack.TWIST_MAX_DEG, 2.0); eq(FlatStack.TWIST_SLIDE_DP, 4)
+    local Lean = require("lib/bookshelf_lean")
+    local function sweep(pathOf)
+        local n, pos, sl_pos, sl_neg, small, leaners, agree = 3000, 0, 0, 0, 0, 0, 0
+        for k = 0, n - 1 do
+            local p = pathOf(k)
+            local d, sd = FlatStack.twistOf(p)
+            assert(type(d) == "number" and math.abs(d) >= 0.8 and math.abs(d) <= 2.0,
+                   "twist out of range for " .. p .. ": " .. tostring(d))
+            assert(type(sd) == "number" and math.abs(sd) <= 4, "slide out of range for " .. p)
+            local d2, sd2 = FlatStack.twistOf(p)
+            eq(d2, d, "the twist changed for " .. p); eq(sd2, sd, "the slide changed for " .. p)
+            if d > 0 then pos = pos + 1 end
+            if sd > 0 then sl_pos = sl_pos + 1 elseif sd < 0 then sl_neg = sl_neg + 1 end
+            if math.abs(sd) < 0.5 then small = small + 1 end
+            local lean = Lean.pick(p)
+            if lean then
+                leaners = leaners + 1
+                if (lean > 0) == (d > 0) then agree = agree + 1 end
+            end
+        end
+        assert(pos >= 0.4 * n and pos <= 0.6 * n, "positive twists: " .. pos .. " of " .. n)
+        assert(sl_pos > 0 and sl_neg > 0, "the slides all go one way")
+        assert(small > 0, "no slide under half a dp")
+        assert(leaners > 100, "too few leaners to compare: " .. leaners)
+        assert(agree >= 0.4 * leaners and agree <= 0.6 * leaners,
+               "twist and lean agree on " .. agree .. " of " .. leaners)
+    end
+    sweep(function(k) return string.format("/books/b%04d.epub", k) end)
+    sweep(function(k) return "/mnt/us/books/" .. string.rep("x", k % 7) .. "/b" .. k .. ".epub" end)
+    eq(FlatStack.twistOf(nil), nil, "a book with no path twisted")
+end)
+
+t.test("twist_pose_fits_its_room", function()
+    -- twistPose keeps the twisted outline inside the room beside the stack:
+    -- the angle gives way first (a tenth of a degree at a time, down to
+    -- square), then the slide, and at the slide kept the largest angle that
+    -- still fits. Square and unslid always fits.
+    local function tw(deg, slide, rl, rr)
+        local P = FlatStack.twistPose(400, 40, 267, deg, slide, 0, 400, rl, rr)
+        assert(P.twist == true, "not marked a twist")
+        return P.deg, P.dx
+    end
+    local function want(d, dx, gd, gdx, what)
+        eq(gd, d, what .. ": the angle"); eq(gdx, dx, what .. ": the slide")
+    end
+    local d, dx = tw(2, 9, 30, 30); want(2, 9, d, dx, "room for both")
+    d, dx = tw(2, 0, 5, 30); want(1.0, 0, d, dx, "little room left")
+    d, dx = tw(-2, 0, 30, 5); want(-1.0, 0, d, dx, "little room right")
+    -- A tenth of a degree at a time, each angle exact (k / 10).
+    d, dx = tw(2, 0, 6, 30); want(1.3, 0, d, dx, "a room of 6")
+    d, dx = tw(-2, 0, 30, 3); want(-0.6, 0, d, dx, "a room of 3 right")
+    d, dx = tw(2, 9, nil, 5); want(2, 5, d, dx, "one room only")
+    d, dx = tw(2, -9, 5, 30); want(0, -5, d, dx, "slid into a small room")
+    d, dx = tw(2, -9, 8, 30); want(0, -8, d, dx, "slid into a room of 8")
+    d, dx = tw(2, -9, 9, 30); want(0, -9, d, dx, "slid into a room of 9")
+    d, dx = tw(2, 9, 0, 0); want(0, 0, d, dx, "no room")
+    d, dx = tw(0.8, 0, nil, nil); want(0.8, 0, d, dx, "no limits")
+    local W = FlatStack.twistPose(401, 40, 267, 2, 3, -1, 400, 0, 0)
+    eq(W.deg, 0, "a spine wider than the stack twisted"); eq(W.dx, 0, "a spine wider than the stack slid")
+end)
+
+-- ── Twisted stacks: each book painted posed ─────────────────────────────────
+-- withTwists(pins, fn): FlatStack.twistOf pinned for the paths in pins
+-- ({ deg, slide_dp }), every other path its own; put back after.
+local function withTwists(pins, fn)
+    local had = FlatStack.twistOf
+    FlatStack.twistOf = function(key)
+        local p = pins[key]
+        if p then return p[1], p[2] end
+        return had(key)
+    end
+    local ok, err = pcall(fn)
+    FlatStack.twistOf = had
+    if not ok then error(err, 0) end
+end
+local PILE_PINS = { ["/bot"] = { 2, 2 }, ["/mid"] = { -2, -2 }, ["/top"] = { 1.5, 0 } }
+local THREE_LOOKS = { { r = 200, g = 40, b = 40, aspect = 1.5 }, { r = 40, g = 200, b = 40, aspect = 1.5 },
+                      { r = 40, g = 40, b = 200, aspect = 1.5 } }
+
+-- freshFaces(...): forget what earlier tests left in the widget's module
+-- caches (mapped faces, coverless books) for these paths.
+local function freshFaces(...)
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    for _, fp in ipairs({ ... }) do Widget.dropFaces(fp) end
+end
+
+-- lookedEntry(e, looks): e with its own look on each book.
+local function lookedEntry(e, looks)
+    for i, be in ipairs(e.stack.books) do be.look = looks[i] end
+    return e
+end
+
+t.test("twisted_pile_paints_each_book_posed", function()
+    -- A twisted pile: every book drawn through its pose, its spine laid in
+    -- runs straight from its own spine at a twist's small angle; a positive
+    -- twist drops to the left and shows the left end, a negative one drops
+    -- to the right and shows the right end, its pixels not mirrored.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local w = Widget:new{ entry = stackEntry(12), width = 200, height = 120, callbacks = {},
+                              twist = true }
+        local bb = F.surface(400, 200)
+        w:paintTo(bb, 20, 0)
+        local poses = w:_posesNow()
+        local degs = { 2, -2, 1.5 }
+        for i = 1, 3 do
+            assert(poses[i] and poses[i].twist == true, "book " .. i .. " is not twisted")
+            eq(poses[i].deg, degs[i], "book " .. i .. "'s angle")
+        end
+        local front_x = {}
+        for i = 1, 3 do
+            local rec = w._built.books[i]
+            local parts = w:_turnedParts(i, poses[i], false, w._built.faces[i])
+            eq(parts.front.buf, rec.bb, "book " .. i .. "'s spine was scaled at a twist")
+            local n, lo, hi = 0, math.huge, -math.huge
+            for _, bl in ipairs(bb.blits) do
+                if bl.src == rec.bb then
+                    n = n + 1
+                    lo, hi = math.min(lo, bl.x), math.max(hi, bl.x + bl.w)
+                end
+            end
+            eq(n, #parts.front.runs, "book " .. i .. "'s spine runs not blitted from its spine")
+            front_x[i] = { lo, hi }
+            local runs = parts.front.runs
+            for k = 2, #runs do
+                if degs[i] > 0 then
+                    assert(runs[k].dy <= runs[k - 1].dy, "book " .. i .. "'s spine does not drop to the left")
+                else
+                    assert(runs[k].dy >= runs[k - 1].dy, "book " .. i .. "'s spine does not drop to the right")
+                end
+            end
+            if i == 2 then
+                for k = 2, #runs do
+                    eq(runs[k].dx - runs[k].sx, runs[1].dx - runs[1].sx, "book 2's spine is mirrored")
+                end
+            end
+        end
+        -- The page block: left of the spine for a positive twist, right of
+        -- it for a negative one.
+        local function endsOf(i)
+            local out = {}
+            -- A twist's end face is its own buffer, made with its parts.
+            local src = w:_turnedParts(i, w:_posesNow()[i], false, w._built.faces[i]).ends.buf
+            for _, bl in ipairs(bb.blits) do
+                if bl.src == src then out[#out + 1] = bl end
+            end
+            return out
+        end
+        local e1, e2 = endsOf(1), endsOf(2)
+        assert(#e1 > 0 and #e2 > 0, "no page block drawn")
+        for _, bl in ipairs(e1) do assert(bl.x + bl.w <= front_x[1][1], "book 1's page block is not left of it") end
+        for _, bl in ipairs(e2) do assert(bl.x >= front_x[2][2], "book 2's page block is not right of it") end
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("twisted_faces_decode_no_more_covers", function()
+    -- A twisted face takes its cover from what the square stack decodes
+    -- (the same face, the same key): no cover is asked for that the square
+    -- stack does not ask for.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, { ["/low"] = { 2, 3 }, ["/high"] = { -1.5, -2 } }, function()
+        withPipeline({ bim = { ["/low"] = blockCover(80, 120), ["/high"] = blockCover(40, 60) } }, function(log)
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            local function count(twist)
+                Widget.dropFaces("/low"); Widget.dropFaces("/high")
+                local nb, nc = #log.bim, #log.cache
+                local w = Widget:new{ entry = evenStack(), width = 300, height = 120, callbacks = {},
+                                      twist = twist }
+                w:paintTo(F.surface(400, 200), 20, 0)
+                w:free()
+                return #log.bim - nb, #log.cache - nc
+            end
+            local b0, c0 = count(nil)
+            local b1, c1 = count(true)
+            assert(b0 > 0, "the square stack asked for no cover")
+            eq(b1, b0, "a twisted stack asked BIM for more covers")
+            eq(c1, c0, "a twisted stack asked the cover cache for more")
+        end)
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+-- colorKey(c) -> "r,g,b" of a ColorRGB32 (the fixture's is a table).
+local function colorKey(c) return c and (c.r .. "," .. c.g .. "," .. c.b) or "nil" end
+
+t.test("tone_where_no_span", function()
+    -- A book with no faces() span (wholly under the next one) is never
+    -- decoded: its twisted face is its tone, painted, no buffer, and edged
+    -- in that tone darkened by hand. Night inverts the tone.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local w = Widget:new{ entry = lookedEntry(stackEntry(12), THREE_LOOKS), width = 200, height = 120,
+                              callbacks = {}, twist = true }
+        local asked = {}
+        local real = w._faceOf
+        w._faceOf = function(self_, rec, ...)
+            asked[#asked + 1] = rec.book.filepath
+            return real(self_, rec, ...)
+        end
+        local bb = F.surface(400, 200)
+        w:paintTo(bb, 20, 0)
+        assert(#asked > 0, "the top book's face was not looked up")
+        for _, fp in ipairs(asked) do eq(fp, "/top", "a book with no span was looked up") end
+        local seen = {}
+        for _, r in ipairs(bb.rects) do seen[colorKey(r.c)] = (seen[colorKey(r.c)] or 0) + 1 end
+        local poses = w:_posesNow()
+        local edges = { { 110, 22, 22 }, { 22, 110, 22 } }
+        for i = 1, 2 do
+            local rec = w._built.books[i]
+            local tone = w:_toneOf(rec, false)
+            eq({ tone.r, tone.g, tone.b }, { THREE_LOOKS[i].r, THREE_LOOKS[i].g, THREE_LOOKS[i].b },
+               "book " .. i .. "'s tone is not its own")
+            local parts = w:_turnedParts(i, poses[i], false, nil)
+            assert(parts.top and not parts.top.buf, "book " .. i .. "'s tone face made a buffer")
+            eq(seen[colorKey(tone)], #parts.top.runs, "book " .. i .. "'s face not painted in its tone")
+            local ek = table.concat(edges[i], ",")
+            eq(seen[ek], #parts.top.edges, "book " .. i .. "'s face edge not its tone darkened")
+            assert(#parts.top.edges > 0, "book " .. i .. "'s face has no edge")
+            local dark = w:_toneOf(rec, true)
+            eq({ dark.r, dark.g, dark.b }, { 255 - tone.r, 255 - tone.g, 255 - tone.b }, "night tone")
+        end
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("twisted_top_face_keeps_its_edge", function()
+    -- The top book's twisted cover keeps the darker edge the square face
+    -- has: its back row and both slanted ends, shaded into its buffer once
+    -- when it is made (night: lightened), nothing at paint time.
+    local undo = turnStubs()
+    local had_wp = package.loaded["lib/bookshelf_wallpaper"]
+    local calls, inside = {}, false
+    package.loaded["lib/bookshelf_wallpaper"] = { shadeRect = function(bb, x, y, rw, rh, k, night)
+        calls[#calls + 1] = { bb = bb, x = x, y = y, w = rw, h = rh, k = k, night = night, inside = inside }
+        return true
+    end }
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        withPipeline({ bim = { ["/top"] = blockCover(40, 60) } }, function()
+            freshFaces("/bot", "/mid", "/top")
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            local function make()
+                local w = Widget:new{ entry = stackEntry(12), width = 200, height = 120, callbacks = {},
+                                      twist = true }
+                local real = w._turnedParts
+                w._turnedParts = function(...)
+                    inside = true
+                    local parts = real(...)
+                    inside = false
+                    return parts
+                end
+                return w
+            end
+            local function topCalls(w)
+                local P = w:_posesNow()[3]
+                local parts = w:_turnedParts(3, P, false, w._built.faces[3])
+                assert(parts.top and parts.top.buf, "no buffer for the top book's cover")
+                local mine = {}
+                for _, c in ipairs(calls) do if c.bb == parts.top.buf then mine[#mine + 1] = c end end
+                return mine, parts.top.buf, P
+            end
+            local w = make()
+            w:paintTo(F.surface(400, 200), 20, 0)
+            local mine, J, P = topCalls(w)
+            local Wf = w._built.books[3].bb:getWidth()
+            local slant = math.ceil(12 * math.abs(P.s / P.v))
+            local back, left, right = false, false, false
+            for _, c in ipairs(mine) do
+                assert(c.inside, "a top face edge was shaded outside _turnedParts")
+                eq(c.night, false)
+                if c.y == 0 and c.w > Wf / 2 then back = true end
+                if c.x <= slant and c.y > 0 then left = true end
+                if c.x >= Wf - 1 then right = true end
+            end
+            assert(back, "no edge along the back row")
+            assert(left, "no edge down the left end")
+            assert(right, "no edge down the right end")
+            local n = #calls
+            w:paintTo(F.surface(400, 200), 20, 0)
+            w:paintTo(F.surface(400, 200), 20, 0)
+            for k = n + 1, #calls do
+                assert(calls[k].bb ~= J, "the top face was shaded again at paint time")
+            end
+            w:free()
+            F.night = true
+            local okn, errn = pcall(function()
+                local wn = make()
+                wn:paintTo(F.surface(400, 200), 20, 0)
+                local night_calls = topCalls(wn)
+                assert(#night_calls > 0, "no edge at night")
+                for _, c in ipairs(night_calls) do eq(c.night, true, "a night edge shaded as day") end
+                wn:free()
+            end)
+            F.night = false
+            if not okn then error(errn, 0) end
+        end)
+    end)
+    package.loaded["lib/bookshelf_wallpaper"] = had_wp
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("see_through_twist_alphablits", function()
+    -- Over a wallpaper every posed part blends (alphablitFrom), as the
+    -- spines do, so no box of black or white shows round them.
+    local undo = turnStubs()
+    local had_see = SS.seeThrough
+    SS.seeThrough = function() return true end
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        withPipeline({ bim = { ["/top"] = blockCover(40, 60) } }, function()
+            freshFaces("/bot", "/mid", "/top")
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            local w = Widget:new{ entry = stackEntry(12), width = 200, height = 120, callbacks = {},
+                                  twist = true }
+            local bb = F.surface(400, 200)
+            bb.alpha = {}
+            function bb:alphablitFrom(src, x, y, sx, sy, rw, rh)
+                self.alpha[#self.alpha + 1] = { src = src, x = x, y = y, w = rw, h = rh }
+            end
+            w:paintTo(bb, 20, 0)
+            local bufs, poses = {}, w:_posesNow()
+            for i = 1, 3 do
+                for _, part in pairs(w:_turnedParts(i, poses[i], true, w._built.faces[i])) do
+                    if part.buf then bufs[part.buf] = true end
+                end
+            end
+            local blended = 0
+            for _, bl in ipairs(bb.alpha) do if bufs[bl.src] then blended = blended + 1 end end
+            assert(blended > 0, "no posed part blended")
+            for _, bl in ipairs(bb.blits) do
+                assert(not bufs[bl.src], "a posed part blitted opaque over the wallpaper")
+            end
+            w:free()
+        end)
+    end)
+    SS.seeThrough = had_see
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("second_twisted_paint_makes_nothing", function()
+    -- The posed parts and the faces map are made once a build: a second
+    -- paint allocates no buffer and does not work out the faces again.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        withPipeline({ bim = { ["/top"] = blockCover(40, 60) } }, function()
+            freshFaces("/bot", "/mid", "/top")
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            local w = Widget:new{ entry = stackEntry(12), width = 200, height = 120, callbacks = {},
+                                  twist = true }
+            local BBm = package.loaded["ffi/blitbuffer"]
+            local had_new, had_faces = BBm.new, FlatStack.faces
+            local made, faced = 0, 0
+            BBm.new = function(...) made = made + 1; return had_new(...) end
+            FlatStack.faces = function(...) faced = faced + 1; return had_faces(...) end
+            local okp, errp = pcall(function()
+                w:paintTo(F.surface(400, 200), 20, 0)
+                assert(made >= 1, "the top book's cover made no buffer")
+                local m1, f1 = made, faced
+                w:paintTo(F.surface(400, 200), 20, 0)
+                eq(made, m1, "a second paint made a buffer")
+                eq(faced, f1, "a second paint worked out the faces again")
+            end)
+            BBm.new, FlatStack.faces = had_new, had_faces
+            if not okp then error(errp, 0) end
+            w:free()
+        end)
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("selected_turn_replaces_its_twist", function()
+    -- The selected book turns out (TURN_DEG) in place of its twist; the
+    -- others keep theirs; set down, it rests twisted again.
+    withTwists(PILE_PINS, function()
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local w = Widget:new{ entry = stackEntry(12), width = 200, height = 120, callbacks = {},
+                              twist = true }
+        w:_setSwung("/mid", true)
+        local poses = w:_posesNow()
+        eq(poses[2].deg, FlatStack.TURN_DEG, "the selected book is not turned out")
+        assert(not poses[2].twist, "the selected book kept its twist")
+        assert(poses[1].twist == true and poses[3].twist == true, "the others lost their twist")
+        w:_setSwung("/mid", false)
+        poses = w:_posesNow()
+        assert(poses[2].twist == true, "set down, the book did not rest twisted")
+        eq(poses[2].deg, -2)
+    end)
+end)
+
+t.test("turn_and_twist_parts_keep_apart", function()
+    -- A turn and a twist at the same angle are built from different
+    -- sources (a decoded cover, a tone): their parts are kept apart.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, { ["/mid"] = { 2, 0 } }, function()
+        freshFaces("/bot", "/mid", "/top")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local w = Widget:new{ entry = stackEntry(12), width = 200, height = 120, callbacks = {},
+                              twist = true }
+        w:paintTo(F.surface(400, 200), 20, 0)
+        local turned = w:_turnedParts(2, w:_poseOf(2, 2), false)
+        local twisted = w:_turnedParts(2, w:_twistOf(2), false, nil)
+        assert(turned ~= twisted, "a 2 deg turn and a 2 deg twist share their parts")
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("untwisted_stacks_stay_square", function()
+    -- Off, never set, or a box set: no book rests posed.
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    for _, tw in ipairs({ false, "nil" }) do
+        local w = Widget:new{ entry = stackEntry(12), width = 200, height = 120, callbacks = {},
+                              twist = (tw ~= "nil") and tw or nil }
+        eq(next(w:_posesNow()), nil, "an untwisted stack has posed books")
+    end
+    local Repo = require("lib/bookshelf_book_repository")
+    local had = Repo.getCoverBB
+    Repo.getCoverBB = function() return nil end
+    local real_face = SS.renderSpineFace
+    SS.renderSpineFace = function(entry) return faceSurface(entry), true end
+    local ok, err = pcall(function()
+        local w, _box, g = flatBoxWidget()
+        w.twist = true
+        for i = 1, #w:_stack().books do eq(w:_twistOf(i), nil, "a box set's book " .. i .. " twisted") end
+        eq(next(w:_posesNow()), nil, "a box set has posed books")
+        w:paintTo(F.surface(g.w, g.h + 40), 0, 0)
+        for i, rec in ipairs(w._built.books) do eq(rec.poses, nil, "a box set's book " .. i .. " was posed") end
+        w:free()
+    end)
+    SS.renderSpineFace = real_face
+    Repo.getCoverBB = had
+    if not ok then error(err, 0) end
+end)
+
+t.test("a_square_book_under_a_slid_one_draws_its_face", function()
+    -- A lower book with no room to twist lies square, but still draws its
+    -- whole face, so where the book on it slid away its face shows, not the
+    -- wall.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, { ["/low"] = { 2, 4 }, ["/high"] = { 0, 4 } }, function()
+        freshFaces("/low", "/high")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local w = Widget:new{ entry = lookedEntry(evenStack(), THREE_LOOKS), width = 300, height = 120,
+                              callbacks = {}, twist = true, twist_room_left = 0, twist_room_right = 0 }
+        local bb = F.surface(400, 200)
+        w:paintTo(bb, 20, 0)
+        local P1 = w:_posesNow()[1]
+        assert(P1 and P1.twist == true, "the square book is not posed")
+        eq(P1.deg, 0); eq(P1.dx, 0)
+        local top = w:_turnedParts(1, P1, false, w._built.faces[1]).top
+        eq(#top.runs, 1, "a square face is not one run")
+        eq(top.runs[1].dy, -40)
+        eq(w:_posesNow()[2].dx, 4, "the top book did not slide")
+        local rec = w._built.books[1]
+        local tone = colorKey(w:_toneOf(rec, false))
+        local y0 = rec.y - 40
+        local covered = false
+        for _, r in ipairs(bb.rects) do
+            if colorKey(r.c) == tone and r.x <= 20 + 50 and r.x + r.w >= 20 + 54
+                    and r.y <= y0 and r.y + r.h >= rec.y then
+                covered = true
+            end
+        end
+        assert(covered, "the strip the top book slid off shows no face")
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("deep_face_under_thin_book_is_clipped", function()
+    -- A deep lower book under a thin, shallow one: over the book on it, its
+    -- twisted face is cut at that book's face top (square paint shows none
+    -- of it there); beside it, its face shows full height. Taps agree.
+    local function be(name, L, t_)
+        return { book = { filepath = "/" .. name, title = name }, w = t_, h = L, look = F.look }
+    end
+    local e = { stack = { books = { be("deep", 400, 10), be("thin", 200, 10) }, lengths = { 400, 200 },
+                          thick = { 10, 10 }, face_hs = { 55, 27 }, depths = { 264, 130 }, top_d = 130,
+                          face_h = 27 },
+                book = { filepath = "/thin" }, w = 400, h = 65, look = F.look }
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, { ["/deep"] = { 2, 0 }, ["/thin"] = { 2, 0 } }, function()
+        withPipeline({ bim = { ["/deep"] = blockCover(80, 120), ["/thin"] = blockCover(40, 60) } }, function()
+            freshFaces("/deep", "/thin")
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            local w = Widget:new{ entry = e, width = 400, height = 120, callbacks = {}, twist = true }
+            local bb = F.surface(460, 200)
+            w:paintTo(bb, 20, 0)
+            local P1, P2 = w:_twistOf(1), w:_twistOf(2)
+            local c = P1.clip
+            assert(c, "the deep book is not clipped")
+            eq(c.y, -37)
+            eq(c.x0, math.floor(100 + P2.xl)); eq(c.x1, math.ceil(100 + P2.xr))
+            local rec = w._built.books[1]
+            local parts = w:_turnedParts(1, P1, false, w._built.faces[1])
+            assert(parts.top and parts.top.buf, "the deep book's cover is not drawn")
+            local ox, oy = 20 + rec.x + P1.dx, rec.y
+            local high_beside = false
+            for _, bl in ipairs(bb.blits) do
+                if bl.src == parts.top.buf or (parts.ends and bl.src == parts.ends.buf) then
+                    local X = bl.x - ox
+                    if X < c.x1 and X + bl.w > c.x0 then
+                        assert(bl.y - oy >= -37, "the deep face shows above the thin book at " .. X)
+                    end
+                    if X + bl.w <= c.x0 and bl.y - oy <= -50 then high_beside = true end
+                end
+            end
+            assert(high_beside, "beside the thin book the deep face is not full height")
+            eq(P1:contains(200, -38), false, "a tap on the cut strip took the deep book")
+            eq(P1:contains(200, -36), true, "a tap under the cut missed the deep book")
+            eq(P1:contains(50, -50), true, "a tap beside the thin book missed the deep face")
+            w:free()
+        end)
+    end)
+    -- As long as the deep book and slid out over its end face: its end
+    -- face, which rises with depth, is cut there too.
+    local e2 = { stack = { books = { be("deep", 400, 10), be("long", 400, 10) }, lengths = { 400, 400 },
+                           thick = { 10, 10 }, face_hs = { 55, 27 }, depths = { 264, 130 }, top_d = 130,
+                           face_h = 27 },
+                 book = { filepath = "/long" }, w = 400, h = 65, look = F.look }
+    if ok then
+        ok, err = pcall(withTwists, { ["/deep"] = { 2, 0 }, ["/long"] = { 2, -4 } }, function()
+            freshFaces("/deep", "/long")
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            local w = Widget:new{ entry = e2, width = 400, height = 120, callbacks = {}, twist = true }
+            local bb = F.surface(460, 200)
+            w:paintTo(bb, 20, 0)
+            local P1 = w:_twistOf(1)
+            local c = P1.clip
+            local rec = w._built.books[1]
+            local ox, oy = 20 + rec.x + P1.dx, rec.y
+            local inside, cut = 0, 0
+            local ends_buf = w:_turnedParts(1, P1, false, w._built.faces[1]).ends.buf
+            for _, bl in ipairs(bb.blits) do
+                if bl.src == ends_buf then
+                    local X = bl.x - ox
+                    if X >= c.x0 and X < c.x1 then
+                        inside = inside + 1
+                        assert(bl.y - oy >= c.y, "the end face shows above the book on it at " .. X)
+                        if bl.y - oy == c.y then cut = cut + 1 end
+                    end
+                end
+            end
+            assert(inside > 0, "no end face column under the slid book")
+            assert(cut > 0, "no end face column was cut")
+            w:free()
+        end)
+    end
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+-- ── Twisted stacks: shadows and taps follow the books ───────────────────────
+-- pileEntry(): three books, the shortest at the bottom (200 under 300 under
+-- 250), so the middle one overhangs it both ends (a pocket each side).
+local function pileEntry()
+    local function be(name, L, t_)
+        return { book = { filepath = "/" .. name, title = name }, w = t_, h = L, look = F.look }
+    end
+    local b1, b2, b3 = be("p1", 200, 20), be("p2", 300, 14), be("p3", 250, 10)
+    return { stack = { books = { b1, b2, b3 }, lengths = { 200, 300, 250 }, thick = { 20, 14, 10 },
+                       face_hs = { 24, 24, 24 }, depths = { 40, 40, 40 }, top_d = 40, face_h = 24 },
+             book = b3.book, w = 300, h = 68, look = F.look }
+end
+local PILE3_PINS = { ["/p1"] = { 2, 2 }, ["/p2"] = { -2, -1 }, ["/p3"] = { 1.5, 2 } }
+
+-- stripOf(sp) -> a, b: the end face strip of a posed span ([at + xl, at +
+-- X0) at a positive twist, [at + X1, at + xr) at a negative one).
+local function stripOf(sp)
+    local P = sp.pose
+    if P.s > 0 then return sp.at + P.xl, sp.at + P.X0 end
+    return sp.at + P.X1, sp.at + P.xr
+end
+
+-- drawnTop(st, spans, i, u) -> top, bottom: how high over the foot book i is
+-- drawn at u (its skyline, its clip cut away) and its lowest there, or nil
+-- where none of it is.
+local function drawnTop(st, spans, i, u)
+    local base = 0
+    for k = 1, i do base = base + st.thick[k] end
+    local sp = spans[i]
+    local P = sp.pose
+    if not P then
+        if u < sp.x or u >= sp.x + sp.w then return nil end
+        return base + (st.face_hs[i] or 0), base - st.thick[i]
+    end
+    local U = u - sp.at
+    local Y = P:topAt(U)
+    if not Y then return nil end
+    local bottom = P:bottomAt(U)
+    local c = P.clip
+    if c and Y < c.y and U >= c.x0 and U < c.x1 then
+        if bottom <= c.y then return nil end
+        Y = c.y
+    end
+    return base - Y, base - bottom
+end
+
+-- twistedWidget(e, pins, x) -> w: e twisted with pins, built (painted at x).
+local function twistedWidget(e, x, opts)
+    local o = { entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+    for k, v in pairs(opts or {}) do o[k] = v end
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    local w = Widget:new(o)
+    w:paintTo(F.surface(e.w + 2 * x, 200), x, 0)
+    return w
+end
+
+-- bare(cols, also) -> a copy of cols without the no_halo marks the stack
+-- adds (and without the halo runs the list carries), nor the field also.
+local function bare(cols, also)
+    local out = {}
+    for k, c in ipairs(cols) do
+        local d = {}
+        for key, v in pairs(c) do if key ~= "no_halo" and key ~= also then d[key] = v end end
+        out[k] = d
+    end
+    return out
+end
+
+t.test("posed_spans_follow_the_poses", function()
+    -- A posed book spans its outline as drawn, moved by its slide; the
+    -- others keep their lying spans.
+    local st = stackEntry(24).stack
+    local drawn = { 196, 198, 200 }
+    local P = FlatStack.twistPose(200, 20, 24 / SpineLayout.VIEW_SIN, -2, -2, 0, 200)
+    local spans = FlatStack.posedSpans(st, 200, drawn, { [2] = P })
+    local plain = FlatStack.bookSpans(st, 200, drawn)
+    eq(spans[1], plain[1]); eq(spans[3], plain[3])
+    eq(spans[2].pose, P)
+    eq(spans[2].at, plain[2].x + P.dx)
+    eq(spans[2].x, math.floor(plain[2].x + P.dx + P.xl))
+    eq(spans[2].w, math.ceil(plain[2].x + P.dx + P.xr) - spans[2].x)
+    -- At -2 deg and slid 2 left from x 1: its left end at -1, its end face
+    -- out to 202.9 on the right.
+    eq(spans[2].x, -1); eq(spans[2].w, 204)
+    -- None posed: bookSpans.
+    eq(FlatStack.posedSpans(st, 200, drawn, {}), plain)
+    eq(FlatStack.posedSpans(st, 200, drawn), plain)
+end)
+
+t.test("posed_columns_cover_what_is_drawn", function()
+    -- Posed books' columns: wherever a spine is drawn, one column; where only
+    -- an end face is (in the air), none, its halo run instead; no column
+    -- where nothing is drawn, and none higher than the book on top of it.
+    local undo = turnStubs()
+    local ok, err = pcall(function()
+        local cases = {
+            { stackEntry(24), PILE_PINS },
+            { stackEntry(24), { ["/bot"] = { -2, -3 }, ["/mid"] = { 2, 4 }, ["/top"] = { -1, 1 } } },
+            { evenStack(), { ["/low"] = { 2, 3 }, ["/high"] = { -2, -4 } } },
+            { evenStack(), { ["/low"] = { -2, -4 }, ["/high"] = { 1.2, 2 } } },
+            { pileEntry(), PILE3_PINS },
+        }
+        for n, case in ipairs(cases) do
+            withTwists(case[2], function()
+                local e = case[1]
+                local st = e.stack
+                local w = twistedWidget(e, 40, { room_left = 30, room_right = 30 })
+                local poses = w:_posesNow()
+                local spans = FlatStack.posedSpans(st, w.width, w:_drawn(), poses)
+                local cols = FlatStack.shadowColumns(st, 0, nil, nil, spans)
+                local function colAt(X)
+                    local got
+                    for _, c in ipairs(cols) do
+                        if X >= c.x and X < c.x + c.w then
+                            assert(not got, "case " .. n .. ": two columns at " .. X)
+                            got = c
+                        end
+                    end
+                    return got
+                end
+                local function halosAt(X)
+                    local k = 0
+                    for _, r in ipairs(cols.halos) do if X >= r.x and X < r.x + r.w then k = k + 1 end end
+                    return k
+                end
+                local function spineAt(X)
+                    for i, sp in ipairs(spans) do
+                        local l, r = FlatStack.spineOf(sp)
+                        if X >= l and X < r then return i end
+                    end
+                end
+                for i, sp in ipairs(spans) do
+                    assert(sp.pose, "case " .. n .. ": book " .. i .. " not posed")
+                    for X = sp.x, sp.x + sp.w - 1 do
+                        if drawnTop(st, spans, i, X + 0.5) then
+                            if spineAt(X) then
+                                assert(colAt(X), "case " .. n .. ": no column over a spine at " .. X)
+                            else
+                                eq(colAt(X), nil, "case " .. n .. ": a column over an end face alone at " .. X)
+                                eq(halosAt(X), 1, "case " .. n .. ": no halo over an end face at " .. X)
+                            end
+                        end
+                    end
+                end
+                for _, c in ipairs(cols) do
+                    for X = c.x, c.x + c.w - 1 do
+                        local any
+                        local runs = {}
+                        for i = 1, #spans do
+                            local top, bot = drawnTop(st, spans, i, X + 0.5)
+                            if top then any = true; runs[#runs + 1] = { bot, top } end
+                        end
+                        assert(any, "case " .. n .. ": a column where no book is drawn, at " .. X)
+                        -- Up from the lowest book drawn here to the column's
+                        -- top, books all the way: no open wall inside it.
+                        table.sort(runs, function(a_, b_) return a_[1] < b_[1] end)
+                        local reach = runs[1][2]
+                        for k = 2, #runs do
+                            if runs[k][1] <= reach + 1 then reach = math.max(reach, runs[k][2]) end
+                        end
+                        assert(reach >= c.h - 1, "case " .. n .. ": open wall inside the column at " .. X
+                               .. " (books reach " .. reach .. " of " .. c.h .. ")")
+                        local h = drawnTop(st, spans, c.top, X + 0.5)
+                        assert(h and c.h <= h + 1,
+                               "case " .. n .. ": a column over book " .. c.top .. " higher than it at " .. X)
+                        -- Nor higher than it anywhere across the pixel (a
+                        -- slanted end rises rows across one): its left
+                        -- edge, its centre, its right edge.
+                        for _, u in ipairs({ X, X + 0.5, X + 1 - 1e-9 }) do
+                            local hu = drawnTop(st, spans, c.top, u)
+                            assert(not hu or c.h <= hu + 1e-6, "case " .. n .. ": a column over book " .. c.top
+                                   .. " stands " .. (c.h - (hu or 0)) .. " over it at " .. u)
+                        end
+                    end
+                end
+                w:free()
+            end)
+        end
+        -- No book posed: the posed path gives today's columns (each with
+        -- the spine under it too), and without spans they are today's.
+        local even = evenStack().stack
+        eq(bare(FlatStack.shadowColumns(even, 0, nil, nil, FlatStack.posedSpans(even, 300, nil, {})), "spine"),
+           bare(FlatStack.shadowColumns(even, 0)))
+        local one = FlatStack.shadowColumns(stackEntry(24).stack, 10)
+        eq(#one, 1); eq(one[1].x, 10); eq(one[1].w, 200); eq(one[1].h, 84); eq(one[1].top, 3)
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("no_bare_wall_inside_a_twisted_column", function()
+    -- The recess paints no shadow over a column (a book stands there), so
+    -- every pixel a twisted stack's column stands over must be some book's:
+    -- one no book paints shows the bare wall, a bright notch, as the
+    -- cover's slanted ends once left above the end faces (their rows were
+    -- cut at the unrounded shift, the end face's top at the rounded one).
+    -- A pocket's fill (the wall in under an overhang) counts: under the
+    -- rows it fills, from the book top it is given (the real fill starts
+    -- higher still).
+    turnedShadowStubs(function(log)
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local cases = {
+            { "even pile", function() return stackEntry(24) end, PILE_PINS },
+            { "even pile mirrored", function() return stackEntry(24) end,
+              { ["/bot"] = { -2, -2 }, ["/mid"] = { 2, 2 }, ["/top"] = { -1.5, 0 } } },
+            { "pile", pileEntry, PILE3_PINS },
+            { "deep pile", evenStack, { ["/low"] = { 2, 3 }, ["/high"] = { -2, -1 } } },
+        }
+        for _, case in ipairs(cases) do
+            withTwists(case[3], function()
+                local e = case[2]()
+                local w = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true,
+                                      room_left = 30, room_right = 30,
+                                      plank = { inset = 4, face = 6, surf = 20 } }
+                w:attachRecess(FlatStack.shadowColumns(e.stack, 0), 0)
+                local bb = F.surface(e.w + 200, 400)
+                local seen = {}
+                local function mark(x, y, ww, hh)
+                    for yy = y, y + hh - 1 do
+                        for xx = x, x + ww - 1 do seen[yy * 4096 + xx] = true end
+                    end
+                end
+                function bb:alphablitFrom(_, x, y, _, _, ww, hh) mark(x, y, ww, hh) end
+                local X0, Y0 = 60, 100
+                for k = #log, 1, -1 do log[k] = nil end
+                w:paintTo(bb, X0, Y0)
+                for _, b in ipairs(bb.blits) do mark(b.x, b.y, b.w, b.h) end
+                for _, r in ipairs(bb.rects) do mark(r.x, r.y, r.w, r.h) end
+                for _, en in ipairs(log) do
+                    if en.op == "edgeFill" then
+                        local r0 = math.max(en[7], en[5])
+                        mark(en[3], r0, en[4] - en[3], en[8] - r0)
+                    end
+                end
+                local floor_y, n = Y0 + w.height, 0
+                for _, c in ipairs(w:_columns()) do
+                    for X = X0 + c.x, X0 + c.x + c.w - 1 do
+                        for Y = floor_y - c.h, floor_y - (c.foot or 0) - 1 do
+                            n = n + 1
+                            assert(seen[Y * 4096 + X], string.format(
+                                "%s: bare wall at %d,%d under the column at %d (h %d, top book %s)",
+                                case[1], X - X0, Y - floor_y, c.x, c.h, tostring(c.top)))
+                        end
+                    end
+                end
+                assert(n > 1000, case[1] .. ": too few pixels checked")
+                w:free()
+            end)
+        end
+    end)
+end)
+
+t.test("end_face_strip_stands_on_no_column", function()
+    -- The bottom book's end face rises off the floor toward its back: the
+    -- wall under it is open. Every pixel of its strip is outside every
+    -- column, or inside a pocket (a book above overhangs there), at +2 deg
+    -- and at -2.
+    local undo = turnStubs()
+    local ok, err = pcall(function()
+        for _, case in ipairs({
+            { 2, { ["/bot"] = { 2, 0 }, ["/mid"] = { -2, -4 }, ["/top"] = { 1.5, 0 } }, true },
+            { -2, { ["/bot"] = { -2, 0 }, ["/mid"] = { 2, 0 }, ["/top"] = { 1, -2 } }, false },
+        }) do
+            withTwists(case[2], function()
+                local e = stackEntry(24)
+                local st = e.stack
+                local w = twistedWidget(e, 40)
+                local spans = FlatStack.posedSpans(st, w.width, w:_drawn(), w:_posesNow())
+                eq(spans[1].pose.deg, case[1])
+                local cols = FlatStack.shadowColumns(st, 0, nil, nil, spans)
+                local pockets = FlatStack.pockets(st, w.width, w:_drawn(), spans)
+                local a, b = stripOf(spans[1])
+                local n, pocketed = 0, 0
+                for X = math.floor(a), math.ceil(b) - 1 do
+                    if X + 0.5 >= a and X + 0.5 < b then
+                        n = n + 1
+                        local col
+                        for _, c in ipairs(cols) do if X >= c.x and X < c.x + c.w then col = c end end
+                        if col then
+                            local in_pocket = false
+                            for _, p in ipairs(pockets) do
+                                if p.i == 1 and X >= p.x and X < p.x + p.w then in_pocket = true end
+                            end
+                            assert(in_pocket, case[1] .. " deg: a column over the open strip at " .. X)
+                            pocketed = pocketed + 1
+                        end
+                    end
+                end
+                assert(n >= 3, case[1] .. " deg: the strip is " .. n .. " px")
+                if case[3] then assert(pocketed > 0, "the overhang case has no column over the strip")
+                else eq(pocketed, 0, "a column over the strip with nothing over it") end
+                w:free()
+            end)
+        end
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("a_twisted_pile_keeps_its_halo_and_pockets", function()
+    -- A twisted pile's recess columns are its posed ones; its pockets sit
+    -- flush to the shorter book's ends as drawn. A book selected is left
+    -- out of them, the others posed.
+    turnedShadowStubs(function(log)
+        withTwists(PILE3_PINS, function()
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            local e = pileEntry()
+            local st = e.stack
+            local own = FlatStack.shadowColumns(st, 0)
+            local w = Widget:new{ entry = e, width = 300, height = 120, callbacks = {}, twist = true,
+                                  room_left = 30, room_right = 30, plank = { inset = 4, face = 6, surf = 20 } }
+            w:attachRecess(own, 0)
+            local bb = F.surface(500, 700)
+            function bb:alphablitFrom() end
+            w:paintTo(bb, 60, 400)
+            local poses = w:_posesNow()
+            for i = 1, 3 do assert(poses[i] and poses[i].twist, "book " .. i .. " not twisted") end
+            local spans = FlatStack.posedSpans(st, 300, w:_drawn(), poses)
+            local want = FlatStack.shadowColumns(st, 0, nil, nil, spans)
+            eq(bare(w:_columns()), bare(want), "the recess columns are not the posed ones")
+            -- Fixed: twelve columns, the middle book's left end in five steps.
+            eq(#want, 12)
+            eq(want[1].x, -1); eq(want[1].stairs_l and #want[1].stairs_l, 5)
+            -- The pockets: book 1's ends as drawn, its spine from 52 to 252.
+            local l, r = FlatStack.spineOf(spans[1])
+            eq(l, 52); eq(r, 252)
+            local fills = {}
+            for _, en in ipairs(log) do
+                if en.op == "edgeFill" then fills[#fills + 1] = { x0 = en[3], x1 = en[4] } end
+            end
+            eq(#fills, 2, "not a fill each side of the shorter book")
+            eq(fills[1].x1, 60 + l, "the left pocket is not flush to its spine as drawn")
+            eq(fills[1].x0, 60 + want[1].x)
+            eq(fills[2].x0, 60 + r, "the right pocket is not flush to its spine as drawn")
+            -- Its halo: over each column but the steps of a slanted end (the
+            -- side's wedge runs up those), and over the end face out in the
+            -- air past the middle book's right end.
+            local tops = {}
+            for _, en in ipairs(log) do
+                if en.op == "top" then tops[en[3]] = (tops[en[3]] or 0) + 1 end
+            end
+            local slants = 0
+            for _, c in ipairs(want) do
+                if c.slant then
+                    slants = slants + 1
+                    eq(tops[60 + c.x], nil, "a halo over a slanted end's step at " .. c.x)
+                else
+                    eq(tops[60 + c.x], 1, "no halo over the column at " .. c.x)
+                end
+            end
+            assert(slants > 0, "no slanted end")
+            eq(#want.halos, 1, "not one end face in the air")
+            eq(tops[60 + want.halos[1].x], 1, "no halo over the end face in the air")
+            -- The middle book selected: left out, the others posed.
+            w:_setSwung("/p2", true)
+            local now = w:_posesNow()
+            assert(now[1].twist and now[3].twist, "the others lost their twists")
+            assert(not now[2].twist, "the selected book still twisted")
+            local rest = FlatStack.posedSpans(st, 300, w:_drawn(), { [1] = now[1], [3] = now[3] })
+            eq(bare(w:_columns()), bare(FlatStack.shadowColumns(st, 0, nil, 2, rest)))
+            for _, c in ipairs(w:_columns()) do assert(c.top ~= 2, "a column over the selected book") end
+            w:free()
+        end)
+    end)
+end)
+
+t.test("taps_find_twisted_books", function()
+    -- A tap finds each book where it is drawn twisted: on its spine, on its
+    -- end face out past where it lies square; one px outside every outline,
+    -- nothing, and the wall above is the shelf's.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        local got = {}
+        local cbs = { on_book_tap = function(b) got.tap = b end }
+        local e = stackEntry(24)
+        local st = e.stack
+        local w = twistedWidget(e, 40, { callbacks = cbs })
+        local x0, y0 = w.dimen.x, w.dimen.y
+        local poses = w:_posesNow()
+        local function screen(i, U, Y)
+            local rec = w._built.books[i]
+            return x0 + rec.x + poses[i].dx + U, y0 + rec.y + poses[i].dy + Y
+        end
+        for i = 1, 3 do
+            local P = poses[i]
+            local U = (P.X0 + P.X1) / 2
+            local X, Y = screen(i, U, P:frontAt(U) + P.t / 2)
+            eq(w:_hit({ pos = { x = X, y = Y } }), st.books[i].book, "book " .. i .. "'s spine")
+        end
+        -- The top book (1.5 deg, not slid): its end face, left of where it
+        -- lies square.
+        local P3, rec3 = poses[3], w._built.books[3]
+        local U = (P3.xl + P3.X0) / 2
+        local z = (P3.Xe - U) / P3.s
+        local X, Y = screen(3, U, P3:endTop(z) + P3.t / 2)
+        assert(X < x0 + rec3.x, "the end face point is not left of the book's lying span")
+        eq(w:_hit({ pos = { x = X, y = Y } }), st.books[3].book, "the top book's end face")
+        -- One px over the top book's skyline, and one px left of every outline.
+        local Um = (P3.X0 + P3.X1) / 2
+        X, Y = screen(3, Um, P3:topAt(Um) - 1)
+        eq(w:_hit({ pos = { x = X, y = Y } }), nil, "a px over the top book")
+        local left = math.huge
+        for i = 1, 3 do
+            local rec = w._built.books[i]
+            left = math.min(left, rec.x + poses[i].dx + poses[i].xl)
+        end
+        for _, row in ipairs({ 100, 110, 115 }) do
+            eq(w:_hit({ pos = { x = x0 + math.floor(left) - 1, y = y0 + row } }), nil, "left of every outline")
+        end
+        got = {}
+        eq(w:onTap(nil, { pos = { x = x0 + 100, y = y0 + 5 } }), false, "the wall above taken")
+        eq(got.tap, nil)
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("arrange_hit_rect_follows_the_slide", function()
+    -- Arrange's hit rect and the open slot: the book as it lies, moved by
+    -- its slide (not boxed round its twisted outline); square, unmoved.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        for _, twist in ipairs({ true, false }) do
+            local e = stackEntry(24)
+            local w = twistedWidget(e, 40, { twist = twist })
+            for i, be in ipairs(e.stack.books) do
+                local fp = be.book.filepath
+                local rec = w._built.books[i]
+                local tw = w:_twistOf(i)
+                eq(tw ~= nil, twist)
+                local r = w:_proxy(fp).hitRect()
+                eq(r.x, w.dimen.x + rec.x + (tw and tw.dx or 0), "book " .. i .. "'s hit rect x")
+                eq(r.y, w.dimen.y + rec.y); eq(r.w, rec.bb:getWidth()); eq(r.h, rec.bb:getHeight())
+                local d = w:_openSlot(fp).dimen
+                eq({ d.x, d.y, d.w, d.h }, { r.x, r.y, r.w, r.h }, "the open slot is not the hit rect")
+            end
+            w:free()
+        end
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("a_turned_book_hits_where_it_is_drawn_from", function()
+    -- Selected, a twisted stack's book is drawn turned from where it lies:
+    -- the turn replaces its twist, slide and all, so its hit rect and open
+    -- slot take no twist dx; set down, they follow the slide again. The
+    -- other books keep theirs throughout.
+    local undo = turnStubs()
+    local pins = { ["/bot"] = { 2, 2 }, ["/mid"] = { -2, -2 }, ["/top"] = { 1.5, 3 } }
+    local ok, err = pcall(withTwists, pins, function()
+        local e = stackEntry(24)
+        local w = twistedWidget(e, 40)
+        local function check(sel, when)
+            for i, be in ipairs(e.stack.books) do
+                local fp = be.book.filepath
+                local rec = w._built.books[i]
+                local tw = w:_twistOf(i)
+                assert(tw and tw.dx ~= 0, "book " .. i .. " is not slid: the test shows nothing")
+                local want = w.dimen.x + rec.x + ((i == sel) and 0 or tw.dx)
+                local r = w:_proxy(fp).hitRect()
+                eq(r.x, want, when .. ": book " .. i .. "'s hit rect x")
+                local d = w:_openSlot(fp).dimen
+                eq({ d.x, d.y, d.w, d.h }, { r.x, r.y, r.w, r.h }, when .. ": book " .. i .. "'s open slot")
+            end
+        end
+        check(nil, "nothing selected")
+        w:_setSwung("/mid", true)
+        assert(w:_turned() == 2, "book 2 not turned")
+        check(2, "book 2 selected")
+        w:_setSwung("/mid", false)
+        assert(w:_turned() == nil, "book 2 still turned")
+        check(nil, "set down")
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("reach_holds_every_twist", function()
+    -- The widget's reach holds every book as it rests twisted, the bottom
+    -- book's dropped end too, and a tap there is asked (and falls through
+    -- off the books: _hit).
+    local undo = turnStubs()
+    local ok, err = pcall(function()
+        -- The last with no room for a turn beside it, so the turn's reach
+        -- does not hold the twists for them.
+        for _, case in ipairs({ { stackEntry(24), PILE_PINS }, { pileEntry(), PILE3_PINS },
+                                { pileEntry(), PILE3_PINS, { room_left = 0, room_right = 0,
+                                                             twist_room_left = 10, twist_room_right = 10 } } }) do
+            withTwists(case[2], function()
+                local e = case[1]
+                local Widget = require("lib/bookshelf_flat_stack_widget")
+                local o = { entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+                for k, v in pairs(case[3] or {}) do o[k] = v end
+                local w = Widget:new(o)
+                eq(w.ges_events.Tap[1].range(), w._reach, "a twisted stack does not answer past its box")
+                local function check(what)
+                    -- The books alone (the side wedges reach on past them).
+                    local l, r = w._left - w._side, w._right - w._side
+                    for i = 1, #e.stack.books do
+                        local P = w:_twistOf(i)
+                        local _, _, _, _, x = w:_lieOf(i)
+                        assert(x + P.dx + P.xl >= -l, what .. ": book " .. i .. " out past the left")
+                        assert(x + P.dx + P.xr <= w.width + r, what .. ": book " .. i .. " out past the right")
+                    end
+                    local P1 = w:_twistOf(1)
+                    assert(P1.below + P1.dy <= w._reach.h - w.height, what .. ": the bottom book's end below the reach")
+                end
+                check("laid out")
+                w:paintTo(F.surface(e.w + 120, 200), 60, 0)
+                check("built")
+                w:free()
+            end)
+        end
+        -- Square: its box.
+        local w = require("lib/bookshelf_flat_stack_widget"):new{ entry = stackEntry(24), width = 200,
+                                                                  height = 120, callbacks = {} }
+        eq(w.ges_events.Tap[1].range(), w.dimen)
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+-- facePose(kind, deg) -> a 200 x 20 book's pose at deg, its cover 24 rows
+-- deep: a turn's (FlatStack.turnPose) or an unslid twist's
+-- (FlatStack.twistPose), whose face _faceShear lays by its own rule.
+local function facePose(kind, deg)
+    local D = 24 / SpineLayout.VIEW_SIN
+    if kind == "twist" then
+        local P = FlatStack.twistPose(200, 20, D, deg, 0, 0, 200)
+        assert(P.twist == true and P.deg == deg, "not a twist at " .. deg)
+        return P
+    end
+    return FlatStack.turnPose(200, 20, D, deg)
+end
+
+t.test("minus_two_top_runs_lie_on_the_cover", function()
+    -- A -2 deg face's runs land on its turned cover (each pixel's centre on
+    -- it, or within a pixel of it), and span the mirror of the +2 deg face's;
+    -- a turn's face and a twist's (each laid by its own rule).
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    for _, kind in ipairs({ "turn", "twist" }) do
+        local ext = {}
+        for _, deg in ipairs({ 2, -2 }) do
+            local P = facePose(kind, deg)
+            local sh = Widget._faceShear(P, 200, 24)
+            assert(#sh.runs > 0, kind .. " " .. deg .. " deg: no runs")
+            local lo, hi = math.huge, -math.huge
+            for _, r in ipairs(sh.runs) do
+                lo, hi = math.min(lo, r.dx), math.max(hi, r.dx + r.w)
+                for k = 0, r.w - 1 do
+                    for j = 0, r.h - 1 do
+                        local X, Y = r.dx + k + 0.5, r.dy + j + 0.5
+                        local on = P:coverAt(X, Y) or P:contains(X, Y)
+                        for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+                            on = on or P:coverAt(X + d[1], Y + d[2])
+                        end
+                        assert(on, kind .. " " .. deg .. " deg: a face pixel off the cover at " .. X .. "," .. Y)
+                    end
+                end
+            end
+            ext[deg] = { lo, hi }
+        end
+        assert(math.abs(ext[-2][1] - (200 - ext[2][2])) <= 1,
+               kind .. ": the -2 face's left is not the +2 face's right")
+        assert(math.abs(ext[-2][2] - (200 - ext[2][1])) <= 1,
+               kind .. ": the -2 face's right is not the +2 face's left")
+    end
+end)
+
+t.test("poses_make_no_closures", function()
+    -- A pose carries no functions of its own (its methods are shared), so
+    -- making one in a loop (every book of a twisted page) creates no
+    -- closure and the loop stays compiled; a fit and a twist the same.
+    local D = 24 / SpineLayout.VIEW_SIN
+    for what, P in pairs({ turn = FlatStack.turnPose(200, 20, D, 10),
+                           fit = FlatStack.fitPose(200, 20, D, 10, 0, 200, 20, 20),
+                           twist = FlatStack.twistPose(200, 20, D, -1.5, 2, 0, 200, 10, 10) }) do
+        for k, v in pairs(P) do
+            assert(type(v) ~= "function", what .. " pose holds a closure: " .. k)
+        end
+        assert(rawequal(getmetatable(P), FlatStack.Pose), what .. ": its methods")
+        assert(P:topAt(100) and P:contains(100, P:frontAt(100) + 1), what .. ": methods answer")
+    end
+end)
+
+t.test("twist_top_runs_lie_exactly_on_the_cover", function()
+    -- A positive twist's face shows only its cover's pixels: each pixel's
+    -- centre on the cover (pose.coverAt) or on the book under it (the spine
+    -- paints over the rows lapped under it), with no pixel of slack; a
+    -- negative twist's within a pixel of it, as the turn's (its corners
+    -- round the other way). Over its end face, either's cover reaches its
+    -- lowest pixel centre there (the end face paints over the rows below
+    -- it), so no bare row opens between the two: a positive twist's
+    -- rounded left (Xl) once put its slant up to half a pixel right.
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    for _, case in ipairs({ { 200, 24 }, { 196, 27 }, { 151, 27 }, { 200, 13 } }) do
+        local L, fh = case[1], case[2]
+        local D = fh / SpineLayout.VIEW_SIN
+        for k = 8, 20 do
+            for _, sign in ipairs({ 1, -1 }) do
+                local deg = sign * k / 10
+                local P = FlatStack.twistPose(L, 20, D, deg, 0, 0, L)
+                assert(P.twist == true and P.deg == deg, "not a twist at " .. deg)
+                local what = string.format("L %d fh %d at %g deg", L, fh, deg)
+                local sh = Widget._faceShear(P, L, fh)
+                local low = {}
+                for _, r in ipairs(sh.runs) do
+                    for kk = 0, r.w - 1 do
+                        local X = r.dx + kk
+                        low[X] = math.max(low[X] or -math.huge, r.dy + r.h - 1)
+                        for j = 0, r.h - 1 do
+                            local cx, cy = X + 0.5, r.dy + j + 0.5
+                            local on = P:coverAt(cx, cy) or P:contains(cx, cy)
+                            if sign < 0 then
+                                for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+                                    on = on or P:coverAt(cx + d[1], cy + d[2])
+                                end
+                            end
+                            assert(on, what .. ": a face pixel off the cover at " .. cx .. "," .. cy)
+                        end
+                    end
+                end
+                local a, b = (P.s > 0) and P.xl or P.X1, (P.s > 0) and P.X0 or P.xr
+                for X = math.floor(a), math.ceil(b) do
+                    if X + 0.5 >= a and X + 0.5 < b then
+                        local want
+                        for Y = -3 * fh, fh do
+                            if P:coverAt(X + 0.5, Y + 0.5) then want = Y end
+                        end
+                        if want then
+                            assert(low[X] and low[X] >= want, what .. ": the cover stops short over its end face at "
+                                   .. X .. " (" .. tostring(low[X]) .. " above " .. want .. ")")
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+t.test("twisted_book_columns_are_unbroken", function()
+    -- Every column a twisted book paints (its cover, its end face, its
+    -- spine) is one unbroken run of rows, at every twist from 0.8 to 2 deg
+    -- either way: no bare wall between its cover and the end face that
+    -- comes forward.
+    local undo = turnStubs()
+    local ok, err = pcall(function()
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        for _, case in ipairs({ { 196, 15, 27 }, { 200, 20, 24 }, { 151, 30, 27 }, { 320, 12, 13 } }) do
+            local L, t_, fh = case[1], case[2], case[3]
+            local D = fh / SpineLayout.VIEW_SIN
+            for k = 8, 20 do
+                for _, sign in ipairs({ 1, -1 }) do
+                    local deg = sign * k / 10
+                    local fp = "/unbroken" .. L
+                    local be = { book = { filepath = fp, title = fp }, w = t_, h = L, look = F.look, label = fp }
+                    local e = { stack = { books = { be }, lengths = { L }, thick = { t_ }, face_hs = { fh },
+                                          depths = { D }, top_d = D, face_h = fh },
+                                book = be.book, w = L, h = t_ + fh, look = F.look, label = "" }
+                    local bb = F.surface(L + 120, t_ + fh + 200)
+                    withTwists({ [fp] = { deg, 0 } }, function()
+                        local w = Widget:new{ entry = e, width = L, height = t_ + fh + 40, callbacks = {},
+                                              twist = true }
+                        w:paintTo(bb, 60, 40)
+                        eq(w:_twistOf(1).deg, deg, "the book is not at its twist")
+                        w:free()
+                    end)
+                    local rows = {}
+                    local function mark(x, y, ww, hh)
+                        for X = x, x + ww - 1 do
+                            rows[X] = rows[X] or {}
+                            for Y = y, y + hh - 1 do rows[X][Y] = true end
+                        end
+                    end
+                    for _, b in ipairs(bb.blits) do mark(b.x, b.y, b.w, b.h) end
+                    for _, r in ipairs(bb.rects) do mark(r.x, r.y, r.w, r.h) end
+                    for X, col in pairs(rows) do
+                        local lo, hi = math.huge, -math.huge
+                        for Y in pairs(col) do lo, hi = math.min(lo, Y), math.max(hi, Y) end
+                        for Y = lo, hi do
+                            assert(col[Y], string.format("L %d t %d fh %d at %g deg: column %d bare at row %d (%d to %d)",
+                                                         L, t_, fh, deg, X - 60, Y, lo, hi))
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("twisted_cover_pixels_come_from_their_place", function()
+    -- Each pixel a twist's cover shows is read from the cover where its
+    -- centre lands (pose.coverAt), within a pixel: J's rows are moved by
+    -- the same rounding as the rows each column shows, so the cover's
+    -- slanted edge keeps its picture.
+    local undo = turnStubs()
+    local ok, err = pcall(function()
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        for _, case in ipairs({ { 196, 15, 27 }, { 200, 20, 24 }, { 151, 30, 27 } }) do
+            local L, t_, fh = case[1], case[2], case[3]
+            local D = fh / SpineLayout.VIEW_SIN
+            for k = 8, 20 do
+                for _, sign in ipairs({ 1, -1 }) do
+                    local deg = sign * k / 10
+                    local fp = "/place" .. L
+                    local be = { book = { filepath = fp, title = fp }, w = t_, h = L, look = F.look, label = fp }
+                    local e = { stack = { books = { be }, lengths = { L }, thick = { t_ }, face_hs = { fh },
+                                          depths = { D }, top_d = D, face_h = fh },
+                                book = be.book, w = L, h = t_ + fh, look = F.look, label = "" }
+                    withTwists({ [fp] = { deg, 0 } }, function()
+                        local w = Widget:new{ entry = e, width = L, height = t_ + fh + 40, callbacks = {},
+                                              twist = true }
+                        w:paintTo(F.surface(L + 120, 300), 60, 40)
+                        local rec = w._built.books[1]
+                        -- A mapped cover as wide as the spine, so J reads it.
+                        w._faceOf = function() return F.surface(rec.bb:getWidth(), fh) end
+                        rec.no_cover, rec.poses = nil, nil
+                        local P = w:_twistOf(1)
+                        local parts = w:_turnedParts(1, P, false, { i = 1 })
+                        local off = {}
+                        for _, b in ipairs(parts.top.buf.blits) do off[b.y] = b.x end
+                        local n = 0
+                        for _, r in ipairs(parts.top.runs) do
+                            for kk = 0, r.w - 1 do
+                                for j = 0, r.h - 1 do
+                                    local xc = P:coverAt(r.dx + kk + 0.5, r.dy + j + 0.5)
+                                    if xc then
+                                        n = n + 1
+                                        local col = r.sx + kk - off[r.sy + j] + 0.5
+                                        assert(math.abs(col - xc) < 1, string.format(
+                                            "L %d fh %d at %g deg: J column %g shows cover x %g", L, fh, deg, col, xc))
+                                    end
+                                end
+                            end
+                        end
+                        assert(n > 0, "no cover pixel shown")
+                        w:free()
+                    end)
+                end
+            end
+        end
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("twisted_face_edges_are_edge_px", function()
+    -- A twisted face's edge is as thick as the square face's (_edgePx: 3 px
+    -- on a PW5): its back rows and the columns at each end.
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    for _, kind in ipairs({ "turn", "twist" }) do
+        for _, deg in ipairs({ 2, -2 }) do
+            local what = kind .. " " .. deg .. " deg, "
+            local sh = Widget._faceShear(facePose(kind, deg), 200, 24)
+            local function pixels(px)
+                local set = {}
+                for _, r in ipairs(Widget._faceEdges(sh, false, px)) do
+                    for x = r[1], r[1] + r[3] - 1 do
+                        for y = r[2], r[2] + r[4] - 1 do set[x * 1000 + y] = true end
+                    end
+                end
+                return set
+            end
+            for _, px in ipairs({ 1, 3 }) do
+                local set = pixels(px)
+                local shown = {}
+                for k = 1, sh.Jw do if sh.j0[k] then shown[#shown + 1] = k end end
+                assert(#shown > 2 * px, what .. px .. " px: too few columns shown")
+                for n, k in ipairs(shown) do
+                    local a, b = sh.j0[k], sh.j1[k]
+                    for y = a, math.min(b, px - 1) do
+                        assert(set[(k - 1) * 1000 + y],
+                               what .. px .. " px: back row " .. y .. " not edged at " .. (k - 1))
+                    end
+                    if n <= px or n > #shown - px then
+                        for y = a, b do
+                            assert(set[(k - 1) * 1000 + y], what .. px .. " px: end column " .. (k - 1) .. " not edged")
+                        end
+                    end
+                end
+                -- A middle column: its back px rows only.
+                local mid = shown[math.floor(#shown / 2)]
+                for y = 0, sh.j1[mid] do
+                    eq(set[(mid - 1) * 1000 + y] == true, y < px, what .. px .. " px: middle column row " .. y)
+                end
+            end
+        end
+    end
+    -- The widget's: _edgePx() thick.
+    local undo = turnStubs()
+    local had = F.dpi
+    F.dpi = 3
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local w = twistedWidget(stackEntry(24), 60)
+        local parts = w:_turnedParts(3, w:_posesNow()[3], false, nil)
+        local deep = 0
+        for _, r in ipairs(parts.top.edges) do
+            if r.sy == 0 and r.w > 20 then deep = math.max(deep, r.h) end
+        end
+        eq(deep, 3, "the back edge is not 3 rows at 3 px")
+        w:free()
+    end)
+    F.dpi = had
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("twisted_end_face_reads_as_one_face", function()
+    -- A twist's end face climbs many rows a column (8 here), so a column
+    -- of the page block per screen column put its paper stripes out of
+    -- step (a checker) and its boards in dashes. Each column now shows its
+    -- paper as that column's mean, its boards kept, each board run on half
+    -- a step to meet the next column's (one line along the top, one along
+    -- the bottom). A turn keeps the page block itself.
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    local BB = require("ffi/blitbuffer")
+    local had_new = BB.new
+    -- A pixel buffer whose fills set pixels.
+    local function fillbuf(w, h)
+        local b = pixbuf(w, h)
+        function b:paintRectRGB32(x, y, rw, rh, c)
+            assert(x >= 0 and y >= 0 and x + rw <= self.w and y + rh <= self.h, "fill out of bounds")
+            for yy = y, y + rh - 1 do for xx = x, x + rw - 1 do self:setPixel(xx, yy, c) end end
+        end
+        return b
+    end
+    BB.new = function(w, h) return fillbuf(w, h) end
+    local ok, err = pcall(function()
+        local E, h = 6, 20
+        local board = BB.ColorRGB32(34, 34, 34, 0xFF)
+        local src = pixbuf(E, h)
+        for x = 0, E - 1 do
+            for y = 0, h - 1 do
+                local v = (y % 3 == 0) and 168 or 240
+                local c = (y < 2 or y >= h - 2) and board or BB.ColorRGB32(v, v, v, 0xFF)
+                src:setPixel(x, y, c)
+            end
+        end
+        local runs = {}
+        for k = 1, 5 do runs[k] = { sx = k - 1, sy = 0, w = 1, h = h, dx = 10 + k, dy = 8 * k } end
+        local part = Widget._twistEnds(src, runs, h)
+        eq(#part.runs, 5)
+        local mean
+        do
+            local sum, n = 0, 0
+            for y = 2, h - 3 do sum = sum + ((y % 3 == 0) and 168 or 240); n = n + 1 end
+            mean = math.floor(sum / n + 0.5)
+        end
+        local tops, bots = {}, {}
+        for k, r in ipairs(part.runs) do
+            eq(r.dx, 10 + k)
+            -- Within half a step (8 rows) of the column's own rows.
+            assert(r.dy >= 8 * k - 4 and r.dy + r.h <= 8 * k + h + 4, "column " .. k .. " reaches too far")
+            local top_lo, top_hi, bot_lo, bot_hi
+            for y = r.sy, r.sy + r.h - 1 do
+                local c = part.buf:getPixel(r.sx, y)
+                local Y = r.dy + (y - r.sy)
+                if c.r == 34 then
+                    if Y < 8 * k + h / 2 then top_lo = top_lo or Y; top_hi = Y
+                    else bot_lo = bot_lo or Y; bot_hi = Y end
+                else
+                    eq(c.r, mean, "column " .. k .. " row " .. Y .. ": its paper is not one mean tone")
+                end
+            end
+            assert(top_hi and bot_lo, "column " .. k .. " lost a board")
+            tops[k] = { top_lo, top_hi }
+            bots[k] = { bot_lo, bot_hi }
+        end
+        for k = 1, 4 do
+            -- Each lip meets the next column's: their rows touch or overlap.
+            assert(tops[k][2] >= tops[k + 1][1] - 1, "the top board breaks between columns " .. k .. " and " .. k + 1)
+            assert(bots[k + 1][1] <= bots[k][2] + 1, "the bottom board breaks between columns " .. k .. " and " .. k + 1)
+        end
+        -- Each column keeps paper: the lips are lines, not the face.
+        for k = 1, 5 do
+            assert(bots[k][1] - tops[k][2] > 4, "column " .. k .. " is nearly all board")
+        end
+    end)
+    BB.new = had_new
+    if not ok then error(err, 0) end
+    -- In the widget: a twist's end face is its own buffer, a turn's the
+    -- page block.
+    local undo = turnStubs()
+    local ok2, err2 = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local w = twistedWidget(stackEntry(24), 60)
+        local rec = w._built.books[2]
+        local tw = w:_turnedParts(2, w:_posesNow()[2], false, w._built.faces[2])
+        assert(tw.ends and tw.ends.buf ~= rec.end_bb, "a twist's end face is the page block's columns")
+        local turn = w:_turnedParts(2, w:_poseOf(2), false, w._built.faces[2])
+        assert(turn.ends.buf == rec.end_bb, "a turn's end face is not the page block")
+        w:free()
+    end)
+    undo()
+    if not ok2 then error(err2, 0) end
+end)
+
+-- countPosedColumns(fn) -> n: how many times fn works posed columns out
+-- (FlatStack.shadowColumns over posed spans).
+local function countPosedColumns(fn)
+    local real_sc, n = FlatStack.shadowColumns, 0
+    FlatStack.shadowColumns = function(...)
+        if select(5, ...) then n = n + 1 end
+        return real_sc(...)
+    end
+    local ok, err = pcall(fn)
+    FlatStack.shadowColumns = real_sc
+    if not ok then error(err, 0) end
+    return n
+end
+
+t.test("select_and_set_down_work_columns_out_once", function()
+    -- A twisted stack keeps its none-turned columns and pockets for the
+    -- build: a select works out the columns without the turned book (one
+    -- set), its pockets the kept ones; a set-down works out none.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local e = stackEntry(24)
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local w = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+        w:attachRecess(FlatStack.shadowColumns(e.stack, 40), 40)
+        eq(countPosedColumns(function() w:paintTo(F.surface(e.w + 120, 200), 60, 0) end), 1, "first paint")
+        local none = w:_posedRecess(nil, 40)
+        eq(countPosedColumns(function() w:_proxy("/mid")._setLifted(nil, true) end), 1, "select")
+        local turned = w:_posedRecess(2, 40)
+        assert(turned and turned ~= none, "no columns with the book turned")
+        assert(rawequal(turned.pockets, none.pockets), "the pockets are not the kept ones")
+        eq(countPosedColumns(function() w:_proxy("/mid")._setLifted(nil, false) end), 0, "set down")
+        assert(rawequal(w:_posedRecess(nil, 40), none), "set down did not take the kept columns")
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("shadows_off_work_no_posed_recess_out", function()
+    -- With spine shadows off nothing paints a recess, halo or pocket, so a
+    -- twisted stack works no posed columns out, built or selected.
+    local undo = turnStubs()
+    local had = F.settings.spine_no_shadows
+    F.settings.spine_no_shadows = true
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local e = stackEntry(24)
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local w = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+        w:attachRecess(FlatStack.shadowColumns(e.stack, 40), 40)
+        eq(countPosedColumns(function()
+            w:paintTo(F.surface(e.w + 120, 200), 60, 0)
+            w:_proxy("/mid")._setLifted(nil, true)
+            w:_proxy("/mid")._setLifted(nil, false)
+        end), 0)
+        w:free()
+    end)
+    F.settings.spine_no_shadows = had
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("a_build_keeps_inits_twists", function()
+    -- Init works each book's twist out (its reach); a build that draws the
+    -- books as laid out keeps them rather than working them out again. A
+    -- book drawn shorter than laid out gets its twist again, and so does
+    -- the one under it, whose clip follows it.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local real_tp, n = FlatStack.twistPose, 0
+        FlatStack.twistPose = function(...) n = n + 1; return real_tp(...) end
+        local ok2, err2 = pcall(function()
+            local e = stackEntry(24)
+            local w = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+            eq(n, 3, "init")
+            local before = { w:_twistOf(1), w:_twistOf(2), w:_twistOf(3) }
+            w:paintTo(F.surface(e.w + 120, 200), 60, 0)
+            for i = 1, 3 do eq(w._built.books[i].bb:getWidth(), e.stack.lengths[i], "book " .. i .. " drawn as laid out") end
+            eq(n, 3, "the build worked the twists out again")
+            for i = 1, 3 do assert(rawequal(w:_twistOf(i), before[i]), "book " .. i .. "'s twist was made again") end
+            w:free()
+            -- The top book drawn 6 px short: its twist and the one under it
+            -- are made again, the bottom one kept.
+            local face = SS.renderSpineFace
+            SS.renderSpineFace = function(entry, _night, o)
+                local s_, owned = face(entry, _night, o)
+                if entry.book.filepath == "/top" then
+                    s_ = F.surface(entry.w, entry.h - SS.carvedTopEdge(entry.h, entry.look and entry.look.aspect,
+                                                                     entry.no_top_edge) - 6)
+                end
+                return s_, owned
+            end
+            local ok3, err3 = pcall(function()
+                local e2 = stackEntry(24)
+                local w2 = Widget:new{ entry = e2, width = e2.w, height = 120, callbacks = {}, twist = true }
+                local b = { w2:_twistOf(1), w2:_twistOf(2), w2:_twistOf(3) }
+                w2:paintTo(F.surface(e2.w + 120, 200), 60, 0)
+                assert(rawequal(w2:_twistOf(1), b[1]), "the bottom book's twist was made again")
+                assert(not rawequal(w2:_twistOf(2), b[2]), "the clip under the shorter book was kept")
+                assert(not rawequal(w2:_twistOf(3), b[3]), "the shorter book's twist was kept")
+                w2:free()
+            end)
+            SS.renderSpineFace = face
+            if not ok3 then error(err3, 0) end
+        end)
+        FlatStack.twistPose = real_tp
+        if not ok2 then error(err2, 0) end
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("a_new_widget_takes_the_kept_twist_work", function()
+    -- A page turn builds new widgets; a twisted stack's parts and posed
+    -- columns depend on the books, not the widget, so the next widget for
+    -- the same pile makes none of them again: no buffer, no columns.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        Widget.dropRecessCache()
+        local BB = require("ffi/blitbuffer")
+        local function page()
+            local e = stackEntry(24)
+            local w = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+            w:attachRecess(FlatStack.shadowColumns(e.stack, 40), 40)
+            return w, e
+        end
+        local had_new, made = BB.new, 0
+        BB.new = function(...) made = made + 1; return had_new(...) end
+        local ok2, err2 = pcall(function()
+            local w1, e1 = page()
+            eq(countPosedColumns(function() w1:paintTo(F.surface(e1.w + 120, 200), 60, 0) end), 1, "first widget")
+            assert(made > 0, "the first widget made no buffer")
+            local p1 = w1:_turnedParts(2, w1:_posesNow()[2], false, w1._built.faces[2])
+            made = 0
+            local w2, e2 = page()
+            eq(countPosedColumns(function() w2:paintTo(F.surface(e2.w + 120, 200), 60, 0) end), 0, "next widget")
+            eq(made, 0, "the next widget made buffers again")
+            local p2 = w2:_turnedParts(2, w2:_posesNow()[2], false, w2._built.faces[2])
+            assert(rawequal(p1.shared, p2.shared) and rawequal(p1.ends, p2.ends), "the parts were not shared")
+            -- The first widget's build going does not free the kept parts.
+            local freed_shared = false
+            p2.ends.buf.free = function() freed_shared = true end
+            w1:free()
+            assert(not p2.shared.dead and not freed_shared, "freeing one widget freed the shared parts")
+            -- Night keeps its own.
+            F.night = true
+            local w3, e3 = page()
+            w3:paintTo(F.surface(e3.w + 120, 200), 60, 0)
+            local p3 = w3:_turnedParts(2, w3:_posesNow()[2], true, w3._built.faces[2])
+            F.night = false
+            assert(not rawequal(p3.shared, p2.shared), "night took the day's parts")
+            w2:free(); w3:free()
+        end)
+        BB.new = had_new
+        if not ok2 then error(err2, 0) end
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("an_evicted_twist_is_made_again", function()
+    -- The kept parts own their buffers: when they go (evicted, or the
+    -- book's cover changed: dropFaces), they are marked dead and freed, and
+    -- a widget that held them makes its own again rather than blit from a
+    -- freed buffer.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local e = stackEntry(24)
+        local w = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+        w:paintTo(F.surface(e.w + 120, 200), 60, 0)
+        local old = w:_turnedParts(2, w:_posesNow()[2], false, w._built.faces[2])
+        local freed = false
+        old.ends.buf.free = function() freed = true end
+        Widget.dropFaces("/mid")
+        assert(old.shared.dead and freed, "dropFaces kept the book's twist parts")
+        local bb = F.surface(e.w + 120, 200)
+        w:paintTo(bb, 60, 0)
+        for _, bl in ipairs(bb.blits) do
+            assert(bl.src ~= old.ends.buf, "painted from the freed end face")
+        end
+        local new = w:_turnedParts(2, w:_posesNow()[2], false, w._built.faces[2])
+        assert(not rawequal(new, old) and not new.shared.dead, "the parts were not made again")
+        -- Evicted: the same.
+        Widget.dropTwistParts()
+        assert(new.shared.dead, "dropTwistParts kept the parts")
+        w:paintTo(F.surface(e.w + 120, 200), 60, 0)
+        assert(not w:_turnedParts(2, w:_posesNow()[2], false, w._built.faces[2]).shared.dead)
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("the_twist_cache_never_frees_a_stacks_own_end_face", function()
+    -- A twisted book lying square (deg 0) shows no end face: its parts
+    -- keep the stack's own end_bb. The cache frees what it holds, so it
+    -- must never hold that: dropping the cache leaves end_bb live, and a
+    -- select (the 10 deg turn) still draws from it.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, { ["/bot"] = { 0, 0 }, ["/mid"] = { -2, -2 }, ["/top"] = { 1.5, 0 } }, function()
+        freshFaces("/bot", "/mid", "/top")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        Widget.dropTwistParts()
+        local e = stackEntry(24)
+        local w = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+        w:paintTo(F.surface(e.w + 120, 200), 60, 0)
+        local P = w:_posesNow()[1]
+        assert(P.twist and P.deg == 0, "the test's book is not a square twist")
+        local rec = w._built.books[1]
+        local parts = w:_turnedParts(1, P, false, w._built.faces[1])
+        eq(#parts.ends.runs, 0, "a square twist drew end face columns")
+        -- A widget made after takes the kept parts, and its end face is its own.
+        local w2 = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+        w2:paintTo(F.surface(e.w + 120, 200), 60, 0)
+        local p2 = w2:_turnedParts(1, w2:_posesNow()[1], false, w2._built.faces[1])
+        assert(rawequal(p2.shared, parts.shared), "the next widget did not take the kept parts")
+        assert(p2.ends and rawequal(p2.ends.buf, w2._built.books[1].end_bb), "a kept hit lost or swapped the end face")
+        local eb, freed = rec.end_bb, false
+        local had = eb.free
+        eb.free = function(...) freed = true; if had then return had(...) end end
+        Widget.dropTwistParts()
+        Widget.dropFaces("/bot")
+        assert(not freed, "dropping the twist cache freed the stack's own end face")
+        -- The select: the turn reads end_bb.
+        eq(w:_setSwung("/bot", true), true)
+        local bb = F.surface(e.w + 120, 200)
+        w:paintTo(bb, 60, 0)
+        local from = false
+        for _, bl in ipairs(bb.blits) do if rawequal(bl.src, eb) then from = true end end
+        assert(from and not freed, "the turn did not draw from a live end face")
+        eb.free = had
+        w:free(); w2:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("a_dead_hit_frees_its_own_scaled_spine", function()
+    -- Parts whose kept half went (dead) are made again; the scaled spine
+    -- copy they held was this build's, so it is freed, not dropped.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, PILE_PINS, function()
+        freshFaces("/bot", "/mid", "/top")
+        local Widget = require("lib/bookshelf_flat_stack_widget")
+        local e = stackEntry(24)
+        local w = Widget:new{ entry = e, width = e.w, height = 120, callbacks = {}, twist = true }
+        w:paintTo(F.surface(e.w + 120, 200), 60, 0)
+        local old = w:_turnedParts(2, w:_posesNow()[2], false, w._built.faces[2])
+        local freed = false
+        old.front.buf = { free = function() freed = true end }
+        Widget.dropFaces("/mid")
+        local new = w:_turnedParts(2, w:_posesNow()[2], false, w._built.faces[2])
+        assert(not rawequal(new, old), "the parts were not made again")
+        assert(freed, "the dead parts' scaled spine was not freed")
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("twisted_end_face_is_drawn_where_it_is", function()
+    -- A twist's end face is painted over every column whose centre is on
+    -- it (pose.contains, which taps read, and the shadow columns): none
+    -- left out at its outer edge for open wall to show through.
+    local undo = turnStubs()
+    local ok, err = pcall(withTwists, { ["/bot"] = { -2, 0 }, ["/mid"] = { 2, 0 }, ["/top"] = { 1.5, 0 } }, function()
+        local w = twistedWidget(stackEntry(24), 40)
+        local poses = w:_posesNow()
+        for _, i in ipairs({ 1, 2, 3 }) do
+            local P = poses[i]
+            local parts = w:_turnedParts(i, P, false, w._built.faces[i])
+            local xs = {}
+            for _, r in ipairs(parts.ends.runs) do xs[r.dx] = true end
+            local lo, hi = (P.s > 0) and P.xl or P.X1, (P.s > 0) and P.X0 or P.xr
+            for X = math.floor(lo) - 2, math.ceil(hi) + 1 do
+                eq(xs[X] == true, X + 0.5 >= lo and X + 0.5 < hi,
+                   "book " .. i .. "'s end face column " .. X .. " (" .. lo .. " to " .. hi .. ")")
+            end
+        end
+        -- Their ends are not whole pixels, so the rule shows.
+        assert(math.ceil(poses[3].xl) ~= math.ceil(poses[3].xl - 0.5), "the test's left end is whole")
+        assert(math.floor(poses[1].xr) ~= math.ceil(poses[1].xr - 0.5), "the test's right end is whole")
+        w:free()
+    end)
+    undo()
+    if not ok then error(err, 0) end
+end)
+
+t.test("first_paint_recess_reads_the_built_columns", function()
+    -- A row's first paint: its recess paints before the stack's books, from
+    -- the twisted stack's columns as its spines are built (the stack builds
+    -- them first), not as they were laid out.
+    rowStubs()
+    withShadowStubs(function(rec)
+        withTwists({ ["/a"] = { 2, 3 }, ["/b"] = { -2, -2 } }, function()
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            -- Spines that come out shorter than the books' lengths (as the
+            -- carved page block leaves them), so the built columns differ
+            -- from the laid out ones.
+            local face = SS.renderSpineFace
+            SS.renderSpineFace = function(entry)
+                local s_ = F.surface(entry.w, entry.h - 6); s_.fp = entry.book.filepath
+                return s_, true
+            end
+            local items = { book("s1"), book("a", 200), book("b", 300), book("s2") }
+            local p = plan(items, flatSet("a", "b"))
+            local real_new, tile = Widget.new, nil
+            Widget.new = function(cls, o)
+                if o and o.entry == p.entries[2] then o.twist = true end
+                local w = real_new(cls, o)
+                if o and o.entry == p.entries[2] then tile = w end
+                return w
+            end
+            local ok, row = pcall(SS.rowWidget, { plan = p, row = p.rows[1], width = 4000,
+                                                  height = 300, gap = 4, callbacks = {} })
+            Widget.new = real_new
+            if not ok then error(row, 0) end
+            assert(tile and tile:_twisted(), "no twisted stack widget")
+            local laid = bare(tile:_columns())
+            local had_psa, read = SS.paintShadowAssets, nil
+            SS.paintShadowAssets = function(_bb, _x, _y, cols)
+                read = bare(require("lib/bookshelf_shadow_assets").flatten(cols))
+                return true
+            end
+            local ok2, err = pcall(function()
+                local bb = rec.surface()
+                row[2]:paintTo(bb, 0, 0)
+                tile:paintTo(bb, tile._recess_x0, 0)
+            end)
+            SS.paintShadowAssets = had_psa
+            SS.renderSpineFace = face
+            if not ok2 then error(err, 0) end
+            assert(read, "the recess painted no columns")
+            local built = bare(tile:_columns())
+            assert(#built > 0)
+            local same = true
+            for k = 1, math.max(#laid, #built) do
+                local a_, b_ = laid[k], built[k]
+                if not (a_ and b_ and a_.x == b_.x and a_.w == b_.w and a_.h == b_.h) then same = false end
+            end
+            assert(not same, "the built columns are the laid out ones: the test shows nothing")
+            local mine = {}
+            for _, c in ipairs(read) do
+                if c.x >= tile._recess_x0 - tile._left and c.x < tile._recess_x0 + tile.width + tile._right
+                        and c.top then
+                    mine[#mine + 1] = c
+                end
+            end
+            eq(mine, built, "the recess painted the stack's columns as laid out")
+        end)
+    end)
+end)
+
+t.test("posed_columns_once_per_first_paint", function()
+    -- A row's first paint works a twisted stack's posed columns out once:
+    -- not for the laid-out twists the recess is attached with (the build
+    -- replaces them before the recess reads), and the pockets read those
+    -- same columns rather than working them out again. Their pockets are
+    -- the ones worked out afresh.
+    rowStubs()
+    withShadowStubs(function(rec)
+        withTwists({ ["/a"] = { 2, 3 }, ["/b"] = { -2, -2 } }, function()
+            local Widget = require("lib/bookshelf_flat_stack_widget")
+            local items = { book("s1"), book("a", 200), book("b", 300), book("s2") }
+            local p = plan(items, flatSet("a", "b"))
+            local real_new, tile = Widget.new, nil
+            Widget.new = function(cls, o)
+                if o and o.entry == p.entries[2] then o.twist = true end
+                local w = real_new(cls, o)
+                if o and o.entry == p.entries[2] then tile = w end
+                return w
+            end
+            local real_sc, n = FlatStack.shadowColumns, 0
+            FlatStack.shadowColumns = function(...)
+                if select(5, ...) then n = n + 1 end
+                return real_sc(...)
+            end
+            local had_psa = SS.paintShadowAssets
+            SS.paintShadowAssets = function() return true end
+            local ok, err = pcall(function()
+                local row = SS.rowWidget({ plan = p, row = p.rows[1], width = 4000, height = 300, gap = 4,
+                                           callbacks = {} })
+                assert(tile and tile:_twisted(), "no twisted stack widget")
+                local bb = rec.surface()
+                row[2]:paintTo(bb, 0, 0)
+                tile:paintTo(bb, tile._recess_x0, 0)
+            end)
+            FlatStack.shadowColumns = real_sc
+            SS.paintShadowAssets = had_psa
+            Widget.new = real_new
+            if not ok then error(err, 0) end
+            eq(n, 1, "posed columns worked out more than once for one twisted stack")
+            local posed = tile:_posedRecess(nil, tile._recess_x0)
+            local spans = FlatStack.posedSpans(tile:_stack(), tile.width, tile:_drawn(), tile:_posesNow())
+            eq(posed.pockets, FlatStack.pockets(tile:_stack(), tile.width, tile:_drawn(), spans),
+               "the pockets from the shared columns differ")
+        end)
+    end)
+end)
+
+
+-- ── Untidy shelf > Twisted stacks: the shelf's flag reaches its stacks ─────
+
+t.test("twist_for", function()
+    eq(SS.twistFor({ spine_untidy = "stacks" }), true)
+    eq(SS.twistFor({ spine_untidy = "both" }), true, "beside leaning")
+    eq(SS.twistFor({ spine_untidy = "lean" }), false, "untidy, but by leaning only")
+    eq(SS.twistFor({}), false)
+    eq(SS.twistFor(nil), false)
+end)
+
+-- rowTiles(p, extra, ...) -> { widget, ... }: the stack widgets rowWidget
+-- made for the entries named (indexes into p.entries), in that order, the
+-- row built with extra's opts on top of the usual ones.
+local function rowTiles(p, extra, ...)
+    rowStubs()
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    local want, got = {}, {}
+    for k, i in ipairs({ ... }) do want[p.entries[i]] = k end
+    local real_new = Widget.new
+    Widget.new = function(cls, o)
+        local w = real_new(cls, o)
+        local k = o and want[o.entry]
+        if k then got[k] = w end
+        return w
+    end
+    local o = { plan = p, row = p.rows[1], width = 4000, height = 300, gap = 4, callbacks = {} }
+    for k, v in pairs(extra or {}) do o[k] = v end
+    local ok, err = pcall(SS.rowWidget, o)
+    Widget.new = real_new
+    if not ok then error(err, 0) end
+    return got
+end
+
+-- reachOf(w) -> left, right: how far w's twisted books reach past its left
+-- and right edges as they rest (0 where none does).
+local function reachOf(w)
+    local left, right = 0, 0
+    for i = 1, #w:_stack().books do
+        local P = w:_twistOf(i)
+        local _, _, _, _, x = w:_lieOf(i)
+        left = math.max(left, -(x + P.dx + P.xl))
+        right = math.max(right, x + P.dx + P.xr - w.width)
+    end
+    return left, right
+end
+
+t.test("the_row_hands_a_stack_its_twist", function()
+    -- rowWidget hands a loose stack the shelf's Twisted stacks (opts
+    -- twist_stacks) and the room its books may rest twisted in; a box set
+    -- laid flat stays square, and with the switch off no stack twists.
+    local items = { book("s1"), book("a", 200), book("b", 300), book("s2"), saga(4), book("s3") }
+    local p = plan(items, nil, { series_box_style = "flat", face_out = { chosen = true,
+        flat = flatSet("a", "b"), spine = { ["/s1"] = true, ["/s2"] = true, ["/s3"] = true } } })
+    assert(p.entries[2].stack, "no loose stack")
+    assert(p.entries[4].series_box and p.entries[4].series_box.style == "flat", "no flat box set")
+    eq(p.rows[1].last >= 4, true, "the box set is on another row")
+    -- Pinned to reach past both ends, so the outlines below are checked
+    -- against rooms they really reach into. The room does not bind here:
+    -- the face gap either side (12) is wider than these books reach at any
+    -- twist (4 at these pins, under 10 at most), so this checks the rooms
+    -- handed over; stacks_share_a_gap is where a room binds (its half of
+    -- the gap turns the books less).
+    withTwists({ ["/a"] = { 2, 4 }, ["/b"] = { -2, -4 } }, function()
+        local got = rowTiles(p, { twist_stacks = true }, 2, 4)
+        local loose, box = got[1], got[2]
+        assert(loose and box, "a stack widget was not made")
+        eq(loose.twist, true, "the loose stack lies square")
+        eq(box.twist, nil, "the box set is handed a twist")
+        eq(box.twist_room_left, nil); eq(box.twist_room_right, nil)
+        -- Spines either side: all the room beside it (twistRoom).
+        eq(loose.twist_room_left, loose.room_left)
+        eq(loose.twist_room_right, loose.room_right)
+        for i = 1, #loose:_stack().books do
+            local P = loose:_twistOf(i)
+            assert(P, "book " .. i .. " is not posed")
+            local _, _, _, _, x = loose:_lieOf(i)
+            assert(x + P.dx + P.xl >= -loose.twist_room_left - 0.001, "book " .. i .. " past its left room")
+            assert(x + P.dx + P.xr <= loose.width + loose.twist_room_right + 0.001,
+                   "book " .. i .. " past its right room")
+        end
+        local l, r = reachOf(loose)
+        assert(l > 0 and r > 0, "no book reaches past the stack: the room holds nothing")
+    end)
+    for _, extra in ipairs({ {}, { twist_stacks = false } }) do
+        local got = rowTiles(p, extra, 2, 4)
+        eq(got[1].twist, nil, "a stack twists with the switch off")
+        eq(got[2].twist, nil)
+        eq(got[1].twist_room_left, nil); eq(got[1].twist_room_right, nil)
+        eq(next(got[1]:_posesNow()), nil, "a book of a square stack is posed")
+    end
+end)
+
+t.test("stacks_share_a_gap", function()
+    -- Two loose stacks either side of one gap twist into it from both sides:
+    -- each gets half of it (twistRoom), and the halves never sum past it. A
+    -- spine, a box set or the row's end leaves a stack all of its room; an
+    -- ornament in the gap has split it already (stackRoom).
+    local function fake(orn, row)
+        return { plan = { entries = {
+                     { stack = {} },
+                     { stack = {}, gap_before = 25, ornament = orn },
+                     { book = {}, gap_before = 25 },
+                     { stack = {}, gap_before = 25 },
+                     { stack = {}, gap_before = 25 },
+                     { series_box = { style = "flat", stack = {} }, gap_before = 25 } } },
+                 row = row or { first = 1, last = 4 }, gap = 4, height = 300 }
+    end
+    local opts = fake()
+    eq(SS.twistRoom(opts, 1, "right", 25), 12)
+    eq(SS.twistRoom(opts, 2, "left", 25), 12)
+    eq(SS.twistRoom(opts, 2, "right", 25), 25, "a spine across the gap")
+    eq(SS.twistRoom(opts, 1, "left", 25), 25, "the row's start")
+    eq(SS.twistRoom(opts, 4, "left", 25), 25, "a spine across the gap")
+    eq(SS.twistRoom(opts, 4, "right", 25), 25, "the next row's stack")
+    eq(SS.twistRoom(fake(nil, { first = 2, last = 4 }), 2, "left", 25), 25, "the row before's stack")
+    eq(SS.twistRoom(fake(nil, { first = 5, last = 6 }), 5, "right", 25), 25, "a box set across the gap")
+    for g = 0, 31 do
+        local a, b = SS.twistRoom(opts, 1, "right", g), SS.twistRoom(opts, 2, "left", g)
+        assert(a >= 0 and b >= 0 and a + b <= g, "a gap of " .. g .. " shared " .. a .. " + " .. b)
+        eq(a, b, "one gap, two shares")
+    end
+    local orn = fake({ w = 20 })
+    eq(SS.twistRoom(orn, 1, "right", 10), 10, "an ornament in the gap: stackRoom split it")
+    eq(SS.twistRoom(orn, 2, "left", 10), 10)
+    -- A real row: two sections' flat books pile into two stacks side by
+    -- side, every book twisted toward the gap between them.
+    local items = { book("s1"), book("a", 200), book("b", 300), book("c", 250), book("d", 350), book("s2") }
+    items[2].shelf_section, items[3].shelf_section = "One", "One"
+    items[4].shelf_section, items[5].shelf_section = "Two", "Two"
+    local p = plan(items, flatSet("a", "b", "c", "d"))
+    assert(p.entries[2].stack and p.entries[3].stack, "not two stacks side by side")
+    eq(p.rows[1].last >= 3, true, "the second stack is on another row")
+    withTwists({ ["/a"] = { -2, 4 }, ["/b"] = { -2, 4 }, ["/c"] = { 2, -4 }, ["/d"] = { 2, -4 } }, function()
+        local got = rowTiles(p, { twist_stacks = true }, 2, 3)
+        local s1, s2 = got[1], got[2]
+        local gap = p.entries[3].gap_before
+        local _, r1 = reachOf(s1)
+        local l2 = reachOf(s2)
+        assert(r1 > 0 and l2 > 0, "the books do not reach into the gap: nothing is shared")
+        assert(r1 <= s1.twist_room_right + 0.001, "stack 1 past its share: " .. r1)
+        assert(l2 <= s2.twist_room_left + 0.001, "stack 2 past its share: " .. l2)
+        assert(s1.twist_room_right + s2.twist_room_left <= gap,
+               "the shares sum past the gap: " .. s1.twist_room_right .. " + " .. s2.twist_room_left)
+        assert(r1 + l2 <= gap + 0.001, "the two stacks overlap in the gap")
+        -- The shares bind: pinned at 2 deg, the books turn less to fit.
+        for _, s in ipairs({ s1, s2 }) do
+            for i = 1, #s:_stack().books do
+                local deg = s:_twistOf(i).deg
+                assert(math.abs(deg) < 2 and math.abs(deg) > 0,
+                       "a book's turn does not give way to its share: " .. deg)
+            end
+        end
+    end)
+end)
+
+-- ── Twisted stacks under a right-to-left UI ─────────────────────────────────
+-- The row is drawn mirrored there (tests/_mirror_groups.lua: KOReader's
+-- groups as they mirror, a copy and KOReader's own where installed), each
+-- stack as it is, not mirrored: its room either side is the empty row drawn
+-- there, and its twist room the share of that.
+local MG = dofile("tests/_mirror_groups.lua")
+
+-- mirroredRow(p, extra, fn): fn(R) for each kind of mirroring groups, the
+-- row built under a right-to-left UI with extra's opts on top of the usual
+-- ones. R: row, st[i] (the stack widget made for entry i), x[i] / w[i]
+-- (where entry i is drawn), W.
+local function mirroredRow(p, extra, fn)
+    rowStubs()
+    local Widget = require("lib/bookshelf_flat_stack_widget")
+    for _, kind in ipairs(MG.kinds()) do
+        MG.with(F, kind, true, function()
+            local st = {}
+            local real_new = Widget.new
+            Widget.new = function(cls, o)
+                local w = real_new(cls, o)
+                for i, e in ipairs(p.entries) do if o and o.entry == e then st[i] = w end end
+                return w
+            end
+            local o = { plan = p, row = p.rows[1], width = 4000, height = 300, gap = 4, callbacks = {} }
+            for k, v in pairs(extra or {}) do o[k] = v end
+            local ok, row = pcall(SS.rowWidget, o)
+            Widget.new = real_new
+            if not ok then error(row, 0) end
+            local at = MG.drawnX(row)
+            local R = { row = row, st = st, x = {}, w = {}, W = 4000, kind = kind }
+            for i = p.rows[1].first, p.rows[1].last do
+                local e = p.entries[i]
+                local tile = st[i] or (e.book and row._slots_by_fp[e.book.filepath])
+                assert(tile and at[tile], kind .. ": entry " .. i .. " is not drawn")
+                R.x[i], R.w[i] = at[tile], e.w
+            end
+            fn(R)
+        end)
+    end
+end
+
+-- freeBeside(R, i) -> left, right: the empty row drawn either side of entry
+-- i, to the nearest entry drawn there or the row's end.
+local function freeBeside(R, i)
+    local x, w = R.x[i], R.w[i]
+    local left, right = x, R.W - (x + w)
+    for j, xj in pairs(R.x) do
+        if j ~= i then
+            if xj + R.w[j] <= x then left = math.min(left, x - (xj + R.w[j])) end
+            if xj >= x + w then right = math.min(right, xj - (x + w)) end
+        end
+    end
+    return left, right
+end
+
+t.test("stacks_share_a_gap_mirrored", function()
+    -- The stacks_share_a_gap row drawn mirrored: the first stack stands
+    -- right of the second, so each twists toward the gap the other way, and
+    -- the shares of the gap drawn between them are its left and the
+    -- second's right.
+    local items = { book("s1"), book("a", 200), book("b", 300), book("c", 250), book("d", 350), book("s2") }
+    items[2].shelf_section, items[3].shelf_section = "One", "One"
+    items[4].shelf_section, items[5].shelf_section = "Two", "Two"
+    local p = plan(items, flatSet("a", "b", "c", "d"))
+    assert(p.entries[2].stack and p.entries[3].stack, "not two stacks side by side")
+    withTwists({ ["/a"] = { 2, -4 }, ["/b"] = { 2, -4 }, ["/c"] = { -2, 4 }, ["/d"] = { -2, 4 } }, function()
+        mirroredRow(p, { twist_stacks = true }, function(R)
+            local s1, s2 = R.st[2], R.st[3]
+            assert(R.x[2] > R.x[3], R.kind .. ": the first stack is not drawn right of the second")
+            local gap = R.x[2] - (R.x[3] + R.w[3])
+            eq(gap, p.entries[3].gap_before, R.kind .. ": the gap drawn between them")
+            local l1 = reachOf(s1)
+            local _, r2 = reachOf(s2)
+            assert(l1 > 0 and r2 > 0, R.kind .. ": the books do not reach into the gap: nothing is shared")
+            assert(l1 <= s1.twist_room_left + 0.001, R.kind .. ": stack 1 past its share: " .. l1)
+            assert(r2 <= s2.twist_room_right + 0.001, R.kind .. ": stack 2 past its share: " .. r2)
+            assert(s1.twist_room_left + s2.twist_room_right <= gap,
+                   R.kind .. ": the shares sum past the gap: " .. s1.twist_room_left .. " + " .. s2.twist_room_right)
+            assert(l1 + r2 <= gap + 0.001, R.kind .. ": the two stacks overlap in the gap")
+        end)
+    end)
+end)
+
+-- A stack at each end of a row drawn mirrored, spines between: the books of
+-- each, pinned to reach past both its ends, stay in the empty row drawn
+-- beside it, and its recess columns, twisted, stand left to right in it.
+local function endStacks()
+    local items = { book("a", 200), book("b", 300), book("s1"), book("s2"), book("c", 250), book("d", 350) }
+    local p = plan(items, nil, { face_out = { chosen = true, flat = flatSet("a", "b", "c", "d"),
+                                              spine = { ["/s1"] = true, ["/s2"] = true } } })
+    assert(p.entries[1].stack and p.entries[4].stack, "not a stack at each end")
+    eq(p.rows[1].first, 1); eq(p.rows[1].last, 4)
+    return p
+end
+local END_PINS = { ["/a"] = { 2, 4 }, ["/b"] = { -2, -4 }, ["/c"] = { 2, 4 }, ["/d"] = { -2, -4 } }
+
+t.test("the_row_hands_a_stack_its_twist_mirrored", function()
+    local p = endStacks()
+    withTwists(END_PINS, function()
+        mirroredRow(p, { twist_stacks = true }, function(R)
+            for _, i in ipairs({ 1, 4 }) do
+                local w = R.st[i]
+                local where = R.kind .. ", stack " .. i
+                assert(w and w.twist == true, where .. ": not twisted")
+                local left, right = freeBeside(R, i)
+                -- Spines and the row's end beside it: all the room drawn there.
+                eq(w.room_left, left, where .. ": room on its left")
+                eq(w.room_right, right, where .. ": room on its right")
+                eq(w.twist_room_left, left, where .. ": twist room on its left")
+                eq(w.twist_room_right, right, where .. ": twist room on its right")
+                for b = 1, #w:_stack().books do
+                    local P = w:_twistOf(b)
+                    assert(P, where .. ": book " .. b .. " is not posed")
+                    local _, _, _, _, x = w:_lieOf(b)
+                    assert(x + P.dx + P.xl >= -w.twist_room_left - 0.001, where .. ": book " .. b .. " past its left room")
+                    assert(x + P.dx + P.xr <= w.width + w.twist_room_right + 0.001,
+                           where .. ": book " .. b .. " past its right room")
+                end
+                local l, r = reachOf(w)
+                assert(l > 0 and r > 0, where .. ": no book reaches past the stack: the room holds nothing")
+            end
+        end)
+    end)
+end)
+
+t.test("twisted_columns_stay_in_order_mirrored", function()
+    -- The recess paints a row's columns left to right (its neighbours, a
+    -- side's wedge walking a posed neighbour's steps): with the stacks
+    -- twisted, the columns as painted (each stack's posed ones in its
+    -- place) still go left to right, none over another, each stack's in the
+    -- room drawn beside it and every spine's under it.
+    local p = endStacks()
+    withTwists(END_PINS, function()
+        mirroredRow(p, { twist_stacks = true }, function(R)
+            local recess = R.row[2]
+            assert(recess and recess.paintTo, R.kind .. ": no recess")
+            local real = SS.paintShadowAssets
+            local cols
+            SS.paintShadowAssets = function(_bb, _x, _y, c) cols = c; return true end
+            local ok, err = pcall(recess.paintTo, recess, F.surface(4000, 400), 0, 0)
+            SS.paintShadowAssets = real
+            if not ok then error(err, 0) end
+            assert(cols and #cols > 0, R.kind .. ": no columns painted")
+            -- Whose each column is: a stack's own (its replace lists in
+            -- place), else a spine's, by its book.
+            local owner = {}
+            for i, w in pairs(R.st) do
+                for _, c in ipairs(w:_columns() or {}) do owner[c] = i end
+            end
+            local posed, of_stack = 0, {}
+            for k, c in ipairs(cols) do
+                if c.posed then posed = posed + 1 end
+                if k > 1 then
+                    assert(c.x >= cols[k - 1].x + cols[k - 1].w, R.kind .. (": columns %d and %d out of order "
+                        .. "or overlapping (%d+%d, %d)"):format(k - 1, k, cols[k - 1].x, cols[k - 1].w, c.x))
+                end
+                local i = owner[c]
+                local lo, hi
+                if i then
+                    of_stack[i] = true
+                    local left, right = freeBeside(R, i)
+                    lo, hi = R.x[i] - left, R.x[i] + R.w[i] + right
+                else
+                    for j, e in ipairs(p.entries) do
+                        if e.book and e.book.filepath == c.fp and not R.st[j] then i = j end
+                    end
+                    assert(i, R.kind .. ": column " .. k .. " is no book's")
+                    lo, hi = R.x[i], R.x[i] + R.w[i]
+                end
+                assert(c.x >= lo and c.x + c.w <= hi, R.kind .. (": column %d (x %d w %d) of entry %d "
+                    .. "outside %d..%d, where it is drawn"):format(k, c.x, c.w, i, lo, hi))
+            end
+            assert(of_stack[1] and of_stack[4], R.kind .. ": a stack's columns were not painted")
+            assert(posed > 0, R.kind .. ": no posed column: the stacks lie square")
+        end)
+    end)
 end)
 
 t.done()

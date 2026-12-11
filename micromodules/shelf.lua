@@ -533,6 +533,8 @@ local function spineBody(ctx, tab, w, h, gap, label)
         gap           = Space.px(SpineShelf.BOOK_GAP_DP),
         group_gap     = Space.px(SpineShelf.GROUP_GAP_DP),
         thickness_pct = tab.spine_thickness_pct,
+        -- Its books lean as the shelf's own do (Untidy shelf: Spines).
+        lean          = SpineShelf.leanFor(tab),
         n_rows        = rows,
     }
     opts = require("lib/bookshelf_book_binding").applyOptions(opts, tab.id, nil)
@@ -556,7 +558,10 @@ local function spineBody(ctx, tab, w, h, gap, label)
                 -- page: the bevels cut back to what is behind.
                 keep_ground = true,
                 -- Its pieces are the module's, not the shelf's to pin.
-                no_pin = true }
+                no_pin = true,
+                -- Its stacks twist as the shelf's own do (Untidy shelf:
+                -- Stacks). Paint only, so the plan above never asks.
+                twist_stacks = SpineShelf.twistFor(tab) }
         end
         return plankScope(design, vg)
     end)

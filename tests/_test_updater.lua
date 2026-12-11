@@ -1,8 +1,6 @@
 -- tests/_test_updater.lua
--- lib/bookshelf_updater's pure parts: composeBranchUrl (URL-encoding a
--- branch path without mangling its slashes) and _unpackStripRoot (release /
--- branch zips wrap everything in one top-level dir that must be stripped),
--- against a stubbed ffi/archiver. The network/install flow is device-tested.
+-- URL encoding, archive extraction, and background worker handling.
+-- The network/install flow is device-tested.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 -- Load-time deps of the updater module.
@@ -214,6 +212,98 @@ t.test("checkBackground asks through the child, and reports a newer version", fu
     local src = io.open("lib/bookshelf_updater.lua"):read("*a")
     local body = assert(src:match("\nfunction Updater%.checkBackground%(on_update_found%)\n(.-)\nend\n"))
     assert(not body:find("httpGetJSON(", 1, true), "the check still makes its request on the UI thread")
+end)
+
+-- A nil reply simulates a stalled worker that still shares KOReader's group.
+local function fetchWithWorker(reply)
+    local pid, fd = 123, 7
+    local stopped = reply ~= nil
+    local seen = { closed = 0, completed = 0 }
+    local function close(read_fd)
+        assert(read_fd == fd)
+        seen.closed = seen.closed + 1
+    end
+
+    local modules = {
+        ["ffi/util"] = {
+            runInSubProcess = function() return pid, fd end,
+            isSubProcessDone = function(worker, wait)
+                assert(worker == pid and not wait, "worker checks must be nonblocking")
+                if stopped then seen.reaped = true end
+                return stopped
+            end,
+            terminateSubProcess = function(worker)
+                assert(worker == pid)
+                seen.tried_group = true
+            end,
+            getNonBlockingReadSize = function() return reply and #reply or 0 end,
+            readAllFromFD = function(read_fd)
+                seen.read_to_eof = true
+                close(read_fd)
+                return reply
+            end,
+        },
+        ["ffi/posix_h"] = {},
+        ffi = {
+            C = {
+                close = close,
+                kill = function(worker, signal)
+                    assert(worker == pid and signal == 9)
+                    stopped = true
+                end,
+                read = function(read_fd, buffer, size)
+                    assert(read_fd == fd and reply and size == #reply and size > 0)
+                    buffer.data = reply
+                    return size
+                end,
+            },
+            new = function() return {} end,
+            string = function(buffer, size) return buffer.data:sub(1, size) end,
+        },
+    }
+    local previous = {}
+    for name, stub in pairs(modules) do
+        previous[name], package.loaded[name] = package.loaded[name], stub
+    end
+    local pending = {}
+    local ui = package.loaded["ui/uimanager"]
+    local scheduleIn = ui.scheduleIn
+    ui.scheduleIn = function(_, _, fn) pending[#pending + 1] = fn end
+    local ok, err = pcall(function()
+        Updater._fetchLatest("test", function(release)
+            seen.release = release
+            seen.completed = seen.completed + 1
+        end)
+        for i, fn in ipairs(pending) do
+            assert(i <= 70, "worker polling did not stop after the deadline")
+            fn()
+        end
+    end)
+    ui.scheduleIn = scheduleIn
+    for name in pairs(modules) do package.loaded[name] = previous[name] end
+    assert(ok, err)
+    return seen
+end
+
+t.test("a stalled worker times out without reading its pipe", function()
+    local seen = fetchWithWorker()
+    assert(not seen.read_to_eof, "the timeout tried to read an open pipe to EOF")
+    assert(seen.closed == 1 and seen.completed == 1 and seen.release == nil)
+    assert(seen.tried_group and seen.reaped, "the stalled worker was not stopped and reaped")
+end)
+
+t.test("a completed worker's reply is read without waiting for EOF", function()
+    local seen = fetchWithWorker("v6.9.1\t0\t0\thttps://example.invalid/bookshelf.zip\n")
+    assert(not seen.read_to_eof, "the read could wait on an inherited write end")
+    assert(seen.closed == 1 and seen.completed == 1)
+    assert(seen.release.tag_name == "v6.9.1")
+    assert(seen.release.assets[1].browser_download_url == "https://example.invalid/bookshelf.zip")
+end)
+
+t.test("a completed worker can leave an empty pipe", function()
+    local seen = fetchWithWorker("")
+    assert(not seen.read_to_eof, "there is nothing to read from an empty pipe")
+    assert(seen.closed == 1 and seen.completed == 1 and seen.release == nil)
 end)
 
 t.done()

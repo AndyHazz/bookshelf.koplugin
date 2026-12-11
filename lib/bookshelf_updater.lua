@@ -282,16 +282,40 @@ function Updater._fetchLatest(user_agent, done)
         util.writeToFD(write_fd, Updater._latestLine(httpGetJSON(LATEST_URL, user_agent)), true)
     end, true)
     if not pid or not fd then return done(nil) end
+    local ffi = require("ffi")
+    require("ffi/posix_h")
+    local C = ffi.C
+
+    local function collectReply()
+        -- The worker writes one short reply. Read only the bytes already
+        -- buffered so the UI thread never waits for another writer or EOF.
+        local available = util.getNonBlockingReadSize(fd)
+        local line
+        if available and available > 0 then
+            local buffer = ffi.new("char[?]", available)
+            local received = C.read(fd, buffer, available)
+            if received > 0 then line = ffi.string(buffer, received) end
+        end
+        C.close(fd)
+        return Updater._parseLatest(line)
+    end
+
+    local function reap()
+        if not util.isSubProcessDone(pid) then UIManager:scheduleIn(1, reap) end
+    end
+
     local waited = 0
     local function check()
-        if util.isSubProcessDone(pid) then
-            return done(Updater._parseLatest(util.readAllFromFD(fd)))
-        end
+        if util.isSubProcessDone(pid) then return done(collectReply()) end
         waited = waited + FETCH_POLL_S
         if waited >= FETCH_TIMEOUT_S then
-            pcall(util.terminateSubProcess, pid)
-            UIManager:scheduleIn(1, function() pcall(util.isSubProcessDone, pid) end)
-            pcall(util.readAllFromFD, fd)
+            C.close(fd)
+            util.terminateSubProcess(pid)
+            if not util.isSubProcessDone(pid) then
+                -- A worker can stall before joining its own process group.
+                C.kill(pid, 9)
+                UIManager:scheduleIn(1, reap)
+            end
             return done(nil)
         end
         UIManager:scheduleIn(FETCH_POLL_S, check)

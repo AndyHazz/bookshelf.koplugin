@@ -1,6 +1,10 @@
 -- tests/_test_updater.lua
--- URL encoding, archive extraction, and background worker handling.
--- The network/install flow is device-tested.
+-- lib/bookshelf_updater's pure parts: composeBranchUrl (URL-encoding a
+-- branch path without mangling its slashes) and _unpackStripRoot (release /
+-- branch zips wrap everything in one top-level dir that must be stripped),
+-- against a stubbed ffi/archiver; and _fetchLatest's handling of its worker
+-- (a reply, an empty pipe, a worker that outlives the deadline) against a
+-- stubbed ffi/util. The network/install flow is device-tested.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 -- Load-time deps of the updater module.

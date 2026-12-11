@@ -293,7 +293,7 @@ function Updater._fetchLatest(user_agent, done)
         local line
         if available and available > 0 then
             local buffer = ffi.new("char[?]", available)
-            local received = C.read(fd, buffer, available)
+            local received = tonumber(C.read(fd, buffer, available))
             if received > 0 then line = ffi.string(buffer, received) end
         end
         C.close(fd)

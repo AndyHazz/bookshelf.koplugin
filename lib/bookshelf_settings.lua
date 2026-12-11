@@ -4542,19 +4542,23 @@ end
 function Settings:_behaviourSubItems()
     -- Shared builder for the two animation-speed rows (#259): the page-turn
     -- wipe (shelf pagination + chip-bar paging) and the start-menu reveal.
-    -- Same Off/Fast/Medium/Slow choices, separate keys; defaults come from
+    -- Same Off/Fast/Normal/Smooth choices, separate keys; defaults come from
     -- PageWipe.DEFAULTS (the menu repaints a taller region, so it defaults
     -- snappier than the page wipe).
+    --
+    -- Where a device's own page-turn sweep drives only the pixels that change,
+    -- the same speeds play that sweep instead of the wipe (PageWipe.resolveSteps):
+    -- no choice of its own. The row reads the speed as a turn does
+    -- (PageWipe.speedOf), so a "hardware" stored while it had one (never
+    -- released) ticks Smooth, which is what it plays.
     local function animRow(title, key, help)
         local PageWipe = require("lib/bookshelf_page_wipe")
         local MODE_LABELS = { off    = _("Off"),
                               fast   = _("Fast"),
                               medium = _("Normal"),
-                              slow   = _("Slow") }
+                              slow   = _("Smooth") }
         local default = PageWipe.DEFAULTS[key]
-        local function cur()
-            return BookshelfSettings.read(key) or default
-        end
+        local function cur() return PageWipe.speedOf(key) end
         return {
             text_func = function()
                 return title .. ": " .. (MODE_LABELS[cur()] or MODE_LABELS[default])
@@ -4577,7 +4581,7 @@ function Settings:_behaviourSubItems()
                     row(_("Off"),    "off"),
                     row(_("Fast"),   "fast"),
                     row(_("Normal"), "medium"),
-                    row(_("Slow"),   "slow"),
+                    row(_("Smooth"), "slow"),
                 }
             end,
         }
@@ -4773,15 +4777,37 @@ function Settings:_behaviourSubItems()
     items[#items + 1] = animRow(_("Page turn animation"), "shelf_page_animation",
         _("Animate shelf page turns and shelf-menu paging with a wipe "
         .. "effect. E-ink only (the effect relies on the panel's "
-        .. "refresh, so it does nothing on LCD screens). Fast / Medium "
-        .. "/ Slow trade snappiness for smoothness. Slow looks "
-        .. "smoothest but takes longer on older panels."))
+        .. "refresh, so it does nothing on LCD screens). Fast / Normal "
+        .. "/ Smooth trade snappiness for smoothness. Smooth takes "
+        .. "longer on older panels."))
     items[#items + 1] = animRow(_("Start menu animation"), "start_menu_animation",
         _("Animate the start menu opening and closing. Separate from "
         .. "the page-turn wipe, so you can keep one and turn off the "
         .. "other - the menu reveal repaints a taller area and can "
         .. "look choppy on some screens, particularly while reading. "
         .. "E-ink only."))
+    items[#items + 1] = animRow(_("Full screen animation"), "full_screen_animation",
+        _("Animate full screen shelves coming on and off: the shelf wipes "
+        .. "up over the top panel's space, and the panel wipes back down "
+        .. "over it. E-ink only."))
+    -- Only where a start-up patch has given the screen a sweep of its own
+    -- (PageWipe.hardwareOffered): on by default, and off shows the shelf as
+    -- a device without the patch has it.
+    local PageWipe = require("lib/bookshelf_page_wipe")
+    if PageWipe.hardwareOffered() then
+        items[#items + 1] = {
+            text = _("Use the screen's own sweep"),
+            help_text = _("A patch on this device lets the screen sweep pages across by itself, and the animations above use it. Turn this off to see the software wipe that devices without the patch use. Night mode keeps the software wipe."),
+            checked_func = function()
+                return BookshelfSettings.read(PageWipe.SWEEP_OFF_KEY) ~= true
+            end,
+            keep_menu_open = true,
+            callback = function()
+                local off = BookshelfSettings.read(PageWipe.SWEEP_OFF_KEY) == true
+                BookshelfSettings.save(PageWipe.SWEEP_OFF_KEY, not off or nil)
+            end,
+        }
+    end
     items[#items + 1] = {
         text = _("Closing book notification"),
         help_text = _("Show a 'Closing book…' message in the center "

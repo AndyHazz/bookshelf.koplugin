@@ -157,6 +157,7 @@ local function expanding(collapsed_view, expanded_view, total_items, cursor)
         _markOpdsNav    = function() end,
         _clearDpadFocus = function() end,
         _rebuild        = function(self_) self_._rebuilt = true end,
+        _showLayoutChange = function() end,
         _isHeroSwipe    = function() return false end,
         _scheduleNavFlush = function(self_) self_._nav_flush_scheduled = true end,
     }

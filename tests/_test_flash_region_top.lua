@@ -9,8 +9,10 @@ local t = H.runner()
 local src = io.open("lib/bookshelf_widget.lua"):read("*a")
 local fn = src:match("(function BookshelfWidget:_flashRegionTop%(ry, shelf_top%).-\nend\n)")
 assert(fn, "_flashRegionTop moved or was renamed")
+local grid = src:match("(function BookshelfWidget%._refreshGrid%(%).-\nend\n)")
+assert(grid, "_refreshGrid moved or was renamed")
 local Screen = { scaleBySize = function(_s, n) return math.floor(n * 1.75) end }
-local BW = load("local Screen = ...\nlocal BookshelfWidget = {}\n" .. fn .. "\nreturn BookshelfWidget")(Screen)
+local BW = load("local Screen = ...\nlocal BookshelfWidget = {}\n" .. grid .. fn .. "\nreturn BookshelfWidget")(Screen)
 local function bar(y, h) return { _chip_bar = { dimen = { y = y, h = h } } } end
 
 t.test("the Libra Colour's numbers: clear of the bar, on an 8px line, inside the gap", function()
@@ -45,6 +47,16 @@ t.test("a top panel behind the bar ends lower than the bar: the flash clears the
     H.eq(BW._flashRegionTop(w, 622, 657), top, "a region starting in the panel's bleed kept the old edge")
 end)
 
+t.test("an MTK Kobo rounds every refresh to 16 px: the edge goes on a 16 px line", function()
+    Screen.alignment_constraint, Screen.dither_alignment_constraint = 16, 16
+    local w = bar(569, 51); w._top_panel_bottom = 646
+    local top = BW._flashRegionTop(w, 640, 700)
+    Screen.alignment_constraint, Screen.dither_alignment_constraint = nil, nil
+    H.eq(top % 16, 0, "rounded out, the flash went back over the panel")
+    assert(top >= 646, "the flash clips the panel: " .. top)
+    H.eq(BW._refreshGrid(), 8, "no constraint: a dithered refresh's 8")
+end)
+
 t.test("the gap a flash leaves out is refreshed quietly, on a later tick", function()
     local later = src:match("(function BookshelfWidget:_flashGapLater%(ry, fy%).-\nend\n)")
     assert(later, "no _flashGapLater: a heart that left the gap stays on the panel")
@@ -54,10 +66,15 @@ t.test("the gap a flash leaves out is refreshed quietly, on a later tick", funct
         -- Not nextTick: that runs before the repaint that sends the flash,
         -- and the strip was merged into it all the same (Libra Colour log).
         tickAfterNext = function(_s, f) ticks[#ticks + 1] = f end,
-        setDirty = function(_s, w, mode, r) queued[#queued + 1] = { w = w, mode = mode, r = r } end,
+        setDirty = function() error("through UIManager a partial counts towards its periodic flash") end,
     }
-    local G = load("local Geom, UIManager = ...\nlocal BookshelfWidget = {}\n" .. later .. "\nreturn BookshelfWidget")(Geom, UIManager)
-    local w = { width = 1264 }
+    local Screen = {
+        refreshPartial = function(_s, x, y, rw, rh, dither)
+            queued[#queued + 1] = { x = x, y = y, w = rw, h = rh, dither = dither }
+        end,
+    }
+    local G = load("local Geom, UIManager, Screen = ...\nlocal BookshelfWidget = {}\n" .. later .. "\nreturn BookshelfWidget")(Geom, UIManager, Screen)
+    local w = { width = 1264, dithered = true }
     G.live = w
     local r = G._flashGapLater(w, 637, 648)
     H.eq(r.y, 637); H.eq(r.h, 11); H.eq(r.w, 1264)
@@ -65,7 +82,9 @@ t.test("the gap a flash leaves out is refreshed quietly, on a later tick", funct
     -- mode: queued beside the flash, the strip became part of it.
     H.eq(#queued, 0, "queued in the same repaint, the strip is merged into the flash")
     ticks[1]()
-    H.eq(queued[1].mode, "ui"); H.eq(queued[1].w, nil, "a refresh only: nothing needs repainting")
+    -- Partial, not "ui": a colour Kobo's driver flashed it as "ui".
+    H.eq(queued[1].y, 637); H.eq(queued[1].h, 11); H.eq(queued[1].w, 1264)
+    H.eq(queued[1].dither, true, "a dithered shelf's strip is refreshed in colour")
     H.eq(G._flashGapLater(w, 648, 648), nil, "an empty strip is no refresh")
     H.eq(#ticks, 1)
     -- A shelf that closed before the tick asks for nothing.
@@ -79,6 +98,14 @@ t.test("only a flashing turn uses it: both scoped refreshes and the offscreen ro
     H.eq(n, 2, "a scoped flashing page turn does not clean its edge and refresh the gap")
     assert(src:find('local fy = mode == "full" and self:_flashRegionTop(ry, shelf_top) or nil', 1, true),
         "the offscreen route flashes the old rectangle")
+end)
+
+t.test("the animated flash refreshes the gap only when the turn changed a pixel in it", function()
+    local cmp = src:find("local gap_changed = BookshelfWidget._stripDiffers(Screen.bb, new_bb,", 1, true)
+    local blit = src:find("Screen.bb:blitFrom(new_bb, 0, ry, 0, ry, self.width, fy - ry)", 1, true)
+    assert(cmp and blit and cmp < blit, "compared after the blit, the old page's pixels are already gone")
+    assert(src:find("if gap_changed then self:_flashGapLater(ry, fy) end\n                    ry = fy", 1, true),
+        "every animated flash gets a second refresh of the gap")
 end)
 
 t.test("the offscreen route refreshes the gap only when the turn changed a pixel in it", function()

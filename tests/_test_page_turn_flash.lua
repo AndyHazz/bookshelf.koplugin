@@ -66,11 +66,14 @@ t.test("an LCD screen never flashes", function()
     assert(pattern(load_due{ on = true, rate = 1, eink = false }, 3) == "...")
 end)
 
-t.test("a page turn uses the mode it picked, and a flash skips the wipe", function()
+t.test("a page turn uses the mode it picked, and a flash is decided before the wipe", function()
     local swap = src:match("function BookshelfWidget:_swapShelvesInPlace%(%)(.-)\nend\n")
     assert(swap, "_swapShelvesInPlace moved")
     local due = swap:find("_wipe_dir and BookshelfWidget._pageTurnFlashDue()", 1, true)
-    local skip = swap:find("if flash then anim_steps = nil end", 1, true)
+    -- The flash rides on the animation: swept as the strong pass where the
+    -- panel has a sweep of its own, wiped with flashing strips elsewhere
+    -- (tests/_test_page_wipe_hardware.lua has that side).
+    local skip = swap:find("if flash then anim_steps = anim_steps and (PageWipe.resolveStrong() or anim_steps) end", 1, true)
     local wipe = swap:find("if anim_steps then", 1, true)
     assert(due and skip and wipe and due < skip and skip < wipe,
         "the flash decision must come before the wipe")

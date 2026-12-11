@@ -1961,7 +1961,9 @@ function ChipBar:_gotoPage(p)
     -- directions. Paint ONLY self[1] (the chip strip) — never the parent, which
     -- would re-paint the hero's one-shot cover_bb (freed after first paint).
     -- Any failure falls through to the plain scoped refresh below.
-    local anim_steps = PageWipe.resolveSteps()
+    -- Always the software wipe, even where the shelf plays the panel's own
+    -- sweep: the strip is too short to hand to it (PageWipe.resolveWipeSteps).
+    local anim_steps = PageWipe.resolveWipeSteps()
     local wiped = false
     -- The refresh region must cover the PAINTED strip, not self.dimen: the
     -- row sits inside a Size.border.thin FrameContainer, so the paint is

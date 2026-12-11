@@ -218,6 +218,11 @@ function StartMenu.open(bw, bottom_inset, burger_dimen, context, burger_art, anc
     -- it reads as "opening upward"). E-ink only -- on LCD the per-strip
     -- refreshes coalesce and nothing shows, so we fall through to the instant
     -- show; likewise on any error.
+    --
+    -- Where the device's own sweep drives only the pixels that change,
+    -- anim_steps is one of PageWipe.SWEEPS and not a count: the whole panel
+    -- goes on screen at once and the panel driver's own sweep reveals it, the
+    -- same way round (PageWipe.sweep), cut into the speed's strips.
     local _sr = menu._dirty_region
     local anim_steps = PageWipe.resolveSteps("start_menu_animation")
     if anim_steps and _sr and Screen.refreshUI then
@@ -243,26 +248,11 @@ function StartMenu.open(bw, bottom_inset, burger_dimen, context, burger_art, anc
             -- top-anchored grows downward. Revealing bottom-up on a
             -- top-anchored panel looked like it was closing.
             local from_top = menu.anchor_top
-            local STEPS, prev_dh = anim_steps, 0
-            for i = 1, STEPS do
-                local dh = math.floor(rh * i / STEPS)
-                local strip_h = dh - prev_dh
-                if strip_h > 0 then
-                    -- Only the strip revealed by THIS frame. The old content
-                    -- no longer has to be blitted back over the remainder --
-                    -- the screen still holds it, untouched.
-                    local strip_y = from_top and (ry + prev_dh) or (ry + rh - dh)
-                    Screen.bb:blitFrom(new_bb, rx, strip_y, rx, strip_y, rw, strip_h)
-                    if i < STEPS then
-                        Screen:refreshUI(rx, strip_y, rw, strip_h)
-                        UIManager:yieldToEPDC(20000)
-                    end
-                end
-                if i == STEPS then
-                    Screen:refreshUI(rx, ry, rw, rh)
-                end
-                prev_dh = dh
-            end
+            -- The front travels away from the anchored edge: up from the
+            -- bottom, or down from the top (PageWipe.runVertical: the software
+            -- wipe, or the panel's own sweep).
+            PageWipe.runVertical(Screen, new_bb, _sr, not from_top, anim_steps)
+            local STEPS = PageWipe.isSweep(anim_steps) and 0 or anim_steps
             logger.dbg(string.format(
                 "[bookshelf perf] StartMenu: openAnim prep=%.0fms TOTAL=%.0fms steps=%d region=%dx%d",
                 _perf_prep, (_gettime() - _perf_t0) * 1000, STEPS, rw, rh))
@@ -1629,6 +1619,16 @@ function StartMenu:_close()
     local r  = self._dirty_region
     local anim_steps = PageWipe.resolveSteps("start_menu_animation")
     local wiped = false
+    -- Ghostbusters flashes where the menu was. The close carries that flash:
+    -- swept where the panel has a sweep of its own (PageWipe.resolveStrong),
+    -- and otherwise wiped with every strip a flash (PageWipe.runVertical's
+    -- strong). No flash follows it.
+    local Ghost = require("lib/bookshelf_anti_ghost")
+    local strong = nil
+    if anim_steps and Ghost.busting() then
+        anim_steps = PageWipe.resolveStrong("start_menu_animation") or anim_steps
+        strong = { dither = Ghost.dither("full") }
+    end
     if bg and r and anim_steps and Screen.refreshUI then
         wiped = pcall(function()
             local _perf_t0 = _gettime()
@@ -1645,26 +1645,11 @@ function StartMenu:_close()
             -- top-anchored one wipes UP. Always wiping down made a top-anchored
             -- panel look like it was sliding away from its own button.
             local from_top = self.anchor_top
-            local STEPS, prev_dh = anim_steps, 0
-            for i = 1, STEPS do
-                local dh = math.floor(rh * i / STEPS)  -- background revealed so far
-                local strip_h = dh - prev_dh
-                if strip_h > 0 then
-                    -- from_top: the background returns from the BOTTOM upward,
-                    -- so this frame's strip starts at the new boundary.
-                    -- Otherwise it returns from the top downward.
-                    local strip_y = from_top and (ry + rh - dh) or (ry + prev_dh)
-                    Screen.bb:blitFrom(bg, rx, strip_y, rx, strip_y, rw, strip_h)
-                    if i < STEPS then
-                        Screen:refreshUI(rx, strip_y, rw, strip_h)
-                        UIManager:yieldToEPDC(20000)
-                    end
-                end
-                if i == STEPS then
-                    Screen:refreshUI(rx, ry, rw, rh)   -- final frame = the background
-                end
-                prev_dh = dh
-            end
+            -- The background returns downward over a bottom-anchored panel,
+            -- upward over a top-anchored one: the software wipe, or the
+            -- panel's own sweep (PageWipe.runVertical).
+            PageWipe.runVertical(Screen, bg, r, from_top, anim_steps, strong)
+            local STEPS = PageWipe.isSweep(anim_steps) and 0 or anim_steps
             logger.dbg(string.format(
                 "[bookshelf perf] StartMenu: closeAnim TOTAL=%.0fms steps=%d region=%dx%d",
                 (_gettime() - _perf_t0) * 1000, STEPS, rw, rh))
@@ -1677,14 +1662,14 @@ function StartMenu:_close()
         -- underlying repaint + refresh; it still unregisters + fires CloseWidget.
         self.invisible = true
         UIManager:close(self)
-        -- Ghostbusters (Anti-ghosting): the wipe's own refresh is a quiet one.
-        if require("lib/bookshelf_anti_ghost").busting() and self._dirty_region then
-            require("lib/bookshelf_anti_ghost").dirty(nil, "ui", self._dirty_region, UIManager)
+        -- Ghostbusters (Anti-ghosting): a strong wipe or sweep was the flash;
+        -- without Ghostbusters there is none to send.
+        if not strong and Ghost.busting() and self._dirty_region then
+            Ghost.dirty(nil, "ui", self._dirty_region, UIManager)
         end
     else
         -- Ghostbusters (Anti-ghosting): a flash of just where it was, the
         -- colour one on a colour panel.
-        local Ghost = require("lib/bookshelf_anti_ghost")
         local mode = Ghost.refresh("ui")
         UIManager:close(self, mode, self._dirty_region, Ghost.dither(mode))
     end

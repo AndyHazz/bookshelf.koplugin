@@ -10881,11 +10881,44 @@ end
 -- _pageAnimSteps() resolves the "shelf_page_animation" setting to a step count,
 -- or nil when the animation should not run (off, or not an e-ink screen — on
 -- LCD the per-strip refreshes coalesce so nothing shows and it's wasted work).
+-- Where the device's own sweep drives only the pixels that change it is one of
+-- PageWipe.SWEEPS instead of a count: the panel driver's own sweep. The page
+-- turn hands either to PageWipe.run as it is, and asks PageWipe.isSweep only
+-- where the two differ (the colour first-turn rule drops only the wipe; a
+-- sweep sends what lies outside the shelf first). A turn due a flash
+-- swaps it for the strong sweep, or drops it where there is none
+-- (PageWipe.resolveStrong).
 local PageWipe = require("lib/bookshelf_page_wipe")
 -- Delegates to the shared resolver: e-ink + the "shelf_page_animation" setting,
 -- which now governs shelf pagination, chip-bar pagination, and the start menu.
 local function _pageAnimSteps()
     return PageWipe.resolveSteps()
+end
+
+-- _sweepDoneS(sweep) -> seconds after the panel's sweep is sent until it is
+-- done, for a refresh that should not wait on it. Measured on a PW5, from the
+-- call: 12 strips about 0.57 s, 24 about 0.71 s, 6 about 0.36 s.
+function BookshelfWidget._sweepDoneS(sweep)
+    local strips = tonumber(type(sweep) == "table" and sweep.strips) or 12
+    return 0.3 + 0.019 * strips
+end
+
+-- _wipeBand(h, ry, footer_rect, footer_band) -> rh, footer_apart
+-- How far down from ry a page turn's animated region runs on a shelf h tall,
+-- and whether the footer is left out of it for a refresh of its own.
+--
+-- The animation stops at the footer's band when that is known, and the part
+-- of the footer that changed is refreshed apart, so its icons don't animate
+-- every turn. After a software wipe that refresh is queued; after the panel's
+-- own sweep it waits until the sweep is done (_sweepDoneS): the driver lets
+-- nothing else in until a sweep's last strip is under way, and on a PW5 a
+-- small refresh sent straight after a sweep took 442 ms to return, against
+-- 3 ms by itself.
+function BookshelfWidget._wipeBand(h, ry, footer_rect, footer_band)
+    if footer_rect and footer_band and footer_band.y > ry then
+        return footer_band.y - ry, true
+    end
+    return h - ry, false
 end
 
 -- _pageTurnFlashDue() -> true when this page turn should be a full refresh.
@@ -11191,8 +11224,17 @@ end
 -- reaches over the chrome (a tall piece standing in front of it: that page's
 -- refresh has to cover it). The strip of gap this leaves out still refreshes,
 -- quietly: see _flashGapStrip.
+-- _refreshGrid() -> the lines KOReader rounds a refresh out to on this
+-- screen: 8 for any dithered one, 16 for every one on an MTK Kobo (a Kobo
+-- Libra Colour), whichever is coarser.
+function BookshelfWidget._refreshGrid()
+    local a = math.max(8, tonumber(Screen.alignment_constraint) or 1,
+        tonumber(Screen.dither_alignment_constraint) or 1)
+    return a
+end
+
 function BookshelfWidget:_flashRegionTop(ry, shelf_top)
-    local ALIGN = 8
+    local ALIGN = BookshelfWidget._refreshGrid()
     local bd = self._chip_bar and self._chip_bar.dimen
     local bar_bottom = bd and bd.y and bd.h and (bd.y + bd.h) or nil
     local panel = self._top_panel_bottom
@@ -11226,7 +11268,12 @@ function BookshelfWidget:_flashGapLater(ry, fy)
     local strip = Geom:new{ x = 0, y = ry, w = self.width, h = fy - ry }
     UIManager:tickAfterNext(function()
         if BookshelfWidget.live ~= self or self._closed then return end
-        UIManager:setDirty(nil, "ui", strip)
+        -- A partial (REAGL) refresh, the colour one where the shelf is
+        -- dithered: "ui" leaves the waveform to a colour Kobo's driver,
+        -- which flashed the strip whenever a heart or a book top in it
+        -- changed (Kobo Libra Colour). Straight to the screen: through
+        -- UIManager a partial counts towards its periodic flash.
+        Screen:refreshPartial(strip.x, strip.y, strip.w, strip.h, self.dithered)
     end)
     return strip
 end
@@ -12128,6 +12175,13 @@ function BookshelfWidget:_swapShelvesInPlace()
     -- which paints the windows above the shelf again. A toast is no cover.
     local top_window = anim_steps and UIManager:getTopmostVisibleWidget()
     if top_window and top_window ~= self and not top_window.toast then anim_steps = nil end
+    -- A turn due a full refresh carries the flash in its animation: swept
+    -- as the strong pass where the panel has a sweep of its own
+    -- (PageWipe.resolveStrong, PageWipe.sweep's strong), and elsewhere wiped
+    -- with every strip a flash (PageWipe.run's strong). Only ever narrows:
+    -- an animation dropped above stays dropped.
+    local flash = _wipe_dir and BookshelfWidget._pageTurnFlashDue() or false
+    if flash then anim_steps = anim_steps and (PageWipe.resolveStrong() or anim_steps) end
     -- Colour e-ink (Kaleido): the FIRST page-turn wipe after a full-screen
     -- refresh (cold start, chip switch, book return) stalls ~1.6s - its
     -- per-strip partial refreshes contend with the panel still draining the
@@ -12135,17 +12189,18 @@ function BookshelfWidget:_swapShelvesInPlace()
     -- on a Clara Colour). Warm wipes run ~35ms/strip and greyscale panels
     -- never exhibit it, so skip the animation only for that one turn, only
     -- on colour: an instant page now, smooth wipes once the panel settles.
-    if anim_steps and self._full_refresh_pending
+    -- Only the software wipe: the panel's own sweep is one update, and the
+    -- first one after a shelf switch ran as long as a warm one (Kobo Libra
+    -- Colour, Fast: 493-536 ms against 517-579 ms; its software wipe took
+    -- 1000 ms against 200-240 ms, every other strip waiting ~395 ms). After
+    -- the flash rule, so a turn it has made a strong sweep plays too.
+    if anim_steps and self._full_refresh_pending and not PageWipe.isSweep(anim_steps)
             and Device.hasColorScreen and Device:hasColorScreen() then
         anim_steps = nil
     end
     -- Consume the flag on any real page-turn (whether or not we skipped),
     -- so only the immediate post-refresh turn is affected.
     if _wipe_dir then self._full_refresh_pending = nil end
-    -- A turn due a full refresh skips the wipe: the flash would repaint
-    -- the region it had just animated.
-    local flash = _wipe_dir and BookshelfWidget._pageTurnFlashDue() or false
-    if flash then anim_steps = nil end
     local refresh_mode = flash and "full" or "ui"
     local wiped = false
     -- The kept page's own pixels, painted offscreen when it was last shown
@@ -12181,14 +12236,80 @@ function BookshelfWidget:_swapShelvesInPlace()
             ry = math.max(0, math.min(ry, old_reach or ry,
                 BookshelfWidget._ornReachTop({ rows[1] }) or ry))
             -- Rows only when the footer's band is known: the footer is
-            -- handled separately below so its icons don't wipe every turn.
-            rh = self.height - ry
-            if footer_rect and footer_band and footer_band.y > ry then
-                rh = footer_band.y - ry
+            -- handled separately so its icons don't wipe every turn.
+            local footer_apart
+            -- A sweep that flashes (PageWipe.strongFlashes) shows its top
+            -- edge as a flash does: the same edge as the plain flash, moved
+            -- clear of the chrome, and the strip of gap it leaves out
+            -- refreshed quietly afterwards (with the new page's pixels in it,
+            -- for the overhanging badges). A Kindle's strong sweep does not
+            -- flash, and keeps its region.
+            local strong = nil
+            if flash then
+                strong = { dither = (AntiGhost and AntiGhost.dither("full", self.dithered)) or self.dithered }
+            end
+            -- A strong software wipe's strips are flashes too.
+            local flashes = strong and (not PageWipe.isSweep(anim_steps)
+                or PageWipe.strongFlashes(Screen))
+            if flashes then
+                local fy = self:_flashRegionTop(ry, shelf_top)
+                if fy and fy > ry then
+                    -- Only when the turn changed a pixel there, asked before
+                    -- the old page's pixels are written over (as offscreen).
+                    local gap_changed = BookshelfWidget._stripDiffers(Screen.bb, new_bb,
+                        ry, ry, self.width, fy - ry)
+                    Screen.bb:blitFrom(new_bb, 0, ry, 0, ry, self.width, fy - ry)
+                    if gap_changed then self:_flashGapLater(ry, fy) end
+                    ry = fy
+                end
+            end
+            -- The panel's sweep keeps to the shelf: below the top panel and
+            -- above the footer. A stock sweep drives every pixel it covers,
+            -- and running it over the chrome looked harsh (maintainer, PW5).
+            -- A piece standing over the chrome and the page number change
+            -- once the sweep is done (below).
+            local sweep = PageWipe.isSweep(anim_steps)
+            local panel_bottom = sweep and self:_ornGestureTop() or nil
+            -- What changes outside the sweep: into the framebuffer now, its
+            -- refresh once the sweep is done. Sent straight after the sweep
+            -- it would wait for most of it, holding the UI (_wipeBand), and
+            -- sent before it, it held the sweep's start back about 20 ms.
+            local later = {}
+            if panel_bottom and panel_bottom > ry then
+                -- A piece standing up over the chrome, on either page.
+                Screen.bb:blitFrom(new_bb, 0, ry, 0, ry, self.width, panel_bottom - ry)
+                later[#later + 1] = Geom:new{ x = 0, y = ry, w = self.width, h = panel_bottom - ry }
+                ry = panel_bottom
+            end
+            rh, footer_apart = BookshelfWidget._wipeBand(self.height, ry,
+                footer_rect, footer_band)
+            -- A flashing sweep's bottom edge onto a line the driver keeps, as
+            -- its top (_flashRegionTop): rounded out, it flashed into the
+            -- footer (Kobo Libra Colour, every refresh rounded to 16 px). The
+            -- strip under it goes with the page number.
+            if flashes then
+                local grid = BookshelfWidget._refreshGrid()
+                local bottom = math.floor((ry + rh) / grid) * grid
+                if bottom > ry and bottom < ry + rh then
+                    Screen.bb:blitFrom(new_bb, 0, bottom, 0, bottom, self.width, ry + rh - bottom)
+                    later[#later + 1] = Geom:new{ x = 0, y = bottom, w = self.width, h = ry + rh - bottom }
+                    rh = bottom - ry
+                end
+            end
+            if sweep and footer_apart then
+                local r = footer_rect
+                Screen.bb:blitFrom(new_bb, r.x, r.y, r.x, r.y, r.w, r.h)
+                later[#later + 1] = r
+                footer_apart = false
             end
             region = Geom:new{ x = 0, y = ry, w = self.width, h = rh }
-            PageWipe.run(Screen, new_bb, region, _wipe_dir > 0, anim_steps)
-            if footer_rect and footer_band and footer_band.y > ry then
+            PageWipe.run(Screen, new_bb, region, _wipe_dir > 0, anim_steps, strong)
+            if #later > 0 then
+                UIManager:scheduleIn(BookshelfWidget._sweepDoneS(anim_steps), function()
+                    for _i, r in ipairs(later) do UIManager:setDirty(nil, "ui", r) end
+                end)
+            end
+            if footer_apart then
                 -- The wipe left the footer showing the OLD page's label; copy
                 -- just the changed part across and refresh it, no widget
                 -- repaint (widget nil = refresh only).
@@ -19564,7 +19685,7 @@ function BookshelfWidget:onBookshelfToggleHero()
     -- the cursor clamp that keeps a short shelf reachable (issue 369).
     self:_setExpanded(not self._expanded)
     self:_rebuild()
-    if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
+    self:_showLayoutChange(self._expanded)
     return true
 end
 
@@ -20058,6 +20179,48 @@ function BookshelfWidget:_setExpanded(expanded)
     self:_scheduleNavFlush()
 end
 
+-- _showLayoutChange(up): put the shelf just rebuilt for full screen shelves
+-- going on (up) or off on screen. With its animation on (PageWipe,
+-- "full_screen_animation") the new layout is painted offscreen and wiped in
+-- over the old one: upward going full screen, as the shelf rises into the top
+-- panel's space, downward as the panel comes back over it. Otherwise, or on
+-- any failure, the plain repaint it always had.
+function BookshelfWidget:_showLayoutChange(up)
+    local function plain()
+        if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
+    end
+    local anim_steps = PageWipe.resolveSteps("full_screen_animation")
+    -- Under another window the wipe would draw the shelf over it. A toast
+    -- is no cover.
+    local top_window = anim_steps and UIManager:getTopmostVisibleWidget()
+    if top_window and top_window ~= self and not top_window.toast then anim_steps = nil end
+    -- No colour skip here, unlike a page turn's (_swapShelvesInPlace): the
+    -- rebuild just before this always raises _full_refresh_pending, for the
+    -- full refresh it would have been followed by, so the skip took every
+    -- software wipe on a colour screen. The wipe stands in for that refresh.
+    if not anim_steps then return plain() end
+    -- Ghostbusters flashes the shelf on this change: the animation carries
+    -- the flash, swept where the panel has a sweep of its own, and otherwise
+    -- wiped with every strip a flash.
+    local strong = nil
+    if AntiGhost and AntiGhost.busting and AntiGhost.busting() then
+        anim_steps = PageWipe.resolveStrong("full_screen_animation") or anim_steps
+        strong = { dither = (AntiGhost.dither and AntiGhost.dither("full", self.dithered)) or self.dithered }
+    end
+    local new_bb
+    local ok = pcall(function()
+        new_bb = BookshelfWidget._screenLike()
+        self:paintTo(new_bb, 0, 0)
+        PageWipe.runVertical(Screen, new_bb,
+            Geom:new{ x = 0, y = 0, w = self.width, h = self.height }, up, anim_steps, strong)
+    end)
+    if new_bb then new_bb:free() end
+    if not ok then return plain() end
+    -- No full refresh followed the rebuild: the next page turn need not
+    -- wait for one to drain.
+    self._full_refresh_pending = nil
+end
+
 -- ── Rows from the top panel (issue 465) ─────────────────────────────────────
 -- A swipe down on the top panel takes a row off the shelf and the panel grows
 -- into the space; a swipe up there gives back the rows taken that way, and
@@ -20139,7 +20302,7 @@ function BookshelfWidget:onSwipeShelvesUp(_, ges)
     local _diag_t0 = _gettime()
     self:_setExpanded(true)
     self:_rebuild()
-    if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
+    self:_showLayoutChange(true)
     logger.dbg(string.format(
         "[bookshelf perf] toggle: dir=expand TOTAL=%.0fms chip=%s",
         (_gettime() - _diag_t0) * 1000, self.chip))
@@ -20180,7 +20343,7 @@ function BookshelfWidget:onSwipeShelvesDown(_, ges)
             self:_setCursorToShow(gidx, sel_fp)
         end
         self:_rebuild()
-        if AntiGhost then AntiGhost.dirty(self, "ui", nil, UIManager) else UIManager:setDirty(self, "ui") end  -- Anti-ghosting
+        self:_showLayoutChange(false)
         logger.dbg(string.format(
             "[bookshelf perf] toggle: dir=collapse TOTAL=%.0fms chip=%s",
             (_gettime() - _diag_t0) * 1000, self.chip))

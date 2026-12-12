@@ -19225,11 +19225,6 @@ end
 -- no tick at all with Wi-Fi off) is decided by bookshelf_file_poll's
 -- nextInterval; _armFilePoll lists the events that re-arm it.
 
--- Maximum top-level subdirs to track. Defends against pathological cases
--- (a flat library with thousands of immediate subdirs) where lfs probes
--- would dominate the tick. Catches the typical Calibre/Author and
--- per-collection layouts (~10-100 dirs) without paying for outliers.
-local FILE_POLL_MAX_SUBDIRS = 200
 
 -- _ornamentStamp() -> the ornament folders' stamp, or nil while the ornament
 -- module has not been loaded (no spine shelf yet, so nothing to refresh).
@@ -19261,25 +19256,23 @@ local function _snapshotHomeDirs()
     -- inside the pcall'd closure lets the generic for consume both
     -- returns naturally; any error in lfs.dir itself still propagates
     -- as a pcall failure that we silently swallow.
-    local count = 0
+    -- Which subfolders, and how many: FilePoll.topDirs (sidecars and hidden
+    -- folders left out, the cap counted in folders).
+    local FilePoll = require("lib/bookshelf_file_poll")
     local ok_loop = pcall(function()
-        for entry in lfs.dir(home) do
-            if entry ~= "." and entry ~= ".." then
-                count = count + 1
-                if count > FILE_POLL_MAX_SUBDIRS then break end
-                local path = home .. "/" .. entry
-                local ok_a, a = pcall(lfs.attributes, path)
-                if ok_a and a and a.mode == "directory" then
-                    snap[path] = a.modification or 0
-                end
-            end
-        end
+        -- lfs.dir returns an iterator AND its directory object; as an
+        -- argument it would lose the second, so it is called in a closure.
+        local iter, dir_obj = lfs.dir(home)
+        local dirs = FilePoll.topDirs(home, function() return iter(dir_obj) end, function(path)
+            local ok_a, a = pcall(lfs.attributes, path)
+            if ok_a and a and a.mode == "directory" then return a.modification or 0 end
+        end)
+        for path, m in pairs(dirs) do snap[path] = m end
     end)
     if not ok_loop then return snap end
     -- Also watch the stock effective download folder (OPDS / cloud storage /
     -- news downloader target). It may sit deeper than the depth-1 watch set,
     -- where a landing file changes only ITS mtime. One extra stat per tick.
-    local FilePoll = require("lib/bookshelf_file_poll")
     local dl = FilePoll.effectiveDownloadDir(function(k)
         return G_reader_settings:readSetting(k)
     end)

@@ -68,6 +68,40 @@ function M.nextInterval(st)
     return M.ACTIVE_INTERVAL_S
 end
 
+-- How many of the home folder's own subfolders the poll watches. Counted in
+-- watched folders: it used to count every entry, books included, so a home
+-- folder with a few hundred loose books (a Kindle's documents folder) left
+-- the folders after them unwatched, and a book landing in one never showed.
+M.MAX_WATCHED_DIRS = 200
+
+-- watchesName(name) -> false for an entry that never holds a new book: "."
+-- and "..", hidden names, and a book's sidecar folder (.sdr). A sidecar was
+-- watched too, and saving a book's place moves its mtime: back on the shelf
+-- after reading, the poll saw a change and walked the library again.
+function M.watchesName(name)
+    if type(name) ~= "string" or name == "" or name:sub(1, 1) == "." then return false end
+    return name:sub(-4):lower() ~= ".sdr"
+end
+
+-- topDirs(home, names, mtime_of) -> { [path] = mtime } for the home folder's
+-- subfolders the poll watches. names: an iterator of the folder's entries;
+-- mtime_of(path) -> the entry's mtime when it is a directory, else nil.
+function M.topDirs(home, names, mtime_of)
+    local out, n = {}, 0
+    for name in names do
+        if M.watchesName(name) then
+            local path = home .. "/" .. name
+            local m = mtime_of(path)
+            if m then
+                n = n + 1
+                if n > M.MAX_WATCHED_DIRS then break end
+                out[path] = m
+            end
+        end
+    end
+    return out
+end
+
 -- The stock download destination (opdsbrowser.lua:1204, cloudstorage, news):
 -- download_dir falling back to lastdir. No default exists; either may be
 -- unset. read_setting is a function so this stays testable without

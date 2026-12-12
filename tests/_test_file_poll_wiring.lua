@@ -152,6 +152,21 @@ t.test("the widget no longer keeps its own cadence constants", function()
     assert(not src:find("\nlocal FILE_POLL_COVERED_INTERVAL_S", 1, true))
 end)
 
+-- A spine shelf keeps its whole list 30 s (_spineCachedFetch). A rebuild for
+-- a library change inside that window re-used the old list, and nothing
+-- rebuilt after it: a book Syncthing put on the PW5 never showed.
+-- (_expireSpineFetch itself: tests/_test_shelf_switch_reuse.lua.)
+t.test("every rebuild for a library change expires the spine lists first", function()
+    for _, name in ipairs({ "BookshelfWidget:_filePollTick()", "BookshelfWidget:_refreshLibrary()",
+                            "BookshelfWidget:_verifyWalkSoon(delay)" }) do
+        local body = extract(src, name)
+        local at_expire = body:find("self:_expireSpineFetch()", 1, true)
+        assert(at_expire, name .. " does not expire the spine lists")
+        local at_rebuild = body:find("self:_rebuild()", at_expire, true)
+        assert(at_rebuild, name .. " expires the lists but does not rebuild after")
+    end
+end)
+
 t.test("the parking module exposes the idle clock", function()
     assert(park:find("\nfunction Park.idleSeconds()\n", 1, true), "Park.idleSeconds missing")
 end)

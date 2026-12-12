@@ -64,6 +64,7 @@ local widget = setmetatable({
     _opdsEffectiveTab = function() return nil end,
     _currentRegisteredSource = function() return nil end,
     _rebuild = function() seq[#seq + 1] = "rebuild" end,
+    _expireSpineFetch = function() end,
 }, { __index = BW })
 
 local function run()

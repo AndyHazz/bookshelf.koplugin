@@ -15204,6 +15204,7 @@ function BookshelfWidget:_verifyWalkSoon(delay)
         local ok, changed = pcall(Repo.verifyWalk)
         if ok and changed then
             logger.dbg("[bookshelf] folder contents changed while their mtimes did not; rebuilding")
+            self:_expireSpineFetch()
             self:_rebuild()
             UIManager:setDirty(self, "ui")
         end
@@ -19456,6 +19457,7 @@ function BookshelfWidget:_filePollTick()
         logger.dbg("[bookshelf] file poll detected dir mtime change; rebuilding")
         local Repo = require("lib/bookshelf_book_repository")
         if Repo.invalidateWalkCache then Repo.invalidateWalkCache() end
+        self:_expireSpineFetch()
         -- Defer the rebuild to the next event-loop tick instead of running
         -- it inline. The poll callback should always return fast; if the
         -- rebuild itself errors out, the throw doesn't leak through our
@@ -20680,6 +20682,7 @@ function BookshelfWidget:_refreshLibrary()
     require("lib/bookshelf_popup_kit").waitForPanel()
     UIManager:nextTick(function()
         if Repo.invalidateWalkCache then Repo.invalidateWalkCache() end
+        self:_expireSpineFetch()
         self:_rebuild()
         UIManager:close(msg)
         UIManager:setDirty(self, "ui")

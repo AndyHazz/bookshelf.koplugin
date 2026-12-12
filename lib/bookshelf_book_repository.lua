@@ -3720,6 +3720,22 @@ local function _walkPersist()
     return ok_new and p or nil
 end
 
+-- Repo._persistsWalk(home) -> true for the library's own walk, the one start-up
+-- needs. There is one snapshot file, and a shelf on another folder (a
+-- folder_flat shelf, a folder outside the library) walks that folder: saving
+-- it replaced the library's walk, so the next launch walked the whole library
+-- again. On a PW5 the file held a deleted folder's empty walk for days.
+-- A field, not a local: this file is at Lua's 200-local limit.
+function Repo._persistsWalk(home)
+    local lib = HomeDir.get()
+    if type(home) ~= "string" or type(lib) ~= "string" then return false end
+    local function strip(x)
+        while #x > 1 and x:sub(-1) == "/" do x = x:sub(1, -2) end
+        return x
+    end
+    return strip(home) == strip(lib)
+end
+
 local function _loadWalkSnapshot(key)
     local p = _walkPersist()
     if not p then return nil end
@@ -3769,7 +3785,7 @@ local function cachedWalk(home, depth)
         -- Nothing in memory: try the previous launch's walk. It is adopted
         -- only as a CANDIDATE -- _dirsChanged below is what accepts or
         -- rejects it, exactly as it does for an in-session entry.
-        local snap = _loadWalkSnapshot(key)
+        local snap = Repo._persistsWalk(home) and _loadWalkSnapshot(key) or nil
         if snap and (snap.formats or "") ~= formats then
             -- Walked with another plugin format set: not a candidate, and
             -- anything else persisted from that library (the finished count)
@@ -3839,7 +3855,9 @@ local function cachedWalk(home, depth)
         entry = { list = fresh, dirs = dirs, listings = listings,
                   formats = formats, expires_at = now + WALK_CACHE_TTL }
         _walk_cache[key] = entry
-        _saveWalkSnapshot(key, fresh, dirs, listings, formats)
+        if Repo._persistsWalk(home) then
+            _saveWalkSnapshot(key, fresh, dirs, listings, formats)
+        end
         if files_changed and stale_reason ~= "miss" then
             -- Downstream caches were built against the previous book set
             -- and won't include newly-added (or still-include removed)

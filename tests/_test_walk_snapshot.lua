@@ -135,6 +135,7 @@ package.loaded["datastorage"] = {
 
 local helpers = dofile("tests/_helpers.lua")
 local t = helpers.runner()
+local eq = helpers.eq
 
 -- One tree, one mtime table, and a counter for how many directories the walk
 -- actually reads. That counter is the whole point: a snapshot that is accepted
@@ -233,6 +234,24 @@ t.test("a snapshot from a different library is not used", function()
     dir_reads = 0
     freshRepo().getLatest(10)
     assert(dir_reads > 0, "a snapshot for another home_dir was accepted")
+end)
+
+t.test("a folder shelf's walk does not replace the library's saved walk", function()
+    setup()
+    freshRepo().getLatest(10)
+    -- A shelf on a folder outside the library (or a folder_flat shelf) walks
+    -- that folder. There is one snapshot file: the PW5's held a deleted
+    -- folder's empty walk, so every launch walked the whole library again.
+    tree["/other"] = { ".", "..", "x.epub" }
+    mtimes["/other"], mtimes["/other/x.epub"] = 5, 50
+    local Repo = freshRepo()
+    Repo.getLatest(10)
+    Repo.getFolderSections(10, 0, nil, nil, { root = "/other" })
+    eq(disk.data and disk.data.key, "/home:3", "the folder's walk replaced the library's")
+    dir_reads = 0
+    local out = freshRepo().getLatest(10)
+    eq(#out, 2)
+    eq(dir_reads, 0, "the restart walked the library again")
 end)
 
 t.test("a snapshot from an older format is not used", function()

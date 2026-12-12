@@ -395,6 +395,22 @@ t.test("the sweep keeps to the shelf; what changes over the chrome is refreshed 
     assert(not after:find("footer_band.y", 1, true), "the footer refresh is decided twice")
 end)
 
+-- PW5 driver record (2026-12-12): refreshed after the sweep as "ui", the
+-- page number was driven gc16 and flashed on its own; as "partial" (REAGL)
+-- the whole box flickered. A plain sweep takes it in; a strong one, which
+-- drives every pixel it covers, still leaves it for afterwards.
+t.test("a plain sweep turns the page number with the page; a strong one leaves it for after", function()
+    local run  = swap_code:find("PageWipe.run(Screen, new_bb, region", 1, true)
+    local open = swap_code:find("if sweep and footer_apart then", 1, true)
+    assert(run and open and open < run, "the footer is no longer decided before the sweep")
+    local body = swap_code:sub(open, run)
+    local strong = body:find("if strong then", 1, true)
+    local later  = body:find("later[#later + 1] = r", 1, true)
+    local into   = body:find("rh = math.max(ry + rh, r.y + r.h) - ry", 1, true)
+    assert(strong and later and into, "the footer is not split by the sweep's strength")
+    assert(strong < later and later < into, "out of order")
+end)
+
 t.test("a flashing sweep's bottom edge sits on the driver's grid, the strip under it later", function()
     local band  = swap_code:find("rh, footer_apart = BookshelfWidget._wipeBand(self.height, ry,", 1, true)
     local grid  = swap_code:find("local bottom = math.floor((ry + rh) / grid) * grid", 1, true)

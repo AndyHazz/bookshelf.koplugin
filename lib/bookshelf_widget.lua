@@ -12547,7 +12547,19 @@ function BookshelfWidget:_swapShelvesInPlace()
             if sweep and footer_apart then
                 local r = footer_rect
                 Screen.bb:blitFrom(new_bb, r.x, r.y, r.x, r.y, r.w, r.h)
-                later[#later + 1] = r
+                if strong then
+                    -- A strong sweep drives every pixel it covers, a visible
+                    -- wave over the bar (maintainer, PW5): the page number
+                    -- waits for it to finish.
+                    later[#later + 1] = r
+                else
+                    -- A plain sweep drives only the pixels that change, so
+                    -- the page number turns with the page. Refreshed after
+                    -- it, as "ui", the driver flashed it on its own (gc16 in
+                    -- the PW5's record); "partial" (REAGL) redrew the whole
+                    -- box, worse (maintainer).
+                    rh = math.max(ry + rh, r.y + r.h) - ry
+                end
                 footer_apart = false
             end
             region = Geom:new{ x = 0, y = ry, w = self.width, h = rh }

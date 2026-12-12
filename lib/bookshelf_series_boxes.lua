@@ -195,14 +195,16 @@ end
 -- none. record_for(fp) (optional): the shelf source's own record for a file
 -- the library does not hold (a Kindle Virtual Library book, issue 634);
 -- without it such a book was dropped, and the box reopened with only the
--- books the library's Series shelf has.
+-- books the library's Series shelf has. The source's record comes first: a
+-- converted Kindle book is a library file too, and the library's record
+-- (EPUB) failed the shelf's Format filter that the source's (KFX) passed.
 function M.restore(group, files, title, light_meta, record_for)
     local by, books = {}, {}
     for _, book in ipairs(group and group.books or {}) do
         if book.filepath then by[book.filepath] = book end
     end
     for _, fp in ipairs(files) do
-        local book = by[fp] or (record_for and record_for(fp)) or nil
+        local book = (record_for and record_for(fp)) or by[fp]
         if book then books[#books+1] = book end
     end
     if #books == 0 then return nil end

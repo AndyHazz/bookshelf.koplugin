@@ -268,6 +268,29 @@ t.test("a Kindle book converted since the box was saved still comes back (issue 
     Repo.findGroup=nil
 end)
 
+t.test("a restored box keeps the shelf source's record over the library's (issue 634)", function()
+    -- A converted Kindle book's file is also a library book. The library's
+    -- record says EPUB; the shelf's source says KFX, which is what the
+    -- shelf's Format filter passed. The library's record won, and a box
+    -- reopened on a KFX-only shelf lost the book.
+    tab={series_boxes=true}
+    local w=widget({})
+    local k=book(1,"Saga"); k.filepath="/cache/B0001.epub"; k.format="KFX"; k.is_kindle=true
+    w:_expandSeries(Boxes.box({k,book(2,"Saga")},"Saga"))
+    local saved=w:_serializeDrillPath()
+    w._shelfSourceRecordFor=function() return function(fp) if fp==k.filepath then return k end end end
+    Repo.findGroup=function(_kind,label)
+        return {series_name=label,books={{filepath="/cache/B0001.epub"},book(2,"Saga")}}
+    end
+    w._drilldown_path={}; w:_restoreDrillPath(saved)
+    local books=w._drilldown_path[1].payload.books
+    eq(#books,2)
+    local got
+    for _,b in ipairs(books) do if b.filepath==k.filepath then got=b end end
+    eq(got and got.format,"KFX","the library's record replaced the source's")
+    Repo.findGroup=nil
+end)
+
 t.test("inside a drilled box set every book faces out; elsewhere the shelf's choice holds", function()
     -- The shelf's own choice comes from SpineShelf.faceOutFor (tested on its
     -- own); what is tested here is the box set's override.

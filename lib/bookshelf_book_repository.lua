@@ -6111,6 +6111,8 @@ local function hydrateSeriesShape(shape, filter, light_only)
         stack_author = (not light_only) and _modalAuthor(shown) or nil,
         latest       = shape.latest,
         latest_added = shape.latest_added or 0,
+        -- A nested parent's series (issue 638): opening it boxes them.
+        sub_series   = shape.sub_series,
     }
 end
 
@@ -6213,6 +6215,83 @@ end
 -- hide_single (#127) interaction: in the mixed "both" view a one-book series
 -- isn't noise, it's just a book -- so instead of being dropped it DEGRADES to
 -- a plain single. Elsewhere the drop behaviour is unchanged.
+-- Repo.nestedSeriesSplit(name) -> parent, child: a series named the way
+-- Calibre writes a series inside a series, "Realm of the Elderlings.Farseer"
+-- (issue 638), split at its first dot with no space either side and no
+-- digit after ("Mr. Monk", "Book 1.5" are names, not nesting). nil when the
+-- name is not one.
+function Repo.nestedSeriesSplit(name)
+    if type(name) ~= "string" then return nil end
+    local parent, child = name:match("^(.-%S)%.([^%s%d%.].*)$")
+    if not parent or #parent < 2 then return nil end
+    return parent, child
+end
+
+-- Repo._nestSeriesShapes(shapes): issue 638, with "Nested series" on. Every
+-- parent named by two or more series' dotted names (and by a series of its
+-- own name, if there is one) becomes a series of its own: their books, a
+-- sub-series at a time (the parent's own books first, then by the sub-series'
+-- names), each by its number. The series inside it are marked nested_in and
+-- left off the Series shelf (_seriesReadout), but stay in the shapes so a
+-- book's series still opens it. Two levels: "A.B.C" is B.C inside A.
+function Repo._nestSeriesShapes(shapes)
+    local parents, order, exact = {}, {}, {}
+    for _i, sh in ipairs(shapes) do
+        local name = sh.series_name or ""
+        local p, c = Repo.nestedSeriesSplit(name)
+        if p then
+            local k = p:lower()
+            local e = parents[k]
+            if not e then
+                e = { name = p, kids = {}, seen = {} }
+                parents[k] = e
+                order[#order + 1] = k
+            end
+            if not e.seen[c:lower()] then
+                e.seen[c:lower()] = true
+                e.kids[#e.kids + 1] = { child = c, shape = sh }
+            end
+        else
+            exact[name:lower()] = sh
+        end
+    end
+    for _i, k in ipairs(order) do
+        local e = parents[k]
+        local own = exact[k]
+        if #e.kids >= 2 then
+            table.sort(e.kids, function(a, b) return a.child:lower() < b.child:lower() end)
+            local members = {}
+            if own then members[1] = own end
+            for _j, kid in ipairs(e.kids) do members[#members + 1] = kid.shape end
+            local fps, meta, seen, subs = {}, {}, {}, {}
+            local latest, added = 0, 0
+            for _j, sh in ipairs(members) do
+                sh.nested_in = k
+                subs[#subs + 1] = sh.series_name
+                for m = 1, #(sh.filepaths or {}) do
+                    local fp = sh.filepaths[m]
+                    if not seen[fp] then
+                        seen[fp] = true
+                        fps[#fps + 1] = fp
+                        meta[#meta + 1] = sh.books_meta and sh.books_meta[m] or { filepath = fp }
+                    end
+                end
+                if (sh.latest or 0) > latest then latest = sh.latest end
+                if (sh.latest_added or 0) > added then added = sh.latest_added end
+            end
+            shapes[#shapes + 1] = {
+                series_name  = own and own.series_name or e.name,
+                sub_series   = subs,
+                filepaths    = fps,
+                books_meta   = meta,
+                latest       = latest,
+                latest_added = added,
+            }
+        end
+    end
+    return shapes
+end
+
 local function _seriesReadout(group_shapes, standalone_shapes, filter,
                               hide_single, sk, limit, offset, light_only)
     local mode = filter and filter.series_membership
@@ -6222,8 +6301,9 @@ local function _seriesReadout(group_shapes, standalone_shapes, filter,
     local sorted = {}
     if want_groups then
         for _i, s in ipairs(group_shapes or {}) do
-            -- Degraded 1-book stacks are re-added as singles below.
-            if not (degrade and s.filepaths and #s.filepaths == 1)
+            -- Degraded 1-book stacks are re-added as singles below. A series
+            -- inside a nested parent shows inside it only (issue 638).
+            if not s.nested_in and not (degrade and s.filepaths and #s.filepaths == 1)
                     and _shapeVisible(s, filter, hide_single) then
                 sorted[#sorted + 1] = s
             end
@@ -6240,7 +6320,7 @@ local function _seriesReadout(group_shapes, standalone_shapes, filter,
         for _i, std in ipairs(standalone_shapes or {}) do addSingle(std) end
         if degrade then
             for _i, s in ipairs(group_shapes or {}) do
-                if s.filepaths and #s.filepaths == 1 then
+                if s.filepaths and #s.filepaths == 1 and not s.nested_in then
                     local m = (s.books_meta and s.books_meta[1]) or {}
                     addSingle({
                         standalone  = true,
@@ -6539,6 +6619,8 @@ function Repo.getSeriesGroups(limit, offset, sort_priority_override, filter, opt
             latest_added = group.latest_added or 0,
         }
     end
+    -- Nested series (issue 638): parents made from Calibre's dotted names.
+    if BookshelfSettings.isTrue("nested_series") then Repo._nestSeriesShapes(shapes) end
     _series_cache[key] = { groups = shapes, standalones = standalones,
                            expires_at = now + SERIES_CACHE_TTL }
 
@@ -6730,7 +6812,8 @@ local function _hydrateGroupShape(shape, within_priority, filter, light_only)
     -- skip the within-group re-sort (it only decides WHICH book's cover
     -- shows) and the per-group buildBookMeta cover decode. The cover decode
     -- is what made a full-list group fetch (e.g. 292 authors) take ~7s.
-    if not light_only
+    -- A nested parent keeps its books a sub-series at a time (issue 638).
+    if not light_only and not shape.sub_series
             and within_priority and #within_priority > 0 and meta and #meta > 1 then
         local SortEngine = require("lib/bookshelf_sort_engine")
         local meta_copy = {}
@@ -6787,6 +6870,7 @@ local function _hydrateGroupShape(shape, within_priority, filter, light_only)
         latest       = shape.latest,
         latest_added = shape.latest_added,
         decade_year  = shape.decade_year,
+        sub_series   = shape.sub_series,
     }
 end
 

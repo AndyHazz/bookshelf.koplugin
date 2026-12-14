@@ -5075,6 +5075,32 @@ function Settings:_librarySubItems()
             end,
         },
         {
+            text = _("Nested series"),
+            help_text = _("Series named the way Calibre names a series inside a"
+                .. " series, such as \"Realm of the Elderlings.Farseer\", are"
+                .. " gathered under the series before the dot when two or more"
+                .. " share it. The Series tab shows that series, and opening it"
+                .. " shows a box for each series inside it. Off by default."),
+            checked_func = function()
+                return BookshelfSettings.isTrue("nested_series")
+            end,
+            keep_menu_open = true,
+            callback = function(touchmenu_instance)
+                BookshelfSettings.save("nested_series", not BookshelfSettings.isTrue("nested_series") or nil)
+                BookshelfSettings.flush()
+                -- The parents are made with the series' cached shapes.
+                local Repo = require("lib/bookshelf_book_repository")
+                if Repo.invalidateSeriesCache then Repo.invalidateSeriesCache() end
+                if touchmenu_instance and touchmenu_instance.updateItems then
+                    touchmenu_instance:updateItems()
+                end
+                if self._bw and self._bw._rebuild then
+                    self._bw:_rebuild()
+                    UIManager:setDirty(self._bw, "ui")
+                end
+            end,
+        },
+        {
             text_func = function()
                 local ImageSource = require("lib/bookshelf_image_source")
                 local p = ImageSource.getImageLibraryPath()

@@ -357,7 +357,7 @@ function Box:_initLabels(shape)
             self.name_lines[i] = fitName(line, shape.label_size, room, font)
         end
     else
-        self.name = fitName(entry.book.series_name or "", shape.label_size, room, font)
+        self.name = fitName(require("lib/bookshelf_series_boxes").shownName(entry.book), shape.label_size, room, font)
     end
 end
 
@@ -655,7 +655,7 @@ function Box:_initSpines()
     end)
     self.count = TextWidget:new{ text = self.count_text,
         face = countFace(math.max(8, math.floor(14 * scale / 100 + 0.5)), font), padding = 0 }
-    self.name = fitName(entry.book.series_name or "", shape.label_size,
+    self.name = fitName(require("lib/bookshelf_series_boxes").shownName(entry.book), shape.label_size,
         math.max(1, shape.w - 2 * shape.border - 2 * shape.pad), font)
 end
 

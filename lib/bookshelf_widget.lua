@@ -843,6 +843,11 @@ function BookshelfWidget:_serializeDrillPath()
                 local files = {}
                 for _, book in ipairs(e.payload.books or {}) do files[#files + 1] = book.filepath end
                 out[#out].series_box_files = files
+                -- A box inside a nested parent shows a short name (issue
+                -- 638); its series is found again by the whole one.
+                if e.payload.series_name ~= e.label then
+                    out[#out].series_box_name = e.payload.series_name
+                end
             end
         elseif e.kind == "opds_nav" then
             -- A drilled subcatalog, by identity: the pair that addresses its
@@ -1020,12 +1025,13 @@ function BookshelfWidget:_restoreDrillPath(saved)
                 or e.kind == "genre" or e.kind == "format"
                 or e.kind == "rating" or e.kind == "language"
                 or e.kind == "decade" then
-            local g = Repo.findGroup(e.kind, e.label, true)
+            local g = Repo.findGroup(e.kind, e.series_box_name or e.label, true)
             if e.kind == "series" and type(e.series_box_files) == "table" then
                 -- A box set: its own books, from the library's series or,
                 -- for a book only the shelf's source has, from the source.
-                g = require("lib/bookshelf_series_boxes").restore(g, e.series_box_files, e.label,
-                    Repo.lightMetaFor, self:_shelfSourceRecordFor())
+                g = require("lib/bookshelf_series_boxes").restore(g, e.series_box_files,
+                    e.series_box_name or e.label, Repo.lightMetaFor, self:_shelfSourceRecordFor())
+                if g and e.series_box_name then g.label, g.shown_name = e.label, e.label end
             end
             if g then
                 self._drilldown_path[#self._drilldown_path + 1] = {
@@ -4225,7 +4231,9 @@ function BookshelfWidget:_fetchChipItems(n, want_all)
         -- a tile, so the page counts tiles. Before the window is cut.
         local boxed = self:_coverSeriesBoxes()
         if boxed then
-            books = require("lib/bookshelf_series_boxes").prepare(books, Repo.lightMetaFor)
+            local SeriesBoxes = require("lib/bookshelf_series_boxes")
+            books = SeriesBoxes.prepare(books, Repo.lightMetaFor)
+            if tip.payload.sub_series then SeriesBoxes.nestedNames(books, tip.payload.series_name) end
         end
         return self:_seriesBoxPage(books, boxed, want_all, n)
     end
@@ -8939,6 +8947,12 @@ function BookshelfWidget:_seriesBoxesEnabled()
     local tab = require("lib/bookshelf_tab_model").getById(self.chip)
     local path = self._drilldown_path or {}
     local tip = path[#path]
+    -- A nested parent (issue 638) is a box per series inside it, boxes on
+    -- or not.
+    if tip and tip.kind == "series" and tip.payload and tip.payload.sub_series
+            and not tip.whole then
+        return tab and self:_isSpineMode() and not self:_opdsEffectiveTab() and true or false
+    end
     -- Any stored value is on: true, or the "slipcase" / "covers" a test
     -- build stored while it had two styles.
     return tab and tab.series_boxes and self:_isSpineMode()
@@ -8971,9 +8985,14 @@ function BookshelfWidget:_coverSeriesBoxes()
     if self:_isSpineMode() then return false end
     local TabModel = require("lib/bookshelf_tab_model")
     local tab = TabModel.getById(self.chip)
-    if not (tab and tab.series_boxes) or self:_opdsEffectiveTab() then return false end
     local path = self._drilldown_path or {}
     local tip = path[#path]
+    -- A nested parent (issue 638): a tile per series inside it, boxes on or not.
+    if tab and tip and tip.kind == "series" and tip.payload and tip.payload.sub_series
+            and not tip.whole then
+        return not self:_opdsEffectiveTab()
+    end
+    if not (tab and tab.series_boxes) or self:_opdsEffectiveTab() then return false end
     if not tip then
         -- The top level: when it is a shelf of books, which _fetchChipItems
         -- finds from the list. Not one series' shelf (it is the series), not
@@ -8992,7 +9011,14 @@ function BookshelfWidget:_prepareSpineItems(items, total)
     -- itself, never once the reader opens one of its folders (a MangaDex
     -- title), where the source's order stands (issue 640).
     local top = #(self._drilldown_path or {}) == 0
-    return require("lib/bookshelf_series_boxes").prepare(items, Repo.lightMetaFor, { box_paged = top })
+    local SeriesBoxes = require("lib/bookshelf_series_boxes")
+    local out = SeriesBoxes.prepare(items, Repo.lightMetaFor, { box_paged = top })
+    local path = self._drilldown_path or {}
+    local tip = path[#path]
+    if tip and tip.payload and tip.payload.sub_series then
+        SeriesBoxes.nestedNames(out, tip.payload.series_name)
+    end
+    return out
 end
 
 -- _spineCachedFetch(n) — spine mode's page-turn fetch. The grid refetches
@@ -22750,6 +22776,8 @@ function BookshelfWidget:_applyWithinGroupSort(group)
     -- (Boxes.box), as its spines show them: the shelf's later sort levels
     -- reorder an ordinary series stack, not a box.
     if group._series_box then return end
+    -- A nested parent keeps its books a sub-series at a time (issue 638).
+    if group.sub_series then return end
     local TabModel = require("lib/bookshelf_tab_model")
     local tab = TabModel.getById(self.chip)
     local sp  = tab and tab.sort_priority
@@ -22879,7 +22907,8 @@ function BookshelfWidget:_expandSeries(series, whole)
     self:_drillInto{
         kind    = series.kind or "series",
         whole   = whole or nil,
-        label   = series.series_name,
+        -- A box inside a nested parent goes by its own part (issue 638).
+        label   = series.shown_name or series.series_name,
         payload = series,
     }
 end

@@ -38,6 +38,30 @@ local function name(book)
     return type(value) == "string" and value:match("%S") and value or nil
 end
 
+-- shownName(book) -> the name a box shows: its series', or for a series
+-- inside a nested parent its own part of it (nestedNames).
+function M.shownName(book)
+    return (book and (book.shown_name or book.series_name)) or ""
+end
+
+-- nestedNames(items, parent) -> items: inside a nested parent (issue 638) a
+-- box of one of its series, "Realm of the Elderlings.Farseer", shows just
+-- "Farseer". Its series_name stays whole: looks, restores and the series'
+-- own pages go by it.
+function M.nestedNames(items, parent)
+    if type(parent) ~= "string" or parent == "" then return items end
+    local prefix = (parent .. "."):lower()
+    for _, item in ipairs(items or {}) do
+        local sname = M.isBox(item) and item.series_name
+        if type(sname) == "string" and sname:lower():sub(1, #prefix) == prefix then
+            local short = sname:sub(#prefix + 1)
+            item.shown_name, item.label, item.name = short, short, short
+            item.title, item.display_title = short, short
+        end
+    end
+    return items
+end
+
 function M.isBox(item)
     return type(item) == "table" and item._series_box == true
 end
@@ -388,7 +412,7 @@ function M.slipcaseGeometry(book, base, opts, style)
     local name_lines
     if M.SLIPCASE_NAME_FIT then
         pcall(function()
-            local fit = nameFit(book.series_name or "", label_size)
+            local fit = nameFit(M.shownName(book), label_size)
             local frame = 2 * border + 2 * pad
             local one = fit.one + frame
             if one <= base_w then return end

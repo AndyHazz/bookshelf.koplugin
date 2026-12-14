@@ -517,17 +517,14 @@ local function _resolveTextMeta(filepath, cb, info, cp)
     return out
 end
 
--- Write an edit of the embedded genres to KOReader's custom Keywords override
--- (the same field Show info edits), shared both ways. `genres` is the full
--- replacement list; an empty list clears the keywords (shows as no genres).
+-- Repo._setCustomProp(filepath, key, value, reason): one field of KOReader's
+-- custom metadata (the overrides Book information edits), shared both ways.
 -- Creates the custom-metadata file with a copy of the original doc_props (as
 -- KOReader expects) when none exists, flushes it, and broadcasts so KOReader's
--- own book-info UIs refresh. Invalidates the book cache so genres re-resolve.
-function Repo.setEmbeddedGenres(filepath, genres)
-    if not filepath then return end
+-- own book-info UIs refresh. Invalidates the book cache so the field
+-- re-resolves.
+function Repo._setCustomProp(filepath, key, value, reason)
     local DocSettings = require("docsettings")
-    local keywords = (type(genres) == "table" and #genres > 0)
-        and table.concat(genres, ", ") or ""
     local cmf = DocSettings:findCustomMetadataFile(filepath)
     local cds
     if cmf then
@@ -553,23 +550,54 @@ function Repo.setEmbeddedGenres(filepath, genres)
         cds:saveSetting("doc_props", props or {})  -- originals, for restore/“customized”
     end
     local custom_props = cds:readSetting("custom_props", {})
-    custom_props.keywords = keywords
+    custom_props[key] = value
     cds:flushCustomMetadata(filepath)
-    -- The file's effective keywords changed: drop the grouping caches AND the
-    -- light-meta records (invalidateBookCache keeps the latter warm) so genres
-    -- re-resolve from the new override on the next read.
-    Repo.invalidateBookCache("embedded-genres")
+    -- The file's effective metadata changed: drop the grouping caches AND the
+    -- light-meta records (invalidateBookCache keeps the latter warm) so the
+    -- field re-resolves from the new override on the next read.
+    Repo.invalidateBookCache(reason)
     Repo.invalidateLightMeta()
     local ok_ev, Event = pcall(require, "ui/event")
     local ok_um, UIManager = pcall(require, "ui/uimanager")
     if ok_ev and ok_um then
         -- InvalidateMetadataCache deletes BIM's cached row so its next
-        -- getDocProps re-extracts and overlays the new keywords; without it
-        -- KOReader's Show-info keeps showing the pre-edit keywords (it reads
+        -- getDocProps re-extracts and overlays the new field; without it
+        -- KOReader's Show-info keeps showing the pre-edit value (it reads
         -- the stale cached row). BookMetadataChanged then refreshes the UIs.
         UIManager:broadcastEvent(Event:new("InvalidateMetadataCache", filepath))
         UIManager:broadcastEvent(Event:new("BookMetadataChanged", { filepath = filepath }))
     end
+end
+
+-- Write an edit of the embedded genres to KOReader's custom Keywords override
+-- (the same field Show info edits). `genres` is the full replacement list; an
+-- empty list clears the keywords (shows as no genres).
+function Repo.setEmbeddedGenres(filepath, genres)
+    if not filepath then return end
+    local keywords = (type(genres) == "table" and #genres > 0)
+        and table.concat(genres, ", ") or ""
+    Repo._setCustomProp(filepath, "keywords", keywords, "embedded-genres")
+end
+
+-- Issue 623: a description found online, written as KOReader's custom
+-- description (the field Book information > Description edits), so it shows
+-- everywhere, KOReader's own screens included, and outlives Bookshelf. It
+-- wins over the book's own (see `description` in the record build).
+function Repo.setDescription(filepath, text)
+    if not filepath or type(text) ~= "string" or text == "" then return end
+    Repo._setCustomProp(filepath, "description", text, "online-description")
+end
+
+-- customDescription(filepath) -> the description set in Book information (or
+-- by setDescription), or nil.
+function Repo.customDescription(filepath)
+    if not filepath then return nil end
+    local DocSettings = require("docsettings")
+    local cmf = DocSettings:findCustomMetadataFile(filepath)
+    if not cmf then return nil end
+    local cp = DocSettings.openSettingsFile(cmf):readSetting("custom_props")
+    local d = type(cp) == "table" and cp.description or nil
+    return (type(d) == "string" and d ~= "") and d or nil
 end
 
 -- Supported e-book extensions (used in getCurrent and walkBooks via

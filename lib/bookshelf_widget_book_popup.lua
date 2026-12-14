@@ -1567,10 +1567,8 @@ end
 -- + on_tab_close) for a book's description(s), or nil when the book has no
 -- usable description. Shared by _showFullDescription and the combined
 -- book-detail popup (_showBookDetail).
-function BookshelfWidget:_descriptionArgs(book)
-    if not book then return nil end
-    local Tokens = require("lib/bookshelf_tokens")
-    -- Render a raw description (either source) to HTML. Two shapes:
+-- _descriptionHtml(raw) -> a raw description (any source) rendered to HTML,
+-- or nil when there is nothing in it. Two shapes:
     --   * EPUB / Calibre blurbs are HTML (<p>, <b>, <br>, …) -> keep the markup
     --     via the shared sanitiser (whitelisted tags, attributes stripped).
     --   * Hardcover blurbs are PLAIN TEXT with \n\n paragraph breaks and no
@@ -1579,19 +1577,24 @@ function BookshelfWidget:_descriptionArgs(book)
     -- A real tag is "<" immediately followed by an (optional "/" then a) letter
     -- -- e.g. <p> or </p>. This deliberately does NOT match prose like "x < y"
     -- (space after "<"), so plain-text blurbs with a stray angle bracket still
-    -- take the plain-text path.
-    local function toHtml(raw)
-        if type(raw) ~= "string" or raw == "" then return nil end
-        local html
-        if raw:find("</?%a") then html = Tokens.sanitiseReviewHtml(raw) end
-        if not html or html:gsub("%s+", "") == "" then
-            local text = Tokens.cleanDescription(raw) or ""
-            if text == "" then return nil end
-            local esc = text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
-            html = "<p>" .. (esc:gsub("\n\n+", "</p><p>"):gsub("\n", "<br>")) .. "</p>"
-        end
-        return html
+-- take the plain-text path.
+function BookshelfWidget._descriptionHtml(raw)
+    if type(raw) ~= "string" or raw == "" then return nil end
+    local Tokens = require("lib/bookshelf_tokens")
+    local html
+    if raw:find("</?%a") then html = Tokens.sanitiseReviewHtml(raw) end
+    if not html or html:gsub("%s+", "") == "" then
+        local text = Tokens.cleanDescription(raw) or ""
+        if text == "" then return nil end
+        local esc = text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")
+        html = "<p>" .. (esc:gsub("\n\n+", "</p><p>"):gsub("\n", "<br>")) .. "</p>"
     end
+    return html
+end
+
+function BookshelfWidget:_descriptionArgs(book)
+    if not book then return nil end
+    local toHtml = BookshelfWidget._descriptionHtml
 
     -- The book's OWN (embedded / Calibre) description and Hardcover's. enrichBook
     -- stashes file_description (the original, even when Hardcover's is the one
@@ -1643,6 +1646,170 @@ function BookshelfWidget:_descriptionArgs(book)
         if hc_html and not file_html then args.subtitle = _("(from Hardcover)") end
     end
     return args
+end
+
+-- _descriptionTab(book, getModal) -> tab, empty: the book-detail popup's
+-- Description tab for a local book. Its sources are the book's own
+-- description and Hardcover's (as _descriptionArgs gives them), and, after a
+-- search, "Online": what Apple Books and Google Books have for it (issue
+-- 623), one at a time with arrows, kept only by Use this -- closing on one
+-- keeps nothing. Use this writes it as the book's description in KOReader's
+-- own metadata (Repo.setDescription). empty: the book has no description of
+-- its own or from Hardcover.
+-- _sameTitle(found, own) -> true when an online result's title names the
+-- book: the same letters and digits, case and punctuation aside, one the
+-- start of the other ("The Traveler: A Novel" for "The Traveler").
+function BookshelfWidget._sameTitle(found, own)
+    local function squash(s) return (tostring(s or ""):lower():gsub("[%W_]", "")) end
+    local a, b = squash(found), squash(own)
+    if a == "" or b == "" then return false end
+    return a:sub(1, #b) == b or b:sub(1, #a) == a
+end
+
+function BookshelfWidget:_descriptionTab(book, getModal)
+    local bw = self
+    local toHtml = BookshelfWidget._descriptionHtml
+    local online, at = nil, 1   -- the search's results, the one on show
+    local tab = { id = "description", label = _("Description") }
+    local close_cb             -- _descriptionArgs' on_tab_close (1 own, 2 Hardcover)
+    local empty = false
+
+    local function esc(s)
+        return (tostring(s):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
+    end
+    -- The result's own title and author over it only when it names another
+    -- book (a search on a title can find a different one, maintainer): for
+    -- this book they said what the menu says already.
+    local function onlineHtml(r)
+        local body = toHtml(r.text) or ""
+        if BookshelfWidget._sameTitle(r.title, book.title) then return body end
+        local from = r.title and (r.author and T(_("%1: %2, %3"), r.source_label, r.title, r.author)
+            or T(_("%1: %2"), r.source_label, r.title)) or r.source_label
+        return "<p><i>" .. esc(from) .. "</i></p>" .. body
+    end
+    -- (Re)build the sources from the book as it now is, the online one last.
+    local function build(want)
+        local a = bw:_descriptionArgs(book) or {}
+        local list = {}
+        close_cb = a.on_tab_close
+        if a.tabs then
+            list[1] = { kind = "file", label = a.tabs[1].label, html = a.tabs[1].html }
+            list[2] = { kind = "hardcover", label = a.tabs[2].label, html = a.tabs[2].html }
+        elseif a.html_body then
+            local hc = a.subtitle ~= nil
+            list[1] = { kind = hc and "hardcover" or "file",
+                label = hc and _("Hardcover") or _("Embedded"), html = a.html_body }
+        else
+            empty = true
+            list[1] = { kind = "none", label = _("Embedded"), html = "<p><i>"
+                .. esc(_("This book has no description. Search online to find one."))
+                .. "</i></p>" }
+        end
+        local active = a.active_tab or 1
+        if online and online[at] then
+            list[#list + 1] = { kind = "online", html = onlineHtml(online[at]),
+                label = #online > 1 and T(_("Online %1/%2"), at, #online) or _("Online") }
+            if want == "online" then active = #list end
+        end
+        tab.sources = list
+        tab._active_source = active
+        tab.active_source = active
+    end
+    build()
+
+    local function refresh(want)
+        local keep = tab.sources[tab._active_source or 1]
+        build(want or (keep and keep.kind))
+        if not want and keep then
+            for i, src in ipairs(tab.sources) do
+                if src.kind == keep.kind then tab._active_source = i end
+            end
+        end
+        local m = getModal()
+        if m and m.refreshSources then m:refreshSources() end
+    end
+
+    local function search()
+        local CoverFetch = require("lib/bookshelf_cover_fetch")
+        CoverFetch.runWhenOnline(function()
+            local function run()
+                local found = require("lib/bookshelf_description_sources").searchOnline(book)
+                if #found == 0 then
+                    bw:_hardcoverToast(_("No descriptions found"))
+                    return
+                end
+                online, at = found, 1
+                refresh("online")
+            end
+            local ok_t, Trapper = pcall(require, "ui/trapper")
+            if ok_t and Trapper and Trapper.wrap then Trapper:wrap(run) else run() end
+        end, function(err)
+            bw:_hardcoverToast(_("Description search failed"))
+            logger.warn("[bookshelf description] online search error", tostring(err))
+        end)
+    end
+
+    local function use()
+        local r = online and online[at]
+        if not r then return end
+        local function apply()
+            Repo.setDescription(book.filepath, r.text)
+            -- The book's own description now; Hardcover's stands down.
+            if book.hardcover_description then
+                local ok_hc, Hardcover = pcall(require, "lib/bookshelf_hardcover")
+                if ok_hc and Hardcover and Hardcover.setUseDescription then
+                    Hardcover.setUseDescription(book.filepath, false)
+                end
+            end
+            book.description = r.text
+            book.file_description = r.text
+            book.hardcover_description = nil
+            online, at = nil, 1
+            refresh("file")
+            bw:_refreshHardcoverEnrichmentView("online-description", book.filepath)
+            bw:_hardcoverToast(_("Description saved"))
+        end
+        if Repo.customDescription(book.filepath) then
+            UIManager:show(require("ui/widget/confirmbox"):new{
+                text = _("Replace the description set for this book in Book information?"),
+                ok_text = _("Replace"),
+                ok_callback = apply,
+            })
+        else
+            apply()
+        end
+    end
+
+    tab.header_buttons = function(m, t)
+        local fs = (m and m.font_size) or 18
+        local src = t.sources[t._active_source or 1]
+        if not (src and src.kind == "online") then
+            return { PopupKit.headerButton{ text = _("Search online\xE2\x80\xA6"),
+                icon = "\xEE\xB8\x8D", font_size = fs, -- search-web
+                on_tap = search } }
+        end
+        local btns = {}
+        if #online > 1 then
+            btns[#btns + 1] = PopupKit.iconButton{ icon = "\xEE\xA1\x80", font_size = fs, -- chevron-left
+                enabled = at > 1,
+                on_tap = function() if at > 1 then at = at - 1; refresh("online") end end }
+            btns[#btns + 1] = PopupKit.iconButton{ icon = "\xEE\xA1\x81", font_size = fs, -- chevron-right
+                enabled = at < #online,
+                on_tap = function() if at < #online then at = at + 1; refresh("online") end end }
+        end
+        btns[#btns + 1] = PopupKit.headerButton{ text = _("Use this"), font_size = fs, on_tap = use }
+        return btns
+    end
+
+    -- On close, the own / Hardcover choice is adopted as before; an online
+    -- result on show is not (only Use this keeps one).
+    tab.on_source_close = function(idx)
+        local src = tab.sources[idx]
+        if close_cb and src and (src.kind == "file" or src.kind == "hardcover") then
+            close_cb(src.kind == "hardcover" and 2 or 1)
+        end
+    end
+    return tab, empty
 end
 
 -- Tapping the description opens the unified book-detail popup (pills always on
@@ -4544,7 +4711,15 @@ function BookshelfWidget:_showBookDetail(book, opts)
     -- tab strip short. The chosen source persists on close (on_source_close).
     local desc_args = remote and { html_body = self._sourceDetailHtml(remote) }
         or self:_descriptionArgs(book) or {}
-    if desc_args.tabs then
+    local desc_empty = false
+    if not remote and book.filepath then
+        -- A local book's tab is always there, with Search online (issue 623):
+        -- a book with no description is the one most in want of it.
+        local dtab
+        dtab, desc_empty = self:_descriptionTab(book, function() return modal end)
+        desc_idx = #tabs + 1
+        tabs[desc_idx] = dtab
+    elseif desc_args.tabs then
         desc_idx = #tabs + 1
         tabs[desc_idx] = {
             id = "description", label = _("Description"),
@@ -4756,7 +4931,7 @@ function BookshelfWidget:_showBookDetail(book, opts)
         active_tab = cover_idx
     elseif opts.active == "highlights" and highlights_idx then
         active_tab = highlights_idx
-    elseif desc_idx then
+    elseif desc_idx and not desc_empty then
         active_tab = desc_idx  -- the chip bar defaults to the hero's source
     else
         active_tab = edit_idx or 1

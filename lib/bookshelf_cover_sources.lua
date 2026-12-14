@@ -54,6 +54,12 @@ local function _isbn(book)
     return nil
 end
 
+-- The description search (lib/bookshelf_description_sources) asks the same
+-- sources by the same keys.
+CoverSources.queryOf = _query
+CoverSources.isbnOf = _isbn
+CoverSources.enc = _enc
+
 -- Full-content MD5 of a file, for byte-identical dedup. Lazy-required + pcall'd
 -- so the standalone tests (no ffi/sha2) fall back to the size heuristic.
 local _md5

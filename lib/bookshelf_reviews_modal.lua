@@ -880,8 +880,8 @@ function ReviewsModal:_activeBody()
         local focus = (type(w) == "table") and (w.focus_tables or w.focus_table) or nil
         return w, true, focus
     end
-    if tab and tab.sources and #tab.sources > 1 then
-        -- Multi-source body: a chip bar above its own HTML scroller (built fresh
+    if tab and tab.sources and (#tab.sources > 1 or tab.header_buttons) then
+        -- Multi-source body (or one source with buttons of its own): a chip bar above its own HTML scroller (built fresh
         -- here so a chip switch / font change rebuilds it). Treated like an HTML
         -- tab for cropping (the scroller manages its own painting).
         local body = self:_buildSourcedBody(tab, self.width, self._body_h)
@@ -903,6 +903,14 @@ end
 -- switches it and reassembles. Left-inset to align with the body text.
 function ReviewsModal:_buildSourceChips(tab)
     local PopupKit = require("lib/bookshelf_popup_kit")
+    -- tab.header_buttons(modal, tab) -> the tab's own actions at the strip's
+    -- right end (the Description tab's Search online, issue 623). Called on
+    -- every build, so they follow the active source.
+    local buttons = tab.header_buttons and tab.header_buttons(self, tab) or nil
+    if #tab.sources < 2 then
+        -- One source: nothing to switch, the buttons alone.
+        return PopupKit.headerRow{ width = self.width, inset = self._side_pad, buttons = buttons }
+    end
     local items = {}
     for i, src in ipairs(tab.sources) do
         items[i] = { key = i, label = src.label or tostring(i) }
@@ -924,12 +932,28 @@ function ReviewsModal:_buildSourceChips(tab)
     }
     -- On the tab's controls strip; .seg lets a tab with its own button (My
     -- review's Edit, Hardcover's Refresh) build one strip holding both.
-    local strip = PopupKit.headerRow{ width = self.width, inset = self._side_pad, left = seg }
+    local strip = PopupKit.headerRow{ width = self.width, inset = self._side_pad, left = seg,
+        buttons = buttons }
     strip.seg = seg
     -- Its cells, for the keys (the body's focus row): left out, Embedded /
     -- Hardcover could not be reached by key (maintainer, desktop).
     strip.seg_rows = seg_rows
     return strip
+end
+
+-- refreshSources(): a sourced tab's sources (or its buttons) changed -- the
+-- Description tab's online results came in or stepped on: drop the rendered
+-- bodies and rebuild the active tab.
+function ReviewsModal:refreshSources()
+    if self._dismissed then return end
+    -- The body on show is one of the cached ones: freed with them here, so
+    -- _assemble must not free it again.
+    local cur = self._tab_body
+    local cached = cur and cur ~= self.scroll_html and self:_isRetainedBody(cur)
+    self:_freeSourcedCache()
+    if cached then self._tab_body = nil end
+    self:_assemble()
+    UIManager:setDirty(self, function() return "ui", self.frame.dimen end)
 end
 
 -- Free every cached sourced-description body (their MuPDF docs + bbs).

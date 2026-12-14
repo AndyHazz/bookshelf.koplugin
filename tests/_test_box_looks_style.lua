@@ -13,9 +13,6 @@ package.loaded["lib/bookshelf_book_facts_db"] = package.loaded["lib/bookshelf_bo
 local SS = require("lib/bookshelf_spine_shelf")
 local Shelf = F.configure(SS)
 local Boxes = require("lib/bookshelf_series_boxes")
--- Lay flat boxes are off in the release (FLAT_BOXES); these test them
--- as they will be when they come back.
-Boxes.FLAT_BOXES = true
 local FlatStack = require("lib/bookshelf_flat_stack")
 
 local function looks(t_)
@@ -63,17 +60,6 @@ local function shelfItems()
     return { book("s1"), saga("A"), saga("B"), book("s2"), saga("C") }
 end
 
-t.test("while Lay flat is off, a flat box (the shelf's or its own) has a cover", function()
-    Boxes.FLAT_BOXES = false
-    local a = saga("A")
-    looks(nil)
-    eq(Boxes.styleFor(a, { series_box_style = "flat" }), "cover")
-    looks({ A = { style = "flat" } })
-    eq(Boxes.styleFor(a, { series_box_style = "spines" }), "cover")
-    looks(nil)
-    Boxes.FLAT_BOXES = true
-end)
-
 t.test("styleFor resolves the series' own style, else the shelf's", function()
     looks(nil)
     local a = saga("A")
@@ -102,6 +88,8 @@ t.test("no override plans exactly as today", function()
         -- And each entry is the shelf's style, as geometry gave it before.
         looks(nil)
         local want = extra.series_box_style or "slipcase"
+        -- A Lay flat shelf stands its series as stacks: no box entries.
+        if want == "flat" then eq(next(boxEntries(plan(shelfItems(), extra))), nil) end
         for _, e in pairs(boxEntries(plan(shelfItems(), extra))) do
             eq(e.series_box.style, want)
             eq(e.series_box.plain, (want == "slipcase" and extra.series_box_plain) or nil)
@@ -112,9 +100,14 @@ end)
 
 t.test("override wins over shelf", function()
     looks({ A = { style = "flat" } })
-    local b = boxEntries(plan(shelfItems()))
-    eq(b.A.series_box.style, "flat")
-    eq(b.A.w, b.A.series_box.w); eq(b.A.h, b.A.series_box.h)
+    local p = plan(shelfItems())
+    local b = boxEntries(p)
+    eq(b.A, nil, "laid flat, A is no box")
+    local stacked
+    for _, e in ipairs(p.entries) do
+        if e.stack and e.item and e.item.series_name == "A" then stacked = e end
+    end
+    assert(stacked, "A stands as a stack")
     eq(b.B.series_box.style, "slipcase")
     eq(b.B.series_box.plain, nil)
     looks(nil)
@@ -139,15 +132,11 @@ t.test("mixed styles on one row", function()
     local items = { saga("A"), saga("B"), saga("C") }
     local p = plan(items)
     eq(#p.rows, 1)
-    eq(p.rows[1].first, 1); eq(p.rows[1].last, 3)
     local b = boxEntries(p)
-    eq(b.A.series_box.style, "flat")
+    eq(b.A, nil, "A laid flat is a stack, not a box")
     eq(b.B.series_box.style, "spines")
     eq(b.C.series_box.style, "slipcase")
-    -- Each casts the shadow of its own shape.
-    local fc = Boxes.shadowColumns(b.A.series_box, 0, 0)
-    local want = FlatStack.shadowColumns(b.A.series_box.stack, 0, b.A.series_box.band_h)
-    eq(#fc, #want)
+    -- Each box casts the shadow of its own shape.
     eq(#Boxes.shadowColumns(b.B.series_box, 0, 0), 1)
     eq(#Boxes.shadowColumns(b.C.series_box, 0, 0), 3)
     -- The row draws each with its own widget and builds every shadow.
@@ -189,9 +178,9 @@ t.test("mixed styles on one row", function()
     Flat.new, BoxW.new, Boxes.shadowColumns = flat_new, box_new, real_cols
     package.loaded["lib/bookshelf_spine_widget"] = had_sw
     assert(ok, err)
-    eq(by.A, "flat"); eq(by.B, "spines"); eq(by.C, "slipcase")
+    eq(by.A, nil); eq(by.B, "spines"); eq(by.C, "slipcase")
     table.sort(shadowed)
-    eq(table.concat(shadowed, ","), "flat,slipcase,spines")
+    eq(table.concat(shadowed, ","), "slipcase,spines")
     looks(nil)
 end)
 
@@ -202,9 +191,8 @@ t.test("own stack", function()
         flat = { ["/l1"] = true, ["/l2"] = true, ["/l3"] = true } } })
     eq(#p.entries, 3)
     eq(#p.entries[1].stack.books, 2)
-    eq(p.entries[2].series_box.style, "flat")
-    eq(p.entries[2].stack, nil, "the box never joins the loose pile")
-    eq(#p.entries[2].series_box.stack.books, 4)
+    eq(p.entries[2].item.series_name, "A")
+    eq(#p.entries[2].stack.books, 4, "the series piles on its own, never with the loose books")
     eq(#p.entries[3].stack.books, 1)
     looks(nil)
 end)

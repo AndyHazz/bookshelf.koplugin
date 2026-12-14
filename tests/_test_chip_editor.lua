@@ -947,21 +947,7 @@ t.test("shelf style: series boxes can be Spines, stored as its own value", funct
     eq(draft.series_boxes, true)
 end)
 
--- Lay flat boxes are off for now (lib/bookshelf_series_boxes FLAT_BOXES):
--- not offered, and a shelf already set to it shows as Cover.
-t.test("editor_hides_lay_flat_while_off", function()
-    local draft = { view_mode = "spines", series_boxes = "flat" }
-    local row = openStyle(draft, nil, "Spines").find("Series boxes")
-    for _i, it in ipairs(row.items) do
-        assert(it.key ~= "flat", "Lay flat offered while off")
-    end
-    eq(row.active, "cover")
-end)
-
 t.test("editor_offers_lay_flat", function()
-    local Boxes = require("lib/bookshelf_series_boxes")
-    local was = Boxes.FLAT_BOXES
-    Boxes.FLAT_BOXES = true
     local draft = { view_mode = "spines" }
     local p = openStyle(draft, nil, "Spines")
     local row = p.find("Series boxes")
@@ -973,7 +959,6 @@ t.test("editor_offers_lay_flat", function()
     eq(openStyle(draft, nil, "Spines").find("Series boxes").active, "flat")
     p.find("Series boxes").on_pick("spines")
     eq(draft.series_boxes, "spines")
-    Boxes.FLAT_BOXES = was
 end)
 
 t.test("shelf style: Book sizes stores only Equal height and Same", function()

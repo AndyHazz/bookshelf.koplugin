@@ -53,7 +53,7 @@ local function widget(raw)
         _shelfSourceRecordFor=function() return nil end,
     }
     for _,name in ipairs({"_seriesBoxesEnabled","_coverSeriesBoxes","_prepareSpineItems","_spineCachedFetch",
-        "_spineItemsSig","_spineUpdateBookCounts","_serializeDrillPath","_restoreDrillPath",
+        "_spineItemsSig","_spineUpdateBookCounts","_seriesBoxStyle","_serializeDrillPath","_restoreDrillPath",
         "_drillInto","_drillBackTo","_expandSeries","_applyWithinGroupSort","_jumpToLetterPrefix"}) do
         w[name]=method(name,env)
     end

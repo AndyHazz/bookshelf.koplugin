@@ -204,11 +204,4 @@ t.test("auto ink judges the surface the name sits on", function()
     looks(nil)
 end)
 
-t.test("the flat band paints in the series' color", function()
-    local src = F.source("lib/bookshelf_flat_stack_widget.lua")
-    assert(src:find("Boxes%.lookColors%(") or src:find("lookColors%("),
-        "flat band uses lookColors")
-    assert(not src:find("SpineShelf%.boardColor%(self%._band_look"), "band no longer hard-wires boardColor")
-end)
-
 t.done()

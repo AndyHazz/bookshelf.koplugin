@@ -13,15 +13,18 @@ function FlatStack.limit(row_h)
     return SpineLayout.spineHeight(row_h, SpineLayout.DEFAULT_ASPECT)
 end
 
--- stackLimit(row_h) -> px: the tallest a loose stack of laid-flat books may
--- pile on a row: the row's whole height. A stack never lifts when one of
--- its books is picked, so it needs none of the strip above the row that a
--- lifted spine rises into, and it may stand as tall as the tallest spine
--- (and a little over), not only as a spine of the default shape. A series
--- box keeps limit(): its books are a box's, sized as one.
-function FlatStack.stackLimit(row_h)
+-- stackLimit(row_h, room) -> px: the tallest a loose stack of laid-flat
+-- books may pile on a row. A stack never lifts when one of its books is
+-- picked, so it may stand as tall as the tallest spine (and a little over),
+-- not only as a spine of the default shape: up to the row's height, and no
+-- higher than room (px, optional: the clear height above the books' feet,
+-- SpineShelf.stackHeadroom), so its top stays under the shelf above.
+function FlatStack.stackLimit(row_h, room)
     row_h = math.floor(tonumber(row_h) or 0)
-    return (row_h > 0) and row_h or 1
+    local lim = row_h
+    room = tonumber(room)
+    if room and room < lim then lim = math.floor(room) end
+    return (lim > 0) and lim or 1
 end
 
 -- faceOf(e) -> px: the top face a book shows lying on top of a stack, its
@@ -36,8 +39,7 @@ end
 -- as its length (L = e.h) and its standing width as its thickness (t =
 -- e.w); the top book's cover, seen from above, is its cover width (D)
 -- foreshortened by the camera. The height is the highest face's far edge:
--- a lower book's face can rise past the top one's (FlatStack.peak). A flat
--- box set's members pile through here too (series_boxes.flatGeometry).
+-- a lower book's face can rise past the top one's (FlatStack.peak).
 function FlatStack.shape(run)
     local lengths, thick, depths, face_hs = {}, {}, {}, {}
     local w, sum_t, h = 0, 0, 0
@@ -60,8 +62,8 @@ end
 
 -- peak(h, sum_t, e) -> px: a stack's height (h, the highest face's far edge
 -- so far, 0 for none) once e lies on books sum_t thick: e's own top plus its
--- face, if that is higher. What shape gives and what fold and a flat box's
--- cap hold under the limit.
+-- face, if that is higher. What shape gives and what fold holds under the
+-- limit.
 function FlatStack.peak(h, sum_t, e)
     return math.max(h or 0, sum_t + e.w + FlatStack.faceOf(e))
 end
@@ -828,8 +830,8 @@ end
 -- (its index, bottom first): steps under different books stay apart even
 -- at one height, so a turned book moves only its own (the stack widget's
 -- _syncRecess). The columns do not overlap and span the stack's width.
--- foot_h (px, optional): a band the books stand on, as wide as the stack (a
--- flat box set's name band), counted into every column.
+-- foot_h (px, optional): a band the books stand on, as wide as the stack,
+-- counted into every column (nil: none).
 -- without (optional): a book left out (a turned one, which casts nothing),
 -- the others where they lie: no column where none of them is, and where the
 -- lowest of them lies over it, foot is how far over the stack's foot the
@@ -956,11 +958,22 @@ function FlatStack.pockets(stack, w, drawn, spans, cols, cols_x0)
 end
 
 -- entryBooks(en) -> n: how many books a plan entry stands for on the page
--- counter: a loose stack's books, else one (a box set counts once, as
+-- counter: a loose stack's books, else one (a series box counts once, as
 -- BookshelfWidget:_spineUpdateBookCounts counts it).
 function FlatStack.entryBooks(en)
     local st = en and en.stack
     return (st and st.books and #st.books > 0) and #st.books or 1
+end
+
+-- booksIn(entries, n) -> how many books the first n plan entries stand for: a
+-- page that starts n spines into a series has that many of its books behind
+-- it, and a spine there may be a whole stack.
+function FlatStack.booksIn(entries, n)
+    local books = 0
+    for i = 1, math.min(tonumber(n) or 0, #entries) do
+        books = books + FlatStack.entryBooks(entries[i])
+    end
+    return books
 end
 
 -- entryRecords(en) -> { book ... }: the book records a plan entry shows, a

@@ -9,9 +9,6 @@ Store.flushPending = function() F.flushes = F.flushes + 1 end
 local Shelf = F.configure(require("lib/bookshelf_spine_shelf"))
 local BoxLooks = require("lib/bookshelf_box_looks")
 local Boxes = require("lib/bookshelf_series_boxes")
--- Lay flat boxes are off in the release (FLAT_BOXES); these test them
--- as they will be when they come back.
-Boxes.FLAT_BOXES = true
 
 local function groupMenu(opts)
     local src = F.source("lib/bookshelf_widget.lua")

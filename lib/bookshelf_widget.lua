@@ -2379,9 +2379,14 @@ function BookshelfWidget:_rebuild()
             require("lib/bookshelf_spine_shelf").badgeOverlay(
                 function() return bw._spine_badges end, self.width, self.height,
                 -- A sub-shelf's run badge opens that shelf; a long-press
-                -- edits it.
+                -- edits it. A series laid flat: its badge opens the series,
+                -- a long-press its menu, as a box's front does.
                 function(id) bw:_enterSubShelf(id) end,
-                function(id) bw:_editSubShelf(id) end)
+                function(id) bw:_editSubShelf(id) end,
+                function(series) bw:_expandSeries(series) end,
+                function(series)
+                    if Gestures.on("group_hold") then bw:_openGroupMenu(series, "series") end
+                end)
     end
     self[1] = overlap_group
     local _perf_t4 = _gettime()
@@ -8642,6 +8647,19 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
     -- plan) and how many of that item's spines are already behind us.
     self._spine_next_item = plan.next_item
     self._spine_next_skip = plan.next_skip or 0
+    -- _spineUpdateBookCounts counts the spines behind the page as a book
+    -- each; what more they hold, laid flat in stacks, only the plan knows.
+    self._spine_skip_extra = (plan.skip_books or 0) - self:_spineSkip()
+    -- How many items a whole page held, for page arithmetic while there is
+    -- no page map (_pageEstimateView). Not the last page, which holds what
+    -- is left (its next_item points past the end), nor a page inside one item.
+    do
+        local c = self._spine_fetch_cache
+        local nxt = plan.next_item
+        if c and nxt and nxt > 1 and (self._cursor or 1) + nxt - 1 <= (self._total_items or 0) then
+            c.page_items = nxt - 1
+        end
+    end
     self:_noteSpineRows(plan)
     local page_books
     page_books, self._spine_books_shown = self:_planPageBooks(plan)
@@ -8884,12 +8902,11 @@ function BookshelfWidget:_seriesBoxesEnabled()
 end
 
 -- _seriesBoxStyle() -> "spines" for the spine-out box (Series boxes:
--- Spines), "flat" for a pile of its books (Lay flat), else nil (the
--- slipcase, with a cover or Plain).
+-- Spines), "flat" for its books laid flat in stacks (Lay flat), else nil
+-- (the slipcase, with a cover or Plain).
 function BookshelfWidget:_seriesBoxStyle()
     local tab = require("lib/bookshelf_tab_model").getById(self.chip)
     local v = tab and tab.series_boxes
-    if v == "flat" and not require("lib/bookshelf_series_boxes").FLAT_BOXES then return nil end
     return (v == "spines" or v == "flat") and v or nil
 end
 
@@ -9277,11 +9294,16 @@ function BookshelfWidget:_spineUpdateBookCounts(all_items, total_hint)
         return
     end
     local total, before = 0, 0
+    -- A series box counts once, except one laid flat, which shows every book
+    -- (SpineShelf._flattenItems stands its members).
+    local Boxes = require("lib/bookshelf_series_boxes")
+    local box_opts = { series_box_style = self:_seriesBoxStyle() }
     for i = 1, #all_items do
         local it = all_items[i]
         if it then
             local members = it._series_display_books or it.books
-            local n = (not it._series_box and members and #members > 0) and #members or 1
+            if it._series_box and Boxes.styleFor(it, box_opts) ~= "flat" then members = nil end
+            local n = (members and #members > 0) and #members or 1
             total = total + n
             if i < (self._cursor or 1) then before = before + n end
         end
@@ -10104,7 +10126,7 @@ function BookshelfWidget:_buildPaginationFooter(content_w, label_h, total_pages)
             -- Whole-list source with groups flattened: count BOOKS, since
             -- that is what stands on the shelf ("1-38 of 312"), not items.
             range_total = self._spine_books_total
-            range_first = math.min((self._spine_books_before or 0) + 1, range_total)
+            range_first = math.min((self._spine_books_before or 0) + (self._spine_skip_extra or 0) + 1, range_total)
             local shown = self._spine_books_shown or 0
             range_last = math.min(range_first + math.max(shown, 1) - 1, range_total)
         else
@@ -11190,7 +11212,7 @@ end
 local PAGE_STATE_FIELDS = {
     "_shelf_minute_cells", "_key_orns", "_spine_shown", "_spine_next_item",
     "_spine_next_skip", "_spine_rows", "_spine_books_shown", "_spine_page_books",
-    "_spine_lift_headroom", "_spine_badges",
+    "_spine_lift_headroom", "_spine_badges", "_spine_skip_extra",
 }
 
 function BookshelfWidget:_pageCache()
@@ -21836,21 +21858,18 @@ function BookshelfWidget:_openGroupMenu(group, kind)
         -- Series boxes ones.
         if self:_seriesBoxesEnabled() then
             local BoxLooks = require("lib/bookshelf_box_looks")
-            local Boxes = require("lib/bookshelf_series_boxes")
             local style_items = {
                 { key = "follow", label = _("Same as shelf") },
                 { key = "cover",  label = _("Cover") },
                 { key = "plain",  label = _("Plain") },
                 { key = "spines", label = _("Spines") },
+                { key = "flat",   label = _("Lay flat") },
             }
-            if Boxes.FLAT_BOXES then
-                style_items[#style_items + 1] = { key = "flat", label = _("Lay flat") }
-            end
             blocks[#blocks + 1] = { type = "segmented", label = _("Box style"),
                 items = style_items,
                 active_func = function()
                     local s = BoxLooks.style(source_id)
-                    return s and Boxes.boxStyleOn(s) or "follow"
+                    return s or "follow"
                 end,
                 on_pick = function(key)
                     if BoxLooks.setStyle(source_id, key ~= "follow" and key or nil) then

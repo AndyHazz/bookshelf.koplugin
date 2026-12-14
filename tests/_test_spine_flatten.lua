@@ -20,8 +20,8 @@ local H = dofile("tests/_helpers.lua")
 local t = H.runner()
 
 local src  = io.open("lib/bookshelf_spine_shelf.lua"):read("*a")
-local body = src:match("\nfunction SpineShelf._flattenItems%(items%)\n(.-)\nend\n")
-assert(body, "could not find SpineShelf._flattenItems(items) - renamed?")
+local body = src:match("\nfunction SpineShelf._flattenItems%(items, stacked%)\n(.-)\nend\n")
+assert(body, "could not find SpineShelf._flattenItems(items, stacked) - renamed?")
 
 local function compile(code, env)
     if _G.setfenv then

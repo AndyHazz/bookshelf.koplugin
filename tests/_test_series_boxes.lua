@@ -32,7 +32,7 @@ local function compile(code, env)
     return assert(load(code, "series boxes", "t", env))
 end
 local shelf_source = source("bookshelf_spine_shelf")
-local flat_body = assert(shelf_source:match("function SpineShelf%._flattenItems%(items%)\n(.-)\nend"))
+local flat_body = assert(shelf_source:match("function SpineShelf%._flattenItems%(items, stacked%)\n(.-)\nend"))
 local native_flatten = compile("return function(items)\n" .. flat_body .. "\nend", {})()
 local function book(n, series, dir)
     return {filepath=(dir or "/books") .. "/" .. tostring(n) .. ".epub", filename=tostring(n)..".epub",

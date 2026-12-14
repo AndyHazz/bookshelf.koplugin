@@ -8,11 +8,6 @@
 -- The book above paints over it, so a lower book's face shows only where it
 -- is longer than the book on it (FlatStack.faces).
 --
--- A flat box set (Series boxes: Lay flat; entry.series_box.style "flat")
--- is drawn the same way from its members (series_boxes.flatGeometry), on a
--- band at the foot carrying the series name, the box's own cover on the top
--- face, and every tap drills into the box as other box styles do.
---
 -- The turned spines are made once and kept on the widget (for the night
 -- state and ground they were made on). The mapped faces live in a small
 -- module cache, so a page turn, which builds new widgets, does not decode
@@ -163,8 +158,7 @@ local function _edge(bb, x, y, w, h, night, fill)
 end
 
 local Stack = InputContainer:extend{
-    entry     = nil,   -- the stack entry (FlatStack.fold), or a flat box's
-                       -- (its series_box carries the stack)
+    entry     = nil,   -- the stack entry (FlatStack.fold)
     width     = nil,   -- px, the entry's width
     height    = nil,   -- px, the row's standing height; books stand on its foot
     callbacks = nil,
@@ -176,9 +170,8 @@ local Stack = InputContainer:extend{
                        -- the gap before it, the margin at a row's start): a
                        -- turned book may reach that far, never further
     room_right = nil,  -- the same right of it (nil, either: no limit)
-    twist      = nil,  -- true: a loose stack rests untidy, each book a
-                       -- little turned and slid (FlatStack.twistOf); never
-                       -- a box set
+    twist      = nil,  -- true: the stack rests untidy, each book a
+                       -- little turned and slid (FlatStack.twistOf)
     twist_room_left  = nil,  -- the room a resting twist may reach into
     twist_room_right = nil,  -- either side (nil: room_left, room_right)
 }
@@ -196,19 +189,10 @@ end
 
 function Stack:init()
     self.dimen = Geom:new{ w = self.width, h = self.height }
-    local sb = self.entry and self.entry.series_box
-    if sb and sb.style == "flat" then
-        -- A box set laid flat: the box, which every tap drills into, and the
-        -- band its books stand on.
-        self._box = self.entry.book
-        self._band = sb.band_h or 0
-    else
-        self._band = 0
-        -- The top book, for a tap on the wall above. Not .book: tree walks
-        -- that find a book's tile by .book (BookshelfWidget:_shelfSlotRect)
-        -- take every book of a stack from the row's registry, turn and all.
-        self._top = self.entry and self.entry.book
-    end
+    -- The top book, for a tap on the wall above. Not .book: tree walks
+    -- that find a book's tile by .book (BookshelfWidget:_shelfSlotRect)
+    -- take every book of a stack from the row's registry, turn and all.
+    self._top = self.entry and self.entry.book
     self._drop = math.max(1, Screen:scaleBySize(DROP_DP))
     self._side = Screen:scaleBySize(_shadowDP().side or 16)
     -- The widget and what a turned or twisted book reaches past it: its page
@@ -217,7 +201,7 @@ function Stack:init()
     -- proxies' dimen), the same for every book of the stack, so a repaint
     -- that sets one down and turns another covers both.
     local left, right, below = 0, 0, 0
-    if not self._box and self:_stack() then
+    if self:_stack() then
         for i, p in ipairs(self:_layout().books) do
             for _, pose in ipairs({ self:_poseOf(i) or false, self:_twistOf(i) or false }) do
                 if pose then
@@ -243,21 +227,21 @@ function Stack:init()
         DoubleTap = { GestureRange:new{ ges = "double_tap", range = range } },
     }
     local sel = self.selected_filepath
-    if sel and not self._box and self:_indexOf(sel) then self._swung_fp = sel end
+    if sel and self:_indexOf(sel) then self._swung_fp = sel end
 end
 
 function Stack:getSize() return self.dimen end
 
--- _stack() -> the stack drawn: a loose stack's, or a flat box's.
+-- _stack() -> the stack drawn.
 function Stack:_stack()
     local e = self.entry
-    return e and (e.stack or (e.series_box and e.series_box.stack))
+    return e and e.stack
 end
 
--- _twisted() -> true for a loose stack resting untidy (twist; never a box
--- set): every book posed at its twist.
+-- _twisted() -> true for a stack resting untidy (twist): every book posed
+-- at its twist.
 function Stack:_twisted()
-    return (self.twist and not self._box) and true or false
+    return self.twist and true or false
 end
 
 -- _lieOf(i) -> L, t, fh, D, x | nil: book i as it lies, for a pose: its
@@ -299,8 +283,8 @@ end
 
 -- _twistOf(i) -> FlatStack.twistPose | nil: book i resting twisted on an
 -- untidy stack: its own twist and slide (FlatStack.twistOf, from its pose
--- key), kept to the twist room. nil unless the stack is twisted (never a box
--- set) and book i can be posed. A book fitted square and unslid still gets
+-- key), kept to the twist room. nil unless the stack is twisted and book i
+-- can be posed. A book fitted square and unslid still gets
 -- its pose, so its whole face is drawn under a twisted or slid book. Its
 -- clip cuts its face and end rows that rise above the book on it, over
 -- that book's twisted outline: square paint shows none of them there, and
@@ -422,7 +406,7 @@ function Stack:_hit(ges)
     for _, tt in ipairs(st.thick or {}) do sum_t = sum_t + tt end
     local n = #(st.thick or {})
     local face = (st.face_hs and st.face_hs[n]) or st.face_h or 0
-    local foot = (d.y or 0) + self.height - (self._band or 0)
+    local foot = (d.y or 0) + self.height
     local y = ges.pos.y - (foot - sum_t - face)
     local x = ges.pos.x - (d.x or 0)
     local i = FlatStack.bookAt(st, y, x, self.width, self:_drawn(), self:_turnMap(), true)
@@ -432,12 +416,6 @@ end
 
 function Stack:onTap(_arg, ges)
     local cbs = self.callbacks
-    if self._box then
-        -- A flat box set opens as every box style does, wherever it is tapped.
-        local cb = cbs and cbs.on_series_tap
-        if cb then cb(self._box) return true end
-        return false
-    end
     local b = self:_hit(ges)
     if not b then return false end
     local cb = _shelf()._itemCallback(cbs, b, "tap")
@@ -448,11 +426,6 @@ function Stack:onTap(_arg, ges)
 end
 
 function Stack:onHold(_arg, ges)
-    if self._box then
-        local cb = self.callbacks and self.callbacks.on_series_hold
-        if cb then cb(self._box) return true end
-        return false
-    end
     local b = self:_hit(ges)
     if not b then return false end
     local cb = _shelf()._itemCallback(self.callbacks, b, "hold")
@@ -460,7 +433,6 @@ function Stack:onHold(_arg, ges)
 end
 
 function Stack:onDoubleTap(_arg, ges)
-    if self._box then return self:onTap(_arg, ges) end
     local b = self:_hit(ges)
     if not b then return false end
     local cbs = self.callbacks
@@ -694,12 +666,8 @@ function Stack:_proxy(fp)
         local widget = self
         px = { dimen = self._reach, book = be and be.book,
                _setLifted = function(_, on) return widget:_setSwung(fp, on) end,
-               hitRect = function() return widget:_lyingRect(fp) end }
-        -- A flat box drills in: none of its members opens from the pile,
-        -- so none is drawn out of it if opened some other way.
-        if not self._box then
-            px.paintOpenFlat = function() return widget:_paintOpen(fp) end
-        end
+               hitRect = function() return widget:_lyingRect(fp) end,
+               paintOpenFlat = function() return widget:_paintOpen(fp) end }
         self._proxies[fp] = px
     end
     return px
@@ -822,8 +790,7 @@ end
 function Stack:_bulk()
     local out, key = {}, {}
     local sel = self.selection
-    -- A box set's members are not picked one by one.
-    if sel and not self._box then
+    if sel then
         local ok, active = pcall(function() return sel:isActive() end)
         if ok and active then
             for i, be in ipairs(self:_stack().books) do
@@ -837,13 +804,12 @@ function Stack:_bulk()
 end
 
 -- _layout() -> { books = { { e, x, y, L, t, D } ... } }: where each book
--- goes, relative to the widget, unturned, and its cover width. A flat box's
--- books stand on its band.
+-- goes, relative to the widget, unturned, and its cover width.
 function Stack:_layout()
     local st = self:_stack()
     local w = self.width
-    local y = self.height - (self._band or 0)
-    -- Read, never changed: kept for the stack and box it was made for
+    local y = self.height
+    -- Read, never changed: kept for the stack and size it was made for
     -- (each book's twist asks it, and the one on it, before the build).
     local got = self._lay
     if got and got.st == st and got.w == w and got.y == y then return got end
@@ -962,131 +928,14 @@ local function _faceKey(book, L, fh, turn, night)
                           "b" .. tostring(boost) }, "|")
 end
 
--- ── The box's cover across its pile's front ───────────────────────────────
--- As a spine-out box carries its first cover across its spines
--- (lib/bookshelf_series_box_widget), a laid-flat box's pile shows its cover
--- across the front of its books: each book its own band of the picture,
--- quietened as that box quietens it, under the book's lettering. The same
--- strengths, so the two styles match.
--- Stronger than the spine-out box's (0.75, -0.5): lying books show the
--- picture in thin bands, and that box's toning left them one flat mid grey
--- on a PW5 (its greys are 16 bands wide).
-local ART_MIX = 0.88
-local ART_CONTRAST = -0.15  -- wallpaperLUT's c: -1 is one flat grey
-local ART_DARKEN = 0        -- wallpaperLUT's b: toward black
--- Each book's relief over the art, as the thickness of a lying spine runs
--- down the screen: a light top edge, a shade toward its bottom, an inked
--- outline (relief(), after the turn).
+-- A lying book's relief, as the thickness of its spine runs down the
+-- screen: a light top edge, a shade toward its bottom, an inked outline
+-- (relief(), after the turn).
 local RELIEF_LIGHT = 0.30   -- lightenRect's strength at the top row
 local RELIEF_SHADE = 0.42   -- darkenRect's at the bottom row
 
--- _frontArt(src, W, H, turn, night) -> bb | nil: src's cover filling a pile
--- front W wide and H tall, turned with the books (as the top face is: its
--- height runs along their length), the upper middle of the picture where it
--- must be cropped, quietened. Kept in the faces cache, so it is scaled once
--- per pile size, not per paint or per build. nil when src has no cover on
--- the device.
-local function _frontArt(src, W, H, turn, night)
-    if not (src and W and H and W >= 1 and H >= 1) then return nil end
-    local key = _faceKey(src, W, H, turn, night) .. "|art"
-    local hit = _faces[key]
-    if hit then return hit end
-    local quarter = (turn % 180) ~= 0
-    local pw, ph = quarter and H or W, quarter and W or H
-    local cover, owned = _coverBB(src, pw, ph)
-    if not cover then return nil end
-    local out
-    local ok = pcall(function()
-        local cw, ch = cover:getWidth(), cover:getHeight()
-        if cw < 1 or ch < 1 then return end
-        local k = math.max(pw / cw, ph / ch)
-        local sw = math.max(pw, math.ceil(cw * k))
-        local sh = math.max(ph, math.ceil(ch * k))
-        local scaled = require("lib/bookshelf_scale").cover(cover, sw, sh)
-        local IC = _contrast()
-        if IC then
-            if IC.derive then IC.derive(cover, scaled) end
-            if IC.boostImage then IC.boostImage(scaled) end
-        end
-        local crop = Blitbuffer.new(pw, ph, scaled:getType())
-        crop:blitFrom(scaled, 0, 0, math.floor((sw - pw) / 2),
-                      math.floor((sh - ph) * 0.25), pw, ph)
-        _free(scaled)
-        pcall(function()
-            local _lo, med = IC.levels(crop)
-            if med then IC.applyLUT(crop, IC.wallpaperLUT(med, ART_DARKEN, ART_CONTRAST)) end
-        end)
-        local ok_r, turned = pcall(crop.rotatedCopy, crop, turn)
-        _free(crop)
-        if not (ok_r and turned) then return end
-        out = turned
-        -- Shown as itself in night mode, as the top face is.
-        if night then out:invertRect(0, 0, out:getWidth(), out:getHeight()) end
-    end)
-    if owned then _free(cover) end
-    if not ok then _free(out) return nil end
-    if out then _facePut(key, out) end
-    return out
-end
-
--- _artFace(stand, night, opts, art, ax, ay, turn) -> face, look | nil: a
--- book's spine face (as renderSpineFace gives it, upright) with its band of
--- the pile's art (art's L x t region at ax, ay, as the turned spine lies)
--- between its body and its lettering, as a spine-out box paints its spines,
--- and the look it took from that band (its body and its title's band match
--- the picture). The caller owns the face.
-local function _artFace(stand, night, opts, art, ax, ay, turn)
-    local SpineShelf = _shelf()
-    local qt = (turn % 180) ~= 0
-    local L = qt and stand.h or stand.w
-    local face_out, look
-    local strip, up, c
-    local ok, err = pcall(function()
-        local edge0 = SpineShelf.carvedTopEdge(stand.h, stand.look and stand.look.aspect, stand.no_top_edge)
-        local fh = stand.h - edge0
-        local bw, bh = qt and fh or stand.w, qt and stand.w or fh
-        -- RGB32, as the face it is added onto (addblitFrom takes no mix).
-        strip = Blitbuffer.new(bw, bh, Blitbuffer.TYPE_BBRGB32)
-        strip:blitFrom(art, 0, 0, ax, ay, math.min(bw, art:getWidth() - ax), math.min(bh, art:getHeight() - ay))
-        local ok_l, l = pcall(SpineShelf.lookFromRegion, strip, 0, 0, bw, bh, night)
-        up = strip:rotatedCopy((360 - turn) % 360)
-        local e = {}
-        for k, v in pairs(stand) do e[k] = v end
-        if ok_l and type(l) == "table" then
-            l = (function() local m = {} for k, v in pairs(l) do m[k] = v end return m end)()
-            l.aspect = stand.look and stand.look.aspect
-            l.flat_ramp = true
-            e.look = l
-        end
-        look = e.look
-        local slot = SpineShelf._SpineBookSlot:new{ book = e.book, entry = e, width = e.w, height = e.h,
-            show_author = opts.show_author, is_bulk_selected = opts.is_bulk_selected }
-        local edge = SpineShelf.carvedTopEdge(e.h, e.look and e.look.aspect, e.no_top_edge)
-        c = Blitbuffer.new(e.w, e.h, Blitbuffer.TYPE_BBRGB32)
-        if not SpineShelf.seeThrough() then
-            c:paintRectRGB32(0, 0, e.w, e.h, Blitbuffer.ColorRGB32(0xFF, 0xFF, 0xFF, 0xFF))
-        end
-        e.body, e.marks = nil, false
-        slot:_renderInto(c, night)
-        c:addblitFrom(up, 0, edge, 0, 0, math.min(e.w, up:getWidth()),
-                      math.min(e.h - edge, up:getHeight()), ART_MIX)
-        e.body, e.marks = false, nil
-        slot:_renderInto(c, night)
-        face_out = Blitbuffer.new(e.w, e.h - edge, c:getType())
-        face_out:blitFrom(c, 0, 0, 0, edge, e.w, e.h - edge)
-    end)
-    _free(strip); _free(up); _free(c)
-    if not ok then
-        logger.dbg("[bookshelf] flat box: no art face", tostring(err))
-        _free(face_out)
-        return nil
-    end
-    return face_out, look
-end
-
 -- relief(bb, night): a lying book's shape (bb as it lies, its thickness down
--- the screen), over the art a box's pile wears or its own spine: its top
--- rows lit and its lower ones
+-- the screen), over its own spine: its top rows lit and its lower ones
 -- shaded, as a rounded spine catches the light, and a 1 px outline at full
 -- ink, as a plain spine's edge, so books stay apart where the picture runs
 -- on from one to the next. In night mode the stored picture is inverted, so
@@ -1123,39 +972,6 @@ local function relief(bb, night, binding)
     bb:paintRectRGB32(W - 1, 0, 1, T, ink)
 end
 
--- _boxCover(box) -> the book record whose cover a flat box's top face shows:
--- what its slipcase front shows (Series boxes: Cover), the series' own image
--- when it has one, else its first book's (the top one), from the picture
--- the shelf shows for it when it has one (a source's book is no file for
--- KOReader to find a cover in), else the box's own cover (a source's series
--- comes with one: a server's title cover, once it is on the device), else
--- the first book's own cover.
-local function _boxCover(box)
-    local first = box and box.first_book or (box and box.books and box.books[1]) or {}
-    local out = { filepath = first.filepath, title = first.title }
-    local function usable(p) return type(p) == "string" and p ~= "" end
-    local sname = box and box.series_name
-    if type(sname) == "string" and sname ~= "" then
-        local ok, path = pcall(function()
-            return require("lib/bookshelf_image_source").resolveStackImage("series", sname)
-        end)
-        if ok and usable(path) then out.cover_image_path = path return out end
-    end
-    if usable(first.cover_image_path) then
-        out.cover_image_path = first.cover_image_path
-    elseif box and usable(box.cover_image_path) then
-        out.cover_image_path = box.cover_image_path
-    end
-    return out
-end
-
--- _boxFace() -> a flat box's _boxCover, looked up once per widget: a build
--- runs again on every night or selection change.
-function Stack:_boxFace()
-    if not self._box_face then self._box_face = _boxCover(self._box) end
-    return self._box_face
-end
-
 -- dropFaces(fp): forget every mapped face of one book (its cover changed).
 function Stack.dropFaces(fp)
     if not fp then return end
@@ -1187,20 +1003,6 @@ function Stack:_build(night, see, bulk, bulk_key)
     local turn = FlatStack.turn(SpineShelf.titleRotation())
     local lay = self:_layout()
     local built = { night = night, see = see, bulk = bulk_key, books = {}, turn = turn }
-    -- A box's cover across its pile's front (_frontArt), once it is on the
-    -- device; until then its books keep their own looks.
-    local art, ax0, ay0
-    if self._box and #lay.books > 0 then
-        local W, H = 0, 0
-        ax0, ay0 = math.huge, lay.books[#lay.books].y
-        for _, p in ipairs(lay.books) do
-            if p.L > W then W = p.L end
-            if p.x < ax0 then ax0 = p.x end
-            H = H + p.t
-        end
-        art = _frontArt(self:_boxFace(), W, H, turn, night)
-    end
-    built.art = art and true or nil
     for i, p in ipairs(lay.books) do
         local be = p.e
         local aspect = (be.look and be.look.aspect) or SpineLayout.DEFAULT_ASPECT
@@ -1219,18 +1021,8 @@ function Stack:_build(night, see, bulk, bulk_key)
         local rec = { x = p.x, y = p.y, L = p.L, t = p.t, D = p.D, book = be.book,
                       look = be.look, binding = be.binding }
         local ok, err = pcall(function()
-            local face, owned
-            if art then
-                local look
-                face, look = _artFace(stand, night,
-                    { show_author = self.show_author, is_bulk_selected = bulk[i] or nil },
-                    art, p.x - ax0, p.y - ay0, turn)
-                if face then owned = true; rec.look = look or rec.look; rec.art = true end
-            end
-            if not face then
-                face, owned = SpineShelf.renderSpineFace(stand, night,
-                    { show_author = self.show_author, is_bulk_selected = bulk[i] or nil })
-            end
+            local face, owned = SpineShelf.renderSpineFace(stand, night,
+                { show_author = self.show_author, is_bulk_selected = bulk[i] or nil })
             if not face then error("renderSpineFace gave nothing") end
             rec.bb = face:rotatedCopy(turn)
             if owned then _free(face) end
@@ -1258,10 +1050,6 @@ function Stack:_build(night, see, bulk, bulk_key)
         rec.faded = SpineShelf.spineFaded(be.book) and true or false
         built.books[i] = rec
     end
-    -- A flat box's top face is the box's cover: the series' own image, or
-    -- its first book's (the top one).
-    local top = built.books[#built.books]
-    if self._box and top then top.face_book = self:_boxFace() end
     self._built = built
     -- The poses and the turned columns follow the spines as drawn now. A
     -- twist is kept where its book and the one on it lie as before
@@ -1288,7 +1076,7 @@ end
 -- if it is not there), or its spine colour when it has no cover.
 function Stack:_faceOf(rec, fw, fh, turn, night)
     if not rec.no_cover then
-        local src = rec.face_book or rec.book
+        local src = rec.book
         local key = _faceKey(src, fw, fh, turn, night)
         local mapped = _faces[key]
         if not mapped then
@@ -1301,8 +1089,8 @@ function Stack:_faceOf(rec, fw, fh, turn, night)
     return nil, rec.fill
 end
 
--- _toneOf(rec, night) -> ColorRGB32: a book's tone, its spine's own color (a
--- box member's may be its series' look), inverted at night: its face where it
+-- _toneOf(rec, night) -> ColorRGB32: a book's tone, its spine's own color,
+-- inverted at night: its face where it
 -- has no cover, and a twisted face no faces() span decodes. Never decodes.
 function Stack:_toneOf(rec, night)
     local look = rec.look or _shelf().shownLook(rec.book) or {}
@@ -1358,7 +1146,6 @@ end
 function Stack:paintTo(bb, x, y)
     self.dimen.x, self.dimen.y = x, y
     self._reach.x, self._reach.y = x - (self._left or 0), y
-    if self._box then self:_paintBand(bb, x, y, _night()) end
     local built, night, see = self:_ready()
     -- The faces follow the spines as built: worked out once a build.
     local faces = built.faces
@@ -1965,7 +1752,7 @@ end
 -- page block's corners show it) and the edge's width.
 function Stack:_twistKey(rec, pose, night, kind)
     local built = self._built
-    local src = rec.face_book or rec.book
+    local src = rec.book
     local tone = self:_toneOf(rec, night)
     local clip = pose.clip
     local e = rec.end_bb
@@ -2016,43 +1803,11 @@ function Stack:_paintTurned(bb, x, y, i, pose, night, see, f)
     if keep then SeeThrough.put(keep, bb, require("lib/bookshelf_cover_progress").FADE_STRENGTH) end
 end
 
--- _paintBand(bb, x, y, night): a flat box's band at the foot, the full
--- width, the series name centred in it, in the slipcase's board, font and
--- ink (lib/bookshelf_series_box_widget).
-function Stack:_paintBand(bb, x, y, night)
-    local band = self._band or 0
-    if band < 1 then return end
-    local SpineShelf = _shelf()
-    local by = y + self.height - band
-    local box = self._box
-    if not self._band_look then
-        self._band_look = SpineShelf.shownLook(self:_boxFace()) or { r = 60, g = 60, b = 60 }
-    end
-    -- The series' own colours when it has them (lib/bookshelf_box_looks).
-    local board, ink = require("lib/bookshelf_series_boxes").lookColors(
-        box and box.series_name, self._band_look, night)
-    bb:paintRectRGB32(x, by, self.width, band, board)
-    local BoxWidget = require("lib/bookshelf_series_box_widget")
-    local sb = self.entry.series_box
-    if not self._name then
-        local pad = math.max(1, Screen:scaleBySize(3))
-        local font = require("lib/bookshelf_fonts").getUIFontFace() or "cfont"
-        self._name = BoxWidget.fitName(box.series_name or "", sb.label_size,
-                                       math.max(1, self.width - 2 * pad), font)
-    end
-    local sz = self._name:getSize()
-    self._name.fgcolor = ink
-    self._name:paintTo(bb, x + math.floor((self.width - sz.w) / 2),
-                       by + math.floor((band - sz.h) / 2))
-end
-
-Stack._mapFace, Stack._faceKey, Stack._frontArt, Stack._relief = _mapFace, _faceKey, _frontArt, relief
+Stack._mapFace, Stack._faceKey, Stack._relief = _mapFace, _faceKey, relief
 Stack._faceShear, Stack._faceEdges, Stack._twistEnds = _faceShear, _faceEdges, _twistEnds
 
 function Stack:free()
     self:_dropBuilt()
-    if self._name and self._name.free then self._name:free() end
-    self._name = nil
 end
 
 return Stack

@@ -2741,15 +2741,15 @@ function Editor:_pickGroupDisplay(draft, on_change, chrome)
         -- Series boxes: off, with the first cover (or the series' own image)
         -- on the front, Plain, a bare front with the name (issue 577),
         -- Spines, the books spine-out with the cover across them, or Lay
-        -- flat, a pile of its books. Stored as true, "plain", "spines" or
-        -- "flat"; any other old value is with a cover.
-        local flat_on = require("lib/bookshelf_series_boxes").FLAT_BOXES
-        local BOX_STYLES = { plain = true, spines = true, flat = flat_on or nil }
+        -- flat, the series' books laid flat in stacks under its name. Stored
+        -- as true, "plain", "spines" or "flat"; any other old value is with
+        -- a cover.
+        local BOX_STYLES = { plain = true, spines = true, flat = true }
         local box_items = { { key = "off",    label = _("Off") },
                             { key = "cover",  label = _("Cover") },
                             { key = "plain",  label = _("Plain") },
-                            { key = "spines", label = _("Spines") } }
-        if flat_on then box_items[#box_items + 1] = { key = "flat", label = _("Lay flat") } end
+                            { key = "spines", label = _("Spines") },
+                            { key = "flat",   label = _("Lay flat") } }
         add({ type = "segmented", label = _("Series boxes"),
             items = box_items,
             active = (not draft.series_boxes and "off")
@@ -2788,8 +2788,8 @@ function Editor:_pickGroupDisplay(draft, on_change, chrome)
         if draft.book_binding == "paperback" then parts[#parts + 1] = _("paperbacks") end
         if draft.series_boxes == "plain" then parts[#parts + 1] = _("plain series boxes")
         elseif draft.series_boxes == "spines" then parts[#parts + 1] = _("series boxes of spines")
-        elseif draft.series_boxes == "flat" and require("lib/bookshelf_series_boxes").FLAT_BOXES then
-            parts[#parts + 1] = _("series boxes laid flat")
+        elseif draft.series_boxes == "flat" then
+            parts[#parts + 1] = _("series laid flat")
         elseif draft.series_boxes then parts[#parts + 1] = _("series boxes") end
         if not authorOn() then parts[#parts + 1] = _("no author on spines") end
         local ORN_STOPS, best = ornamentStop()

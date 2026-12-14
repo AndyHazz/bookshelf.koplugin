@@ -11,9 +11,6 @@ package.loaded["lib/bookshelf_book_facts_db"] = package.loaded["lib/bookshelf_bo
     get = function() return nil end, put = function() end, drop = function() end,
     flush = function() end, migrateFrom = function() return 0 end }
 local SS = require("lib/bookshelf_spine_shelf")
--- Lay flat boxes are off in the release (FLAT_BOXES); these test the
--- drawing kept for when they come back.
-require("lib/bookshelf_series_boxes").FLAT_BOXES = true
 local SpineLayout = require("lib/bookshelf_spine_layout")
 local Space = require("lib/bookshelf_space")
 
@@ -136,7 +133,7 @@ t.test("stack_splits_at_limit", function()
         local st = p.entries[2].stack
         local t1 = st and st.thick[1]
         if t1 then
-            local lim = FlatStack.stackLimit(rh)
+            local lim = FlatStack.stackLimit(rh, SS.stackHeadroom(rh))
             local fh = st.face_h
             if 2 * t1 + fh <= lim and 3 * t1 + fh > lim then row_h = rh break end
         end
@@ -144,7 +141,7 @@ t.test("stack_splits_at_limit", function()
     assert(row_h, "no row height seats exactly two")
     local p = plan(items, fl, { row_h = row_h })
     eq(names(p.entries), "s1 [a,b] [c,d] s2")
-    for i = 2, 3 do assert(p.entries[i].h <= FlatStack.stackLimit(row_h), "stack over limit") end
+    for i = 2, 3 do assert(p.entries[i].h <= FlatStack.stackLimit(row_h, SS.stackHeadroom(row_h)), "stack over limit") end
 end)
 
 t.test("a loose stack may pile to the row's height, past a default spine", function()
@@ -153,6 +150,78 @@ t.test("a loose stack may pile to the row's height, past a default spine", funct
         assert(FlatStack.stackLimit(rh) > FlatStack.limit(rh), "no taller than a default spine at " .. rh)
     end
     eq(FlatStack.stackLimit(0), 1)
+end)
+
+t.test("stackLimit keeps a stack under the room above its feet", function()
+    eq(FlatStack.stackLimit(300, 250), 250)
+    eq(FlatStack.stackLimit(300, 400), 300, "never past the row")
+    eq(FlatStack.stackLimit(300, 250.7), 250)
+    eq(FlatStack.stackLimit(300, nil), 300)
+    eq(FlatStack.stackLimit(300, 0), 1)
+end)
+
+t.test("stackHeadroom: the feet's height plus the row gap, less the shelf above's drop", function()
+    for _i, rh in ipairs({ 200, 330, 440, 517 }) do
+        local b = SS.plankUnit(rh)
+        local feet = rh - SS.plankFace(rh) - SS.plankInset(b)
+        eq(SS.stackHeadroom(rh), feet - b, "no gap at " .. rh)
+        eq(SS.stackHeadroom(rh, 28), feet + 28 - b, "gap at " .. rh)
+        assert(SS.stackHeadroom(rh) < rh, "under the row height at " .. rh)
+    end
+    eq(SS.stackHeadroom(0), nil)
+    local real = SS.designReach
+    SS.designReach = function() return 30 end
+    local ok, err = pcall(function()
+        local rh = 440
+        local b = SS.plankUnit(rh)
+        eq(SS.stackHeadroom(rh, 28), rh - SS.plankFace(rh) - SS.plankInset(b) + 28 - 30 - b)
+    end)
+    SS.designReach = real
+    assert(ok, err)
+end)
+
+t.test("designReach: the design's shadow as well as its shelf, never less than designDrop", function()
+    eq(SS.designReach(440), 0, "a plain plank casts nothing below")
+    local real_a, real_d = SS.activePlankDesign, SS.designDrop
+    SS.activePlankDesign = function() return nil end
+    eq(SS.designReach(440), 0)
+    SS.activePlankDesign = real_a
+    SS.designDrop = real_d
+    local src = io.open("lib/bookshelf_spine_shelf.lua"):read("*a")
+    local body = src:match("\n(function SpineShelf%.designReach%(.-\nend)\n")
+    assert(body and body:find("math.max(px, SpineShelf.designDrop(row_h))", 1, true), "reach can fall short of the drop")
+    local hr = src:match("\n(function SpineShelf%.stackHeadroom%(.-\nend)\n")
+    assert(hr:find("SpineShelf.designReach(row_h)", 1, true), "stacks do not keep clear of the shadow")
+end)
+
+t.test("a tall pile stops under the shelf above, a deep plank front included", function()
+    local items, fl = {}, {}
+    for i = 1, 30 do
+        items[#items + 1] = book("f" .. i, 600)
+        fl["/f" .. i] = true
+    end
+    local function tallest(p)
+        local h = 0
+        for _, e in ipairs(p.entries) do
+            if e.stack and e.h > h then h = e.h end
+        end
+        return h
+    end
+    local rh, gap = 440, 28
+    local p = plan(items, fl, { row_h = rh, hang_gap = gap })
+    local h = tallest(p)
+    assert(h > 0, "no stack")
+    assert(h <= SS.stackHeadroom(rh, gap), "stack " .. h .. " over room " .. SS.stackHeadroom(rh, gap))
+    local real = SS.designReach
+    SS.designReach = function() return 40 end
+    local ok, err = pcall(function()
+        local h2 = tallest(plan(items, fl, { row_h = rh, hang_gap = gap }))
+        assert(h2 <= SS.stackHeadroom(rh, gap), "stack " .. h2 .. " over room under a drop")
+        assert(h2 < h or h <= SS.stackHeadroom(rh, gap), "a drop never lets it grow")
+    end)
+    SS.designReach = real
+    SS.dropPlanCache()
+    assert(ok, err)
 end)
 
 t.test("lone_flat_book", function()
@@ -1052,7 +1121,7 @@ t.test("face_edge_in_night_mode_lightens_the_inverted_face", function()
     w:free()
 end)
 
--- ── Box sets lay flat (Series boxes: Lay flat) ──────────────────────────────
+-- ── Series boxes beside the stacks ──────────────────────────────────────────
 local Boxes = require("lib/bookshelf_series_boxes")
 local function saga(n, name)
     local ms = {}
@@ -1062,79 +1131,6 @@ local function saga(n, name)
     end
     return Boxes.box(ms, name or "Saga")
 end
-local FLAT = { series_box_style = "flat", content_w = 2000, row_h = 300 }
--- inSeries(stack) -> a flat box's piled books in series order: the pile is
--- the other way up, the first in the series on top.
-local function inSeries(st)
-    local out = {}
-    for i = #st.books, 1, -1 do out[#out + 1] = st.books[i] end
-    return out
-end
-local function flatBase()
-    local h = SpineLayout.spineHeight(300, F.look.aspect)
-    return { w = 160, h = h, face_h = h - 10, depth = 8, aspect = F.look.aspect, ref_w_dp = 22 }
-end
-
-t.test("flat_box_geometry", function()
-    local box = saga(5)
-    local base = flatBase()
-    local g = Boxes.geometry(box, base, FLAT)
-    eq(g.style, "flat")
-    local st = g.stack
-    eq(#st.books, 5)
-    eq(st.books[5].book.filepath, box.books[1].filepath, "first in series on top")
-    eq(st.books[1].book.filepath, box.books[5].filepath, "last at the bottom")
-    local sum, maxL = 0, 0
-    for i, e in ipairs(st.books) do
-        eq(e.h, base.h, "member " .. i .. " stands as tall as the box would")
-        eq(st.thick[i], e.w); eq(st.lengths[i], e.h)
-        eq(e.label, box.books[6 - i].title)
-        sum = sum + e.w
-        if e.h > maxL then maxL = e.h end
-    end
-    assert(st.thick[1] > st.thick[5], "a longer book lies thicker, as a loose spine")
-    local band = SS.textHeight(SS.titleSize(base.ref_w_dp)) + 4
-    eq(g.band_h, band)
-    eq(g.face_h, st.face_h)
-    eq(g.w, maxL)
-    eq(g.h, sum + st.face_h + band)
-end)
-
-t.test("flat_box_members_are_as_thick_as_loose_spines", function()
-    local box = saga(4)
-    local g = Boxes.geometry(box, flatBase(), FLAT)
-    -- The same books standing loose on the same shelf.
-    local items, spine = {}, {}
-    for i, m in ipairs(box.books) do
-        items[i] = { filepath = m.filepath, title = m.title, page_count = m.page_count }
-        spine[m.filepath] = true
-    end
-    local p = plan(items, nil, { face_out = { chosen = true, spine = spine, flat = {} } })
-    for i = 1, 4 do eq(inSeries(g.stack)[i].w, p.entries[i].w, "member " .. i) end
-end)
-
-t.test("flat_box_member_keeps_its_favourite_mark", function()
-    local had = package.loaded.readcollection
-    package.loaded.readcollection = { coll = { favorites = { ["/saga2"] = {} } } }
-    local g = Boxes.geometry(saga(3), flatBase(), FLAT)
-    package.loaded.readcollection = had
-    eq(inSeries(g.stack)[1].favourite, false)
-    eq(inSeries(g.stack)[2].favourite, true)
-end)
-
-t.test("flat_box_capped", function()
-    local box = saga(40)
-    local base = flatBase()
-    local g = Boxes.geometry(box, base, FLAT)
-    local st = g.stack
-    local limit = FlatStack.limit(300)
-    assert(#st.books >= 1 and #st.books < 40, "forty books fitted one row: " .. #st.books)
-    assert(g.h <= limit, "box over the row's limit")
-    eq(g.count, 40)
-    -- One more would not have fitted: its thickness and its face on top.
-    local nxt = Boxes.geometry(saga(#st.books + 1), base, FLAT)
-    eq(#nxt.stack.books, #st.books, "the next book was left out though it fitted")
-end)
 
 t.test("other_styles_unchanged", function()
     local function ser(v)
@@ -1159,118 +1155,7 @@ t.test("other_styles_unchanged", function()
        "{border=2,count=5,depth=8,face_h=240,h=248,inner_h=221,label_size=11,lid=8,pad=3,spines={1={member=1,w=16},2={member=2,w=19},3={member=3,w=22},4={member=4,w=26},5={member=5,w=29}},strip_h=15,style=spines,w=116}")
 end)
 
-t.test("flat_box_shadow_counts_the_band", function()
-    local g = Boxes.geometry(saga(5), flatBase(), FLAT)
-    local plain = FlatStack.shadowColumns(g.stack, 100)
-    local cols = Boxes.shadowColumns(g, 100, 6)
-    eq(#cols, #plain)
-    for i, c in ipairs(cols) do
-        eq(c.x, plain[i].x); eq(c.w, plain[i].w); eq(c.foot, 0)
-        eq(c.h, plain[i].h + g.band_h)
-    end
-end)
-
-local function flatBoxWidget(cbs)
-    local box = saga(4)
-    local g = Boxes.geometry(box, flatBase(), FLAT)
-    local e = { book = box, item = box, series_box = g, w = g.w, h = g.h,
-                look = F.look, label = "", face_out = true }
-    local Widget = require("lib/bookshelf_flat_stack_widget")
-    local w = Widget:new{ entry = e, width = g.w, height = g.h + 40, callbacks = cbs or {} }
-    w.dimen.x, w.dimen.y = 0, 0
-    return w, box, g
-end
-
-t.test("flat_box_tap_drills_in", function()
-    local taps, holds = {}, {}
-    local cbs = {
-        on_series_tap  = function(b) taps[#taps + 1] = b end,
-        on_series_hold = function(b) holds[#holds + 1] = b end,
-        on_book_tap  = function() error("a flat box opened a member") end,
-        on_book_hold = function() error("a flat box held a member") end,
-        on_book_open = function() error("a flat box opened a member") end,
-    }
-    local w, box, g = flatBoxWidget(cbs)
-    local H_ = g.h + 40
-    -- The band, a member low down, the top member, the top face, the wall.
-    for _, y in ipairs({ H_ - 2, H_ - g.band_h - 2, 40 + g.face_h + 2, 41, 10 }) do
-        eq(w:onTap(nil, { pos = { x = math.floor(g.w / 2), y = y } }), true, "tap at " .. y)
-    end
-    eq(#taps, 5)
-    for _, b in ipairs(taps) do eq(b, box) end
-    eq(w:onHold(nil, { pos = { x = 5, y = H_ - 2 } }), true)
-    eq(w:onDoubleTap(nil, { pos = { x = 5, y = H_ - 2 } }), true)
-    eq(#holds, 1); eq(holds[1], box)
-    eq(#taps, 6, "a double tap drills in too")
-end)
-
-t.test("flat_box_paints_band_and_box_cover", function()
-    local Repo = require("lib/bookshelf_book_repository")
-    local had = Repo.getCoverBB
-    local asked = {}
-    Repo.getCoverBB = function(fp) asked[#asked + 1] = fp; return nil end
-    local real_face = SS.renderSpineFace
-    SS.renderSpineFace = function(entry) return faceSurface(entry), true end
-    local w, box, g = flatBoxWidget()
-    local H_ = g.h + 40
-    local bb = F.surface(g.w, H_)
-    local paints = F.text_paints
-    w:paintTo(bb, 0, 0)
-    SS.renderSpineFace = real_face
-    Repo.getCoverBB = had
-    -- The band: the full width at the foot, band_h tall.
-    local band
-    for _, r in ipairs(bb.rects) do
-        if r.x == 0 and r.w == g.w and r.y == H_ - g.band_h and r.h == g.band_h then band = r end
-    end
-    assert(band, "no band at the foot")
-    assert(F.text_paints > paints, "the series name was not printed")
-    -- The books stand on the band.
-    local lowest = 0
-    for _, b in ipairs(bb.blits) do lowest = math.max(lowest, b.y + b.h) end
-    eq(lowest, H_ - g.band_h)
-    -- The top face is the box's cover (its first book's), not the top member's.
-    local saw_first, saw_top = false, false
-    for _, fp in ipairs(asked) do
-        if fp == box.books[1].filepath then saw_first = true end
-        if fp == box.books[4].filepath then saw_top = true end
-    end
-    assert(saw_first, "the top face did not ask for the box's cover")
-    assert(not saw_top, "the top face asked for the top member's own cover")
-    w:free()
-end)
-
-t.test("flat_box_in_the_row", function()
-    for _, n in ipairs({ "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
-                         "ui/widget/overlapgroup", "ui/widget/verticalgroup",
-                         "ui/widget/verticalspan" }) do
-        package.loaded[n] = package.loaded[n] or F.Widget
-    end
-    local box = saga(4)
-    local p = plan({ book("s1"), box, book("s2") }, nil,
-        { series_box_style = "flat", face_out = { chosen = true, flat = {},
-          spine = { ["/s1"] = true, ["/s2"] = true } } })
-    local e = p.entries[2]
-    assert(e.series_box, "no box entry")
-    eq(e.series_box.style, "flat")
-    eq(e.w, e.series_box.w); eq(e.h, e.series_box.h)
-    local Widget = require("lib/bookshelf_flat_stack_widget")
-    local real_new, made = Widget.new, nil
-    Widget.new = function(cls, o)
-        local w = real_new(cls, o)
-        if o and o.entry == e then made = w end
-        return w
-    end
-    local row = SS.rowWidget{ plan = p, row = p.rows[1], width = 4000, height = 300,
-                              gap = 4, callbacks = {} }
-    Widget.new = real_new
-    assert(made, "the flat box was not drawn as a stack")
-    for _, m in ipairs(box.books) do
-        eq(row._slots_by_fp[m.filepath], nil, "a member of a box registered as a book")
-    end
-end)
-
--- ── Task 6b: a flat box's name as a tag on the shelf edge ───────────────────
+-- ── A row's shelf-edge tags ─────────────────────────────────────────────────
 local function rowStubs()
     for _, n in ipairs({ "ui/widget/horizontalgroup", "ui/widget/horizontalspan",
                          "ui/widget/overlapgroup", "ui/widget/verticalgroup",
@@ -1289,44 +1174,6 @@ local function spansOf(row)
     return (b and b.spans) or {}
 end
 
-t.test("own_flat_box_name_is_a_tag_on_the_edge", function()
-    local box = saga(4)
-    local p = plan({ book("s1"), box, book("s2") }, nil,
-        { series_box_style = "flat", face_out = SPINE_S })
-    local e = p.entries[2]
-    eq(e.item, e.book, "a box of its own")
-    local g = e.series_box
-    eq(g.style, "flat")
-    eq(g.band_h, nil, "an own flat box has no band")
-    local sum = 0
-    for _, tt in ipairs(g.stack.thick) do sum = sum + tt end
-    eq(g.h, sum + g.stack.face_h)
-    local spans = spansOf(rowOf(p))
-    eq(#spans, 1)
-    eq(spans[1].label, "Saga")
-    eq(spans[1].w, e.w)
-    -- Its widget paints no band and stands its books on the foot.
-    local Widget = require("lib/bookshelf_flat_stack_widget")
-    local w = Widget:new{ entry = e, width = e.w, height = e.h, callbacks = {} }
-    eq(w._band, 0)
-end)
-
-t.test("flat_box_in_a_group_keeps_its_band_and_the_groups_tag", function()
-    local ms = {}
-    for i = 1, 3 do ms[i] = { filepath = "/g" .. i, title = "Vol " .. i, series_name = "Saga",
-                              series_index = i, page_count = 200 } end
-    local group = Boxes.prepare({ { kind = "author", label = "Moberg", books = ms } })[1]
-    local p = plan({ group }, nil, { series_box_style = "flat" })
-    local e
-    for _, en in ipairs(p.entries) do if en.series_box then e = en end end
-    assert(e, "no box entry")
-    assert(e.item ~= e.book, "the box should be inside the group")
-    eq(e.series_box.band_h, SS.textHeight(SS.titleSize(e.ref_w_dp)) + 4)
-    local spans = spansOf(rowOf(p))
-    eq(#spans, 1, "one tag, the group's")
-    assert(spans[1].label ~= "Saga", "the box tagged itself inside a group")
-end)
-
 t.test("own_slipcase_box_still_has_no_tag", function()
     local Repo = require("lib/bookshelf_book_repository")
     Repo.buildBookMeta = Repo.buildBookMeta or function() return {} end
@@ -1342,36 +1189,12 @@ t.test("own_slipcase_box_still_has_no_tag", function()
     package.loaded["lib/bookshelf_spine_widget"] = had_sw
 end)
 
-t.test("flat_box_members_lose_a_filename_series_prefix", function()
-    local ms = {
-        { filepath = "/p1", title = "1 - The First One", series_name = "Saga", series_index = 1 },
-        { filepath = "/p2", title = "3. Second Book", series_name = "Saga", series_index = 2,
-          series_num = 5 },
-        { filepath = "/p3", title = "2001: A Space Odyssey", series_name = "Saga", series_index = 3 },
-    }
-    local g = Boxes.geometry(Boxes.box(ms, "Saga"), flatBase(), FLAT)
-    local b = inSeries(g.stack)
-    eq(b[1].label, "The First One"); eq(b[1].series_num, "1")
-    eq(b[2].label, "Second Book"); eq(b[2].series_num, "5", "metadata's number wins")
-    eq(b[3].label, "2001: A Space Odyssey"); eq(b[3].series_num, nil)
-end)
-
 t.test("series_prefix_helper_matches_plans_rule", function()
     eq(select(1, SS.seriesPrefix("2 - Player of Games", nil)), "Player of Games")
     eq(select(2, SS.seriesPrefix("2 - Player of Games", nil)), "2")
     eq(select(2, SS.seriesPrefix("2 - Player of Games", "7")), "7")
     eq(select(1, SS.seriesPrefix("150 - Too Big", nil)), "150 - Too Big")
     eq(select(1, SS.seriesPrefix("4. ab", nil)), "4. ab", "a rest under three characters")
-end)
-
-t.test("flat_box_proxies_carry_no_open_flex", function()
-    local w, box = flatBoxWidget()
-    local fp = box.books[1].filepath
-    eq(w:_proxy(fp).paintOpenFlat, nil)
-    eq(w:_openSlot(fp).paintOpenFlat, nil)
-    local Widget = require("lib/bookshelf_flat_stack_widget")
-    local loose = Widget:new{ entry = stackEntry(), width = 200, height = 120, callbacks = {} }
-    eq(type(loose:_proxy("/mid").paintOpenFlat), "function", "a loose stack still flexes")
 end)
 
 
@@ -1647,7 +1470,7 @@ t.test("taps_read_a_stack_whose_lower_face_pokes_up", function()
 end)
 
 
--- ── Final review: selection, the box cover, the slot rect, the swing ────────
+-- ── Final review: selection, the slot rect, the swing ───────────────────────
 t.test("shadow_columns_can_leave_a_book_out", function()
     -- A turned book casts nothing: the columns of the others where they lie.
     -- None where only it lies; the books on it raised off the foot (by its
@@ -1805,35 +1628,6 @@ t.test("empty_space_round_a_turned_book_is_the_shelfs", function()
     eq(s2:onTap(nil, { pos = { x = 20, y = 85 } }), false, "the wall beside the short book taken")
     eq(got.tap, nil)
 end)
-t.test("box_cover_resolved_once_per_widget", function()
-    local saved = package.loaded["lib/bookshelf_image_source"]
-    local asked = 0
-    package.loaded["lib/bookshelf_image_source"] = {
-        resolveStackImage = function() asked = asked + 1; return nil end,
-        loadImage = function() return nil end }
-    local Repo = require("lib/bookshelf_book_repository")
-    local had = Repo.getCoverBB
-    Repo.getCoverBB = function() return nil end
-    local real_face = SS.renderSpineFace
-    SS.renderSpineFace = function(entry) return faceSurface(entry), true end
-    local ok, err = pcall(function()
-        local w, _box, g = flatBoxWidget()
-        local bb = F.surface(g.w, g.h + 40)
-        w:paintTo(bb, 0, 0)
-        F.night = true
-        w:paintTo(bb, 0, 0)   -- night: the spines are made again
-        F.night = false
-        w:paintTo(bb, 0, 0)
-        eq(asked, 1, "the series image was looked up on every build")
-        w:free()
-    end)
-    F.night = false
-    SS.renderSpineFace = real_face
-    Repo.getCoverBB = had
-    package.loaded["lib/bookshelf_image_source"] = saved
-    if not ok then error(err, 0) end
-end)
-
 t.test("slot_rect_registry_fallback_takes_only_stack_stand_ins", function()
     local src = F.source("lib/bookshelf_widget.lua")
     local args, code = src:match("\nfunction BookshelfWidget:_shelfSlotRect%((.-)%)\n(.-)\nend\n")
@@ -2187,62 +1981,7 @@ t.test("pockets: the wall under an overhang, cut out of the skyline and left bar
     eq(#FlatStack.pockets({ lengths = {}, thick = {} }, 0), 0)
 end)
 
--- ── A flat box of a series with no pictures of its own (a server's) ────────
-local function remoteSaga(n, name, cover_of)
-    local ms = {}
-    for i = 1, n do
-        ms[i] = { filepath = "fake://vol/" .. (name or "Saga") .. "/" .. i,
-                  title = (name or "Saga") .. ", Volume " .. i, display_title = (name or "Saga") .. ", Volume " .. i,
-                  series_name = name or "Saga", series_num = tostring(i), series_index = i,
-                  page_count = 180, cover_image_path = cover_of and cover_of(i) or nil }
-    end
-    return ms
-end
-
-t.test("flat_box_members_drop_the_series_name", function()
-    local ms = remoteSaga(3)
-    ms[3].title, ms[3].display_title = "Sagas, Volume 3", "Sagas, Volume 3"
-    ms[4] = { filepath = "/s4", title = "Saga, ", series_name = "Saga", series_index = 4, page_count = 100 }
-    local g = Boxes.geometry(Boxes.box(ms, "Saga"), flatBase(), FLAT)
-    local b = inSeries(g.stack)
-    eq(b[1].label, "Volume 1", "the box names the series already")
-    eq(b[2].label, "Volume 2")
-    eq(b[3].label, "Sagas, Volume 3", "only its own series name and the comma")
-    eq(b[4].label, "Saga, ", "nothing after the name: the whole title")
-    eq(Boxes.memberTitle({ title = "Saga, Chapter 9: Pudding", series_name = "Saga" }), "Chapter 9: Pudding")
-    eq(Boxes.memberTitle({ title = "Saga, Chapter 9", series = "Saga" }), "Chapter 9")
-    eq(Boxes.memberTitle({ title = "Saga, Chapter 9" }), "Saga, Chapter 9")
-end)
-
-t.test("flat_box_top_face_is_the_first_members_cover_then_the_boxs", function()
-    local Widget = require("lib/bookshelf_flat_stack_widget")
-    local saved = package.loaded["lib/bookshelf_image_source"]
-    package.loaded["lib/bookshelf_image_source"] = {
-        resolveStackImage = function() return nil end, loadImage = function() return nil end }
-    local ok, err = pcall(function()
-        local function faceOf(box)
-            local g = Boxes.geometry(box, flatBase(), FLAT)
-            local e = { book = box, item = box, series_box = g, w = g.w, h = g.h, look = F.look, label = "" }
-            local w = Widget:new{ entry = e, width = g.w, height = g.h + 40, callbacks = {} }
-            local f = w:_boxFace()
-            w:free()
-            return f
-        end
-        -- Its first member's (the top book's) picture, not only its path.
-        local box = Boxes.box(remoteSaga(3, "Saga", function(i) return "/covers/v" .. i .. ".jpg" end), "Saga")
-        box.cover_image_path = "/covers/title.jpg"
-        eq(faceOf(box).cover_image_path, "/covers/v1.jpg")
-        eq(faceOf(box).filepath, box.books[1].filepath)
-        -- Members with no pictures: the box's own cover (a server's title cover).
-        local box2 = Boxes.box(remoteSaga(3, "Saga"), "Saga")
-        box2.cover_image_path = "/covers/title.jpg"
-        eq(faceOf(box2).cover_image_path, "/covers/title.jpg")
-        eq(faceOf(Boxes.box(remoteSaga(3, "Saga"), "Saga")).cover_image_path, nil)
-    end)
-    package.loaded["lib/bookshelf_image_source"] = saved
-    if not ok then error(err, 0) end
-end)
-
+-- ── A source's book, which is no file ───────────────────────────────────────
 t.test("remote_face_never_asks_bim", function()
     local Widget = require("lib/bookshelf_flat_stack_widget")
     local Sources = require("lib/bookshelf_sources")
@@ -2292,126 +2031,7 @@ t.test("series_look_varies_by_volume_within_one_hue", function()
     assert(a2.r ~= a1.r or a2.g ~= a1.g, "two volumes alike")
 end)
 
-t.test("flat_box_members_sharing_a_cover_take_the_series_looks", function()
-    -- A server's shelf hands every member its title's one cover: sampling
-    -- it gave every spine the same grey.
-    local ms = remoteSaga(4, "Saga", function() return "/covers/title.jpg" end)
-    local box = Boxes.box(ms, "Saga")
-    box.cover_image_path = "/covers/title.jpg"
-    local g = Boxes.geometry(box, flatBase(), FLAT)
-    for i, e in ipairs(inSeries(g.stack)) do
-        local want = SS.seriesLook("Saga", i)
-        eq(e.look.r, want.r, "member " .. i); eq(e.look.g, want.g); eq(e.look.b, want.b)
-    end
-end)
-
-t.test("flat_box_members_with_their_own_covers_keep_their_sampled_looks", function()
-    local real = SS.shownLook
-    SS.shownLook = function(b)
-        local n = tonumber(b.cover_image_path and b.cover_image_path:match("(%d+)%.jpg$"))
-        if n then return { r = 10 * n, g = 20, b = 30, sampled = true, aspect = 1.4 } end
-        if b.filepath:find("^/saga") then return { r = 77, g = 66, b = 55, sampled = true } end
-        return real(b)
-    end
-    local ok, err = pcall(function()
-        local ms = remoteSaga(3, "Saga", function(i) return "/covers/v" .. i .. ".jpg" end)
-        local g = Boxes.geometry(Boxes.box(ms, "Saga"), flatBase(), FLAT)
-        for i, e in ipairs(inSeries(g.stack)) do eq(e.look.r, 10 * i, "member " .. i .. " lost its cover's color") end
-        -- Local books keep what their covers give, as loose spines do.
-        local g2 = Boxes.geometry(saga(2), flatBase(), FLAT)
-        eq(g2.stack.books[1].look.r, 77)
-        eq(g2.stack.books[2].look.r, 77)
-    end)
-    SS.shownLook = real
-    if not ok then error(err, 0) end
-end)
-
-t.test("flat_box_coverless_members_take_the_series_looks", function()
-    local ms = remoteSaga(3, "Veil")
-    local g = Boxes.geometry(Boxes.box(ms, "Veil"), flatBase(), FLAT)
-    eq(inSeries(g.stack)[2].look.r, SS.seriesLook("Veil", 2).r)
-end)
-
--- ── The box's cover across the pile's front ────────────────────────────────
-t.test("front_art_fills_the_pile_front_turned_and_kept", function()
-    local Widget = require("lib/bookshelf_flat_stack_widget")
-    withPipeline({ cache = { ["/art"] = blockCover(60, 90) } }, function(log)
-        Widget.dropFaces("/art")
-        local a = Widget._frontArt({ filepath = "/art" }, 200, 40, 90, false)
-        assert(a, "no art from a cover on the device")
-        eq(a:getWidth(), 200); eq(a:getHeight(), 40)
-        local asked = #log.cache
-        eq(Widget._frontArt({ filepath = "/art" }, 200, 40, 90, false), a, "scaled again for the same pile")
-        eq(#log.cache, asked, "looked the cover up again for the same pile")
-        assert(Widget._frontArt({ filepath = "/art" }, 210, 40, 90, false) ~= a, "another pile size, the old art")
-        -- No cover on the device: none, and the books keep their looks.
-        eq(Widget._frontArt({ filepath = "/none" }, 200, 40, 90, false), nil)
-    end)
-end)
-
-local function withArtStubs(fn)
-    local saved = { slot = SS._SpineBookSlot, look = SS.lookFromRegion, face = SS.renderSpineFace,
-                    top = SS.renderSpineTop }
-    local renders, faces = {}, 0
-    local Slot = {}
-    Slot.__index = Slot
-    function Slot:new(o) return setmetatable(o, Slot) end
-    function Slot:_renderInto() renders[#renders + 1] = { body = self.entry.body, marks = self.entry.marks } end
-    SS._SpineBookSlot = Slot
-    SS.lookFromRegion = function() return { r = 1, g = 2, b = 3, sampled = true } end
-    SS.renderSpineFace = function(entry) faces = faces + 1; return faceSurface(entry), true end
-    SS.renderSpineTop = function() return nil end
-    local ok, err = pcall(fn, renders, function() return faces end)
-    SS._SpineBookSlot, SS.lookFromRegion, SS.renderSpineFace, SS.renderSpineTop =
-        saved.slot, saved.look, saved.face, saved.top
-    if not ok then error(err, 0) end
-end
-
-t.test("flat_box_pile_wears_the_box_cover", function()
-    local saved = package.loaded["lib/bookshelf_image_source"]
-    package.loaded["lib/bookshelf_image_source"] = {
-        resolveStackImage = function() return nil end, loadImage = function() return nil end }
-    local ok, err = pcall(function()
-        local box = saga(4)
-        local g = Boxes.geometry(box, flatBase(), FLAT)
-        withPipeline({ cache = { [box.books[1].filepath] = blockCover(60, 90) } }, function()
-            require("lib/bookshelf_flat_stack_widget").dropFaces(box.books[1].filepath)
-            withArtStubs(function(renders, faces)
-                local e = { book = box, item = box, series_box = g, w = g.w, h = g.h, look = F.look, label = "" }
-                local w = require("lib/bookshelf_flat_stack_widget"):new{ entry = e, width = g.w,
-                    height = g.h + 40, callbacks = {} }
-                local built = w:_build(false, false, {}, "")
-                eq(built.art, true, "the pile did not take the box's cover")
-                eq(faces(), 0, "a book painted its plain face over the art")
-                eq(#renders, 2 * #built.books, "each book: its body, then its lettering")
-                eq(renders[1].marks, false); eq(renders[2].body, false)
-                for i, rec in ipairs(built.books) do
-                    assert(rec.bb, "book " .. i .. " has no face")
-                    eq(rec.look.r, 1, "book " .. i .. " kept a look that does not match the art")
-                    eq(rec.bb.relief, true, "book " .. i .. " lost its shape under the art")
-                end
-                w:free()
-            end)
-        end)
-        -- Not on the device yet: plain faces, the series' looks.
-        withPipeline({ absent = { [box.books[1].filepath] = true } }, function()
-            require("lib/bookshelf_flat_stack_widget").dropFaces(box.books[1].filepath)
-            withArtStubs(function(renders, faces)
-                local e = { book = box, item = box, series_box = g, w = g.w, h = g.h, look = F.look, label = "" }
-                local w = require("lib/bookshelf_flat_stack_widget"):new{ entry = e, width = g.w,
-                    height = g.h + 40, callbacks = {} }
-                local built = w:_build(false, false, {}, "")
-                eq(built.art, nil)
-                eq(#renders, 0)
-                eq(faces(), #built.books)
-                w:free()
-            end)
-        end)
-    end)
-    package.loaded["lib/bookshelf_image_source"] = saved
-    if not ok then error(err, 0) end
-end)
-
+-- ── A lying book's relief ───────────────────────────────────────────────────
 t.test("art_face_relief_keeps_books_apart", function()
     local Widget = require("lib/bookshelf_flat_stack_widget")
     local function fake(w, h)
@@ -3040,30 +2660,13 @@ t.test("turn_and_twist_parts_keep_apart", function()
 end)
 
 t.test("untwisted_stacks_stay_square", function()
-    -- Off, never set, or a box set: no book rests posed.
+    -- Off or never set: no book rests posed.
     local Widget = require("lib/bookshelf_flat_stack_widget")
     for _, tw in ipairs({ false, "nil" }) do
         local w = Widget:new{ entry = stackEntry(12), width = 200, height = 120, callbacks = {},
                               twist = (tw ~= "nil") and tw or nil }
         eq(next(w:_posesNow()), nil, "an untwisted stack has posed books")
     end
-    local Repo = require("lib/bookshelf_book_repository")
-    local had = Repo.getCoverBB
-    Repo.getCoverBB = function() return nil end
-    local real_face = SS.renderSpineFace
-    SS.renderSpineFace = function(entry) return faceSurface(entry), true end
-    local ok, err = pcall(function()
-        local w, _box, g = flatBoxWidget()
-        w.twist = true
-        for i = 1, #w:_stack().books do eq(w:_twistOf(i), nil, "a box set's book " .. i .. " twisted") end
-        eq(next(w:_posesNow()), nil, "a box set has posed books")
-        w:paintTo(F.surface(g.w, g.h + 40), 0, 0)
-        for i, rec in ipairs(w._built.books) do eq(rec.poses, nil, "a box set's book " .. i .. " was posed") end
-        w:free()
-    end)
-    SS.renderSpineFace = real_face
-    Repo.getCoverBB = had
-    if not ok then error(err, 0) end
 end)
 
 t.test("a_square_book_under_a_slid_one_draws_its_face", function()
@@ -4544,14 +4147,12 @@ end
 
 t.test("the_row_hands_a_stack_its_twist", function()
     -- rowWidget hands a loose stack the shelf's Twisted stacks (opts
-    -- twist_stacks) and the room its books may rest twisted in; a box set
-    -- laid flat stays square, and with the switch off no stack twists.
-    local items = { book("s1"), book("a", 200), book("b", 300), book("s2"), saga(4), book("s3") }
-    local p = plan(items, nil, { series_box_style = "flat", face_out = { chosen = true,
+    -- twist_stacks) and the room its books may rest twisted in; with the
+    -- switch off no stack twists.
+    local items = { book("s1"), book("a", 200), book("b", 300), book("s2"), book("s3") }
+    local p = plan(items, nil, { face_out = { chosen = true,
         flat = flatSet("a", "b"), spine = { ["/s1"] = true, ["/s2"] = true, ["/s3"] = true } } })
     assert(p.entries[2].stack, "no loose stack")
-    assert(p.entries[4].series_box and p.entries[4].series_box.style == "flat", "no flat box set")
-    eq(p.rows[1].last >= 4, true, "the box set is on another row")
     -- Pinned to reach past both ends, so the outlines below are checked
     -- against rooms they really reach into. The room does not bind here:
     -- the face gap either side (12) is wider than these books reach at any
@@ -4559,12 +4160,10 @@ t.test("the_row_hands_a_stack_its_twist", function()
     -- handed over; stacks_share_a_gap is where a room binds (its half of
     -- the gap turns the books less).
     withTwists({ ["/a"] = { 2, 4 }, ["/b"] = { -2, -4 } }, function()
-        local got = rowTiles(p, { twist_stacks = true }, 2, 4)
-        local loose, box = got[1], got[2]
-        assert(loose and box, "a stack widget was not made")
+        local got = rowTiles(p, { twist_stacks = true }, 2)
+        local loose = got[1]
+        assert(loose, "a stack widget was not made")
         eq(loose.twist, true, "the loose stack lies square")
-        eq(box.twist, nil, "the box set is handed a twist")
-        eq(box.twist_room_left, nil); eq(box.twist_room_right, nil)
         -- Spines either side: all the room beside it (twistRoom).
         eq(loose.twist_room_left, loose.room_left)
         eq(loose.twist_room_right, loose.room_right)
@@ -4580,9 +4179,8 @@ t.test("the_row_hands_a_stack_its_twist", function()
         assert(l > 0 and r > 0, "no book reaches past the stack: the room holds nothing")
     end)
     for _, extra in ipairs({ {}, { twist_stacks = false } }) do
-        local got = rowTiles(p, extra, 2, 4)
+        local got = rowTiles(p, extra, 2)
         eq(got[1].twist, nil, "a stack twists with the switch off")
-        eq(got[2].twist, nil)
         eq(got[1].twist_room_left, nil); eq(got[1].twist_room_right, nil)
         eq(next(got[1]:_posesNow()), nil, "a book of a square stack is posed")
     end

@@ -28,6 +28,8 @@ Quotes.REFRESH_KEY = "micromodule_quote_of_day_refresh" -- "daily" | "open"
 --                %quote token still draws from it: that is asked for by name)
 --   skip_colors  KOReader highlight colour name -> true: left out of both (a
 --                colour kept for names makes a poor quote anywhere)
+--   skip_styles  KOReader highlight style (its drawer: lighten, underscore,
+--                strikeout, invert) -> true: the same, by style (issue 556)
 -- filter_gen counts changes to either, and is part of the daily cache key, so
 -- a pick persisted before a change is never adopted after it.
 -- Issue 258: where the quote of the day comes from -- the reader's highlights
@@ -37,6 +39,7 @@ Quotes.REFRESH_KEY = "micromodule_quote_of_day_refresh" -- "daily" | "open"
 Quotes.SOURCE_KEY = "micromodule_quote_of_day_source" -- "highlights" | "files" | "both"
 Quotes.SKIP_BOOKS_KEY  = "micromodule_quote_of_day_skip_books"
 Quotes.SKIP_COLORS_KEY = "micromodule_quote_of_day_skip_colors"
+Quotes.SKIP_STYLES_KEY = "micromodule_quote_of_day_skip_styles"
 local FILTER_GEN_KEY   = "micromodule_quote_of_day_filter_gen"
 
 local MAX_QUOTES = 200 -- highlights collected from one walk of sidecars
@@ -67,6 +70,11 @@ local function readSet(key)
     local Store = require("lib/bookshelf_settings_store")
     local v = Store.read(key)
     return type(v) == "table" and v or {}
+end
+
+-- _skipSets() -> the colours and styles left out, as _collectFromSidecar takes them.
+function Quotes._skipSets()
+    return { colors = readSet(Quotes.SKIP_COLORS_KEY), styles = readSet(Quotes.SKIP_STYLES_KEY) }
 end
 
 function Quotes.readSource()
@@ -102,10 +110,13 @@ end
 -- Collect every highlight from ONE book's sidecar into `quotes`. Used by both
 -- the all-books daily walk and the per-book token (issue #174). Caller wraps in
 -- pcall; this also guards each file access.
--- skip_colors: colour name -> true, highlights to leave out (nil: none).
--- colours_seen: when a table, every highlight colour met is recorded in it,
--- left out or not (the settings dialog lists them).
-local function _collectFromSidecar(fp, quotes, skip_colors, colours_seen)
+-- skip: { colors = { [name] = true }, styles = { [drawer] = true } },
+-- highlights to leave out (nil, or either set nil: none).
+-- seen: when a table, every highlight colour and style met is recorded in
+-- seen.colors / seen.styles, left out or not (the settings dialog lists them).
+local function _collectFromSidecar(fp, quotes, skip, seen)
+    local skip_colors = skip and skip.colors
+    local skip_styles = skip and skip.styles
     local DocSettings = require("docsettings")
     -- hasSidecarFile gates the heavier open and is correct for all three
     -- metadata locations (doc/dir/hash) -- never stat a sibling .sdr path.
@@ -165,8 +176,13 @@ local function _collectFromSidecar(fp, quotes, skip_colors, colours_seen)
                         -- carry auto-filler text we must not quote.
                         if type(a) == "table" and a.drawer then
                             local colour = type(a.color) == "string" and a.color or nil
-                            if colour and colours_seen then colours_seen[colour] = true end
-                            if not (colour and skip_colors and skip_colors[colour]) then
+                            local style = type(a.drawer) == "string" and a.drawer or nil
+                            if seen then
+                                if colour then seen.colors[colour] = true end
+                                if style then seen.styles[style] = true end
+                            end
+                            if not (colour and skip_colors and skip_colors[colour])
+                                    and not (style and skip_styles and skip_styles[style]) then
                                 add(a.text, a.page, a.pos0, false, a.chapter,
                                     a.pageref or a.pageno)
                             end
@@ -328,7 +344,7 @@ end
 -- lost them since its count) leaves the pool and the pick moves on, a few
 -- times at most.
 function Quotes._pickAt(pool, total, files, k)
-    local skip_colors = readSet(Quotes.SKIP_COLORS_KEY)
+    local skip = Quotes._skipSets()
     files = files or {}
     for _try = 1, 6 do
         local all = total + #files
@@ -339,7 +355,7 @@ function Quotes._pickAt(pool, total, files, k)
         for i, b in ipairs(pool) do
             if k <= before + b.n then
                 local quotes = {}
-                _collectFromSidecar(b.fp, quotes, skip_colors)
+                _collectFromSidecar(b.fp, quotes, skip)
                 if #quotes > 0 then
                     local idx = ((k - before - 1) % #quotes) + 1
                     if Quotes.readRefresh() == "open" and #quotes > 1 and _last_text
@@ -378,19 +394,20 @@ function Quotes.scanLibrary(fps, progress)
     return books, quotes
 end
 
--- collectQuotes(colours_seen) -> highlights from the books in the pool (and
--- the quotes files, by source), for the settings dialog's list of colours.
-local function collectQuotes(colours_seen)
+-- collectQuotes(seen) -> highlights from the books in the pool (and the
+-- quotes files, by source), for the settings dialog's lists of colours and
+-- styles (seen = { colors = {}, styles = {} }).
+local function collectQuotes(seen)
     local quotes = {}
     local source = Quotes.readSource()
-    if source == "files" and not colours_seen then return Quotes.fileQuotes() end
-    local skip_colors = readSet(Quotes.SKIP_COLORS_KEY)
+    if source == "files" and not seen then return Quotes.fileQuotes() end
+    local skip = Quotes._skipSets()
     local pool = buildPool(Quotes.INDEX_BUDGET)
     for _i, b in ipairs(pool) do
         if #quotes >= MAX_QUOTES then break end
-        _collectFromSidecar(b.fp, quotes, skip_colors, colours_seen)
+        _collectFromSidecar(b.fp, quotes, skip, seen)
     end
-    if source == "both" and not colours_seen then
+    if source == "both" and not seen then
         for _i, q in ipairs(Quotes.fileQuotes()) do quotes[#quotes + 1] = q end
     end
     return quotes
@@ -478,7 +495,7 @@ end
 -- Every highlight from a SINGLE book -- backs the per-book %quote token (#174).
 local function collectBookQuotes(fp)
     local quotes = {}
-    _collectFromSidecar(fp, quotes, readSet(Quotes.SKIP_COLORS_KEY))
+    _collectFromSidecar(fp, quotes, Quotes._skipSets())
     return quotes
 end
 
@@ -562,17 +579,37 @@ function Quotes.setColorSkipped(colour, skipped)
     filtersChanged()
 end
 
--- coloursInUse() -> sorted list of the highlight colours in the books the
--- quote of the day draws from, left out or not. A sidecar walk, so for the
--- settings dialog only.
-function Quotes.coloursInUse()
-    local seen = {}
-    pcall(collectQuotes, seen)
-    local out = {}
-    for c in pairs(seen) do out[#out + 1] = c end
-    table.sort(out)
-    return out
+function Quotes.isStyleSkipped(style)
+    return readSet(Quotes.SKIP_STYLES_KEY)[style] == true
 end
+
+function Quotes.setStyleSkipped(style, skipped)
+    if type(style) ~= "string" then return end
+    local Store = require("lib/bookshelf_settings_store")
+    local set = readSet(Quotes.SKIP_STYLES_KEY)
+    set[style] = skipped and true or nil
+    if next(set) then Store.save(Quotes.SKIP_STYLES_KEY, set)
+    else Store.delete(Quotes.SKIP_STYLES_KEY) end
+    filtersChanged()
+end
+
+-- highlightsInUse() -> colours, styles: sorted lists of the highlight colours
+-- and styles in the books the quote of the day draws from, left out or not.
+-- One sidecar walk for both, so for the settings dialog only.
+function Quotes.highlightsInUse()
+    local seen = { colors = {}, styles = {} }
+    pcall(collectQuotes, seen)
+    local function sorted(set)
+        local out = {}
+        for k in pairs(set) do out[#out + 1] = k end
+        table.sort(out)
+        return out
+    end
+    return sorted(seen.colors), sorted(seen.styles)
+end
+
+function Quotes.coloursInUse() return (Quotes.highlightsInUse()) end
+function Quotes.stylesInUse() return select(2, Quotes.highlightsInUse()) end
 
 -- Pick one quote from the collection.
 --   daily: deterministic seed (date + count) plus the session nonce -- stable

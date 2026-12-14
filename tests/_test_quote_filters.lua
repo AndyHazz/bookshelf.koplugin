@@ -101,6 +101,45 @@ t.test("the colours listed are every one in use, skipped or not", function()
     eq(table.concat(list, ","), "purple,yellow")
 end)
 
+-- Issue 556: the same, by highlight style (KOReader's drawer: lighten,
+-- underscore, strikeout, invert).
+t.test("a skipped style is left out of both", function()
+    kv = {}
+    local Q = dofile("lib/bookshelf_quotes.lua")
+    Q.setStyleSkipped("underscore", true)
+    assert(Q.isStyleSkipped("underscore"))
+    local seen, n = pool(Q)
+    assert(not seen["Alice"], "an underlined highlight still quoted")
+    eq(n, 4)
+    for _i = 1, 10 do
+        Q.rerollBook()
+        local q = Q.forBook("/kind.epub")
+        assert(q and q.text ~= "Alice", "per-book token quoted a skipped style")
+    end
+    Q.setStyleSkipped("underscore", false)
+    assert(not Q.isStyleSkipped("underscore"))
+    eq(kv.micromodule_quote_of_day_skip_styles, nil)
+end)
+
+t.test("the styles listed are every one in use, skipped or not", function()
+    kv = {}
+    local Q = dofile("lib/bookshelf_quotes.lua")
+    Q.setStyleSkipped("lighten", true)
+    eq(table.concat(Q.stylesInUse(), ","), "lighten,underscore")
+    -- and the colours still list, skipped styles or not
+    eq(table.concat(Q.coloursInUse(), ","), "purple,yellow")
+end)
+
+t.test("a colour and a style left out together", function()
+    kv = {}
+    local Q = dofile("lib/bookshelf_quotes.lua")
+    Q.setColorSkipped("yellow", true)
+    Q.setStyleSkipped("underscore", true)
+    local seen, n = pool(Q)
+    eq(n, 2)
+    assert(seen["Chris"] and seen["An old line."])
+end)
+
 t.test("a persisted daily pick from before a change is not adopted after it", function()
     kv = {}
     local Q = dofile("lib/bookshelf_quotes.lua")

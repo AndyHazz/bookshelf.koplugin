@@ -64,6 +64,15 @@ local function colourName(c)
     return NAMES[c] and ko_(NAMES[c]) or (c:gsub("^%l", string.upper))
 end
 
+-- KOReader's own names for its highlight styles (its drawers), already
+-- translated there (issue 556).
+local STYLE_NAMES = { lighten = "Lighten", underscore = "Underline",
+    strikeout = "Strikethrough", invert = "Invert" }
+local function styleName(st)
+    local ko_ = require("gettext")
+    return STYLE_NAMES[st] and ko_(STYLE_NAMES[st]) or (st:gsub("^%l", string.upper))
+end
+
 -- Where quotes files go, as a path a reader can find: the settings dir can be
 -- relative ("./settings" on a Kindle).
 local function quotesDirShown()
@@ -156,6 +165,21 @@ local function coloursDialog(ctx, colours)
     end)
 end
 
+local function stylesDialog(ctx, styles)
+    local Kit = require("lib/bookshelf_module_kit")
+    subDialog(ctx, _("Highlight styles"), function(reopen)
+        local rows = { note(_("Only ticked styles are used.")) }
+        for _i, st in ipairs(styles) do
+            rows[#rows + 1] = { Kit.radioRow{ label = styleName(st),
+                active = not Quotes.isStyleSkipped(st), toggle = true,
+                on_pick = function()
+                    Quotes.setStyleSkipped(st, not Quotes.isStyleSkipped(st)); reopen()
+                end } }
+        end
+        return rows
+    end)
+end
+
 showSettings = function(ctx)
     local ButtonDialog = require("ui/widget/buttondialog")
     local UIManager    = require("ui/uimanager")
@@ -214,7 +238,8 @@ showSettings = function(ctx)
         rows[#rows + 1] = { { text = T(_("Books left out: %1"), Quotes.skippedBookCount()),
             callback = open(function() booksDialog(ctx) end) } }
         rows[#rows + 1] = { { text = _("Scan library for highlights"), callback = open(scanLibrary) } }
-        local colours = Quotes.coloursInUse()
+        -- One walk of the books' highlights for both lists.
+        local colours, styles = Quotes.highlightsInUse()
         if #colours > 0 then
             local used = 0
             for _i, c in ipairs(colours) do if not Quotes.isColorSkipped(c) then used = used + 1 end end
@@ -222,6 +247,14 @@ showSettings = function(ctx)
                           or T(_("%1 of %2"), used, #colours)
             rows[#rows + 1] = { { text = T(_("Highlight colors: %1"), label),
                 callback = open(function() coloursDialog(ctx, colours) end) } }
+        end
+        if #styles > 0 then
+            local used = 0
+            for _i, st in ipairs(styles) do if not Quotes.isStyleSkipped(st) then used = used + 1 end end
+            local label = used == #styles and _("all")
+                          or T(_("%1 of %2"), used, #styles)
+            rows[#rows + 1] = { { text = T(_("Highlight styles: %1"), label),
+                callback = open(function() stylesDialog(ctx, styles) end) } }
         end
     end
     dialog = ButtonDialog:new(require("lib/bookshelf_module_kit").withClose{

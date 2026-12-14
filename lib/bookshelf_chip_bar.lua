@@ -543,6 +543,7 @@ local ChipBar = InputContainer:extend{
     height            = nil,
     on_change         = nil,   -- function(key) — chips mode tap
     on_breadcrumb     = nil,   -- function(depth) — breadcrumb mode tap
+    crumb_search      = nil,   -- breadcrumb mode: the search button at the right end (issue 643)
     on_pill_hold      = nil,   -- function() — long-press the chip pill (breadcrumb mode)
     on_hold           = nil,   -- function(key) — chips mode long-press
     on_page_change    = nil,   -- function() — chip page changed (for pre-warm)
@@ -2091,6 +2092,10 @@ end
 -- x-range in self._breadcrumb_zones (which the unified TapStrip handler
 -- resolves) so the existing tap pipeline keeps working in both modes.
 
+-- The breadcrumb zone depth of the search button (issue 643); -2 is the
+-- currently-reading button, -1 the Back pill.
+ChipBar.CRUMB_SEARCH = -3
+
 function ChipBar:_initBreadcrumb()
     -- Layout: [optional currently-reading icon] + chip pill + (parents
     -- as CHAINED, OVERLAPPING arrow pills) + small gap + the deepest
@@ -2162,6 +2167,36 @@ function ChipBar:_initBreadcrumb()
             } or nil,
         }
     end
+
+    -- The search button, at the right end as in the chips row: inside a
+    -- sub-shelf the crumbs take the strip, and the button went with the
+    -- chips (issue 643). Built as the currently-reading button is, from the
+    -- same builder as the chips row's.
+    local search_widget, search_w, search_chip
+    if self.crumb_search then
+        for _i, c in ipairs(self.chips or {}) do
+            if c.action and c.key == "search" then search_chip = c; break end
+        end
+    end
+    if search_chip then
+        search_w = math.floor(self.height * 1.6)
+        local glyph_face, glyph_bold = _iconFace(_scaled(18))
+        search_widget = _actionButton{
+            content = TextWidget:new{
+                text    = search_chip.nerd_glyph or "",
+                face    = glyph_face,
+                bold    = glyph_bold,
+                fgcolor = Blitbuffer.COLOR_BLACK,
+            },
+            w      = search_w,
+            h      = band_h,
+            fill   = Blitbuffer.COLOR_WHITE,
+            border = _stripInk(),
+            out    = { no_l = true },
+        }
+    end
+    -- What the crumbs may take: the strip, less the search button.
+    local room_w = self.width - (search_w or 0)
 
     -- Arrow-left prefix is reserved for the explicit Back pill in search
     -- mode — the chevron separator between chained pills already implies
@@ -2291,11 +2326,22 @@ function ChipBar:_initBreadcrumb()
         end
         local band_w = cursor             -- where the trail ends
         local outer = HorizontalGroup:new{ allow_mirroring = false, band }
+        -- The search button, after the crumbs at the strip's right end; its
+        -- zone goes last, so the keys reach it with Right.
+        local function addSearch(grp, used, zone_y, zone_h)
+            if not search_widget then return end
+            local gap = room_w - used
+            if gap > 0 then grp[#grp + 1] = HorizontalSpan:new{ width = gap } end
+            grp[#grp + 1] = search_widget
+            zones[#zones + 1] = { x = room_w, w = search_w, y = zone_y, h = zone_h,
+                                  depth = ChipBar.CRUMB_SEARCH }
+        end
         if deepest_widget and (self._rows_n or 1) > 1 then
             -- Several rows: the bar keeps its height when drilled in, and
             -- the second row names where you are (maintainer), so the trail
             -- above has the whole width for its pills.
             for _i, z in ipairs(zones) do z.y, z.h = 0, band_h end
+            addSearch(outer, band_w, 0, band_h)
             local inset = Space.padding.large
             local name_row = HorizontalGroup:new{ allow_mirroring = false,
                 HorizontalSpan:new{ width = inset },
@@ -2327,7 +2373,10 @@ function ChipBar:_initBreadcrumb()
             zones[#zones + 1] = { x = cursor, w = deepest_w, depth = n, plain = true }
             cursor = cursor + deepest_w
         end
-        -- the band's width, so paintTo can keep its ground off the crumb
+        addSearch(outer, cursor, nil, nil)
+        -- the band's width, so paintTo can keep its ground off the crumb.
+        -- What it measures is the crumbs: the search button keeps clear of
+        -- them by itself.
         return outer, zones, cursor, band_w
     end
 
@@ -2355,7 +2404,7 @@ function ChipBar:_initBreadcrumb()
             visible[#visible + 1] = crumb_pills[i]
         end
         row, zones, total_w, band_w = build(visible)
-        if total_w <= self.width then break end
+        if total_w <= room_w then break end
         if first_visible > #crumb_pills then break end
         first_visible = first_visible + 1
     end
@@ -2363,8 +2412,8 @@ function ChipBar:_initBreadcrumb()
     -- name is too long for the strip (a manga's full title, opened from a
     -- shelf). Cut it short with an ellipsis to what is left; its tap zone
     -- takes the cut width.
-    if total_w > self.width and deepest_widget then
-        local room = deepest_w - (total_w - self.width)
+    if total_w > room_w and deepest_widget then
+        local room = deepest_w - (total_w - room_w)
         if room > 0 then
             if deepest_widget.free then deepest_widget:free() end
             buildDeepest(room)
@@ -2581,6 +2630,8 @@ function ChipBar:onTapStrip(_, ges)
                 -- to on_breadcrumb as before.
                 if zone.depth == -2 then
                     if self.on_change then self.on_change("current") end
+                elseif zone.depth == ChipBar.CRUMB_SEARCH then
+                    if self.on_change then self.on_change("search") end
                 else
                     if self.on_breadcrumb then self.on_breadcrumb(zone.depth) end
                 end
@@ -2664,6 +2715,11 @@ function ChipBar:onHoldStrip(_, ges)
             if inBox(zone, x, y) then
                 if zone.depth == 0 and self.on_pill_hold then
                     self.on_pill_hold()
+                    return true
+                end
+                -- The search button: how results show, as in the chips row.
+                if zone.depth == ChipBar.CRUMB_SEARCH and self.on_hold then
+                    self.on_hold("search")
                     return true
                 end
                 return false

@@ -270,8 +270,10 @@ t.test("neither layout builds a pointer, a join or an outline of its own", funct
             .. " of them in _actionButton -- a second copy is how these two "
             .. "drifted apart before")
     end
+    -- One per layout, and the breadcrumb's search button (issue 643): the
+    -- same builder, which is the point.
     local calls = select(2, src:gsub("_actionButton{", ""))
-    assert(calls == 2, "expected one call per layout, found " .. calls)
+    assert(calls == 3, "expected one call per layout and the crumbs' search button, found " .. calls)
 end)
 
 t.test("the pointer is NOT lifted clear of the outline", function()

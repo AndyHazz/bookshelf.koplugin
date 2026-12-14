@@ -1807,6 +1807,11 @@ function BookshelfWidget:_rebuild()
         in_search_mode = in_search_mode, breadcrumb_path = breadcrumb_path,
         back_label = back_label, chip_pill_label = chip_pill_label,
         chip_pill_glyph = chip_pill_glyph,
+        -- Inside a sub-shelf the strip, and with it the search button, gives
+        -- way to the crumbs; the button stays, at the right end (issue 643).
+        -- A search of that shelf's own source too: every search route asks
+        -- self.chip, which is the sub-shelf.
+        crumb_search = shelf_crumbs > 0,
     }
     -- Stash the strip so swipe-cycling (_setActiveChip) can ask it to
     -- pre-paint a "pending" border on the destination chip — same
@@ -2509,6 +2514,7 @@ function BookshelfWidget:_buildChipBar(L)
         breadcrumb_path   = breadcrumb_path,
         chip_pill_label   = chip_pill_label,
         chip_pill_glyph   = chip_pill_glyph,
+        crumb_search      = L.crumb_search,
         on_pill_hold      = in_search_mode and function()
             self:_showSearchViewModePicker()
         end or nil,
@@ -15967,7 +15973,7 @@ function BookshelfWidget:onBSFocusUp()
                 if self:_navDepth() > 0 then
                     local zones = self._chip_bar and self._chip_bar._breadcrumb_zones
                     if zones and #zones > 0 then
-                        self._crumb_cursor_depth = zones[#zones].depth
+                        self._crumb_cursor_depth = BookshelfWidget._lastCrumbDepth(zones)
                         if self._chip_bar.focusCrumb then
                             self._chip_bar:focusCrumb(self._crumb_cursor_depth)
                         end
@@ -16078,7 +16084,7 @@ function BookshelfWidget:onBSFocusDown()
             if self:_navDepth() > 0 then
                 local zones = self._chip_bar and self._chip_bar._breadcrumb_zones
                 if zones and #zones > 0 then
-                    self._crumb_cursor_depth = zones[#zones].depth
+                    self._crumb_cursor_depth = BookshelfWidget._lastCrumbDepth(zones)
                     if self._chip_bar.focusCrumb then
                         self._chip_bar:focusCrumb(self._crumb_cursor_depth)
                     end
@@ -16425,7 +16431,11 @@ function BookshelfWidget:onBSKbPress()
         if self:_navDepth() > 0 then
             -- Breadcrumb mode: fire on_breadcrumb for the focused zone depth.
             local depth = self._crumb_cursor_depth
-            if depth ~= nil and self._chip_bar and self._chip_bar.on_breadcrumb then
+            if depth == ChipBar.CRUMB_SEARCH and self._chip_bar and self._chip_bar.on_change then
+                -- The search button, as a tap on it.
+                self:_clearDpadFocus()
+                self._chip_bar.on_change("search")
+            elseif depth ~= nil and self._chip_bar and self._chip_bar.on_breadcrumb then
                 self:_clearDpadFocus()
                 self._chip_bar.on_breadcrumb(depth)
             end
@@ -22317,6 +22327,16 @@ function BookshelfWidget:_shelfCrumbCount()
         if e.kind == "search" then return 0 end
     end
     return #self:_shelfChain()
+end
+
+-- _lastCrumbDepth(zones) -> the depth the keys land on when they reach the
+-- breadcrumb: where you are, the last crumb, not the search button standing
+-- after it at the strip's right end (issue 643).
+function BookshelfWidget._lastCrumbDepth(zones)
+    for i = #zones, 1, -1 do
+        if zones[i].depth ~= ChipBar.CRUMB_SEARCH then return zones[i].depth end
+    end
+    return zones[#zones] and zones[#zones].depth
 end
 
 -- _onBreadcrumb(depth, in_search) -- a tap on the breadcrumb.

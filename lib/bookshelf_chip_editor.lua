@@ -1767,6 +1767,61 @@ function Editor:editTab(tab_id, opts)
                 end,
             }
         end
+        -- A shelf inside a shelf of shelves: the picture on its tile there,
+        -- in place of its books' covers, as a folder's image (issue 564).
+        -- Kept on the shelf, so it moves, copies and goes with it.
+        if draft.parent ~= nil and not draft.card_only then
+            local ImageSource = require("lib/bookshelf_image_source")
+            local function chooseImage(on_done)
+                local start = require("lib/bookshelf_home_dir").get() or "/"
+                -- A tap on an image picks it, as in the other image pickers.
+                require("lib/bookshelf_image_chooser").show{
+                    title     = _("Choose tile image"),
+                    path      = start,
+                    onConfirm = function(image_path)
+                        draft.tile_image = image_path
+                        ImageSource.invalidateCache()
+                        commit()
+                        if on_done then on_done() end
+                    end,
+                }
+            end
+            look_row[#look_row + 1] = {
+                text_func = function()
+                    local img = draft.tile_image
+                    return T(_("Tile image: %1"), type(img) == "string" and img ~= ""
+                        and (img:match("[^/]+$") or img) or _("Covers"))
+                end,
+                icon = "\u{E9E8}",   -- image
+                callback = function()
+                    if not (type(draft.tile_image) == "string" and draft.tile_image ~= "") then
+                        return chooseImage(rebuild)
+                    end
+                    -- One already: choose another, or go back to the covers.
+                    local d
+                    d = Editor._menu{
+                        title = _("Tile image"),
+                        page = function()
+                            return { blocks = {
+                                { type = "option", text = _("Choose image\xE2\x80\xA6"),
+                                  callback = function()
+                                      Editor._closeMenu(d)
+                                      chooseImage(rebuild)
+                                  end },
+                                { type = "option", text = _("Covers"),
+                                  callback = function()
+                                      Editor._closeMenu(d)
+                                      draft.tile_image = nil
+                                      ImageSource.invalidateCache()
+                                      commit()
+                                      rebuild()
+                                  end },
+                            } }
+                        end,
+                    }
+                end,
+            }
+        end
         -- A module among this shelf's books (covers or spines). The shelf
         -- on screen only, never a module's own shelf. With Modules > On the
         -- shelf off, or on a List shelf, the card stays, greyed, saying why:

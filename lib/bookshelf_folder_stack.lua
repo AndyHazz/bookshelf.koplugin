@@ -117,8 +117,11 @@ function FolderStack:init()
     -- Custom folder image (#70), resolved here rather than where it is drawn
     -- (below) because it decides the card's shape as well as its picture.
     local custom_image_path
-    if want_art and self.folder and self.folder.path then
-        custom_image_path = ImageSource.resolveFolderImage(self.folder.path)
+    if want_art and self.folder then
+        -- A shelf of shelves' tile has no path; its picture comes on the
+        -- record (issue 564).
+        custom_image_path = self.folder.custom_image
+            or (self.folder.path and ImageSource.resolveFolderImage(self.folder.path))
     end
     if BookshelfSettings.isTrue("true_cover_aspect") and not show_cardboard then
         -- A folder with its own image takes that image's shape, not its first

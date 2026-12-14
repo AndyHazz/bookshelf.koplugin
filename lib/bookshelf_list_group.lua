@@ -275,6 +275,9 @@ function Group.deckBooks(item, limit)
     -- the one view that had not been carrying it. Nav entries fall through to
     -- Group.tile now, which forces TEXT.
     if item.kind ~= "folder" then return out end
+    -- A sub-shelf with a picture of its own shows that, not its books' covers
+    -- (issue 564): no deck, so it falls through to the tile, which draws it.
+    if item.custom_image then return out end
     -- The first book is already a record; taking it from here rather than from
     -- the walk keeps the cover cell and the deck's front card agreeing about
     -- which book comes first.

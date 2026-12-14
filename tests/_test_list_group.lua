@@ -513,6 +513,12 @@ function()
     -- usually the wrong picture, reading as a bug rather than a choice. The
     -- repo attaches exactly such a borrowed cover as cover_image_path, which
     -- is why HAVING one is not evidence that it is this category's.
+    -- A sub-shelf with a picture of its own (issue 564) deals no books: the
+    -- tile draws the picture.
+    eq(#Group.deckBooks{ kind = "folder", custom_image = "/img/a.png",
+                         first_book = { filepath = "/b/1.epub", has_cover = true } }, 0)
+    eq(#Group.deckBooks{ kind = "folder",
+                         first_book = { filepath = "/b/1.epub", has_cover = true } }, 1)
     eq(#Group.deckBooks{ kind = "opds_nav", title = "Popular" }, 0)
     eq(#Group.deckBooks{ kind = "opds_nav", title = "Popular",
                          opds = { thumbnail_url = "http://x/t.jpg" } }, 0,

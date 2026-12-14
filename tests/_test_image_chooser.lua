@@ -64,7 +64,7 @@ test("file-only picking with an image filter by default", function()
     assert(c.title == "T")
 end)
 
-test("the three image pickers use it", function()
+test("every image picker uses it", function()
     local W = io.open("lib/bookshelf_widget.lua"):read("*a")
     local P = io.open("lib/bookshelf_widget_book_popup.lua"):read("*a")
     for _, fn in ipairs{ "_pickFolderImage", "_pickStackImage" } do
@@ -75,6 +75,10 @@ test("the three image pickers use it", function()
     end
     local body = P:match("function BookshelfWidget:_pickBookCoverFromDevice%(.-\nend\n")
     assert(body and body:find("bookshelf_image_chooser", 1, true), "cover picker not using it")
+    local E = io.open("lib/bookshelf_chip_editor.lua"):read("*a")
+    local tile = E:match("local function chooseImage%(on_done%).-\n            end\n")
+    assert(tile and tile:find("bookshelf_image_chooser", 1, true), "tile image picker not using it")
+    assert(not tile:find("ui/widget/pathchooser", 1, true), "tile image picker still uses PathChooser")
 end)
 
 print(string.format("%d pass, %d fail", pass, fail))

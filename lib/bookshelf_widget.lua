@@ -22707,10 +22707,18 @@ function BookshelfWidget:_subShelfItems(tab, offset, limit)
                 first = Repo.buildBookMeta(fps[1],
                     ScaledCoverCache:has(fps[1]) and { want_cover = false } or nil)
             end
+            -- Its own picture, from its editor (issue 564); a file that has
+            -- gone leaves the covers.
+            local img = c.tile_image
+            if not (type(img) == "string" and img ~= ""
+                    and require("libs/libkoreader-lfs").attributes(img, "mode") == "file") then
+                img = nil
+            end
             out[#out + 1] = {
                 kind        = "folder",
                 label       = label,
                 subshelf_id = c.id,
+                custom_image = img,
                 first_book  = first,
                 cover_fps   = fps,
                 member_fps  = want_count and self:_subShelfMemberFps(c) or nil,

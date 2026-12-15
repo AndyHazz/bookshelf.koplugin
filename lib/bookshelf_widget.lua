@@ -22095,26 +22095,17 @@ end
 
 -- _pickFolderImage(folder_path) -- file picker for the "Set folder
 -- image..." action on a folder card's long-press menu (#70). Opens
--- KOReader's PathChooser rooted at home_dir, filtered to image files,
--- and on confirm persists the chosen path against this folder. Picker
--- uses tap-to-navigate / long-press-to-select; we surface that via the
--- chooser's default title because the alternative is a confusing
--- silent-tap-on-the-folder UX (PathChooser's default behaviour for
--- file selection is exactly long-press-to-choose).
+-- an image picker rooted at home_dir, filtered to image files,
+-- and on confirm persists the chosen path against this folder. A tap on
+-- an image picks it (lib/bookshelf_image_chooser).
 function BookshelfWidget:_pickFolderImage(folder_path)
     if type(folder_path) ~= "string" or folder_path == "" then return end
-    local PathChooser = require("ui/widget/pathchooser")
     local ImageSource = require("lib/bookshelf_image_source")
     local bw = self
     local start_path = require("lib/bookshelf_home_dir").get() or folder_path
-    local chooser
-    chooser = PathChooser:new{
+    require("lib/bookshelf_image_chooser").show{
         title            = _("Choose folder image"),
         path             = start_path,
-        select_directory = false,
-        select_file      = true,
-        show_files       = true,
-        file_filter      = function(file) return ImageSource.isImageFile(file) end,
         onConfirm        = function(image_path)
             ImageSource.setFolderImage(folder_path, image_path)
             -- Invalidate so the next paint loads from the new path
@@ -22126,7 +22117,6 @@ function BookshelfWidget:_pickFolderImage(folder_path)
             UIManager:setDirty(bw, "ui")
         end,
     }
-    UIManager:show(chooser)
 end
 
 -- _pickStackImage(kind, name) -- file picker for the "Set <kind>
@@ -22139,21 +22129,15 @@ function BookshelfWidget:_pickStackImage(kind, name)
     if type(kind) ~= "string" or type(name) ~= "string" or name == "" then
         return
     end
-    local PathChooser = require("ui/widget/pathchooser")
     local ImageSource = require("lib/bookshelf_image_source")
     local bw = self
     -- Open the picker rooted at the image library so the user lands
     -- in the right place when they've already organised files there.
     local start_path = ImageSource.getImageLibraryPath()
         or require("lib/bookshelf_home_dir").get() or "/"
-    local chooser
-    chooser = PathChooser:new{
+    require("lib/bookshelf_image_chooser").show{
         title            = _("Choose image"),
         path             = start_path,
-        select_directory = false,
-        select_file      = true,
-        show_files       = true,
-        file_filter      = function(file) return ImageSource.isImageFile(file) end,
         onConfirm        = function(image_path)
             ImageSource.setStackImage(kind, name, image_path)
             ImageSource.invalidateCache()
@@ -22161,7 +22145,6 @@ function BookshelfWidget:_pickStackImage(kind, name)
             UIManager:setDirty(bw, "ui")
         end,
     }
-    UIManager:show(chooser)
 end
 
 -- ─── Series expand-in-place (Task 6.3) ───────────────────────────────────────

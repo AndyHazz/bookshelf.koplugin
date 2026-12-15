@@ -3579,28 +3579,22 @@ function BookshelfWidget:_applyCoverCandidate(book, candidate, modal, state)
         and _("Reverted to embedded cover") or _("Cover updated"))
 end
 
--- File picker (any image) -> apply as cover. Same PathChooser shape as
+-- File picker (any image) > apply as cover. Same image picker as
 -- _pickFolderImage; routes through _applyCoverCandidate so refresh/reopen match.
 function BookshelfWidget:_pickBookCoverFromDevice(book, modal, state)
     if not (book and book.filepath) then return end
-    local PathChooser = require("ui/widget/pathchooser")
-    local ImageSource = require("lib/bookshelf_image_source")
     local bw = self
     local start_path = require("lib/bookshelf_home_dir").get()
         or (book.filepath:match("^(.*)/[^/]+$")) or "/"
-    UIManager:show(PathChooser:new{
+    require("lib/bookshelf_image_chooser").show{
         title            = _("Choose cover image"),
         path             = start_path,
-        select_directory = false,
-        select_file      = true,
-        show_files       = true,
-        file_filter      = function(file) return ImageSource.isImageFile(file) end,
         onConfirm        = function(image_path)
             bw:_applyCoverCandidate(book,
                 { kind = "device", local_path = image_path, source_label = _("Device") },
                 modal, state)
         end,
-    })
+    }
 end
 
 -- "Search online" -> fetch candidates (Wi-Fi-gated, user-initiated), then drop

@@ -367,7 +367,10 @@ function M.mineName() return _("Custom theme") end
 -- get packs: the shop's link and QR code are out of the text, so a
 -- translation cannot break them.
 function M.addThemeLabel() return _("Add theme pack\xE2\x80\xA6") end
-function M.showAddThemeInfo()
+-- opts (optional): before_install, run as the install session starts (the
+-- Theme library passes its own close: open underneath, it would go on
+-- listing the themes it was opened with); after_install, run as it ends.
+function M.showAddThemeInfo(opts)
     local T = require("ffi/util").template
     -- A findable path: the settings dir can be relative.
     local dir = require("lib/bookshelf_ornaments").dir() or "?"
@@ -379,7 +382,19 @@ function M.showAddThemeInfo()
         text = T(_("A theme pack brings a wallpaper, a plank, colors and ornaments together, and is chosen here. To add one, copy its folder into\n%1\nthen open the Theme library again.\n\nYou can edit any theme freely; your changes stay with it, and Reset brings back the original."),
             real or dir),
         shop = _("Ready-made theme packs"),
+        extra = M._installExtra(opts and opts.before_install, opts and opts.after_install),
     }
+end
+-- The "Install from phone or computer" button under the shop link, when
+-- this KOReader has what the install session needs (bookshelf_pack_install).
+function M._installExtra(before, after)
+    local ok, PackInstall = pcall(require, "lib/bookshelf_pack_install")
+    if not (ok and type(PackInstall) == "table" and PackInstall.available
+            and PackInstall.available()) then
+        return nil
+    end
+    return { text = _("Install from phone or computer"),
+             callback = function() PackInstall.start(before, after) end }
 end
 function M.plainName() return _("Plain") end
 

@@ -573,6 +573,10 @@ TL.APPLY_DELAY = 0.15
 --                  refreshed (a theme is the whole look), the picker over it
 --   opts.on_closed once, however it closes (the caller's menu or dialog
 --                  back), after a choice still waiting has been applied
+--   opts.after_install (optional) runs as an install session started from
+--                  Add theme pack ends (the library itself closed as it
+--                  began): what the browser applied may be news to the
+--                  caller (the shelf editor re-reads the shelf's theme)
 -- The footer: Add theme pack..., Reset (the marked theme, TL.canReset),
 -- Close.
 function TL.show(opts)
@@ -708,7 +712,11 @@ function TL.show(opts)
             -- At the left: with no chips, both at the right left the strip
             -- looking half empty (maintainer).
             { key = "add", label = tp.addThemeLabel(), at_left = true,
-              on_tap = function() tp.showAddThemeInfo() end },
+              -- Installing from a phone closes the library first (a fresh
+              -- one lists the new packs and marks the theme applied).
+              on_tap = function()
+                  tp.showAddThemeInfo({ before_install = close, after_install = opts.after_install })
+              end },
             -- The theme marked, whatever page is shown: the one in use where
             -- the picker was opened from (maintainer, 2026-10-09). Greyed for
             -- Custom theme and Default theme, and for a theme as original;

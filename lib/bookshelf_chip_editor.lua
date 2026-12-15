@@ -917,6 +917,21 @@ function Editor:editTab(tab_id, opts)
         commit()
         rebuild()
     end
+    -- themeFromSaved(): the saved shelf's theme read back into the working
+    -- copy and the saved copy, then the page redrawn (its Theme row). Install
+    -- from phone or computer, reached from this shelf's Theme page, can set
+    -- the shelf's theme from the browser: without this, the next change made
+    -- here would write the theme the editor held over it.
+    local function themeFromSaved()
+        if closed then return end
+        for _i, t in ipairs(TabModel.load()) do
+            if t.id == tab_id then
+                draft.theme, committed.theme = t.theme, t.theme
+                break
+            end
+        end
+        if rebuild then rebuild() end
+    end
 
     -- Lazy-loaded widget constructors (avoids polluting the module-level scope).
     local FrameContainer    = require("ui/widget/container/framecontainer")
@@ -1743,6 +1758,8 @@ function Editor:editTab(tab_id, opts)
                         -- the whole screen as it applies (see View mode).
                         apply = function() commit(); settlePreview() end,
                         on_closed = function() rebuild() end,
+                        -- As an install session from the library ends.
+                        after_install = themeFromSaved,
                     }
                 end,
             }

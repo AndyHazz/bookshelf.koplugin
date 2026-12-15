@@ -60,7 +60,7 @@ function TP.libraryTheme() return themes[library] and library or (TP.packOf(libr
 TP.rescans = 0
 function TP.rescan() TP.rescans = TP.rescans + 1 end
 function TP.addThemeLabel() return "Add theme pack\xE2\x80\xA6" end
-function TP.showAddThemeInfo() TP.add_info = (TP.add_info or 0) + 1 end
+function TP.showAddThemeInfo(o) TP.add_info = (TP.add_info or 0) + 1; TP.add_opts = o end
 -- The reader's edits to each theme (bookshelf_theme_pack EDITABLE THEMES).
 local edits = {}
 function TP.editsOf(th) return edits[th] end
@@ -339,6 +339,11 @@ t.test("the default's picker: titled Default theme, opens on page 1 always, Add 
     eq(#f, 2); eq(f[1].label, "Add theme pack\xE2\x80\xA6"); eq(f[2].label, "Reset edited theme"); eq(f[1].at_left, true)
     eq(#c.footer_rows[1], 1); eq(c.footer_rows[1][1].label, "Close")
     f[1].on_tap(); eq(TP.add_info, 1)
+    -- Install from phone or computer closes the library first.
+    assert(TP.add_opts and TP.add_opts.before_install, "the library does not hand over its close")
+    eq(m.closed, nil)
+    TP.add_opts.before_install()
+    eq(m.closed, true, "before_install did not close the library")
     eq(shown[1], m)
     library = "plain"
     local m2 = open{ current = function() return library end, choose = function(v) library = v end }

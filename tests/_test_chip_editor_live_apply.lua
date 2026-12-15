@@ -91,7 +91,7 @@ local function harness(tabs, tab_id, hopts)
         on_discard = hopts.no_discard and nil or function() e.discarded = e.discarded + 1 end,
     }
     local chunk = block .. "\nreturn { commit = commit, finish = finish, sourceChosen = sourceChosen,"
-        .. " onArranged = onArranged, fire = firePreview,"
+        .. " onArranged = onArranged, fire = firePreview, themeFromSaved = themeFromSaved,"
         .. " set_rebuild = function(f) rebuild = f end, set_dialog = function(d) dialog = d end }"
     local fn, err = load(chunk, "editor-state", "t", e)
     assert(fn, err)
@@ -312,6 +312,28 @@ t.test("each sub-dialog hands back through commit", function()
         "Shelf style picks do not apply")
     assert(src:find("Editor:_openCatalogSettings(draft, function()\n                        commit()", 1, true),
         "catalog settings do not apply")
+end)
+
+-- The Theme library, opened from this editor, can start an install session
+-- whose /apply sets this shelf's theme behind the editor's copies. As the
+-- session ends the editor reads it back; otherwise its next change would
+-- write the old theme over it.
+t.test("a theme set behind the editor by an install is read back, not reverted", function()
+    local e = harness({ shelf("home", "all", { theme = "Old" }) }, "home")
+    e.saved[1].theme = "Autumn"          -- /apply, from the browser
+    e.api.themeFromSaved()
+    eq(e.draft.theme, "Autumn")
+    eq(e.rebuilds, 1, "the Theme row was not redrawn")
+    e.draft.spine_rows = 4               -- a later change in the editor
+    e.api.commit()
+    eq(e.savedTab().theme, "Autumn", "the editor wrote its old theme back")
+    eq(e.savedTab().spine_rows, 4)
+end)
+
+t.test("the editor's Theme page hands the library its read-back", function()
+    assert(src:find("after_install = themeFromSaved", 1, true), "the editor passes no after_install")
+    local lib = io.open("lib/bookshelf_theme_library.lua"):read("*a")
+    assert(lib:find("after_install = opts.after_install", 1, true), "the library drops after_install")
 end)
 
 t.done()

@@ -74,4 +74,26 @@ t.test("the panel refreshes the screen when it opens and when it closes", functi
         "the refresh on close is not the frame's, or does not ask Anti-ghosting")
 end)
 
+-- The install panel must not end an upload on a stray tap (hold), while
+-- Back still closes it.
+t.test("hold keeps a tap outside from closing the panel; Back is not held", function()
+    local src = io.open("lib/bookshelf_link_panel.lua"):read("*a")
+    local tap = src:match("dialog%.onTapClose = function%(.-\n        end\n")
+    assert(tap and tap:find("if o.hold and o.hold() then return true end", 1, true), "tap outside ignores hold")
+    local back = src:match("dialog%.onClose = function%(.-\n        end\n")
+    assert(back and not back:find("hold", 1, true), "Back is held too")
+end)
+
+t.test("the extra button is Bookshelf's own rounded button, as the Theme library's", function()
+    local src = io.open("lib/bookshelf_link_panel.lua"):read("*a")
+    local extra = src:match("if o%.extra then(.-)\n        end\n")
+    assert(extra, "no extra block")
+    assert(extra:find('require("lib/bookshelf_popup_kit").headerButton{', 1, true), "not Kit.headerButton")
+    assert(extra:find("font_size = 16", 1, true), "not the Theme library's size")
+    assert(not extra:find("ui/widget/button", 1, true), "a stock Button again")
+    local lib = io.open("lib/bookshelf_library_modal.lua"):read("*a")
+    assert(lib:find("PopupKit.headerButton{ text = a.label, icon = a.icon,\n            font_size = 16,", 1, true),
+        "the Theme library's header buttons changed size; keep these in step")
+end)
+
 t.done()

@@ -4,11 +4,17 @@
 -- with no browser, copy) a URL; and a QR code of a URL, so a reader on an
 -- e-reader with no browser can open it on their phone (maintainer,
 -- 2026-10-31). About, Add theme pack and Add ornaments use it.
---   LinkPanel.show{ build = function(content_w) -> { widgets }, pad_top }
+--   LinkPanel.show{ build = function(content_w) -> { widgets }, pad_top,
+--     on_close = fn() (optional: runs as the panel closes, however),
+--     hold = fn() -> true while a tap outside must not close it (optional;
+--       Back still does) }
+--     -> the panel; its .frame and .column are kept for partial repaints
 --   LinkPanel.linkButton(display, url) -> a Button
 --   LinkPanel.qr(text, side) -> an ImageWidget about side px square, or nil
---   LinkPanel.showShop{ title, text, shop } -> a panel that says how to add
---     something, then where to get ready-made ones: the shop's QR and link
+--   LinkPanel.showShop{ title, text, shop, extra } -> a panel that says how
+--     to add something, then where to get ready-made ones: the shop's QR and
+--     link. extra (optional): { text, callback }, a button under the link
+--     that closes the panel, then runs callback
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Device     = require("device")
@@ -115,6 +121,7 @@ function M.show(o)
             TapClose = { GestureRange:new{ ges = "tap", range = Geom:new{ x = 0, y = 0, w = sw, h = sh } } },
         }
         dialog.onTapClose = function(self_d, _arg, ges_ev)
+            if o.hold and o.hold() then return true end
             if not frame.dimen or ges_ev.pos:notIntersectWith(frame.dimen) then
                 UIManager:close(self_d)
             end
@@ -139,7 +146,9 @@ function M.show(o)
     function dialog:onCloseWidget()
         -- Anti-ghosting: a full refresh under Ghostbusters.
         require("lib/bookshelf_anti_ghost").dirty(nil, "ui", frame.dimen, UIManager)
+        if o.on_close then o.on_close() end
     end
+    dialog.frame, dialog.column = frame, column
     UIManager:show(dialog)
     return dialog
 end
@@ -147,14 +156,15 @@ end
 M.SHOP_URL = "https://ko-fi.com/andyhazz/shop"
 M.SHOP_DISPLAY = "ko-fi.com/andyhazz/shop"
 
--- showShop{ title, text, shop }: the title in the menus' bold, the text,
--- then shop (a line such as "Ready-made theme packs") over the shop's QR
--- code and its link.
+-- showShop{ title, text, shop, extra }: the title in the menus' bold, the
+-- text, then shop (a line such as "Ready-made theme packs") over the shop's
+-- QR code and its link, then extra's button when given.
 function M.showShop(o)
+    local dialog
     local BFont         = require("lib/bookshelf_fonts")
     local TextBoxWidget = require("ui/widget/textboxwidget")
     local VerticalSpan  = require("ui/widget/verticalspan")
-    return M.show{ build = function(content_w)
+    dialog = M.show{ build = function(content_w)
         local tface, tbold = BFont:getFace("cfont", 22, { bold = true })
         local face, bold = BFont:getFace("cfont", 16)
         local function box(text, f, b, align)
@@ -175,8 +185,21 @@ function M.showShop(o)
             out[#out + 1] = VerticalSpan:new{ width = Space.padding.default }
         end
         out[#out + 1] = M.linkButton(M.SHOP_DISPLAY, M.SHOP_URL)
+        if o.extra then
+            out[#out + 1] = VerticalSpan:new{ width = Space.padding.large }
+            -- Bookshelf's own small rounded button (the Theme library's
+            -- header actions), not a stock square Button.
+            out[#out + 1] = require("lib/bookshelf_popup_kit").headerButton{
+                text = o.extra.text, font_size = 16,
+                on_tap = function()
+                    if dialog then UIManager:close(dialog) end
+                    o.extra.callback()
+                end,
+            }
+        end
         return out
     end }
+    return dialog
 end
 
 return M

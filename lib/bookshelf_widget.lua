@@ -8685,6 +8685,7 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
     self._spine_lift_headroom = lift_head
     -- Untidy shelf: Stacks, asked once for the page's rows.
     local twist_stacks = self:_spineTwistStacks()
+    local spine_colors = self:_spineColors()
     local rows = {}
     for r = 1, n_rows do
         rows[r] = SpineShelf.rowWidget{
@@ -8712,6 +8713,8 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
             number_face_outs  = self:_inBoxSet(),
             -- Paint only: the plan laid the row out without it.
             twist_stacks      = twist_stacks,
+            -- Spine colors (the shelf's Books page); nil: the covers'.
+            spine_colors      = spine_colors,
         }
     end
     -- Collected fresh on every build, INCLUDING an in-place shelf swap, so
@@ -8861,6 +8864,15 @@ end
 -- (the stack's _lyingRect), so _arrangeOpen and _arrangeClose have nothing to
 -- redraw for them. Never inside a box set (_inBoxSet), whose books all face
 -- out.
+-- _spineColors() -> { mode, hex } or nil: the shelf's Spine colors (its
+-- Books page). nil, or a mode of "cover", is the covers' own colours.
+function BookshelfWidget:_spineColors()
+    local tab = require("lib/bookshelf_tab_model").getById(self.chip)
+    local mode = tab and tab.spine_colors
+    if not mode or mode == "cover" then return nil end
+    return { mode = mode, hex = tab.spine_color_hex }
+end
+
 function BookshelfWidget:_spineTwistStacks()
     if self:_inBoxSet() then return false end
     local tab = require("lib/bookshelf_tab_model").getById(self.chip)

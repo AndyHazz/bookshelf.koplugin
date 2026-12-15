@@ -93,6 +93,7 @@ local function shelfOf(list)
     s._layoutPrimitives = function() return 16 end
     s._rowGap = function() return 30 end
     s._spineTwistStacks = function() return false end
+    s._spineColors = function() return nil end
     s._spineShowAuthor = function() return false end
     s._inBoxSet = function() return false end
     function s.compose(me)

@@ -6876,6 +6876,10 @@ function SpineShelf.rowWidget(opts)
     -- right). The lead span absorbs half the row's leftover, floored at the
     -- end margin so books never reach the shelf's ends -- an overwide
     -- single book keeps the old left anchor and clips right as before.
+    -- Spine colors: the row's spines coloured by their place along it (or
+    -- given back their covers' colours). Before anything paints.
+    require("lib/bookshelf_spine_colors").apply(opts.plan.entries,
+        opts.row.first, opts.row.last, opts.spine_colors)
     local content_w = 0
     for i = opts.row.first, opts.row.last do
         local e = opts.plan.entries[i]

@@ -3823,6 +3823,20 @@ function SpineShelf.fitNameAndSuffix(name, suffix, face, max_w)
     return out
 end
 
+-- screenAligned(bb, screen_bb) -> true when bb is the screen's buffer or an
+-- offscreen one the size of it. The shelf composes a page offscreen (a turn,
+-- the next page made ahead) at the screen's own coordinates, then copies it
+-- over, so what lands there lands at the same place on screen.
+function SpineShelf.screenAligned(bb, screen_bb)
+    if not (bb and screen_bb) then return false end
+    if rawequal(bb, screen_bb) then return true end
+    local ok, same = pcall(function()
+        return bb:getWidth() == screen_bb:getWidth()
+           and bb:getHeight() == screen_bb:getHeight()
+    end)
+    return ok and same or false
+end
+
 function ShelfBadges:drawAt(bb, x, y)
     local h = self.dimen.h
     local ok_sd, StackDisplay = pcall(require, "lib/bookshelf_stack_display")
@@ -3894,10 +3908,15 @@ function ShelfBadges:drawAt(bb, x, y)
                     -- Folder overlay colour came out as its grey (issue 525).
                     CoverProgress.paintRoundedRect(bb, bx, by, bw, badge_h, fill,
                                                    Screen:scaleBySize(2))
-                    -- Where it stands ON SCREEN, for a tap (BadgeOverlay):
-                    -- only the screen's own buffer, never a wipe's scratch.
-                    if rawequal(bb, Screen.bb) then
+                    -- Where it stands ON SCREEN, for a tap (BadgeOverlay).
+                    -- The page is mostly composed offscreen and copied
+                    -- across, so any buffer standing in for the screen
+                    -- counts; drawn only there, a tap found no badge.
+                    if SpineShelf.screenAligned(bb, Screen.bb) then
                         s._rect = { x = bx, y = by, w = bw, h = badge_h }
+                    end
+                    -- What the layout editor keeps clear: this paint's.
+                    if rawequal(bb, Screen.bb) then
                         SpineShelf._screen_badges[s] = self
                         SpineShelf._badge_seq = (SpineShelf._badge_seq or 0) + 1
                         s._seq = SpineShelf._badge_seq

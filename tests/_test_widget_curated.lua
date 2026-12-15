@@ -11,7 +11,20 @@ local t, eq = H.runner(), H.eq
 
 package.loaded["lib/bookshelf_i18n"] = { gettext = function(s) return s end }
 package.loaded["ffi/util"] = { template = function(s, a) return (s:gsub("%%1", tostring(a))) end }
-package.loaded["ui/uimanager"] = { setDirty = function() end, close = function() end, show = function() end }
+-- due: what a menu scheduled (a redraw it owes, lib/bookshelf_settle);
+-- runDue() is the UI loop getting to it once the taps waiting are dealt with.
+local due = {}
+package.loaded["ui/uimanager"] = { setDirty = function() end, close = function() end, show = function() end,
+    isWidgetShown = function() return true end,
+    scheduleIn = function(_u, delay, fn) due[#due + 1] = { fn = fn, delay = delay } end,
+    unschedule = function(_u, fn)
+        for i = #due, 1, -1 do if due[i].fn == fn then table.remove(due, i) end end
+    end }
+local function runDue()
+    local now = due
+    due = {}
+    for _i, e in ipairs(now) do e.fn() end
+end
 package.loaded["device"] = { screen = { getWidth = function() return 600 end, scaleBySize = function(_s, n) return n end } }
 package.loaded["readcollection"] = { default_collection_name = "favorites" }
 
@@ -57,10 +70,12 @@ package.loaded["lib/bookshelf_chip_editor"] = {
     editTab = function() end,
 }
 
-local tabs, saves
+local tabs, saves, deferred, flushed
 package.loaded["lib/bookshelf_tab_model"] = {
     load = function() return tabs end,
     save = function(tb) tabs = tb; saves = saves + 1 end,
+    saveDeferred = function(tb) tabs = tb; deferred = (deferred or 0) + 1 end,
+    flush = function() flushed = (flushed or 0) + 1 end,
     getById = function(id) for _i, x in ipairs(tabs) do if x.id == id then return x end end end,
     generation = function() return saves end,
     isCardOnly = function() return false end,
@@ -459,34 +474,15 @@ t.test("a Choose for each book shelf from 6.7.0 keeps its turned and flat books"
     eq(tabs[2].spine_face_out, "all", "Choose for each book is All books now")
 end)
 
-t.test("hold_menu_poses: Face out and Lay flat chips follow how the book stands", function()
+t.test("Arrange's pose row: Spine, Face out and Lay flat, one always lit", function()
     local self = shelf({ reason_out = { A = true } })
     tabs[2].spine_face_out = { favorites = true }
-    local changed = 0
-    local chips = self:_curatedPoseChips("B", function() changed = changed + 1 end)
-    eq(#chips, 2)
-    eq(chips[1].text, "Face out"); eq(chips[2].text, "Lay flat")
-    eq(chips[1].on, false); eq(chips[2].on, false)
-    local UI = require("lib/bookshelf_curated_ui")
-    eq(chips[1].icon, UI.ICON_FACE); eq(chips[2].icon, UI.ICON_FLAT)
-    assert(UI.ICON_FLAT ~= UI.ICON_FACE)
-    chips[1].callback()
-    eq(self:_curatedPose("B"), "out", "an unlit Face out faces the book out")
-    eq(changed, 1)
-    chips = self:_curatedPoseChips("B")
-    eq(chips[1].on, true)
-    chips[1].callback()
-    eq(self:_curatedPose("B"), "spine", "a lit Face out turns it spine out")
-    eq(tabs[2].spine_poses, nil)
-    chips = self:_curatedPoseChips("A")
-    eq(chips[1].on, true, "out by a reason is lit too")
-    chips[2].callback()
-    eq(self:_curatedPose("A"), "flat")
-    chips = self:_curatedPoseChips("A")
-    eq(chips[2].on, true)
-    chips[2].callback()
-    eq(self:_curatedPose("A"), "out", "a lit Lay flat stands it back as the reasons would")
-    eq(tabs[2].spine_poses, nil)
+    local items = self:_curatedPoseItems()
+    eq(#items, 3)
+    eq(items[1].key, "spine"); eq(items[2].key, "out"); eq(items[3].key, "flat")
+    eq(items[1].label, "Spine"); eq(items[2].label, "Face out"); eq(items[3].label, "Lay flat")
+    eq(self:_curatedPose("B"), "spine", "spine out by the reasons: Spine lit")
+    eq(self:_curatedPose("A"), "out", "out by a reason: Face out lit")
 end)
 
 t.test("a book taken off the shelf takes its look with it", function()
@@ -584,7 +580,7 @@ t.test("the two menus are laid out alike: move first, then what else it can do",
     local page = menu:match("local function page%(%)(.-)\n    end\n    d = require")
     assert(page, "the piece menu's page moved")
     local move = page:find('{ type = "chips", fill = true, items = {', 1, true)
-    local acts = page:find('blocks[#blocks + 1] = { type = "chips", items = bar }', 1, true)
+    local acts = page:find('blocks[#blocks + 1] = { type = "chips", fill = "wrap", items = bar }', 1, true)
     assert(move and acts and move < acts, "the piece's actions lead its menu; the book's follow the move buttons")
     -- No heading over the buttons in either (maintainer): the title names the menu.
     assert(not menu:find('_("Move it', 1, true))
@@ -782,16 +778,41 @@ t.test("a long-press on a shelf that can be arranged opens Arrange; elsewhere th
     -- Filtered: Arrange too.
     wire(shelf({ filter = true })):_holdBook({ filepath = "B" })
     eq(opened, "arrange:B")
-    -- Nothing to nudge: the book menu, as before.
+    -- Nothing to nudge, off Spines: the book menu, as before.
     for _i, o in ipairs({ { sort = { { key = "title" } } }, { boxes = true }, { chip = "home" } }) do
+        o.spines = false
         opened = nil
         wire(shelf(o)):_holdBook({ filepath = "B" })
         eq(opened, "book:B:edit")
     end
     -- A book that is not on this shelf's collection (a pinned tag shelf).
     opened = nil
-    wire(shelf()):_holdBook({ filepath = "Z" })
+    wire(shelf({ spines = false })):_holdBook({ filepath = "Z" })
     eq(opened, "book:Z:edit")
+end)
+
+-- Maintainer (option A): a long-press is how books get arranged, so on any
+-- Spines shelf it opens Arrange for the book's looks; Arrange's
+-- "Edit/view book details" goes on to the book menu.
+t.test("a long-press on a Spines shelf opens Arrange, even with nothing to move", function()
+    local opened
+    local function wire(self)
+        self._curatedMoveMenu = function(_s, b) opened = "arrange:" .. b.filepath end
+        self._showBookDetail = function(_s, b) opened = "book:" .. b.filepath end
+        return self
+    end
+    wire(shelf({ sort = { { key = "title" } } })):_holdBook({ filepath = "B" })
+    eq(opened, "arrange:B", "a sorted Spines shelf")
+    wire(shelf()):_holdBook({ filepath = "Z" })
+    eq(opened, "arrange:Z", "a book outside the collection, on Spines")
+    -- Not a plain book (a series box, a folder): the book menu.
+    wire(shelf({ sort = { { key = "title" } } })):_holdBook({ filepath = "F", is_folder = true })
+    eq(opened, "book:F")
+    -- Inside a box set: no looks to set.
+    local s = shelf({ sort = { { key = "title" } } })
+    s._inBoxSet = function() return true end
+    wire(s):_holdBook({ filepath = "B" })
+    eq(opened, "book:B")
 end)
 
 -- Maintainer, PW5: "tapping another book should switch to arranging the
@@ -857,30 +878,14 @@ t.test("the Arrange menu: a tap picks a book up, a hold swaps, one line says so"
     assert(menu:find('_("Remove from collection")', 1, true) and not menu:find('_("Take off shelf")', 1, true))
 end)
 
-t.test("the Arrange menu: a strip naming the collection, with Edit shelf and Edit book", function()
+t.test("the Arrange menu: Book details and Edit [shelf] shelf at its foot, no strip", function()
     local menu = WSRC:match("\nfunction BookshelfWidget:_curatedMoveMenu%(book%)\n(.-)\nend\n")
-    assert(menu:find('T(_("This shelf uses the %1 collection."), CuratedUI().collectionName(tab) or "")', 1, true),
-        "no strip")
-    assert(menu:find('require("lib/bookshelf_chip_editor").sortLine(TabModel().getById(bw.chip))', 1, true),
-        "a sorted shelf's strip does not name its sort")
-    -- "Edit" with a book, as the ornament menu's "Edit" has the cup: the
-    -- same short button in both (maintainer).
-    assert(menu:find('label = _("Edit shelf")', 1, true)
-        and menu:find('{ icon = "\\xEE\\x9E\\xBD", label = _("Edit"), callback = function()', 1, true),
-        "no Edit shelf / Edit (book) in the strip")
-    -- Edit shelf at the right in both Arrange menus, so it stays put
-    -- (maintainer: less paint shift).
-    -- Since: Edit shelf first, the "Edit" with its icon at the right
-    -- (maintainer).
-    assert(menu:find('label = _("Edit shelf")', 1, true) < menu:find('label = _("Edit"),', 1, true),
-        "the Edit with its icon is not the right-hand button")
+    assert(not menu:find('_("This shelf uses the %1 collection.")', 1, true), "the strip still names the collection")
+    assert(not menu:find('sortLine(', 1, true), "the strip still names the sort")
+    assert(menu:find('edit = { text = T(_("Edit %1 shelf"), name) .. "\\xE2\\x80\\xA6",', 1, true),
+        "Edit shelf not named with the shelf")
     assert(not menu:find('_("Book menu")', 1, true), "Book menu is still a chip")
-    -- One return for every page (moves, a collection not in order yet, a
-    -- sorted shelf), the strip with it.
-    local page = menu:match("local function page%(%)(.-)\n    end\n")
-    local _a, n = page:gsub("strip = strip%(%)", "")
-    local _r, rets = page:gsub("\n%s*return ", "")
-    eq(n, rets, "a page without the strip")
+    assert(not menu:find("strip = strip()", 1, true), "a strip at the top again")
 end)
 
 -- Maintainer, PW5: Home changed to another collection from the editor kept
@@ -934,12 +939,13 @@ end)
 local function press(pg, text)
     for _i, s in ipairs(pg.strip or {}) do
         for _j, a in ipairs(s.actions or {}) do
-            if a.label == text then return a.callback() end
+            -- "Edit shelf": the shelf's editor, named with the shelf.
+            if a.label == text or (text == "Edit shelf" and a.template) then return a.callback() end
         end
     end
     for _i, b in ipairs(pg.blocks or {}) do
         for _j, it in ipairs(b.items or {}) do
-            if it.text == text then return it.callback() end
+            if it.text == text or (text == "Edit shelf" and it.template) then return it.callback() end
         end
     end
     error("no button " .. text)
@@ -973,11 +979,17 @@ local function openArrange(self, book, page)
         for _i, b in ipairs(spec.page().blocks) do
             if b.type == "summary" then out[#out + 1] = "[why]" end
             if b.type == "hint" then out[#out + 1] = "[hint]" end
+            if b.type == "stepper" and b.seg then out[#out + 1] = "[pose+size]" end
             for _j, it in ipairs(b.items or {}) do out[#out + 1] = it.text end
         end
         return table.concat(out, ",")
     end
-    function m.strip() return spec.page().strip[1].text end
+    function m.item(text)
+        for _i, b in ipairs(spec.page().blocks) do
+            for _j, it in ipairs(b.items or {}) do if it.text == text then return it end end
+        end
+    end
+    function m.page() return spec.page() end
     function m.title() return spec.title() end
     -- As lib/bookshelf_page_dialog closes it.
     function m.close() spec.on_close() end
@@ -997,12 +1009,32 @@ t.test("Arrange on a sorted shelf: the looks and an ornament, nothing that moves
     tabs[1].sort_priority = { { key = "title" } }
     local m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" }, { filepath = "B" } })
     assert(m, "Arrange did not open on a sorted shelf")
-    eq(m.texts(), "Face out,Lay flat,Add ornament\xE2\x80\xA6")
-    eq(m.strip(), "Shelf sort: title", "the strip does not say why its books stay put")
+    eq(m.texts(), "[pose+size],Add ornament\xE2\x80\xA6,Book details\xE2\x80\xA6,Edit Home shelf\xE2\x80\xA6")
+    eq(m.page().strip, nil, "a strip at the top again")
+    eq(m.item("Edit Home shelf\xE2\x80\xA6").shelf, "Home", "the shelf's name not drawn as the bar draws it")
+    eq(m.item("Edit Home shelf\xE2\x80\xA6").template, "Edit %1 shelf\xE2\x80\xA6")
     -- A level inside the shelf: pieces stand on the top level only.
     self._drilldown_path = { { kind = "author" } }
     m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" } })
-    eq(m.texts(), "Face out,Lay flat")
+    eq(m.texts(), "[pose+size],Book details\xE2\x80\xA6,Edit Home shelf\xE2\x80\xA6")
+end)
+
+t.test("Arrange: a pick on the pose row stands the book so, and no Reset", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    tabs[1].sort_priority = { { key = "title" } }
+    self._curatedShow = function() end
+    local m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" }, { filepath = "B" } })
+    local function row()
+        for _i, b in ipairs(m.page().blocks) do if b.type == "stepper" and b.seg then return b end end
+    end
+    eq(row().seg.active, "spine")
+    row().seg.on_pick("flat")
+    eq(self:_curatedPose("A"), "flat")
+    eq(row().seg.active, "flat", "the page does not read the pose back")
+    row().seg.on_pick("spine")
+    eq(self:_curatedPose("A"), "spine")
+    eq(m.item("Reset"), nil, "Reset is back (maintainer: not needed)")
 end)
 
 -- Untidy shelf > Leaning books: the books stand upright while one is
@@ -1068,7 +1100,7 @@ t.test("Arrange left by Remove from collection: one redraw, and the books lean a
 end)
 
 t.test("Arrange left by Edit shelf or Edit: the books lean again, drawn only if they lean", function()
-    for _i, button in ipairs({ "Edit shelf", "Edit" }) do
+    for _i, button in ipairs({ "Edit shelf", "Book details\xE2\x80\xA6" }) do
         local self, st = leanShelf({})
         local m = openArrange(self, { filepath = "B", title = "B" }, AB)
         m.press(button)
@@ -1138,6 +1170,7 @@ do
     assert(body, "_spineModuleMenu moved")
     local env = setmetatable({
         UIManager = { close = function() end, show = function() end, setDirty = function() end,
+                      isWidgetShown = function() return true end,
                       nextTick = function(_u, fn) fn() end },
         Screen = { getWidth = function() return 600 end, scaleBySize = function(_s, n) return n end },
         _ = function(s) return s end,
@@ -1504,7 +1537,7 @@ end)
 
 -- 5-6
 t.test("Edit shelf and Edit, the book over the end: one compose, then the editor", function()
-    for _i, button in ipairs({ "Edit shelf", "Edit" }) do
+    for _i, button in ipairs({ "Edit shelf", "Book details\xE2\x80\xA6" }) do
         local self, st = composeShelf()
         local at
         local real = package.loaded["lib/bookshelf_chip_editor"].editTab
@@ -1776,7 +1809,7 @@ local function liveShelf(mods, o)
     self._spineLiesFlatAt = function() return nil end
     self._spineModuleNextPage = function() return nil end
     self._spineModulePageMove = method("_spineModulePageMove", "id, dir")
-    self._changeShelfModule = method("_changeShelfModule", "id, fn, follow")
+    self._changeShelfModule = method("_changeShelfModule", "id, fn, follow, later")
     return self, st
 end
 -- openPiece(self, st, id) -> the piece's menu open, its page as it stands,
@@ -1826,6 +1859,7 @@ t.test("a move past the page's last place: one compose, one fetch", function()
     local m = arrangeOn(self, st, "C")
     self.expired = 0
     m.press("Right")
+    runDue()
     eq(order(), "A B D C E F")
     eq(st.composes, 1)
     eq(self.expired, 1, "the list expired twice")
@@ -1833,6 +1867,75 @@ t.test("a move past the page's last place: one compose, one fetch", function()
     eq(st.maps, 1, "the edge rule's own map")
     eq(self._cursor, 4)
     assert(self:_bookOnPage("C"), "the book is not on the page")
+end)
+
+-- A shelf takes about half a second to draw on a Kindle: a run of taps is
+-- drawn once (lib/bookshelf_settle).
+t.test("a run of taps on Right: every one moves the book, the shelf drawn once", function()
+    local self, st = composeShelf({ live = true })
+    local m = arrangeOn(self, st, "A")
+    m.press("Right"); m.press("Right"); m.press("Right"); m.press("Right")
+    eq(order(), "B C D E A F")
+    eq(st.composes, 0, "drawn between the taps")
+    eq(due[1].delay, 0, "a single tap waits for nothing")
+    runDue()
+    eq(st.composes, 1)
+    assert(self:_bookOnPage("A"), "the book is not on the page")
+end)
+
+t.test("a run of taps on Size: the menu follows each, the shelf drawn once after", function()
+    local self, st = composeShelf({ live = true })
+    local m = arrangeOn(self, st, "B")
+    local function size()
+        for _i, b in ipairs(m.page().blocks) do if b.type == "stepper" and b.seg then return b end end
+    end
+    for i = 1, 3 do
+        local n = m.d.refreshed
+        size().on_dec()
+        eq(m.d.refreshed, n + 1, "the size in the menu lags behind the tap")
+        eq(size().value, (100 - 5 * i) .. "%")
+    end
+    eq(st.composes, 0, "drawn between the taps")
+    eq(#due, 1)
+    runDue()
+    eq(st.composes, 1)
+    -- Closed with a redraw still owed: drawn as the menu goes, and not twice.
+    st.reset()
+    m = arrangeOn(self, st, "B")
+    size().on_inc()
+    m.close()
+    eq(st.composes, 1)
+    eq(#due, 0, "drawn again after the menu closed")
+    -- Another book picked up, or the pose changed: its own redraw is enough.
+    st.reset()
+    m = arrangeOn(self, st, "B")
+    size().on_inc()
+    size().seg.on_pick("out")
+    eq(st.composes, 1)
+    eq(#due, 0)
+    size().on_inc()
+    m.on("tap", 1)
+    eq(self._tap_selected_fp, "A")
+    eq(st.composes, 2)
+    eq(#due, 0)
+end)
+
+t.test("a run of taps on a pinned piece's Right: past a book each, one compose", function()
+    withPieceMenu(function()
+        local self, st = liveShelf({ piece("p1", 1) }, { cursor = 1 })
+        local pg = openPiece(self, st, "p1")
+        pressIcon(pg, ">"); pressIcon(pg, ">"); pressIcon(pg, ">")
+        eq(tabs[2].shelf_modules[1].after, 4)
+        eq(st.composes, 0)
+        runDue()
+        eq(st.composes, 1)
+        eq(self:_spineModuleOnPage("p1"), true, "the piece is not on the page")
+        -- Closed before it was drawn.
+        pressIcon(shown[#shown].spec.page(), "<")
+        shown[#shown]:_dismiss()
+        eq(st.composes, 2, "the last tap never showed")
+        eq(#due, 0)
+    end)
 end)
 
 -- 26
@@ -1885,6 +1988,7 @@ t.test("every piece-menu change follows its piece in one compose", function()
             eq(self._cursor, c[3], name)
             local pg = openPiece(self, st, "p1")
             c[4](pg)
+            runDue()
             eq(st.composes, 1, name)
             eq(st.rebuilt, 0, name .. ": a whole rebuild")
             eq(st.maps, c[6], name .. ": maps")
@@ -2037,12 +2141,13 @@ t.test("Arrange on a collection's shelf: moves when it is in its own order, else
     local self = shelf({})
     self._drilldown_path = {}
     local m = openArrange(self, { filepath = "B", title = "B" }, { { filepath = "A" }, { filepath = "B" } })
-    eq(m.texts(), "Start,Page,Left,Right,Page,End,[hint],Face out,Lay flat,Remove from collection,Add ornament\xE2\x80\xA6")
-    assert(m.strip():find("mine", 1, true) or m.strip():find("collection", 1, true), m.strip())
+    eq(m.texts(), "Start,Page,Left,Right,Page,End,[hint],[pose+size],Remove from collection,Add ornament\xE2\x80\xA6,Book details\xE2\x80\xA6,Edit Mine shelf\xE2\x80\xA6")
+    local foot = m.page().blocks
+    eq(#foot[#foot].items, 4, "the buttons not one block, two and two")
     self = shelf({ sort = { { key = "title" } } })
     self._drilldown_path = {}
     m = openArrange(self, { filepath = "B", title = "B" }, { { filepath = "A" }, { filepath = "B" } })
-    eq(m.texts(), "[why],Sort by collection order,Face out,Lay flat,Remove from collection,Add ornament\xE2\x80\xA6")
+    eq(m.texts(), "[why],Sort by collection order,[pose+size],Remove from collection,Add ornament\xE2\x80\xA6,Book details\xE2\x80\xA6,Edit Mine shelf\xE2\x80\xA6")
 end)
 
 t.test("Arrange on a sorted shelf: a tap picks up a book, never a box; a swipe turns the page", function()
@@ -2314,6 +2419,72 @@ t.test("an ornament stood beside a book on a sorted shelf goes after its place",
     eq(self:_shelfStandPiece("Z", { name = "x" }), nil, "a book not on the shelf")
     self._drilldown_path = { { kind = "author" } }
     eq(self:_shelfBookPlace("C"), nil, "pieces stand on a shelf's top level only")
+end)
+
+-- Size, from Arrange: a book larger or smaller than the shelf makes it, kept
+-- on the shelf (tab.spine_sizes), 70% to 130% in steps of 5.
+t.test("Size: stepped, held to 70..130, saved on the shelf, 100 stored as nothing", function()
+    local self = shelf({ chip = "home" })
+    eq(self:_curatedSize("A"), 100)
+    eq(self:_curatedSetSize("A", 90), true)
+    eq(tabs[1].spine_sizes.A, 90)
+    eq(self:_curatedSize("A"), 90)
+    eq(self:_curatedSetSize("A", 90), false, "unchanged: nothing saved")
+    eq(self:_curatedSetSize("A", 93), true); eq(tabs[1].spine_sizes.A, 95, "not snapped to a step")
+    eq(self:_curatedSetSize("A", 500), true); eq(tabs[1].spine_sizes.A, 130)
+    eq(self:_curatedSetSize("A", 10), true); eq(tabs[1].spine_sizes.A, 70)
+    eq(self:_curatedSetSize("A", 100), true)
+    eq(tabs[1].spine_sizes, nil, "the usual size left a map behind")
+    eq(self:_curatedSetSize("A", "x"), false)
+end)
+
+-- A run of taps on the stepper writes the settings file once, not once a
+-- tap (Store.save rewrites the whole file: a tenth of a second on a Kindle).
+t.test("Size: a run of steps is kept in memory, not written each tap", function()
+    local self = shelf({ chip = "home" })
+    local s0 = saves
+    deferred = 0
+    eq(self:_curatedSetSize("A", 90), true)
+    eq(self:_curatedSetSize("A", 85), true)
+    eq(saves, s0, "no full write per tap")
+    eq(deferred, 2)
+    eq(tabs[1].spine_sizes.A, 85, "the shelf sees it at once")
+end)
+
+t.test("Size: none on a shelf without spines", function()
+    local self = shelf({ chip = "home", spines = false })
+    eq(self:_curatedSetSize("A", 90), false)
+    eq(tabs[1].spine_sizes, nil)
+end)
+
+t.test("Arrange: a Size stepper, its buttons a step either way", function()
+    local self = shelf({ chip = "home" })
+    self._drilldown_path = {}
+    tabs[1].sort_priority = { { key = "title" } }
+    self._curatedShow = function() end
+    local m = openArrange(self, { filepath = "A", title = "A" }, { { filepath = "A" }, { filepath = "B" } })
+    local function stepper()
+        for _i, b in ipairs(m.page().blocks) do
+            if b.type == "stepper" and b.seg then return b end
+        end
+    end
+    local st = assert(stepper(), "no pose and Size row")
+    eq(st.value, "100%")
+    eq(st.on_reset, nil, "at 100% the value is a plain label")
+    st.on_inc()
+    eq(tabs[1].spine_sizes.A, 105)
+    eq(stepper().value, "105%", "the page does not read the new size back")
+    stepper().on_dec(); stepper().on_dec()
+    eq(tabs[1].spine_sizes.A, 95)
+    assert(m.d.refreshed >= 3, "the menu was not refreshed after a step")
+    local before = m.d.refreshed
+    stepper().on_reset()
+    eq(tabs[1].spine_sizes, nil, "a tap on the value does not put it back to 100%")
+    eq(stepper().value, "100%")
+    assert(m.d.refreshed > before, "the menu was not refreshed after the reset")
+    flushed = 0
+    m.close()
+    eq(flushed, 1, "the steps are written as Arrange closes")
 end)
 
 t.done()

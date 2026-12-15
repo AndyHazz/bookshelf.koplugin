@@ -2192,7 +2192,7 @@ function BookshelfWidget:_buildBookEditTab(book, modal, avail_w, avail_h)
     -- Curated shelves (issue 390), straight after Favorite: the way books get
     -- onto one. The chooser opens over this menu and stays while shelves are
     -- ticked; the card is lit when the book is on any of them. (Arranging a
-    -- book on a hand-ordered shelf is a long-press on it there: _holdBook
+    -- book is a long-press on it on a hand-ordered or Spines shelf: _holdBook
     -- opens Arrange, which has a way back here.)
     do
         local CUI = require("lib/bookshelf_curated_ui")

@@ -803,7 +803,8 @@ end
 -- a small rounded button, label then icon, the same height as a source
 -- switch, so every tab's top row holds the same control. Tabs put these at
 -- the right end of their first row (headerRow).
---   o.text, o.icon (a symbols-font glyph, optional), o.icon_size (its face
+--   o.text, o.label (a label widget in place of o.text), o.icon (a
+--   symbols-font glyph, optional), o.icon_size (its face
 --   size, default font_size - 2), o.font_size (the popup's), o.inverted
 --   (busy or on), o.enabled (false: greyed), o.on_tap
 function Kit.headerButton(o)
@@ -811,6 +812,7 @@ function Kit.headerButton(o)
     local probe = TextWidget:new{ text = "Hg", face = face }
     return Kit.button{
         text       = o.text,
+        label      = o.label,
         face       = face,
         icon_glyph = o.icon,
         icon_face  = o.icon and require("ui/font"):getFace("symbols",

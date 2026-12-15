@@ -727,6 +727,7 @@ local function nativePlan(faces, hooks)
             return fh,SL.faceOutWidth(fh,aspect)
         end,
         bookShape=function(look,pages) return look.aspect,look,pages end,
+        bookScale=function() return nil end,
         bookLook=function() return {r=90,g=120,b=80,aspect=1.5} end,
     shownLook=function() return {r=90,g=120,b=80,aspect=1.5} end, shownTitle=function(t) return t end, seriesNamedAround=function() return false end,
     }

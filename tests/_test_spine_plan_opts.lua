@@ -32,7 +32,7 @@ end
 
 local SHARED = { "content_w", "row_h", "gap", "group_gap", "face_out",
                  "face_recent_set", "thickness_pct", "same_size", "hang_gap", "book_binding", "series_bindings",
-                 "series_box_style", "text_scale", "lean" }
+                 "series_box_style", "text_scale", "lean", "book_sizes" }
 
 -- ── the helper, run for real ───────────────────────────────────────────────
 
@@ -69,6 +69,7 @@ local shelf = {
     _rowGap          = function(_s, pad) return pad * 3 end,
     _ornDrill        = function() return nil end,   -- the shelf's top level
     _spineSameSize   = function() return true end,
+    _spineBookSizes  = function() return { ["/a"] = 80 } end,
     _seriesBoxStyle  = function() return "spines" end,
     -- Off at a shelf's top level: the option is left out, not false.
     _spineInSeries   = function() return false end,

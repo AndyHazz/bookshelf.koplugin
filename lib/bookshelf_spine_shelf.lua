@@ -699,6 +699,16 @@ function SpineShelf.bookShape(look, pages, same_size)
     return copy.aspect, copy, nil, copy.aspect
 end
 
+-- sizePct(sizes, src) / bookScale(sizes, src): a book's Size, from Arrange
+-- (lib/bookshelf_book_size), by its pose key. bookScale is nil for the
+-- book's usual size.
+function SpineShelf.sizePct(sizes, src)
+    return require("lib/bookshelf_book_size").pct(sizes, SpineShelf.poseKey(src))
+end
+function SpineShelf.bookScale(sizes, src)
+    return require("lib/bookshelf_book_size").scale(sizes, SpineShelf.poseKey(src))
+end
+
 -- faceOutCover(row_h, aspect, height_aspect) -> face_h, w: a face-out's
 -- cover, px. Its height is the book's front face, the height its spine would
 -- show turned the other way: the book's height on this row less the top edge
@@ -6009,14 +6019,19 @@ function SpineShelf.plan(items, opts)
         local aspect, shape_pages, height_aspect
         aspect, look, shape_pages, height_aspect = SpineShelf.bookShape(look,
             SpineShelf.thicknessPages(thick), opts.same_size)
-        local h = SpineLayout.spineHeight(budget, height_aspect)
+        -- Size, from Arrange: this book larger or smaller than the shelf
+        -- would make it, as if its row were that much taller. Never taller
+        -- than the row itself.
+        local size_k = SpineShelf.bookScale(opts.book_sizes, src)
+        local own_budget = size_k and math.floor(budget * size_k + 0.5) or budget
+        local h = math.min(budget, SpineLayout.spineHeight(own_budget, height_aspect))
         local w_dp, w, depth, face_h, true_thick
         if face_out then
             -- The page block above a face-out cover is the book's THICKNESS:
             -- the same page-count width its spine would have had (auto scale
             -- and the chip's thickness % included), capped so the cover
             -- stays the point.
-            local depth_dp = SpineLayout.spineWidthDp(shape_pages) * auto_thick
+            local depth_dp = SpineLayout.spineWidthDp(shape_pages) * auto_thick * (size_k or 1)
             local t = tonumber(opts.thickness_pct)
             if t and t >= 40 and t <= 300 and t ~= 100 then
                 depth_dp = depth_dp * t / 100
@@ -6039,10 +6054,18 @@ function SpineShelf.plan(items, opts)
             -- left the cover a whole spine's top edge taller than its
             -- neighbours, because a book's thickness is far smaller than its
             -- cover width.
-            face_h, w = SpineShelf.faceOutCover(budget, aspect, height_aspect)
+            face_h, w = SpineShelf.faceOutCover(own_budget, aspect, height_aspect)
+            if own_budget ~= budget then
+                -- Sized up past the row: the whole cover held to it.
+                local full = SpineLayout.spineHeight(own_budget, height_aspect)
+                if full > budget then
+                    local f = budget / full
+                    face_h, w = math.floor(face_h * f), math.floor(w * f)
+                end
+            end
             w_dp = math.floor(w / (Screen:scaleBySize(100) / 100) + 0.5)
         else
-            w_dp = SpineLayout.spineWidthDp(shape_pages) * auto_thick
+            w_dp = SpineLayout.spineWidthDp(shape_pages) * auto_thick * (size_k or 1)
             -- Per-chip thickness: a straight multiplier on top of the
             -- height-scaled width. Face-out covers are aspect-true and
             -- stay out of both.

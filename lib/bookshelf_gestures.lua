@@ -43,7 +43,7 @@ function M.list(tr)
     -- by accident (issue 224), so it can be switched off on its own.
     { id = "edit_shelf_tap",   text = _("Tap the current shelf's button to edit the shelf") },
     { id = "shelf_buttons_swipe", text = _("Swipe the shelf buttons to see more of them"), sep = true },
-    { id = "book_hold",        text = _("Long-press a book for its details") },
+    { id = "book_hold",        text = _("Long-press a book to arrange it or see its details") },
     { id = "group_hold",       text = _("Long-press a series, author or folder for its menu") },
     { id = "double_tap",       text = _("Double-tap a book to open it"), sep = true },
     { id = "style_cycle",      text = _("Long-press the page number to change the view mode") },

@@ -74,7 +74,9 @@ function PageDialog:init()
         self.frame }
     -- The footer runs to the frame's edge: its border is drawn again over it.
     local frame = self.frame
+    local page_dialog = self
     function frame:paintTo(bb, x, y)
+        page_dialog._unpainted = nil
         FrameContainer.paintTo(self, bb, x, y)
         local sz = self:getSize()
         bb:paintBorder(x, y, sz.w, sz.h, self.bordersize, Blitbuffer.COLOR_BLACK, self.radius)
@@ -177,6 +179,15 @@ function PageDialog:_anchorRect()
     return a
 end
 
+-- catchUp(): paint a page laid out again since it was last painted. A button
+-- learns where it is when it is painted, and taps made while a shelf is
+-- drawn arrive together, with no repaint between them: the first laid the
+-- page out again and the others met buttons that were nowhere, and were lost.
+-- Called before a gesture is looked at, here and by a menu that looks first.
+function PageDialog:catchUp()
+    if self._unpainted and UIManager:isWidgetShown(self) then UIManager:forceRePaint() end
+end
+
 -- refresh(): lay the page out again from its model and repaint it in place;
 -- what it no longer covers (a shorter page) is repainted from underneath.
 function PageDialog:refresh()
@@ -184,6 +195,7 @@ function PageDialog:refresh()
     local d = self.frame.dimen
     local prev = d and d.x and Geom:new{ x = d.x, y = d.y, w = d.w, h = d.h }
     self:_build()
+    self._unpainted = true
     local size = self.frame:getSize()
     -- Anchored: only when what it is anchored to moved (a module nudged
     -- along the shelf) is it somewhere else; the windows underneath were
@@ -270,6 +282,7 @@ end
 -- KOReader's own gestures (the menu, brightness) keep working around it,
 -- as over the shelf (GestureZones.overlayEvent; maintainer, PW5).
 function PageDialog:handleEvent(event)
+    if event.handler == "onGesture" then self:catchUp() end
     -- Outside the frame KOReader's zones go first (the top menu, brightness:
     -- maintainer), then a tap no zone took closes it (onTapClose).
     -- A swipe from the top menu band opens KOReader's menu even over the

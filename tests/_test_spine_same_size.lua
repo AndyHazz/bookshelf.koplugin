@@ -69,7 +69,8 @@ end)
 t.test("the planner sizes height, width and face-outs from bookShape", function()
     assert(ss:find("SpineShelf%.bookShape%(look,%s*SpineShelf%.thicknessPages%(thick%), opts%.same_size%)"),
         "plan() should ask bookShape for the shape")
-    assert(ss:find("SpineLayout%.spineHeight%(budget, height_aspect%)"),
+    -- own_budget: the row's height, scaled by the book's Size from Arrange.
+    assert(ss:find("SpineLayout%.spineHeight%(own_budget, height_aspect%)"),
         "plan() should stand the book at bookShape's height")
     assert(ss:find("face_h = h %- SpineLayout%.topEdgeHeight%(h, height_aspect,"),
         "a face-out's front should be as tall as every other book's")

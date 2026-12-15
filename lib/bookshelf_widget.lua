@@ -7563,7 +7563,8 @@ end
 -- _changeShelfModule(id, fn[, follow]) -> fn(list, i) on this shelf's module
 -- list (fn may change or remove the entry), saved, and the shelf redrawn,
 -- on the page that holds follow when one is given (_composeFollowing).
-function BookshelfWidget:_changeShelfModule(id, fn, follow)
+-- later: the list only, the shelf the caller's to draw.
+function BookshelfWidget:_changeShelfModule(id, fn, follow, later)
     local TabModel = require("lib/bookshelf_tab_model")
     local tabs = TabModel.load()
     for _i, t in ipairs(tabs) do
@@ -7575,6 +7576,7 @@ function BookshelfWidget:_changeShelfModule(id, fn, follow)
         end
     end
     TabModel.save(tabs)
+    if later then return end
     local refresh = self:_shelfModuleOwner(self.chip).refresh
     if follow then self:_composeFollowing(follow, refresh) else refresh() end
 end
@@ -7728,6 +7730,14 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
     -- already do. One redraw for that and for the page turned to.
     local stand = bw._arrangeOpen and bw:_arrangeOpen()
     if stand or moved then bw:_curatedRedraw() end
+    local d
+    -- The shelf's redraw for a run of taps on Left, Right or Width
+    -- (lib/bookshelf_settle), on the page that holds this piece.
+    local owed = require("lib/bookshelf_settle").new(function()
+        if not (d and UIManager:isWidgetShown(d)) then return end
+        bw:_composeFollowing({ piece = id }, bw:_shelfModuleOwner(bw.chip).refresh)
+        d:refresh()
+    end)
     -- putDown(): this menu left for anything but another Arrange menu; the
     -- books lean again if the shelf has them lean. A leaning page holds fewer
     -- of them than it did with them standing: the piece, set down in a place
@@ -7736,10 +7746,11 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
     -- for a piece gone meanwhile, nor one the page on screen did not show.
     local function putDown()
         local shown = current() and bw:_spineModuleOnPage(id)
-        if not (bw._arrangeClose and bw:_arrangeClose()) then return end
+        local due = owed:take()
+        local lean = bw._arrangeClose and bw:_arrangeClose()
+        if not (lean or due) then return end
         bw:_curatedRedraw(shown and { piece = id } or nil)
     end
-    local d
     local function width(m) return math.max(1, math.floor(tonumber(m.w) or 2)) end
     -- After a change the page is laid out again in place (closing and
     -- reopening it per tap flashed the whole screen); gone, it closes.
@@ -7751,13 +7762,20 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
     -- again once, on the page that holds this piece (follow, by default the
     -- piece: _spineFollowPage), whatever the change did to the page breaks.
     local function change(fn, follow)
+        owed:take()
         bw:_changeShelfModule(id, fn, follow or { piece = id })
         redraw()
+    end
+    -- changeSoon(fn): the same for a tap that comes in runs: the list
+    -- changed at once, the shelf drawn once the taps waiting are dealt with.
+    local function changeSoon(fn)
+        bw:_changeShelfModule(id, fn, nil, true)
+        owed:later(0)
     end
     -- One thing along the shelf: past a book, or past a module beside it
     -- (SM.step); the list is rewritten in shelf order.
     local function nudge(dir)
-        change(function(l)
+        changeSoon(function(l)
             -- A stack of flat books is passed whole: a piece stopping
             -- between two of its books split it in two (maintainer).
             local moved = SM.stepPastStacks(l, id, dir, bw:_spineLiesFlatAt())
@@ -7767,6 +7785,7 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
         end)
     end
     local function pageMove(dir)
+        owed:now()   -- the next page counts from the one on screen
         local to, show_from
         if dir > 0 then
             -- The real next page (a plan of the shelf, paid on the press);
@@ -7891,6 +7910,7 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
         -- Put down with no redraw of its own: the shelf is drawn again once
         -- the piece is off it (_changeShelfModule), leaning if it leans.
         UIManager:close(d)
+        owed:take()
         if bw._arrangeClose then bw:_arrangeClose() end
         bw:_changeShelfModule(id, function(l, i)
             Modules.notifyRemoved(l[i])
@@ -7981,10 +8001,11 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
         }
         if not pinned_piece then
             blocks[#blocks + 1] = { type = "stepper", label = _("Width"), value = tostring(width(m)),
-                on_dec = function() change(function(l, i) l[i].w = math.max(min_w, width(l[i]) - 1) end) end,
-                on_inc = function() change(function(l, i) l[i].w = math.min(6, width(l[i]) + 1) end) end }
+                on_dec = function() changeSoon(function(l, i) l[i].w = math.max(min_w, width(l[i]) - 1) end) end,
+                on_inc = function() changeSoon(function(l, i) l[i].w = math.min(6, width(l[i]) + 1) end) end }
         end
-        blocks[#blocks + 1] = { type = "chips", items = bar }
+        -- The menu's whole width, as a book's Arrange menu has it.
+        blocks[#blocks + 1] = { type = "chips", fill = "wrap", items = bar }
         return { strip = strip, blocks = blocks }
     end
     d = require("lib/bookshelf_page_dialog").show{
@@ -8042,6 +8063,7 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
         -- unless it does not open after all.
         if piece then
             if piece.id == id then return false end
+            owed:now()
             UIManager:close(d)
             if not bw:_spineModuleMenu(piece) then putDown() end
             return true
@@ -8073,6 +8095,7 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
             swapped = bw:_shelfSwap({ piece = id }, { book = fp })
         end
         if swapped then
+            owed:take()
             -- Drawn once, on the page that holds this piece now.
             if bw._curatedList and bw:_curatedList() then bw:_curatedRedraw({ piece = id })
             else bw:_composeFollowing({ piece = id }, bw:_shelfModuleOwner(bw.chip).refresh) end
@@ -8083,6 +8106,7 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
     local handle = d.handleEvent
     function d:handleEvent(event)
         local ev = event.handler == "onGesture" and event.args and event.args[1]
+        if ev and self.catchUp then self:catchUp() end
         if ev and ev.ges == "swipe" and onSwipeModule(ev) then return true end
         if ev and ev.ges == "hold" and onHoldOther(ev) then return true end
         if ev and ev.ges == "tap" and onTapOther(ev) then return true end
@@ -8389,6 +8413,8 @@ function BookshelfWidget:_spinePlanBase(content_w, shelf_h, all_items)
         -- Book sizes: Same stands every book at the default shape and
         -- thickness (SpineShelf.bookShape). Changes how many fit a row.
         same_size       = self:_spineSameSize(),
+        -- Size, from Arrange: books made larger or smaller one by one.
+        book_sizes      = self:_spineBookSizes(),
         -- Text size > Spine text: past 100% the spines stand thicker
         -- (SpineShelf.textThicken), so fewer fit a row.
         text_scale      = SpineShelf.spineTextScale(),
@@ -8893,6 +8919,14 @@ end
 -- _spineSameSize() -> true when this shelf's Book sizes is Same, "height"
 -- when it is Equal height, else nil (Varied, the default: each book's own
 -- height and thickness). See SpineShelf.bookShape.
+-- _spineBookSizes() -> { [poseKey] = pct } or nil: the shelf's books sized
+-- by hand from Arrange (SpineShelf.bookScale).
+function BookshelfWidget:_spineBookSizes()
+    local tab = require("lib/bookshelf_tab_model").getById(self.chip)
+    local v = tab and tab.spine_sizes
+    return (type(v) == "table" and next(v)) and v or nil
+end
+
 function BookshelfWidget:_spineSameSize()
     local tab = require("lib/bookshelf_tab_model").getById(self.chip)
     local v = tab and tab.spine_same_size

@@ -533,7 +533,9 @@ t.test("collectionName: the collection's name, or Favorites for the Favorites sh
     eq(UI.collectionName(tabs[8]), "Favorites")
     eq(UI.collectionName({ source = { kind = "collection", id = "TBR" } }), "TBR")
     eq(UI.collectionName({ source = { kind = "library" } }), nil)
-    for _i, f in ipairs({ "lib/bookshelf_widget_curated.lua", "lib/bookshelf_widget.lua" }) do
+    -- The book's Arrange strip names no collection now (maintainer); an
+    -- ornament's still does.
+    for _i, f in ipairs({ "lib/bookshelf_widget.lua" }) do
         local src = io.open(f):read("*a")
         assert(src:find("collectionName(", 1, true), f .. " names the collection from source.id")
     end

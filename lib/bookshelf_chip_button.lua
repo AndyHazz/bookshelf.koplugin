@@ -61,6 +61,8 @@ local ChipButton = {}
 -- (pixel-inverted to black/white when opts.inverted), containing an optional
 -- leading icon and/or a centered text label.
 --   opts.text       label text (optional if icon-only)
+--   opts.label      a label widget built already, in place of opts.text (a
+--                   shelf's name with its icons and pictures)
 --   opts.face       label font face (required when opts.text is set)
 --   opts.bold       label bold (default false)
 --   opts.icon       stock icon name, e.g. "close" (resources/icons/mdlight)
@@ -107,8 +109,8 @@ function ChipButton.build(opts)
             dim = opts.enabled == false or nil,
         }
     end
-    local label_widget
-    if opts.text then
+    local label_widget = opts.label
+    if not label_widget and opts.text then
         label_widget = require("lib/bookshelf_cap_centre").centre(TextWidget:new{
             text = opts.text, face = opts.face, bold = opts.bold or false,
             fgcolor = fg,

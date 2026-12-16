@@ -4952,6 +4952,44 @@ test("getBySource: opds nav folder holding exactly one cached book renders as th
     assert(child.downloaded == nil, "the stored child entry is never flagged downloaded")
 end)
 
+test("getBySource: an opds nav folder whose feed states a count never flattens (#650)", function()
+    -- calibre's author list: an author with one book is still an author.
+    local nav = { filepath = "OPDS://f9/nav/ann", kind = "opds_nav", is_opds_nav = true,
+                  is_remote = true, title = "Ann Abbott", display_title = "Ann Abbott",
+                  nav_item_count = 1, nav_keep_folder = true,
+                  opds = { feed_url = "http://f9/ann" } }
+    local child = { filepath = "OPDS://f9/book1", title = "Her Book", is_remote = true,
+                    opds = { feed_url = "http://f9/ann",
+                             acquisitions = { { type = "application/epub+zip", href = "http://f9/b1.epub" } } } }
+    _opdsFlattenLfsStub()
+    package.loaded["lib/bookshelf_opds_window"] = {
+        load = function(_id, feed_url)
+            if feed_url == "http://f9/ann" then return { entries = { child }, fetched_at = 1 } end
+            return { entries = {}, fetched_at = 1 }
+        end,
+        slice = function(_win, _offset, _limit)
+            if _win and _win.entries and #_win.entries > 0 then
+                local c = {}
+                for k, v in pairs(_win.entries[1]) do c[k] = v end
+                return { c }, 1, false
+            end
+            local copy = {}
+            for k, v in pairs(nav) do copy[k] = v end
+            return { copy }, 1, false
+        end,
+        needsFetch = function() return false end,
+    }
+    package.loaded["lib/bookshelf_opds_covers"] = {
+        cachePath = function() return nil end, cachedPath = function() return nil end,
+    }
+    local list = Repo.getBySource(
+        { kind = "opds", id = "f9", feed_url = "http://f9/authors" }, nil, nil, 0, 10)
+    _opdsFlattenCleanup()
+    assert(list[1].filepath == "OPDS://f9/nav/ann", "the author tile stays a folder, got "
+        .. tostring(list[1].filepath))
+    assert(list[1].is_opds_nav == true, "still a nav record")
+end)
+
 test("getBySource: opds nav folder with two cached books stays a folder (and loads the child window once)", function()
     local nav = { filepath = "OPDS://f2/nav/fic", kind = "opds_nav", is_opds_nav = true,
                   is_remote = true, title = "Fiction",

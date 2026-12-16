@@ -232,6 +232,49 @@ eq(Feed.mapEntries(navWithContent("<div><p>Summary:\nLong blurb</p></div>"), "ht
 eq(Feed.mapEntries(navWithContent(""), "http://h/opds/all", "k")
        .records[1].author, nil, "empty content -> no author")
 
+-- Issue 650: calibre's category lists (authors, tags, series...) say how many
+-- books each entry holds, as plain-text content ("one book", "3 books"). That
+-- is a count, not an author, and a category that states one must stay a
+-- folder: an author with one book is still an author. The count also spares
+-- the resolve pass a fetch per tile. calibre translates the text with the
+-- server's language, so its own entry ids ("calibre:category:...") let any
+-- short count through, with "1" when the wording has no digit.
+local function calibreNav(content, id)
+    return { feed = { entry = { {
+        title = "Ann Abbott", content = content, id = id,
+        link = { { type = "application/atom+xml;type=feed;profile=opds-catalog;kind=navigation",
+                   href = "/opds/category/a" } },
+    } } } }
+end
+local function navRec(content, id)
+    return Feed.mapEntries(calibreNav(content, id), "http://h/opds/navcatalog/x", "k").records[1]
+end
+do
+    local r = navRec("one book", "calibre:category:Ann Abbott")
+    eq(r.nav_item_count, 1, "calibre 'one book' is a count of 1")
+    eq(r.nav_keep_folder, true, "a stated count keeps the tile a folder")
+    eq(r.author, nil, "'one book' is not an author")
+    r = navRec("3 books", "calibre:category:Bob Abbott")
+    eq(r.nav_item_count, 3, "calibre 'N books' is a count")
+    eq(r.author, nil, "'3 books' is not an author")
+    r = navRec("12 books", nil)
+    eq(r.nav_item_count, 12, "'N books' reads as a count from any server")
+    eq(r.nav_keep_folder, true, "and keeps the folder")
+    r = navRec("ein Buch", "calibre:category:Ann Abbott")
+    eq(r.nav_item_count, 1, "a translated calibre 'one book' counts 1")
+    eq(r.author, nil, "a translated count is not an author")
+    r = navRec("3 B\195\188cher", "calibre:category:Bob Abbott")
+    eq(r.nav_item_count, 3, "a translated calibre 'N books' keeps its number")
+    r = navRec("12 items", "calibre:category-group:authors:A")
+    eq(r.nav_keep_folder, true, "a calibre letter group stays a folder")
+    eq(r.nav_item_count, nil, "its '12 items' counts authors, so it is no book count")
+    eq(r.author, nil, "and no author")
+    r = navRec("Jean-Henri Fabre", "urn:gutenberg:1")
+    eq(r.nav_item_count, nil, "Gutenberg's author content is no count")
+    eq(r.nav_keep_folder, nil, "Gutenberg's one-book tiles may still flatten")
+    eq(r.author, "Jean-Henri Fabre", "and keep their author")
+end
+
 -- tiny inline data: thumbnails (Gutenberg's per-tile placeholder glyph) are
 -- dropped so the tile shows a clean placeholder; large inline covers and http
 -- links are kept.

@@ -9134,7 +9134,8 @@ function Repo.getBySource(source, filter, sort_priority, offset, limit, opts)
         if not light_only then
             for _i = 1, #page do
                 local rec = page[_i]
-                if rec.is_opds_nav and rec.opds and rec.opds.feed_url then
+                if rec.is_opds_nav and rec.opds and rec.opds.feed_url
+                        and not rec.nav_keep_folder then
                     local lone = opdsLoneChildBook(childWindow(rec.opds.feed_url))
                     if lone then
                         local copy = {}

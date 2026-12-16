@@ -451,6 +451,36 @@ local function opds2NavigationToEntry(nav)
     }
 end
 
+-- statedCount(entry) -> number | nil, books
+-- How many books a nav entry says it holds, when it says so in its plain-text
+-- content. `books` is false for calibre's letter groups ("12 items" under A,
+-- counting authors, not books), which are still categories but whose number
+-- must not be shown as a book count. calibre's category lists (authors, tags, series, publishers) do:
+-- "one book", "3 books" (issue 650). calibre words it in the server's own
+-- language, so its entry ids ("calibre:category:...") let any short count
+-- through, reading 1 when the wording carries no digit ("ein Buch"); from any
+-- other server only the English "N books" counts. Gutenberg puts the AUTHOR in
+-- that same slot, which is why the rule is this narrow.
+local function statedCount(entry)
+    local c = entry.content
+    if type(c) ~= "string" then return nil end
+    c = c:match("^%s*(.-)%s*$")
+    if c == "" or #c > 40 or c:find("<") then return nil end
+    local id = type(entry.id) == "string" and entry.id or ""
+    if id:find("^calibre:category%-group") then
+        local n = c:match("%d[%d,.]*")
+        return n and tonumber((n:gsub("[,.]", ""))) or 1, false
+    end
+    if c:lower() == "one book" then return 1, true end
+    local digits = c:match("^([%d,.]+)%s+[Bb]ooks?$")
+    if digits then return tonumber((digits:gsub("[,.]", ""))), true end
+    if id:find("^calibre:category") then
+        local n = c:match("%d[%d,.]*")
+        return n and tonumber((n:gsub("[,.]", ""))) or 1, true
+    end
+    return nil
+end
+
 -- catalog: OPDSParser-shaped table. feed_url: the URL it was fetched from
 -- (base for relative hrefs). server_key: OpdsSource.serverKey of the server.
 -- Returns { records, next_url, total }. Nav entries are folded into records,
@@ -821,6 +851,11 @@ function M.mapEntries(catalog, feed_url, server_key)
                     or nav_author:find("<") or #nav_author > 80 then
                 nav_author = nil
             end
+            -- ...unless that content is a count ("one book", "3 books"): then
+            -- it names no author, and the entry is a category that stays a
+            -- folder however few books it holds (see opdsLoneChildBook).
+            local stated, stated_books = statedCount(entry)
+            if stated then nav_author = nil end
             nav_records[#nav_records + 1] = {
                 kind          = "opds_nav",
                 is_remote     = true,
@@ -837,7 +872,14 @@ function M.mapEntries(catalog, feed_url, server_key)
                 -- nil when it does not say. Read by the folder-resolution
                 -- queue, which skips anything declaring more than one item -
                 -- resolving those can never flatten them into a book.
-                nav_item_count = entry.nav_item_count,
+                nav_item_count = entry.nav_item_count or (stated_books and stated or nil),
+                -- nav_keep_folder: the count came from the entry's own text, as
+                -- calibre's category lists give it. Never flattened into its
+                -- one book (an author with one book is still an author), and
+                -- never fetched just to find that out. OPDS 2 numberOfItems
+                -- stays out of this: a catalog declaring 1 there may well be a
+                -- per-work folder that flattening is for.
+                nav_keep_folder = stated and true or nil,
                 -- thumbnail_url / image_url: some catalogues put a cover link
                 -- directly on the nav entry itself (a category tile with its
                 -- own artwork), not just on book entries. Carrying them here

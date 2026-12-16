@@ -536,7 +536,7 @@ function TL._renderCard(item, dimen, current, all)
     end
     line(TL.cardTitle(item), 18, ink, true)
     line(item.summary, 14, ink)
-    line(item.description, 13, require("lib/bookshelf_popup_kit").DIM_ON_GREY)
+    line(item.description, 13, require("lib/bookshelf_popup_kit").DIM)
     local e = (not item.missing) and TL.hero(item.shows, all) or nil
     local hero = e and TL.heroWidget(e, hero_w, inner_h)
     -- The kit's grey card; the one in use outlined (a heavier frame).

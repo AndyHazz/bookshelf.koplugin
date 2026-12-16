@@ -179,8 +179,9 @@ local function kbutton(o)
         icon_face = o.glyph and Font:getFace("symbols", o.glyph_size or (FS + 6)) or nil,
         height = o.h, pad_h = o.pad_h, width = o.width, enabled = enabled, on_tap = o.on_tap,
         card = o.card, square_bottom = o.square_bottom,
-        -- A nudge acts at once, no pressed look first (STYLE.md).
-        instant = o.instant,
+        -- A nudge: an outline, inverted the moment it is tapped (STYLE.md).
+        nudge = o.nudge, instant = o.instant, centre = o.centre,
+        sign = o.sign, sign_px = o.sign and require("lib/bookshelf_fonts"):getFace("cfont", FS).size or nil,
     }
     btn.callback = o.on_tap
     btn.enabled = enabled
@@ -227,13 +228,25 @@ function Editor:_buildToolbar()
     local on_shelf = self.host.shelf
     local rows = {}
     -- stepper(label, axis, value) -> "Width  − 2 +", its two buttons a keys row.
+    local Kit = require("lib/bookshelf_popup_kit")
+    -- Every nudge here (the steppers' signs, the d-pad, the page arrows) is
+    -- one width, the widest one's, its mark centred, as every stepper's.
+    local nudge_w
+    local function nudgeButton(o)
+        return kbutton{ sign = o.sign, glyph = o.glyph, h = h, width = nudge_w, centre = true,
+            pad_h = Kit.NUDGE_PAD, nudge = o.nudge, enabled = o.enabled, on_tap = o.on_tap }
+    end
+    nudge_w = Kit.nudgeWidth({ nudgeButton{ sign = -1 }, nudgeButton{ sign = 1 },
+        nudgeButton{ glyph = Session.CHEV_UP }, nudgeButton{ glyph = Session.CHEV_LEFT },
+        nudgeButton{ glyph = Session.CHEV_RIGHT }, nudgeButton{ glyph = Session.CHEV_DOWN },
+        nudgeButton{ glyph = Session.PAGE_PREV }, nudgeButton{ glyph = Session.PAGE_NEXT } }, h)
     local function stepper(label, axis, value)
         if on_shelf and axis == "h" then return nil end
-        -- Grey cards: they nudge a value (STYLE.md), as every stepper's.
-        local Kit = require("lib/bookshelf_popup_kit")
-        local minus = kbutton{ glyph = Kit.MINUS, h = h, pad_h = Space.px(14), card = true, instant = true,
+        -- Outlined nudges: they change a value in place (STYLE.md), as every stepper's.
+        -- Drawn signs, one stroke, as every stepper's.
+        local minus = nudgeButton{ sign = -1, nudge = true,
             enabled = s:canResize(axis, -1), on_tap = function() s:resize(axis, -1) end }
-        local plus = kbutton{ glyph = Kit.PLUS, h = h, pad_h = Space.px(14), card = true, instant = true,
+        local plus = nudgeButton{ sign = 1, nudge = true,
             enabled = s:canResize(axis, 1), on_tap = function() s:resize(axis, 1) end }
         local CenterContainer = require("ui/widget/container/centercontainer")
         local val = CenterContainer:new{ dimen = Geom:new{ w = Space.px(48), h = h },
@@ -244,15 +257,15 @@ function Editor:_buildToolbar()
     local height_ctl, hf = stepper(_("Height"), "h", box.h)
     -- Move by a cell on a d-pad, and to the previous or next page: the
     -- footer's page numbers also take the selection there, but nothing said
-    -- so (maintainer). The d-pad's keys are cards, grey with no outline,
-    -- so it reads as one pad beside the outlined buttons (maintainer).
+    -- so (maintainer). The d-pad's keys are outlined nudges, as every
+    -- nudge (STYLE.md), inverted the moment they are tapped.
     local function chev(glyph, dx, dy)
-        return kbutton{ glyph = glyph, h = h, pad_h = Space.px(14), card = true, instant = true,
+        return nudgeButton{ glyph = glyph, nudge = true,
             on_tap = function() s:moveBy(dx, dy) end }
     end
     local function pageButton(glyph, dir)
         local p = s:adjacentPage(dir)
-        return kbutton{ glyph = glyph, h = h, pad_h = Space.px(14), enabled = p ~= nil,
+        return nudgeButton{ glyph = glyph, enabled = p ~= nil,
             on_tap = function() if p then s:moveToPage(p) end end }
     end
     local up, left = chev(Session.CHEV_UP, 0, -1), chev(Session.CHEV_LEFT, -1, 0)

@@ -41,9 +41,8 @@ a control by hand, so a change lands everywhere.
   rather than a margin that crops them.
 - A panel over content (the layout editor's toolbar) is as wide as its
   controls, not the screen, so it hides as little as it can. Moves are a
-  d-pad, not a row of arrows; its keys are grey cards (`card` on the
-  editor's buttons), so the pad reads as one thing beside the outlined
-  buttons. Its title is a menu's: bold, as tall as the text and the X.
+  d-pad, not a row of arrows; its keys are nudges (`nudge` on the
+  editor's buttons), outlined like every nudge. Its title is a menu's: bold, as tall as the text and the X.
 - The ornament menu is a panel of its own: its actions on the bar under
   the title (what acts on this piece at the left: Swap with the
   collection's icon, Hide, Reset; Shuffle this shelf, the one for the
@@ -51,7 +50,7 @@ a control by hand, so a change lands everywhere.
   in its slot (Size, Height, Padding) and the rest (Place, Mirror, Anchor),
   Tap a row of its own under them with a tip beside the button. Size,
   Height and Padding step by − and + (a hold: the big step) and by −10 and
-  +10 cards outside them; a tap on a value resets it. No hint line: the
+  +10 outside them; a tap on a value resets it. No hint line: the
   buttons say it. No d-pad: moving along the deal is not the same as moving
   up and down in the piece's slot (maintainer).
 - Keys move by where the buttons are on screen: the nearest that way, so
@@ -91,17 +90,38 @@ a control by hand, so a change lands everywhere.
   A saved on/off is an On | Off segmented control (`Page` segmented); on a
   card of the editor's front page it reads as its value ("Add shelf tile:
   On"), as Filters does, never a tick.
-- Which look a button takes goes by what the tap does: a grey card nudges a
-  value in place or opens a thing (a setting's row, an option, a theme, a
-  colour, −/+ and ±10, a slider's steps, the d-pad's keys); an outline chooses or commits
-  (chips, a segmented control's cells, header actions, the footer's way
-  out). A dialog that holds both reads as adjusters beside choices.
+- Which look a button takes goes by what the tap does (maintainer,
+  2026-12-16: the grey cards had spread too far, and plain black and white
+  generally looks better):
+  - A grey card opens something: a page, a picker, a panel or a dialog (a
+    setting's row, the editor's front-page cards, a chip whose label ends
+    in › or … as an opener's does, or says `opens`), or runs a named action from a
+    list of them (the book popup's actions, a stack's long-press options,
+    the start menu's module rows). The card's pressed look holds while the
+    next screen is built, so a slow open still shows it was taken.
+  - A plain outline (white, black border, black when on) acts in place and
+    opens nothing: a choice shown by the page drawn again (chips, a
+    sub-menu page's choices, a picker's list cells, a segmented control's
+    cells), a move made in place (Arrange's Start, Left, Right...), header
+    actions, and the footer's way out.
+  - A nudge is an outline too (`nudge` on a kit button): a stepper's − and
+    +, ±10, a slider's steps, the d-pad's keys, an order row's up and
+    down. It shows inverted the moment it is tapped, in a black and white
+    refresh (`Kit.flashThen`), the quickest feedback e-ink has (a grey card
+    cannot take that refresh), and then acts at once.
+  - A tile that shows a picture (a theme, a wallpaper, a plank, an
+    ornament, an icon, a colour) stays a grey card: the grey frames the
+    picture and shows through its transparent parts.
 - A number: a stepper, − value + (`Page` stepper), Auto below the minimum.
-  Its − and + are grey cards, the symbols font's minus and plus.
+  Its − and + are nudges, drawn (`sign` on a kit button) rather than taken
+  from the symbols font. Alone in its button the sign is drawn larger, about
+  two fifths of the button's height; beside a number it is the number's size. A
+  chevron alone in a kit button (a d-pad, a page step, up and down) is drawn
+  to match the signs; beside a label it is the font's.
 - A size or amount over a range (a font scale, an ornament's size): a
   slider (`Page` slider, `lib/bookshelf_slider.lua`). Tap the track to jump,
   drag the knob (applied when the finger lifts, not on every move; it snaps
-  to the fine step), grey cards either side for the fine step (−5 +5, or
+  to the fine step), nudges either side for the fine step (−5 +5, or
   −1 +1) and, outside them, the big one (−10 +10, `big`), the
   range's ends and Default ticked under it. A size nudge is a slim panel low
   on the screen so the preview stays in sight, its footer Cancel | Default |
@@ -126,7 +146,7 @@ a control by hand, so a change lands everywhere.
 - A "Heading: value" card, and a row whose value doesn't fit beside its
   label, is two lines: the icon beside the grey heading
   (`Kit.iconHeading`, its grey from `Kit.headInk`: light grey on a black
-  card, `DIM_ON_GREY` on a grey one), then the value across the card's
+  card, `Kit.DIM` on a grey one), then the value across the card's
   whole width. A
   clear cross beside a card is as tall as the card. The editor's
   Source card shows the source's own icon (`Editor._sourceIcon`), the one
@@ -149,7 +169,10 @@ a control by hand, so a change lands everywhere.
 ## Cards
 
 - Cards are light grey with a hairline shadow down and right, no outline
-  (`Kit.card`, or `Kit.cardify` on a card a picker builds itself). Black
+  (`Kit.card`, or `Kit.cardify` on a card a picker builds itself). For
+  what acts in place, `Kit.card{ plain = true }` is the same shape white
+  with a black border and no shadow, the border drawn inside its size so
+  content laid out for a card fits it unchanged. Black
   when selected (`Kit.invertRounded` keeps the corners), a heavy outline
   when it is the one in use and black would hide a picture.
 - A card built with `cardify` has no border: size its content without one,
@@ -217,16 +240,18 @@ a control by hand, so a change lands everywhere.
 
 ## Headings and text
 
-- Section headings: grey (COLOR_DARK_GRAY), bold, upper case, a step
+- Section headings: grey (`Kit.DIM`), bold, upper case, a step
   smaller than body, space above, no line. On a card, `Kit.headInk`'s grey.
 - Secondary details (page, date, counts): grey, a step smaller.
 - A file path in a header stays on one line: folders go from the front
   first, then the start of the name, keeping its end
   (`TextFit.pathOneLine`). Wrapped, a long path took three lines from the
   tabs under it.
-- Grey text on a grey card or strip (a theme's description, an option's
-  line under it, a hint in the strip) is `Kit.DIM_ON_GREY` (0x55), not the
-  dark grey used on white: 0x88 on the cards' 0xEE is too faint to read.
+- One grey for text, `Kit.DIM` (0x55): headings, hints and details, on white
+  and on the grey cards and strips. Not COLOR_DARK_GRAY (0x88), which is too
+  faint to read on either (3.5:1 on white); that one is for lines.
+- A popup's text is in the Bookshelf UI font (`lib/bookshelf_fonts`), labels
+  on tiles and in segmented controls too, never KOReader's `Font` directly.
 - Two short sections side by side when both fit on one line (Author(s) and
   Series), stacked otherwise.
 - One word for one thing on a page: "Default" for following the library,
@@ -278,10 +303,11 @@ a control by hand, so a change lands everywhere.
   on editor pages, on/off chips, options and slots are instant, and a chip
   that opens something (Edit collection order >) is not. A tap that changes
   nothing saved (picking a sort level) redraws the page, not the shelf.
-- A nudge (a − or +, a slider's step) acts at once with no pressed look:
-  its value is the feedback. The shelf behind is rebuilt once the taps
-  pause (about a third of a second), not per tap, so rapid taps never
-  queue behind whole-screen rebuilds.
+- A nudge (a − or +, a slider's step) flashes inverted in a fast black and
+  white refresh and acts straight after (`Kit.flashThen`), with no wait for
+  the panel; its new value is the rest of the feedback. The shelf behind is
+  rebuilt once the taps pause (about a third of a second), not per tap, so
+  rapid taps never queue behind whole-screen rebuilds.
 - A preview of a change behind a picker (a theme on the shelf) refreshes as
   ui while the picker is up; the one full refresh that clears e-ink ghosts
   comes when it closes, and only if something changed.

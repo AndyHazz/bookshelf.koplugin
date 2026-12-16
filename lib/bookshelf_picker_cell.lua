@@ -113,11 +113,12 @@ function PickerCell.render(item, dimen, opts)
     -- gray background literally rather than relying on invert (so it
     -- reads as a third, distinct state next to plain white and inverted
     -- black).
-    -- The popup kit's card (STYLE.md): light grey with a hairline shadow,
-    -- black when selected. tint: a third state, mid grey.
+    -- A pick in a list: plain and outlined (STYLE.md: what acts in place is
+    -- an outline, a grey card opens something), black when selected.
+    -- tint: a third state, mid grey.
     local Kit    = require("lib/bookshelf_popup_kit")
     local invert = opts.selected and not opts.tint
-    local card = Kit.card{
+    local card = Kit.card{ plain = true,
         background = opts.tint and Blitbuffer.COLOR_LIGHT_GRAY or nil,
         CenterContainer:new{
             dimen = Geom:new{ w = dimen.w - Kit.shadowSize(), h = dimen.h - Kit.shadowSize() },

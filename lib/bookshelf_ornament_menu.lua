@@ -127,7 +127,6 @@ function M.show(entry, bw, piece, widget, opts)
     local TextWidget      = require("lib/bookshelf_colour_text")
     local Kit             = require("lib/bookshelf_popup_kit")
     local Space           = require("lib/bookshelf_space")
-    local MINUS_GLYPH, PLUS_GLYPH = Kit.MINUS, Kit.PLUS
     local Orn = O()
     -- The LIVE entry for this piece: the shelf's own may be older than the
     -- last rescan (see Orn.current). Every label below reads this upvalue.
@@ -170,8 +169,8 @@ function M.show(entry, bw, piece, widget, opts)
         local btn = Kit.button{ text = o.text, face = o.text and face or nil,
             icon_glyph = o.glyph, icon_face = o.glyph and Font:getFace("symbols", o.glyph_size or (FS + 6)) or nil,
             height = h, width = o.width, pad_h = o.pad_h, gap = o.gap, enabled = o.enabled,
-            instant = o.instant, card = not o.outline,
-            on_tap = o.on_tap, on_hold = o.on_hold }
+            instant = o.instant, nudge = o.nudge, card = not (o.outline or o.nudge),
+            centre = o.centre, sign = o.sign, sign_px = o.sign and face.size or nil, on_tap = o.on_tap, on_hold = o.on_hold }
         return btn
     end
     local function text(t, o)
@@ -211,7 +210,7 @@ function M.show(entry, bw, piece, widget, opts)
         local lines = VerticalGroup:new{ align = "left",
             text(Orn.displayName(entry), { bold = true, max_width = text_w }) }
         if sub ~= "" then
-            lines[#lines + 1] = text(sub, { face = small, fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+            lines[#lines + 1] = text(sub, { face = small, fgcolor = Kit.DIM,
                 max_width = text_w })
         end
         return HorizontalGroup:new{ align = "center",
@@ -303,6 +302,26 @@ function M.show(entry, bw, piece, widget, opts)
     local function pctOf(field) return pct(Orn.readerValue(entry, field)) end
     local function sizeLabel()
         return string.format("%d%%", math.floor((Orn.readerValue(entry, "scale") or 1) * 100 + 0.5))
+    end
+
+    -- Every nudge one width, the widest of them (Kit.nudgeWidth): the -10
+    -- / +10 cards and the chevrons ran wider than the plain - and +, so the
+    -- rows' buttons and values sat at different places down the grid
+    -- (maintainer). The minus and plus drawn (sign), one stroke.
+    local nudge_w
+    local function nudgeButton(o)
+        return kbutton{ sign = o.sign, text = o.text, glyph = o.glyph, gap = Space.px(2),
+            pad_h = Kit.NUDGE_PAD, width = nudge_w, centre = true, nudge = true,
+            enabled = o.enabled, on_tap = o.on_tap, on_hold = o.on_hold }
+    end
+    do
+        local probes = {}
+        for _i, g in ipairs({ CHEV_UP, CHEV_DOWN, CHEV_LEFT, CHEV_RIGHT }) do
+            probes[#probes + 1] = nudgeButton{ glyph = g }
+        end
+        probes[#probes + 1] = nudgeButton{ sign = -1, text = "10" }
+        probes[#probes + 1] = nudgeButton{ sign = 1, text = "10" }
+        nudge_w = Kit.nudgeWidth(probes, h)
     end
 
     local function build(close)
@@ -414,28 +433,19 @@ function M.show(entry, bw, piece, widget, opts)
         -- small step, a hold the big one; dec/inc { tap, hold, big, glyph,
         -- enabled }, big also the -10 / +10 cards outside them.
         local function stepper(dec, inc, value)
-            local function b(o, text_)
-                -- At once, no pressed look: the value is the feedback.
-                return kbutton{ text = (not o.glyph) and text_ or nil, glyph = o.glyph, instant = true,
-                    -- The minus and plus the size they are on the -10 / +10
-                    -- cards, so every one matches (maintainer).
-                    glyph_size = (o.glyph == MINUS_GLYPH or o.glyph == PLUS_GLYPH) and FS - 4 or nil,
-                    width = h, enabled = o.enabled, on_tap = o.tap, on_hold = o.hold }
-            end
-            -- The symbols font's minus and plus (U+F068, U+F44D): one width,
-            -- where the text minus ran wider than its +.
-            if not dec.glyph then dec.glyph = MINUS_GLYPH end
-            if not inc.glyph then inc.glyph = PLUS_GLYPH end
-            local minus, plus = b(dec), b(inc)
+            local minus = nudgeButton{ sign = (not dec.glyph) and -1 or nil, glyph = dec.glyph,
+                enabled = dec.enabled, on_tap = dec.tap, on_hold = dec.hold }
+            local plus = nudgeButton{ sign = (not inc.glyph) and 1 or nil, glyph = inc.glyph,
+                enabled = inc.enabled, on_tap = inc.tap, on_hold = inc.hold }
             -- The big step as cards of its own outside them ("-10" "+10";
             -- maintainer: there is room, and a hint for a hold is not needed).
             if dec.big then
-                local big_minus = kbutton{ glyph = MINUS_GLYPH, glyph_size = FS - 4, text = "10", gap = Space.px(1),
-                    pad_h = Space.px(6), on_tap = dec.big, instant = true, enabled = dec.enabled }
-                local big_plus  = kbutton{ glyph = PLUS_GLYPH, glyph_size = FS - 4, text = "10", gap = Space.px(1),
-                    pad_h = Space.px(6), on_tap = inc.big, instant = true, enabled = inc.enabled }
-                return line({ big_minus, HorizontalSpan:new{ width = Space.px(3) }, minus, value, plus,
-                    HorizontalSpan:new{ width = Space.px(3) }, big_plus }, 0),
+                local big_minus = nudgeButton{ sign = -1, text = "10", on_tap = dec.big,
+                    enabled = dec.enabled }
+                local big_plus  = nudgeButton{ sign = 1, text = "10", on_tap = inc.big,
+                    enabled = inc.enabled }
+                return line({ big_minus, HorizontalSpan:new{ width = Kit.NUDGE_GAP }, minus, value, plus,
+                    HorizontalSpan:new{ width = Kit.NUDGE_GAP }, big_plus }, 0),
                     { big_minus, minus, plus, big_plus }
             end
             return line({ minus, value, plus }, 0), { minus, plus }
@@ -544,7 +554,7 @@ function M.show(entry, bw, piece, widget, opts)
         local tap_used = left_lw + gap + tap_btn:getSize().w + gap
         local tap_items = { LeftContainer:new{ dimen = Geom:new{ w = left_lw, h = h }, tap_label }, tap_btn }
         if tip then
-            tap_items[#tap_items + 1] = text(tip, { face = small, fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+            tap_items[#tap_items + 1] = text(tip, { face = small, fgcolor = Kit.DIM,
                 max_width = math.max(Space.px(40), inner_w - tap_used) })
         end
         local tap_row = line(tap_items, gap)

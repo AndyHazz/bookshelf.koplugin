@@ -87,6 +87,8 @@ package.preload["lib/bookshelf_popup_kit"] = function()
         button = function(o) local b = W:new{}; b.on_tap = o.on_tap; return b end,
         hintText = function() return W:new{} end,
         cardify = function(f) return f end,
+        nudgeWidth = function(_b, at_least) return at_least or 0 end,
+        NUDGE_PAD = 10,
     }
 end
 package.preload["ui/gesturerange"] = function() return { new = function(_, t) return t end } end

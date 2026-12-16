@@ -146,7 +146,7 @@ function Dialog:init()
             local indent = cb._checkmark and cb._checkmark.dimen.w or Screen:scaleBySize(30)
             g[#g + 1] = HorizontalGroup:new{
                 HorizontalSpan:new{ width = indent },
-                text(spec.hint, hint_face, Blitbuffer.COLOR_DARK_GRAY, iw - indent),
+                text(spec.hint, hint_face, Kit.DIM, iw - indent),
             }
         end
         g[#g + 1] = VerticalSpan:new{ width = gap }

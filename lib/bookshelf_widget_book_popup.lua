@@ -21,7 +21,6 @@ local Geom            = require("ui/geometry")
 local GestureRange    = require("ui/gesturerange")
 local Size            = require("ui/size")
 local Space           = require("lib/bookshelf_space")
-local Font            = require("ui/font")
 local BFont           = require("lib/bookshelf_fonts")
 local UIManager       = require("ui/uimanager")
 local Blitbuffer      = require("ffi/blitbuffer")
@@ -586,7 +585,7 @@ function BookshelfWidget:_buildBookMenuHeader(book, override_width, pill_specs, 
             text  = table.concat(meta_parts, "  \xC2\xB7  "),  -- middle-dot
             face  = meta_face,
             bold  = meta_bold,
-            fgcolor = rich and (band and require("lib/bookshelf_popup_kit").DIM_ON_GREY or Blitbuffer.COLOR_DARK_GRAY) or nil,
+            fgcolor = rich and PopupKit.DIM or nil,
             width = text_w,
         }
     end
@@ -1120,7 +1119,7 @@ function BookshelfWidget:_sectionHeadingBar(text, content_w, font_size, inset)
     local TextWidget     = require("lib/bookshelf_colour_text")
     local face, bold = BFont:getFace("cfont", math.max(10, (font_size or 18) - 4), { bold = true })
     local label = TextWidget:new{ text = TextSegments.upper(text), face = face, bold = bold,
-        fgcolor = Blitbuffer.COLOR_DARK_GRAY }
+        fgcolor = PopupKit.DIM }
     local pad_top, pad_bottom = Space.px(22), Space.px(10)
     local widget = label
     return FrameContainer:new{
@@ -1802,7 +1801,7 @@ function BookshelfWidget:_actionTileGrid(o)
     local tile_border = PopupKit.BORDER
     local gap = Space.px(12)
     local icon_face  = BFont:getFace("symbols", font_size + 10)
-    local label_face = Font:getFace("cfont", math.max(10, font_size - 3))
+    local label_face = BFont:getFace("cfont", math.max(10, font_size - 3))
     local pad_v = Space.px(12)
     local function innerW(c)
         return math.floor((w - (c - 1) * gap) / c) - 2 * tile_border - 2 * Space.px(6)
@@ -2389,7 +2388,7 @@ function BookshelfWidget:_buildBookEditTab(book, modal, avail_w, avail_h)
             }
             local seg, seg_focus = PopupKit.segmented{
                 items = items, active = BookList.getBookStatus(book.filepath),
-                face = Font:getFace("cfont", font_size), width = content_w - 2 * inset,
+                face = BFont:getFace("cfont", font_size), width = content_w - 2 * inset,
                 on_pick = function(key)
                     bw:_commitBookStatus(book, key)
                     -- The header's reading line says the status too.
@@ -2618,7 +2617,7 @@ function BookshelfWidget:_buildBookEditTab(book, modal, avail_w, avail_h)
         local function colHeading(text, w, tighten)
             local face, bold = BFont:getFace("cfont", math.max(10, font_size - 4), { bold = true })
             local t = TextWidget:new{ text = require("lib/bookshelf_text_segments").upper(text),
-                face = face, bold = bold, fgcolor = Blitbuffer.COLOR_DARK_GRAY, max_width = w }
+                face = face, bold = bold, fgcolor = PopupKit.DIM, max_width = w }
             return FrameContainer:new{ bordersize = 0, margin = 0, padding = 0,
                 padding_top = Space.px(22),
                 padding_bottom = math.max(0, Space.px(10) - (tighten or 0)), t }
@@ -2649,7 +2648,7 @@ function BookshelfWidget:_buildBookEditTab(book, modal, avail_w, avail_h)
             if note then
                 col[#col + 1] = VerticalSpan:new{ width = Space.px(4) }
                 col[#col + 1] = TextBoxWidget:new{ text = note,
-                    face = src_face, fgcolor = Blitbuffer.COLOR_DARK_GRAY, width = w }
+                    face = src_face, fgcolor = PopupKit.DIM, width = w }
             end
             return col
         end
@@ -2830,7 +2829,7 @@ function BookshelfWidget:_buildBookEditTab(book, modal, avail_w, avail_h)
             local line = TextBoxWidget:new{
                 text = T(_("Hardcover linked to: %1"), hc_linked_label),
                 face = BFont:getFace("cfont", math.max(10, font_size - 3)),
-                fgcolor = Blitbuffer.COLOR_DARK_GRAY, width = content_w - 2 * inset }
+                fgcolor = PopupKit.DIM, width = content_w - 2 * inset }
             local tap = InputContainer:new{ dimen = Geom:new{ w = line:getSize().w, h = line:getSize().h }, line }
             tap.ges_events = { TapHcLinked = { GestureRange:new{ ges = "tap",
                 range = function() return tap.dimen end } } }
@@ -3210,7 +3209,7 @@ function BookshelfWidget:_buildMyReviewBody(book, modal, avail_w, avail_h, above
             padding_left = inset, padding_right = inset,
             padding_top = Space.px(16), padding_bottom = 0,
             TextWidget:new{ text = _("No review yet."), face = text_face,
-                fgcolor = Blitbuffer.COLOR_DARK_GRAY, max_width = content_w },
+                fgcolor = PopupKit.DIM, max_width = content_w },
         }
         local used = 0
         for _i, w in ipairs(col) do used = used + w:getSize().h end
@@ -3722,7 +3721,7 @@ function BookshelfWidget:_buildSourceActionsTab(model, modal, avail_w, avail_h)
                     { label = _("Finished"), key = "complete" },
                 },
                 active = active,
-                face = Font:getFace("cfont", font_size), width = content_w - 2 * inset,
+                face = BFont:getFace("cfont", font_size), width = content_w - 2 * inset,
                 on_pick = function(key)
                     if st.path then self:_commitBookStatus({ filepath = st.path }, key) end
                     if st.on_pick then st.on_pick(key) end
@@ -4007,7 +4006,7 @@ function BookshelfWidget:_showBookDetail(book, opts)
                             padding_top = 0, padding_bottom = Space.px(4),
                             TextBoxWidget:new{ text = empty_msg,
                                 face = BFont:getFace("cfont", base),
-                                fgcolor = Blitbuffer.COLOR_DARK_GRAY, width = pills_w },
+                                fgcolor = PopupKit.DIM, width = pills_w },
                         }
                     end
                 end

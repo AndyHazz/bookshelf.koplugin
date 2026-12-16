@@ -78,7 +78,7 @@ local function statsLine(text, width)
         local last = i == #Row.STATS_SIZES
         w = TextWidget:new{
             text = text, face = BFont:getFace("cfont", size),
-            fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+            fgcolor = require("lib/bookshelf_popup_kit").DIM,
             max_width = last and width or nil,
         }
         if last or w:getSize().w <= width then return w end
@@ -130,7 +130,7 @@ function Row.render(item, dimen, opts)
             CenterContainer:new{
                 dimen = Geom:new{ w = cover_w, h = cover_h },
                 TextWidget:new{ text = require("lib/bookshelf_i18n").gettext("No cover"),
-                    face = BFont:getFace("cfont", 11), fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+                    face = BFont:getFace("cfont", 11), fgcolor = require("lib/bookshelf_popup_kit").DIM,
                     max_width = cover_w - Space.px(4) },
             },
         }

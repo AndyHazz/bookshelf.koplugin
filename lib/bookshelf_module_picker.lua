@@ -171,7 +171,7 @@ function ModulePicker._renderCell(item, dimen)
         preview = TextWidget:new{
             text = item.title,
             face = (BFont:getFace("cfont", 15)),
-            fgcolor = Blitbuffer.COLOR_DARK_GRAY,
+            fgcolor = require("lib/bookshelf_popup_kit").DIM,
         }
     end
     local grey_card = FrameContainer:new{

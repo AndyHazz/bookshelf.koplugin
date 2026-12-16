@@ -206,7 +206,7 @@ function M.buildTab(bw, fp, modal, avail_w, avail_h)
     local list = M.list(fp)
     if #list == 0 then return nil end
     local Blitbuffer      = require("ffi/blitbuffer")
-    local Font            = require("ui/font")
+    local BFont           = require("lib/bookshelf_fonts")
     local Geom            = require("ui/geometry")
     local Screen          = require("device").screen
     local TextBoxWidget   = require("ui/widget/textboxwidget")
@@ -220,12 +220,12 @@ function M.buildTab(bw, fp, modal, avail_w, avail_h)
     local SnugScroll      = require("lib/bookshelf_snug_scroll")
     local Space           = require("lib/bookshelf_space")
     local font_size = (modal and modal.font_size) or 20
-    local face  = Font:getFace("cfont", font_size)
-    local small = Font:getFace("cfont", math.max(12, math.floor(font_size * 0.8 + 0.5)))
+    local face  = BFont:getFace("cfont", font_size)
+    local small = BFont:getFace("cfont", math.max(12, math.floor(font_size * 0.8 + 0.5)))
     local lpad  = (modal and modal._side_pad) or Space.px(20)
     local bar_w = SnugScroll.widen(Screen:scaleBySize(3))
     local inner_w = avail_w - 2 * lpad - bar_w
-    local muted = Blitbuffer.COLOR_DARK_GRAY
+    local muted = require("lib/bookshelf_popup_kit").DIM
     local _ = require("lib/bookshelf_i18n").gettext
     -- At most `lines` lines, ending in an ellipsis when it runs over; a
     -- shorter text keeps its own height.

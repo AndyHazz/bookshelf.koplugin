@@ -1152,7 +1152,10 @@ function Editor:editTab(tab_id, opts)
                             LeftContainer:new{ dimen = Geom:new{ w = cw - 2 * b.pad - inner_sz, h = h }, b.body },
                             inner_btn }
                     end
+                    -- A sub-menu page's choices pick in place: plain and
+                    -- outlined. The front page's cards open pages: grey.
                     local frame_c = Kit.card{ width = cw, height = h, on = b.on,
+                        plain = as_choice, enabled = b.enabled,
                         padding_left = b.pad, padding_right = b.pad,
                         LeftContainer:new{ dimen = Geom:new{ w = cw - 2 * b.pad, h = h }, content } }
                     local cell = Kit.tapCell(frame_c, cw, h, b.c.callback, b.enabled)
@@ -2071,7 +2074,7 @@ function Editor:editTab(tab_id, opts)
                 if c.label_text then
                     -- A grey word naming the buttons after it (Move).
                     hg[#hg + 1] = TextWidget:new{ text = c.label_text,
-                        face = require("lib/bookshelf_fonts"):getFace("cfont", FS - 2), fgcolor = Kit.DIM_ON_GREY }
+                        face = require("lib/bookshelf_fonts"):getFace("cfont", FS - 2), fgcolor = Kit.DIM }
                 else
                     local btn = stripButton(c)
                     hg[#hg + 1], focus[#focus + 1] = btn, btn

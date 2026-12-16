@@ -154,10 +154,6 @@ t.test("a short or one-folder path is left alone", function()
     eq(Page._shortenPath("/", never), "/")
 end)
 
--- Buttons (STYLE.md): a grey card opens something; a tap that acts in place
--- is a plain outline (maintainer 2026-12-16: the grey cards had spread too
--- far, and an outline shows its press quicker). A stepper's - and + nudge,
--- so they are outlined nudges with the symbols font's minus and plus.
 t.test("a stepper with a segmented control flattens to its choices, then - value +", function()
     local picked
     local rows = Page.toButtons({ blocks = { { type = "stepper", value = "100%",
@@ -187,18 +183,34 @@ t.test("a stepper's segmented control sits beside it when it fits, else over it"
     assert(body:find("return leftRight(seg, ctl, ctx.w)", 1, true))
 end)
 
+-- Buttons (STYLE.md): a grey card opens something; a tap that acts in place
+-- is a plain outline (maintainer 2026-12-16: the grey cards had spread too
+-- far, and an outline shows its press quicker). A stepper's - and + nudge,
+-- so they are outlined nudges, their minus and plus drawn (one stroke).
 t.test("a stepper's - and + are outlined nudges", function()
     local src = io.open("lib/bookshelf_editor_page.lua"):read("*a")
     local body = src:match("\n(function R%.stepper%(.-\nend)\n")
     assert(body, "R.stepper moved")
-    assert(not body:find("smallButton", 1, true), "the stepper is still outlined buttons")
-    local card = src:match("\n(function Ctx:nudgeCard%(.-\nend)\n")
-    assert(body:find("ctx:nudgeCard(", 1, true) and card and card:find("card = true", 1, true),
-        "the stepper's buttons are not cards")
-    assert(body:find("\\xEF\\x81\\xA8", 1, true) or body:find("MINUS", 1, true),
-        "the minus is not the symbols font's")
+    assert(body:find("centre = true, nudge = true", 1, true), "the stepper's buttons are not nudges")
+    assert(not body:find("card = true", 1, true), "the stepper's buttons are still grey cards")
+    assert(body:find("Kit.button{ sign = sign", 1, true), "the minus and plus are not drawn")
+    assert(body:find("Kit.nudgeWidth(", 1, true), "the stepper's buttons are not one width")
     local style = io.open("STYLE.md"):read("*a")
-    assert(style:find("an outline chooses or commits", 1, true), "STYLE.md does not give the rule")
+    assert(style:find("A grey card opens something", 1, true), "STYLE.md does not give the rule")
+end)
+
+t.test("chips that act in place are plain, chips that open something are cards", function()
+    local src = io.open("lib/bookshelf_editor_page.lua"):read("*a")
+    assert(src:find("plain = it.on ~= nil or not opensSomething(it), enabled = it.enabled,", 1, true), "fill chips")
+    assert(src:find("it.on ~= nil or not opensSomething(it))", 1, true), "wrapped chips")
+    local o = Page._opensSomething
+    eq(o({ text = "Add ornament\xE2\x80\xA6" }), true)
+    eq(o({ text = "Edit collection order \xE2\x80\xBA" }), true)
+    eq(o({ text = "Edit collection order \xE2\x80\xBA " }), true)
+    eq(o({ text = "Left" }), false)
+    eq(o({ text = "Start", opens = true }), true)
+    eq(o({ text = "Pick\xE2\x80\xA6", opens = false }), false)
+    eq(o({ icon = "x" }), false)
 end)
 
 t.test("a row with stack reads label over value, and its pair with it", function()

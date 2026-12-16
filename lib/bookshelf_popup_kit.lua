@@ -621,12 +621,41 @@ function Kit.pressThen(cell, card, action)
     end)
 end
 
+-- flashThen(cell, frame, action): a nudge's press. The outlined button
+-- shows inverted at once, in a black and white refresh (the quickest e-ink
+-- has, and it suits a black and white button: a grey card could not take
+-- it), then the action runs straight away and the button is let up. The
+-- value it changed is the rest of the feedback, so no wait for the panel.
+-- Without dimen yet (not painted, or headless), just the action.
+function Kit.flashThen(cell, frame, action)
+    if not action then return end
+    local d = cell and cell.dimen
+    if not (frame and d and d.x) then return action() end
+    local UIManager = require("ui/uimanager")
+    local box = Geom:new{ x = d.x, y = d.y, w = d.w + 2, h = d.h + 2 }
+    frame._pressed = true
+    UIManager:widgetRepaint(cell, d.x, d.y)
+    UIManager:setDirty(nil, "fast", box)
+    UIManager:forceRePaint()
+    frame._pressed = false
+    local top = UIManager:getTopmostVisibleWidget()
+    action()
+    -- Let it up: drawn again unpressed and refreshed. Where the action
+    -- rebuilt the page, the page's own repaint comes after and covers it.
+    -- Not when the action closed its window: the button would be drawn
+    -- back over whatever is under it (as pressThen checks).
+    if top and not UIManager:isWidgetShown(top) then return end
+    UIManager:widgetRepaint(cell, d.x, d.y)
+    UIManager:setDirty(nil, "ui", box)
+end
+
 -- card(o) -> a light grey card with a hairline shadow down and right: the
 -- book popup's action cards and the start menu's module rows. Black when on.
 --   o[1] the content, o.width/o.height (optional; else sized to content),
 --   o.on, o.padding (default 0), o.padding_top..., o.radius (Kit.RADIUS),
 --   o.background (Kit.STRIP_BG), o.outline (a heavy black outline: picked)
 function Kit.card(o)
+    if o.plain then return Kit.plainCard(o) end
     local radius = o.radius or Kit.RADIUS
     local card = FrameContainer:new{
         bordersize = 0, margin = 0, radius = radius,
@@ -639,6 +668,35 @@ function Kit.card(o)
     }
     card._kit_card = true
     function card:paintTo(bb, x, y) paintCard(self, bb, x, y, o.outline) end
+    return card
+end
+
+-- plainCard(o) -> Kit.card's options as a plain button's look: white, a
+-- black border, no shadow; black when on (STYLE.md: a tap that acts in place
+-- and opens nothing). The border is drawn over the card's edge, inside its
+-- size, so content laid out for a borderless card fits as it did.
+-- o.enabled == false: the border light grey, as a kit button that can't act.
+function Kit.plainCard(o)
+    local radius = o.radius or Kit.RADIUS
+    local card = FrameContainer:new{
+        bordersize = 0, margin = 0, radius = radius,
+        padding = o.padding or 0,
+        padding_top = o.padding_top, padding_bottom = o.padding_bottom,
+        padding_left = o.padding_left, padding_right = o.padding_right,
+        background = o.on and Blitbuffer.COLOR_BLACK or (o.background or Blitbuffer.COLOR_WHITE),
+        width = o.width, height = o.height,
+        o[1],
+    }
+    card._kit_card = true
+    card._plain = true
+    local ink = o.enabled == false and Blitbuffer.COLOR_LIGHT_GRAY or Blitbuffer.COLOR_BLACK
+    function card:paintTo(bb, x, y)
+        local sz = self:getSize()
+        local w, h = self.width or sz.w, self.height or sz.h
+        FrameContainer.paintTo(self, bb, x, y)
+        bb:paintBorder(x, y, w, h, o.outline and Space.px(4) or Kit.BORDER, ink, radius)
+        if self._pressed then Kit.invertRounded(bb, x, y, w, h, radius) end
+    end
     return card
 end
 
@@ -662,7 +720,7 @@ function Kit.heading(text, font_size, fgcolor, max_width)
     local BFont = require("lib/bookshelf_fonts")
     local face, bold = BFont:getFace("cfont", math.max(10, (font_size or 20) - 4), { bold = true })
     return TextWidget:new{ text = require("lib/bookshelf_text_segments").upper(text),
-        face = face, bold = bold, fgcolor = fgcolor or Blitbuffer.COLOR_DARK_GRAY,
+        face = face, bold = bold, fgcolor = fgcolor or Kit.DIM,
         max_width = max_width }
 end
 
@@ -672,7 +730,7 @@ end
 -- faint); a greyed card's grey as it is.
 function Kit.headInk(ink)
     -- `not ink`: a Color8 raises when compared with nil.
-    if not ink or ink == Blitbuffer.COLOR_BLACK then return Kit.DIM_ON_GREY end
+    if not ink or ink == Blitbuffer.COLOR_BLACK then return Kit.DIM end
     if ink == Blitbuffer.COLOR_WHITE then return Blitbuffer.COLOR_LIGHT_GRAY end
     return ink
 end
@@ -699,13 +757,13 @@ end
 -- width: the box it wraps in (else TextBoxWidget's default, 400 at 160 dpi,
 -- whatever the room); align: "center" to centre it in that box.
 -- o.face: a face of its own (else a step under font_size); o.bg: the grey
--- strip or card it sits on, which takes the darker DIM_ON_GREY.
+-- strip or card it sits on.
 function Kit.hintText(text, font_size, width, align, o)
     o = o or {}
     local TextBoxWidget = require("ui/widget/textboxwidget")
     return TextBoxWidget:new{ text = text, width = width, alignment = align,
         face = o.face or require("lib/bookshelf_fonts"):getFace("cfont", math.max(10, (font_size or 20) - 3)),
-        fgcolor = o.bg and Kit.DIM_ON_GREY or Blitbuffer.COLOR_DARK_GRAY,
+        fgcolor = Kit.DIM,
         bgcolor = o.bg }
 end
 
@@ -780,17 +838,41 @@ function Kit.footerRow(actions, w, o)
         hg }, btns
 end
 
--- The steppers' minus and plus: the symbols font's pair (U+F068, U+F44D),
--- one width, where the text minus ran wider than its +.
+-- The symbols font's minus and plus (U+F068, U+F44D). The steppers draw
+-- theirs instead (Kit.button{ sign = -1 / 1 }): this minus ran wider and
+-- heavier than its plus.
 Kit.MINUS, Kit.PLUS = "\xEF\x81\xA8", "\xEF\x91\x8D"
+
+-- Every stepper's nudges (- and +, -10 and +10, chevrons): one width a row
+-- (Kit.nudgeWidth), NUDGE_PAD inside them at the least, NUDGE_GAP between
+-- the big step and the small one (maintainer: one look throughout).
+Kit.NUDGE_PAD = Space.px(10)
+Kit.NUDGE_GAP = Space.px(10)
+
+-- nudgeWidth(buttons, at_least) -> the widest of the built buttons (and
+-- at_least): build each row's nudges once without a width, then again
+-- with this one.
+function Kit.nudgeWidth(buttons, at_least)
+    local w = at_least or 0
+    for _i, b in ipairs(buttons) do w = math.max(w, b:getSize().w) end
+    return w
+end
 
 -- button(opts) -> a small rounded button (lib/bookshelf_chip_button) with the
 -- popup's border and corner. Takes ChipButton.build's options, and
--- opts.card: a grey card with no border (STYLE.md: it nudges a value or
--- opens a thing) rather than an outline.
+-- opts.card: a grey card with no border (STYLE.md: it opens a thing) rather
+-- than an outline; opts.nudge: an outline that nudges a value in place,
+-- inverted at once when tapped.
 function Kit.button(opts)
     local card = opts.card
     opts.card = nil
+    -- A nudge (a stepper's - and +, a slider's steps, a d-pad key): an
+    -- outline, shown inverted the moment it is tapped (Kit.flashThen).
+    if opts.nudge then
+        opts.nudge = nil
+        opts.instant = nil
+        opts.flash = true
+    end
     if card then opts.border = 0 end
     opts.border = opts.border or Kit.BORDER
     opts.radius = opts.radius or Kit.RADIUS
@@ -834,9 +916,10 @@ end
 
 -- The light grey strip a tab's controls sit in, edge to edge under the tabs.
 Kit.STRIP_BG = Blitbuffer.COLOR_GRAY_E
--- Secondary text (a summary, a description, a hint) on a grey card or
--- strip: dark grey (0x88) on 0xEE was too faint to read (maintainer).
-Kit.DIM_ON_GREY = Blitbuffer.COLOR_GRAY_5
+-- The one grey for text (headings, hints, details), on white and on the grey
+-- cards and strips: KOReader's dark grey (0x88) is 3.5:1 on white and 3.1:1
+-- on 0xEE, too faint to read (maintainer); this is 7.5:1 and 6.4:1.
+Kit.DIM = Blitbuffer.COLOR_GRAY_5
 
 -- The hairline shadow under a strip and the action cards: the light grey
 -- alone is faint on e-ink with no border.

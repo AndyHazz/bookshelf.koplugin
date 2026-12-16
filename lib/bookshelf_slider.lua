@@ -81,30 +81,36 @@ function Slider.new(o)
     end
 
     local btn_h = TextWidget:new{ text = "Hg", face = o.face }:getSize().h + Space.px(12)
-    -- stepButton(d, by): a grey card stepping by d * by, labelled with the
+    -- stepButton(d, by): an outlined nudge stepping by d * by, labelled with the
     -- step ("-10", "+5"): the fine step beside the track, the big one
     -- outside it (maintainer: keep both nudges).
-    -- The kit's minus and plus before the number.
-    local MINUS, PLUS = Kit.MINUS, Kit.PLUS
-    local glyph_face = require("ui/font"):getFace("symbols", math.max(10, (o.face and o.face.orig_size or 18) - 4))
+    -- A drawn minus or plus before the number (sign, one stroke), and all
+    -- of them one width, the widest's (Kit.nudgeWidth), as every stepper's.
+    local nudge_w
     local function stepButton(d, by, label)
         local enabled = (d < 0 and value > o.min) or (d > 0 and value < o.max)
-        return Kit.button{ text = label, face = o.face, icon_glyph = d < 0 and MINUS or PLUS,
-            icon_face = glyph_face, gap = Space.px(2), pad_h = Space.px(8), card = true,
-            height = btn_h, enabled = enabled, instant = true,
+        return Kit.button{ text = label, face = o.face, sign = d < 0 and -1 or 1,
+            gap = Space.px(2), pad_h = Kit.NUDGE_PAD, width = nudge_w, centre = true,
+            nudge = true, height = btn_h, enabled = enabled,
             on_tap = function() commit(value + d * by) end }
     end
     local step = o.step or 1
     local fine_label = o.step_label or tostring(step)
+    local big_label = o.big and (o.big_label or tostring(o.big)) or nil
+    local probes = { stepButton(-1, step, fine_label), stepButton(1, step, fine_label) }
+    if big_label then
+        probes[3] = stepButton(-1, o.big, big_label)
+        probes[4] = stepButton(1, o.big, big_label)
+    end
+    nudge_w = Kit.nudgeWidth(probes)
     local minus = stepButton(-1, step, fine_label)
     local plus  = stepButton(1, step, fine_label)
     local big_minus, big_plus
-    if o.big then
-        local big_label = o.big_label or tostring(o.big)
+    if big_label then
         big_minus = stepButton(-1, o.big, big_label)
         big_plus  = stepButton(1, o.big, big_label)
     end
-    local gap = Space.px(10)
+    local gap = Kit.NUDGE_GAP
     local side = minus:getSize().w + gap
     if big_minus then side = side + big_minus:getSize().w + gap end
     local track_w = math.max(Space.px(60), o.width - 2 * side)
@@ -185,7 +191,7 @@ function Slider.new(o)
     for _i, tv in ipairs(Slider.ticks(o)) do
         local text = (tv == o.default) and _("Default") or fmt(tv)
         local lw = TextWidget:new{ text = text, face = o.small,
-            fgcolor = Blitbuffer.COLOR_DARK_GRAY }
+            fgcolor = Kit.DIM }
         local w = lw:getSize().w
         local cx = r + Slider.xOf(tv, inner, o)
         local lx = math.max(0, math.min(track_w - w, cx - math.floor(w / 2)))

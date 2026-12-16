@@ -139,4 +139,51 @@ t.test("the press waits until the panel has taken the pressed card", function()
     eq(table.concat(seq, ","), "flush,taken 41,act")
 end)
 
+-- A nudge (an outlined button that changes a value in place) shows pressed
+-- in a black and white refresh, the quickest there is, and acts straight
+-- away: no wait for the panel, no tick later (maintainer 2026-12-16: plain
+-- outlined buttons give quicker feedback than grey cards).
+t.test("a nudge flashes in a fast refresh, acts at once, then lets up", function()
+    for i = #seq, 1, -1 do seq[i] = nil end
+    for i = #dirty, 1, -1 do dirty[i] = nil end
+    screen.marker = 41
+    screen.mech_wait_update_submission = function() seq[#seq + 1] = "waited"; return 0 end
+    local frame = {}
+    local pressed_when_acting
+    local cell = { dimen = { x = 10, y = 20, w = 90, h = 80 } }
+    Kit.flashThen(cell, frame, function()
+        pressed_when_acting = frame._pressed
+        seq[#seq + 1] = "act"
+    end)
+    screen.marker, screen.mech_wait_update_submission = nil, nil
+    eq(table.concat(seq, ","), "flush,act")
+    eq(dirty[1].mode, "fast")
+    eq(dirty[#dirty].mode, "ui")
+    eq(pressed_when_acting, false)
+    eq(frame._pressed, false)
+end)
+
+t.test("a nudge whose action closes its window is not drawn back over what is under it", function()
+    local repainted = 0
+    local U = package.loaded["ui/uimanager"]
+    local was = U.widgetRepaint
+    U.widgetRepaint = function() repainted = repainted + 1 end
+    local panel = { name = "panel" }
+    stack = { panel }
+    local cell = { dimen = { x = 10, y = 20, w = 90, h = 80 } }
+    Kit.flashThen(cell, {}, function() stack = {} end)
+    eq(repainted, 1, "pressed only; not let up into a closed window")
+    repainted = 0
+    stack = { panel }
+    Kit.flashThen(cell, {}, function() end)
+    eq(repainted, 2, "pressed, then let up while its window is open")
+    U.widgetRepaint = was
+end)
+
+t.test("a nudge without a place on screen yet just acts", function()
+    local acted = false
+    Kit.flashThen({}, {}, function() acted = true end)
+    assert(acted)
+end)
+
 t.done()

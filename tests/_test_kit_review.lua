@@ -37,7 +37,7 @@ t.test("greyed text is grey, a nudge's hold acts at once, no false in a keys row
     assert(ep:find("if b.on_edit then cell = Kit.tapCell(pill, pill_w, h, b.on_edit) end", 1, true),
         "on_edit = false puts false in the keys row")
     local cb = read("lib/bookshelf_chip_button.lua")
-    assert(cb:find("if opts.instant then opts.on_hold()", 1, true), "a hold shows pressed first")
+    assert(cb:find("if opts.instant or opts.flash then opts.on_hold()", 1, true), "a hold shows pressed first")
 end)
 
 t.test("a card's heading reads on the card: light grey on black, darker grey on grey", function()
@@ -49,11 +49,11 @@ t.test("a card's heading reads on the card: light grey on black, darker grey on 
     local hi = kit:match("\n(function Kit%.headInk%(ink%).-\nend)\n")
     assert(hi and not hi:find("== nil", 1, true), "a Color8 compared with nil raises on the device")
     local BB = { COLOR_WHITE = {}, COLOR_BLACK = {}, COLOR_LIGHT_GRAY = {}, COLOR_GRAY = {} }
-    local K = { DIM_ON_GREY = {} }
+    local K = { DIM = {} }
     local f = assert(load("local Kit, Blitbuffer = ...\n" .. hi .. "\nreturn Kit.headInk", "hi", "t", _G))(K, BB)
     assert(f(BB.COLOR_WHITE) == BB.COLOR_LIGHT_GRAY)
-    assert(f(BB.COLOR_BLACK) == K.DIM_ON_GREY)
-    assert(f(nil) == K.DIM_ON_GREY)
+    assert(f(BB.COLOR_BLACK) == K.DIM)
+    assert(f(nil) == K.DIM)
     assert(f(BB.COLOR_GRAY) == BB.COLOR_GRAY, "a greyed card's heading is not its grey")
 end)
 
@@ -94,6 +94,44 @@ t.test("the colour picker takes the keys: swatches, tiles and footer, Back cance
     assert(ft and ft:find("Kit.tapCell(", 1, true), "a footer button is not a kit tap cell")
     assert(cp:find("self.key_events.Close = { { Device.input.group.Back } }", 1, true), "Back does not close it")
     assert(cp:find("function ColorPaletteWidget:onClose()", 1, true))
+end)
+
+-- What acts in place is a plain outline, what opens something a grey card
+-- (STYLE.md, maintainer 2026-12-16).
+t.test("picks are plain outlines; nudges flash; cards are left for what opens", function()
+    local kit = read("lib/bookshelf_popup_kit.lua")
+    assert(kit:find("if o.plain then return Kit.plainCard(o) end", 1, true), "Kit.card has no plain look")
+    assert(kit:find("\nfunction Kit%.flashThen%("), "no flashThen")
+    assert(read("lib/bookshelf_picker_cell.lua"):find("Kit.card{ plain = true,", 1, true), "picker cells are grey cards")
+    assert(read("lib/bookshelf_chip_editor.lua"):find("plain = as_choice, enabled = b.enabled,", 1, true),
+        "a sub-menu page's choices are grey cards")
+    for _i, f in ipairs({ "lib/bookshelf_slider.lua", "lib/bookshelf_module_grid_editor.lua",
+            "lib/bookshelf_editor_page.lua" }) do
+        assert(not read(f):find("card = true", 1, true), f .. " still has a grey nudge")
+    end
+end)
+
+-- One grey for text (maintainer, 2026-12-22): dark grey (0x88) on white is
+-- 3.5:1, too faint for headings and hints; 0x55 reads on white and on grey.
+t.test("the popups' grey text is Kit.DIM, not dark grey", function()
+    local kit = io.open("lib/bookshelf_popup_kit.lua"):read("*a")
+    assert(kit:find("Kit.DIM = Blitbuffer.COLOR_GRAY_5", 1, true), "no Kit.DIM")
+    for _i, f in ipairs({ "popup_kit", "widget_book_popup", "book_highlights", "slider",
+            "editor_page", "ornament_menu", "page_count_dialog", "hardcover_picker_row" }) do
+        local src = io.open("lib/bookshelf_" .. f .. ".lua"):read("*a")
+        assert(not src:find("fgcolor[^\n]-COLOR_DARK_GRAY"), f .. " draws text in dark grey")
+        assert(not src:find("DIM_ON_GREY", 1, true), f .. " has the old second grey")
+    end
+end)
+
+-- The book popup is in the Bookshelf UI font throughout: Reading status, the
+-- action tiles and the Highlights tab were in KOReader's own.
+t.test("the book popup's text is in the Bookshelf UI font", function()
+    for _i, f in ipairs({ "widget_book_popup", "book_highlights" }) do
+        for line in io.lines("lib/bookshelf_" .. f .. ".lua") do
+            assert(not (line:find("[^B]Font:getFace%(\"cfont\"")), f .. ": " .. line)
+        end
+    end
 end)
 
 t.done()

@@ -7275,8 +7275,13 @@ function SpineShelf.rowWidget(opts)
                         -- book faces out, and covers can be identical (a
                         -- MangaDex volume's chapters share its cover): there
                         -- the pill is the number.
-                        suppress_number_badges  = not opts.number_face_outs,
-                        in_series = opts.number_face_outs and true or nil,
+                        -- Unless the reader asked for it (Show series # >
+                        -- Show on books facing out, issue 653): then it
+                        -- follows the spine shelf switch and the series #
+                        -- choice, Within series folder included.
+                        suppress_number_badges  = not (opts.number_face_outs or opts.face_out_numbers),
+                        series_num_surface = opts.face_out_numbers and "spines" or nil,
+                        in_series = opts.number_face_outs and true or opts.in_series_view or nil,
                         -- The rest follow the "Show on spine shelves" switches
                         -- (issue 597). The "<n>p" pill is off until a reader
                         -- asks for it: a book's length is its width here.

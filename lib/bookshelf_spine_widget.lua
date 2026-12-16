@@ -1056,6 +1056,9 @@ local SpineWidget = InputContainer:extend{
     -- switch's to decide, and suppress_number_badges only holds the series
     -- pill back.
     marks_surface = nil,
+    -- "spines" when the series pill on this face-out follows the spine shelf
+    -- switch (the reader asked for it there, issue 653); nil reads covers.
+    series_num_surface = nil,
     -- True when this cover renders inside a single-series view (drilled
     -- into a series stack OR a chip whose source.kind = "single_series").
     -- Consumed by _showSeriesNum's "in_series" three-state choice so the
@@ -1145,8 +1148,10 @@ end
 --   "never" / false        -> suppress everywhere
 -- Unset reads as "always" (the original boolean-true behaviour); fresh
 -- installs are seeded with "in_series" (BFont.maybeSeedFreshInstall).
-local function _showSeriesNum(in_series)
-    if not Marks.shown("series_num", "covers") then return false end
+-- surface: "spines" for a face-out beside spines whose reader asked for the
+-- pill there (issue 653); nil, covers, everywhere else.
+local function _showSeriesNum(in_series, surface)
+    if not Marks.shown("series_num", surface or "covers") then return false end
     local v = BookshelfSettings.read("show_series_num")
     if v == nil or v == true or v == "always" then return true end
     if v == "in_series"                       then return in_series == true end
@@ -1977,7 +1982,7 @@ function SpineWidget:_renderShadowedCard(inner)
     -- Where the series number's pill starts, when there is one: the star
     -- rating's row must end before it (issue 538).
     local series_left
-    if self.show_progress and _showSeriesNum(self.in_series)
+    if self.show_progress and _showSeriesNum(self.in_series, self.series_num_surface)
             and not self.suppress_number_badges
             and self.book and self.book.series_num then
         local TextWidget     = require("lib/bookshelf_colour_text")

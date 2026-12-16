@@ -85,6 +85,18 @@ function M.set(mark, surface, on)
     BookshelfSettings.save(m.covers, on == true)
 end
 
+-- Issue 653: the series number's "#N" pill on a book facing out on a spine
+-- shelf. Off until chosen: the spines beside it carry their numbers on the
+-- foot, and a face-out dropped the pill for that reason (05c32180). Shown
+-- only while the series number shows on spine shelves at all; which books
+-- get it then follows the Show series # choice, as on covers.
+M.FACE_OUT_SERIES_KEY = "show_series_num_faceout"
+
+function M.faceOutSeriesNum()
+    return M.shown("series_num", "spines")
+        and BookshelfSettings.read(M.FACE_OUT_SERIES_KEY) == true
+end
+
 -- signature(surface) -> a short string that changes whenever any mark's
 -- switch for this surface does, for a cache of rendered books to key on.
 -- Each mark gives two characters: whether it is shown, then what the reader
@@ -98,6 +110,9 @@ function M.signature(surface)
         local e = M.explicit(mark, surface)
         out[i] = (M.shown(mark, surface) and "1" or "0")
             .. (e == nil and "-" or (e and "y" or "n"))
+    end
+    if surface == "spines" then
+        out[#out + 1] = M.faceOutSeriesNum() and "f" or "-"
     end
     return table.concat(out)
 end

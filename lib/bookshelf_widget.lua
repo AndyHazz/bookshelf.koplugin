@@ -8726,6 +8726,10 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
     -- Untidy shelf: Stacks, asked once for the page's rows.
     local twist_stacks = self:_spineTwistStacks()
     local spine_colors = self:_spineColors()
+    -- Face-out "#N" pills beside spines, if the reader asked (issue 653).
+    -- Whether this is a series view is only worth asking then.
+    local fo_numbers = require("lib/bookshelf_cover_marks").faceOutSeriesNum()
+    local fo_series_view = fo_numbers and self:_spineInSeries() or nil
     local rows = {}
     for r = 1, n_rows do
         rows[r] = SpineShelf.rowWidget{
@@ -8751,6 +8755,10 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
             -- Inside a box set every book faces out (_spineFaceOut), so no
             -- spine beside a cover numbers it: the covers wear their "#N".
             number_face_outs  = self:_inBoxSet(),
+            -- Beside spines, only if the reader asked (issue 653), and then
+            -- "Within series folder" needs to know if this is one.
+            face_out_numbers  = fo_numbers,
+            in_series_view    = fo_series_view,
             -- Paint only: the plan laid the row out without it.
             twist_stacks      = twist_stacks,
             -- Spine colors (the shelf's Books page); nil: the covers'.

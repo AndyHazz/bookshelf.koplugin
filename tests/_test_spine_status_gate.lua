@@ -317,11 +317,33 @@ t.test("the face-out tile asks for both pills to go, except inside a box set", f
     -- Beside spines the pills go (the spines number the series). Inside a box
     -- set every book faces out and the covers can be identical (a MangaDex
     -- volume's chapters), so there, and only there, the number stays.
-    assert(tile:find("suppress_number_badges%s*=%s*not opts%.number_face_outs"),
+    assert(tile:find("suppress_number_badges%s*=%s*not %(opts%.number_face_outs%s+or%s+opts%.face_out_numbers%)"),
         "the shelf stopped asking, so the pills are back")
     local w = assert(io.open("lib/bookshelf_widget.lua")):read("*a")
     assert(w:find("number_face_outs%s*=%s*self:_inBoxSet%(%)"),
         "numbered face-outs are no longer limited to box sets")
+end)
+
+-- Issue 653: a reader can ask for the pill on face-outs beside spines too
+-- (Show series # > Show on books facing out). It then follows the spine
+-- shelf switch and the series # choice, Within series folder included.
+t.test("the face-out pill is the reader's choice beside spines (#653)", function()
+    local src = assert(io.open("lib/bookshelf_spine_shelf.lua")):read("*a")
+    local tile = src:match("CoverTile:new{(.-)}")
+    assert(tile:find('series_num_surface%s*=%s*opts%.face_out_numbers%s+and%s+"spines"'),
+        "a chosen face-out pill does not follow the spine shelf switch")
+    assert(tile:find("in_series%s*=%s*opts%.number_face_outs%s+and%s+true%s+or%s+opts%.in_series_view"),
+        "Within series folder never shows a face-out's pill")
+    local w = assert(io.open("lib/bookshelf_widget.lua")):read("*a")
+    assert(w:find("local fo_numbers%s*=%s*require%(\"lib/bookshelf_cover_marks\"%)%.faceOutSeriesNum%(%)")
+        and w:find("face_out_numbers%s*=%s*fo_numbers"),
+        "the row does not ask for the reader's face-out choice")
+    assert(w:find("local fo_series_view%s*=%s*fo_numbers and self:_spineInSeries%(%)")
+        and w:find("in_series_view%s*=%s*fo_series_view"),
+        "the row does not say whether it is a series view")
+    local sw = assert(io.open("lib/bookshelf_spine_widget.lua")):read("*a")
+    assert(sw:find("_showSeriesNum%(self%.in_series,%s*self%.series_num_surface%)"),
+        "the pill reads the covers switch on every surface")
 end)
 
 -- ── Per-surface switches (issue 597) ───────────────────────────────────────
@@ -359,8 +381,8 @@ end)
 
 t.test("the series pill has a covers switch", function()
     local src = assert(io.open("lib/bookshelf_spine_widget.lua")):read("*a")
-    local body = src:match("\nlocal function _showSeriesNum%(in_series%)\n(.-)\nend\n")
-    assert(body and body:find('Marks.shown("series_num", "covers")', 1, true),
+    local body = src:match("\nlocal function _showSeriesNum%(in_series, surface%)\n(.-)\nend\n")
+    assert(body and body:find('Marks.shown("series_num", surface or "covers")', 1, true),
         "Show on covers does nothing for the series number")
 end)
 

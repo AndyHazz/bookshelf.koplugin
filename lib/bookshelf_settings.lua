@@ -1371,12 +1371,38 @@ function Settings:_coverDisplaySubItems()
                     -- The choices below are about covers. A spine's foot
                     -- carries the number whatever they say, so its switch
                     -- stays live under Never.
-                    return withSurfaceRows("series_num",
-                        { covers = function() return readMode() ~= "never" end }, {
+                    local rows = surfaceRows("series_num",
+                        { covers = function() return readMode() ~= "never" end })
+                    -- Issue 653: a book facing out on a spine shelf gets the
+                    -- pill only when asked (the spines beside it number
+                    -- themselves on the foot). Under the spine switch it
+                    -- depends on, and with the choices below deciding which
+                    -- books, so greyed under Never.
+                    rows[#rows].separator = nil
+                    rows[#rows + 1] = {
+                        text = _("Show on books facing out"),
+                        help_text = _("On spine shelves, books facing out show their series number in the corner, as covers do. The spines keep theirs at the foot."),
+                        checked_func = function() return Marks.faceOutSeriesNum() end,
+                        enabled_func = function()
+                            return Marks.shown("series_num", "spines") and readMode() ~= "never"
+                        end,
+                        keep_menu_open = true,
+                        separator = true,
+                        callback = function(touchmenu_instance)
+                            BookshelfSettings.save(Marks.FACE_OUT_SERIES_KEY,
+                                not Marks.faceOutSeriesNum())
+                            markDirty()
+                            if touchmenu_instance and touchmenu_instance.updateItems then
+                                touchmenu_instance:updateItems()
+                            end
+                        end,
+                    }
+                    for _i, r in ipairs({
                         optionRow("always",    labels.always),
                         optionRow("in_series", labels.in_series),
                         optionRow("never",     labels.never),
-                    })
+                    }) do rows[#rows + 1] = r end
+                    return rows
                 end,
             }
         end)(),

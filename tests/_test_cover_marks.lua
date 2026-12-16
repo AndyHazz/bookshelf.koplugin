@@ -224,4 +224,28 @@ t.test("every cover mark has its two switches in the menu", function()
     end
 end)
 
+-- Issue 653: the "#N" pill on a book facing out on a spine shelf. Its own
+-- switch, off until chosen (the spines beside it number themselves on the
+-- foot), and only while the series number shows on spine shelves at all.
+t.test("face-out series pills are off until chosen", function()
+    reset()
+    eq(Marks.faceOutSeriesNum(), false)
+    S[Marks.FACE_OUT_SERIES_KEY] = true
+    eq(Marks.faceOutSeriesNum(), true, "chosen, and the spine switch is on by default")
+    S.show_series_num_spines = false
+    eq(Marks.faceOutSeriesNum(), false, "the spine shelf switch still governs")
+end)
+
+t.test("the spine signature changes with the face-out switch", function()
+    reset()
+    local before = Marks.signature("spines")
+    S[Marks.FACE_OUT_SERIES_KEY] = true
+    local after = Marks.signature("spines")
+    assert(before ~= after, "a cached face-out would keep its old pill state")
+    reset()
+    local c1 = Marks.signature("covers")
+    S[Marks.FACE_OUT_SERIES_KEY] = true
+    eq(Marks.signature("covers"), c1, "the covers signature is untouched")
+end)
+
 t.done()

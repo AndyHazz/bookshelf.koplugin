@@ -9967,6 +9967,22 @@ function BookshelfWidget:_pageCounterText(first, last, total, open_ended, page, 
                       or  T(_("%1\xe2\x80\x8a-\xe2\x80\x8a%2 of %3"), first, last, total)
 end
 
+-- _fitFooterButton(b, band_h, below): make Button b exactly band_h tall, its
+-- icon or label centred in the band above its bottom `below` pixels (tap room
+-- by the bezel). Sets the frame's top and bottom padding and b.dimen.h, which
+-- Button's gesture ranges share. A button not built yet is left alone.
+function BookshelfWidget._fitFooterButton(b, band_h, below)
+    local f = b and b.frame
+    local lw = b and b.label_widget
+    if not (f and b.dimen and lw and lw.getSize) then return end
+    local c = lw:getSize().h
+    local m = (f.margin or 0) + (f.bordersize or 0)
+    local top = math.max(0, math.floor((band_h - (below or 0) - c) / 2) - m)
+    local bottom = math.max(0, band_h - 2 * m - c - top)
+    f.padding_top, f.padding_bottom = top, bottom
+    b.dimen.h = 2 * m + c + top + bottom
+end
+
 function BookshelfWidget:_buildPaginationFooter(content_w, label_h, total_pages)
     -- Spine mode: the page map's real count (the caller's total_pages is the
     -- view-size estimate, which can say 1 for a multi-page shelf).
@@ -10289,29 +10305,24 @@ function BookshelfWidget:_buildPaginationFooter(content_w, label_h, total_pages)
     require("lib/bookshelf_wallpaper").nightProofIcons(
         Screen.night_mode and true or false,
         first, prev, page_text, next_btn, last)
-    -- Extend each button's hit zone downward by hit_extension. Two
-    -- mutations are needed:
+    -- Every button's hit box is the footer band exactly: from the band's top
+    -- to its foot (the screen's bottom edge), so the five tile the band with
+    -- no gap and none reaches up into the shelf. The icon or label sits where
+    -- the start menu and grid buttons put theirs: centred in the band above
+    -- its bottom hit_extension, which is tap room by the bezel.
     --
-    --   1. frame.padding_bottom: makes the rendered frame taller. The
-    --      FrameContainer re-derives its outer size from padding on
-    --      every paint, so this takes effect on first render.
+    -- Measured on the rig (PW5 size): growing each button by hit_extension
+    -- on top of Button's own padding made the chevrons 95 tall in an 87 band,
+    -- 4px into the shelf above and 4px off the screen below, and the counter
+    -- 80 tall, stopping short of the screen's bottom edge.
     --
-    --   2. b.dimen.h: Button captures dimen ONCE in init via
-    --      `self.dimen = self.frame:getSize()`, and the Tap/Hold/
-    --      HoldRelease GestureRanges all hold a reference to that
-    --      same Geom object. Without bumping dimen.h, the rendered
-    --      frame is taller than the gesture range -- hold gestures
-    --      in the lower extension fall through to the next listener
-    --      below us (e.g. SimpleUI's bottom-bar zone) instead of
-    --      firing hold_callback. Mutating dimen.h propagates to the
-    --      stored GestureRange.range via the shared reference.
+    -- Two mutations, as before: the frame's padding (FrameContainer derives
+    -- its size from it on every paint) and b.dimen.h (Button captures dimen
+    -- once in init, and its Tap/Hold/HoldRelease GestureRanges share that
+    -- Geom; without it a hold in the lower part falls through to whatever
+    -- listens below).
     for _i, b in ipairs({first, prev, page_text, next_btn, last}) do
-        if b.frame then
-            b.frame.padding_bottom = (b.frame.padding_bottom or 0) + hit_extension
-        end
-        if b.dimen then
-            b.dimen.h = b.dimen.h + hit_extension
-        end
+        BookshelfWidget._fitFooterButton(b, label_h, hit_extension)
         -- No flash_ui tap highlight on the pagination row. KOReader
         -- highlights an icon button by inverting whatever is behind it, and
         -- these have no fill of their own over a wallpaper, so the flash was
@@ -10330,11 +10341,6 @@ function BookshelfWidget:_buildPaginationFooter(content_w, label_h, total_pages)
                 hit_extension, self:_chromeInk())
         end
     end
-    -- Pad the row to its ORIGINAL top offset (default_pad) so the icons
-    -- stay at the same y they had before the hit-extension was added.
-    -- Without this, CenterContainer's ignore_if_over="height" pins the
-    -- (now-taller) row to the CC's top edge, shifting icons up by
-    -- default_pad. The VerticalSpan re-introduces that pad above the row.
     -- Returns the chev HorizontalGroup directly. The caller
     -- (_buildFooterRow) wraps it in a CenterContainer sized to the
     -- full footer height for vertical centering — same way the X and

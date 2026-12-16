@@ -523,9 +523,24 @@ function M.fillHooks(env)
         if not (e and e.orn_seed) then return false end
         return page_has_book[(pageOf(r))] == true
     end
-    local function peekPiece(kind, r)
+    -- besidePiece(i, r, starts_row): would a piece in the gap before entry i
+    -- stand right beside another piece? At a row's start, the row's own end
+    -- piece standing at that end (side "left" is the row's start, either
+    -- reading direction); within a row, a pinned piece just before it. Such
+    -- a gap still counts (Always stays one in two) but gets no piece, and
+    -- the card waits for the next slot (maintainer: never two side by side).
+    local function besidePiece(i, r, starts_row)
+        if starts_row then
+            local pl = h.row_orn[r]
+            return pl ~= nil and pl.side == "left"
+        end
+        local prev = es[i - 1]
+        return prev ~= nil and prev.shelf_module ~= nil
+    end
+    local function peekPiece(kind, r, i)
         if not allowed(r) then return nil end
         if not M.gapSlot(level, d.st.bnd + 1) then return nil end
+        if i and besidePiece(i, r, kind == "lead") then return nil end
         local e, no = d:peek()
         return e and env.size(kind, e, no) or nil
     end
@@ -534,14 +549,14 @@ function M.fillHooks(env)
         if not e then return nil end
         local g = e.gap_base or 0
         if isBoundary(i, started) then
-            local pl = peekPiece("gap", started)
+            local pl = peekPiece("gap", started, i)
             if pl then g = g + env.space("gap", pl) end
         end
         return g
     end })
     function h.lead(i)
         if not isBoundary(i, started) then return 0 end
-        local pl = peekPiece("lead", started)
+        local pl = peekPiece("lead", started, i)
         return pl and env.space("lead", pl) or 0
     end
     function h.placed(i, r, starts_row)
@@ -551,6 +566,7 @@ function M.fillHooks(env)
         if not counts then return end
         d.st.bnd = d.st.bnd + 1
         if not M.gapSlot(level, d.st.bnd) then return end
+        if besidePiece(i, r, starts_row) then return end
         local e, no = d:take()
         if not e then return end
         local ent = es[i]

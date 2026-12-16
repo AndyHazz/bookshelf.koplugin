@@ -486,11 +486,59 @@ end)
 t.test("a boundary piece at a row start stands as a lead piece", function()
     local D = fresh()
     -- 6 books of 45 + gaps fill a 300 row; boundary before book 7.
-    local all = shelf(20, 45, 6)
-    local rows, h = run(D, env(D, D.newState(), "always", all, true, 99, math.huge, cards("a,b,c,d")))
+    local all = shelf(40, 45, 6)
+    local rows, h = run(D, env(D, D.newState(), "often", all, true, 99, math.huge, cards("a,b,c,d")))
     local lead = false
     for _i, e in ipairs(all) do if e.lead_ornament then lead = true end end
     assert(lead, "no boundary landed at a row start in this shelf; adjust widths")
+end)
+
+t.test("never two pieces side by side: no lead piece beside a row's own piece at its start", function()
+    local D = fresh()
+    local all = shelf(80, 45, 6)
+    local rows, h = run(D, env(D, D.newState(), "always", all, true, 99, math.huge, cards("a,b,c,d,e")))
+    local checked = 0
+    for r, row in ipairs(rows) do
+        local pl = h.row_orn[r]
+        if pl and pl.side == "left" and row.first then
+            checked = checked + 1
+            assert(not all[row.first].lead_ornament, "row " .. r .. ": a lead piece beside the row's own")
+            assert(not all[row.first].ornament, "row " .. r .. ": a gap piece beside the row's own")
+        end
+    end
+    assert(checked > 0, "no row with its piece at its start; adjust widths")
+    -- No card passed over: the pieces on the shelf, in order, are the deck's.
+    local seen = {}
+    for r, row in ipairs(rows) do
+        if h.row_orn[r] then seen[#seen + 1] = h.row_orn[r] end
+        for i = row.first or 1, row.last or 0 do
+            local e = all[i]
+            if e.lead_ornament then seen[#seen + 1] = e.lead_ornament end
+            if e.ornament then seen[#seen + 1] = e.ornament end
+        end
+    end
+    local names = {}
+    for _i, pl in ipairs(seen) do names[#names + 1] = pl.entry.name end
+    local want = {}
+    for k = 1, #names do want[k] = ({ "a", "b", "c", "d", "e" })[((k - 1) % 5) + 1] end
+    eq(table.concat(names, ","), table.concat(want, ","), "a card passed over")
+end)
+
+t.test("never two pieces side by side: no gap piece right after a pinned piece", function()
+    local D = fresh()
+    local all = shelf(12, 45, 2)
+    -- Boundaries before books 3, 5, 7, 9, 11; Always deals every second one
+    -- (5, 9), so the pinned pieces stand before those.
+    for _i, i in ipairs({ 5, 9 }) do all[i - 1].shelf_module = { id = "p" .. i } end
+    local rows, h = run(D, env(D, D.newState(), "always", all, true, 99, math.huge, cards("a,b,c")))
+    local checked
+    for i = 2, #all do
+        if all[i - 1].shelf_module then
+            assert(not all[i].ornament, "a gap piece beside the pinned piece before book " .. i)
+            checked = (checked or 0) + 1
+        end
+    end
+    assert((checked or 0) >= 2, "the pinned pieces were not checked")
 end)
 
 t.test("a page starting with an empty row: the first book's boundary is absent in both passes", function()

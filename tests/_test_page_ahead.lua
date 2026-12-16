@@ -571,4 +571,54 @@ t.test("section badges are painted once, after the rows, before the page is kept
     eq(s._spine_badges, visible_badges, "the live page's badges changed")
 end)
 
+t.test("the footer is painted over the rows in the kept pixels, as on screen", function()
+    -- The shelf's bottom plank and its shadow reach into the footer band. A
+    -- normal paint draws the footer after the rows; the page built ahead
+    -- painted the rows last, over the footer, and the kept page number was
+    -- copied across with a notch of plank in it (PW5).
+    local PC = cacheStub()
+    local s = shelf()
+    local rows = {}
+    for i = 1, 2 do
+        rows[i] = { paintTo = function(_r, bb, _x, y)
+            for py = y, y + 30 do bb.pixels[py] = "row" .. i end
+        end }
+    end
+    local footer = { paintTo = function(_f, bb, _x, _y)
+        for py = 170, 199 do bb.pixels[py] = "footer" end
+    end }
+    local compose = s._pageCompose
+    s._pageCompose = function(self, turning, ahead)
+        local p = compose(self, turning, ahead)
+        p.rows = rows
+        return p
+    end
+    s._footerAnchor = function() return footer end
+    s.paintTo = function(self, bb)
+        for i, row in ipairs(rows) do row:paintTo(bb, 0, 70 * i) end
+        local og = self._overlap_group
+        for i = self._shelf_dims.footer_overlap_idx, #og do og[i]:paintTo(bb, 0, 0) end
+    end
+    local captured
+    s._pagePxCapture = function(_s, bb)
+        captured = bb
+        return { bb = "px", y0 = 0 }
+    end
+    local e = env(PC, s)
+    e.BookshelfWidget._screenLike = function()
+        return { pixels = {}, labels = {}, free = function() end }
+    end
+    local step = compile("local self, job = ...\n" .. STEP, e, "footer step")
+    local um = wire(s, PC, s)
+    s._pageAheadStep = step
+    s:_pageAheadRun()
+    local n = 0
+    while tick(um) do n = n + 1; assert(n < 20, "never finished") end
+    eq(#PC.kept, 1, "the page was not kept")
+    eq(captured.pixels[150], "row2", "the bottom row is missing")
+    eq(captured.pixels[170], "footer", "the bottom row was painted over the footer")
+    eq(captured.pixels[199], "footer")
+    eq(footer.paintTo ~= nil and rawget(footer, "paintTo") ~= nil, true, "the footer's own paint was not put back")
+end)
+
 t.done()

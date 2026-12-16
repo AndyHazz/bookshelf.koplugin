@@ -12146,16 +12146,28 @@ function BookshelfWidget:_pageAheadStep(job)
             return
         end
         -- The whole page, in steps too: first the tree with the page's rows
-        -- only noting where they are drawn (the hero, the bar, the wallpaper,
-        -- the footer), then each row into the same buffer at its place, one
-        -- a step. Painted in one go it was 0.24-0.41 s on a PW5.
+        -- and the footer only noting where they are drawn (the hero, the bar,
+        -- the wallpaper), then each row into the same buffer at its place, one
+        -- a step, and the footer over them. Painted in one go it was 0.24-0.41 s on a PW5.
         if not job.full then
             if job.scratch then job.scratch:free(); job.scratch = nil end
             placed = self:_pagePlace(page.d, page.n_shelves, page.items, page.rows, self:_footerAnchor(page.d))
             job.full = BookshelfWidget._screenLike()
             job.deferred = {}
+            -- The rows, and after them what a normal paint draws over them:
+            -- the footer and anything later in the overlap group. The bottom
+            -- plank and its shadow reach into the footer band, and with the
+            -- footer painted first the kept page number came out with a notch
+            -- of plank in it (PW5).
+            local held = {}
+            for _i, r in ipairs(page.rows) do held[#held + 1] = r end
+            local og = self._overlap_group
+            local fi = page.d and page.d.footer_overlap_idx
+            if og and fi then
+                for i = fi, #og do held[#held + 1] = og[i] end
+            end
             local own = {}
-            for i, r in ipairs(page.rows) do
+            for i, r in ipairs(held) do
                 if type(r) == "table" then
                     own[i] = rawget(r, "paintTo")
                     local real_paint = r.paintTo
@@ -12170,7 +12182,7 @@ function BookshelfWidget:_pageAheadStep(job)
             self._spine_badges = nil
             local ok_paint, perr = pcall(function() self:paintTo(job.full, 0, 0) end)
             self._spine_badges = badges
-            for i, r in ipairs(page.rows) do
+            for i, r in ipairs(held) do
                 if type(r) == "table" then rawset(r, "paintTo", own[i]) end
             end
             if not ok_paint then error(perr) end

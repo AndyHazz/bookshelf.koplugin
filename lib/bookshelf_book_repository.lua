@@ -9262,9 +9262,13 @@ function Repo.getBySource(source, filter, sort_priority, offset, limit, opts)
         -- next save. slice() copied what it handed back; win.entries read here
         -- is the stored table, so copy it before it enters the page.
         if not light_only then
+            local ok_f, OpdsFeed = pcall(require, "lib/bookshelf_opds_feed")
+            local keepsFolder = ok_f and OpdsFeed.keepsFolder
+                or function(r) return r.nav_keep_folder end
             for _i = 1, #page do
                 local rec = page[_i]
-                if rec.is_opds_nav and rec.opds and rec.opds.feed_url then
+                if rec.is_opds_nav and rec.opds and rec.opds.feed_url
+                        and not keepsFolder(rec) then
                     local lone = opdsLoneChildBook(childWindow(rec.opds.feed_url))
                     if lone then
                         local copy = {}

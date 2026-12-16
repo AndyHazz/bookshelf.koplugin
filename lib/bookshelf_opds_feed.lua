@@ -451,6 +451,68 @@ local function opds2NavigationToEntry(nav)
     }
 end
 
+-- statedCount(entry) -> number | nil, books
+-- How many books a nav entry says it holds in its plain-text content, as
+-- calibre's category lists give it: "one book", "3 books" (issue 650). Read so
+-- the text shows as a count, not as an author line, and so the resolve pass
+-- need not fetch the tile. `books` is false for calibre's letter groups
+-- ("12 items" under A counts authors, not books). calibre words it in the
+-- server's own language, so its entry ids ("calibre:category:...") let any
+-- short count through, reading 1 when the wording carries no digit ("ein
+-- Buch"); from any other server only the English "N books" counts. Gutenberg
+-- puts the AUTHOR in that same slot, which is why the rule is this narrow.
+local function statedCount(entry)
+    local c = entry.content
+    if type(c) ~= "string" then return nil end
+    c = c:match("^%s*(.-)%s*$")
+    if c == "" or #c > 40 or c:find("<") then return nil end
+    local id = type(entry.id) == "string" and entry.id or ""
+    if id:find("^calibre:category%-group") then
+        local n = c:match("%d[%d,.]*")
+        return n and tonumber((n:gsub("[,.]", ""))) or 1, false
+    end
+    if c:lower() == "one book" then return 1, true end
+    local digits = c:match("^([%d,.]+)%s+[Bb]ooks?$")
+    if digits then return tonumber((digits:gsub("[,.]", ""))), true end
+    if id:find("^calibre:category") then
+        local n = c:match("%d[%d,.]*")
+        return n and tonumber((n:gsub("[,.]", ""))) or 1, true
+    end
+    return nil
+end
+
+-- categoryFolder(url) -> true | nil
+-- Whether a nav link opens one of a server's category lists: an author, a
+-- series, a tag, a publisher. Those stay folders however few books they hold,
+-- as an author with one book is still an author (issue 650). Read from the
+-- link's path, which both calibre ("/opds/category/<hex>/<hex>",
+-- "/opds/categorygroup/...") and Calibre-Web ("/opds/author/12",
+-- "/opds/series/3", "/opds/author/letter/A") give in every language; neither
+-- marks it any other way that both share.
+local CATEGORY_SEGMENTS = {
+    category = true, categorygroup = true, author = true, series = true,
+    publisher = true, language = true, ratings = true, formats = true,
+    shelf = true,
+}
+local function categoryFolder(url)
+    if type(url) ~= "string" then return nil end
+    local path = url:gsub("^%a[%w+.-]*://[^/]*", ""):gsub("[?#].*$", "")
+    local seg = path:match("/opds/([%a]+)/[^/]")
+    return seg and CATEGORY_SEGMENTS[seg] or nil
+end
+
+-- keepsFolder(rec) -> true | nil
+-- Whether a nav record stays a folder: never flattened into its one book, and
+-- never fetched just to find that out. Every check reads this, not the stored
+-- nav_keep_folder alone: feed pages are stored whole, and a re-fetch of the
+-- same page keeps the rows already stored, so an author list browsed before
+-- the flag existed carries no flag at all. Its link still says what it is.
+function M.keepsFolder(rec)
+    if type(rec) ~= "table" then return nil end
+    if rec.nav_keep_folder then return true end
+    return categoryFolder(type(rec.opds) == "table" and rec.opds.feed_url or nil)
+end
+
 -- catalog: OPDSParser-shaped table. feed_url: the URL it was fetched from
 -- (base for relative hrefs). server_key: OpdsSource.serverKey of the server.
 -- Returns { records, next_url, total }. Nav entries are folded into records,
@@ -821,6 +883,10 @@ function M.mapEntries(catalog, feed_url, server_key)
                     or nav_author:find("<") or #nav_author > 80 then
                 nav_author = nil
             end
+            -- ...unless that content is a count ("one book", "3 books"): then
+            -- it names no author.
+            local stated, stated_books = statedCount(entry)
+            if stated then nav_author = nil end
             nav_records[#nav_records + 1] = {
                 kind          = "opds_nav",
                 is_remote     = true,
@@ -837,7 +903,13 @@ function M.mapEntries(catalog, feed_url, server_key)
                 -- nil when it does not say. Read by the folder-resolution
                 -- queue, which skips anything declaring more than one item -
                 -- resolving those can never flatten them into a book.
-                nav_item_count = entry.nav_item_count,
+                nav_item_count = entry.nav_item_count or (stated_books and stated or nil),
+                -- nav_keep_folder: the link opens a category (an author, a
+                -- series...; see categoryFolder). Never flattened into its one
+                -- book, and never fetched just to find that out. Any other
+                -- folder of one may well be a per-work folder, which is what
+                -- flattening is for.
+                nav_keep_folder = categoryFolder(nav_url),
                 -- thumbnail_url / image_url: some catalogues put a cover link
                 -- directly on the nav entry itself (a category tile with its
                 -- own artwork), not just on book entries. Carrying them here

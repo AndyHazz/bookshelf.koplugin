@@ -247,6 +247,18 @@ t.test("in micro-hero mode the re-tap swaps the hero back instead", function()
     eq(#s.modals, 0, "modal count:")
 end)
 
+t.test("a folder whose feed states a count drills even with one book inside (#650)", function()
+    window_fetched_at, lone_answer = 100, LONE
+    local s = fresh()
+    local nav = {}
+    for k, v in pairs(NAV) do nav[k] = v end
+    nav.nav_item_count, nav.nav_keep_folder = 1, true
+    s:_expandOpdsNav(nav)
+    eq(#s.drills, 1, "drill count:")
+    eq(#s.previews, 0, "preview count:")
+    eq(#s.modals, 0, "modal count:")
+end)
+
 -- The arm is a ONE-SHOT licence for the next rebuild to hit the network. This
 -- path does not rebuild at all, so arming would leave a live arm behind for
 -- whatever passive rebuild came next (a cover landing, the file poll) to spend

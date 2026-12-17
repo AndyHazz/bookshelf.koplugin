@@ -110,6 +110,7 @@ Tokens.CATALOGUE = {
     { category = "Progress", token = "%speed",            description = _("Speed in pages/hour (statistics)") },
     { category = "Progress", token = "%opened",           description = _("Date this book was last opened") },
     { category = "Progress", token = "%books_read",       description = _("How many books in your whole library are marked Finished") },
+    { category = "Progress", token = "%books_unread",     description = _("How many books in your whole library are unread") },
     { category = "Progress", token = "%books_started",    description = _("How many books have any reading time recorded (statistics)") },
     { category = "Time",     token = "%time_12h",         description = _("Time (12-hour)") },
     { category = "Time",     token = "%time_24h",         description = _("Time (24-hour)") },
@@ -920,6 +921,11 @@ local function pct(v) return string.format("%d%%", math.floor((v or 0) * 100 + 0
 -- status line, which passes it.
 Tokens.expanders.books_read = function(_b, s)
     return (s and s.books_read) and tostring(s.books_read) or ""
+end
+
+-- %books_unread: how many books in the WHOLE library are unread (#652).
+Tokens.expanders.books_unread = function(_b, s)
+    return (s and s.books_unread) and tostring(s.books_unread) or ""
 end
 
 -- %books_started: the statistics plugin's own number -- books with any

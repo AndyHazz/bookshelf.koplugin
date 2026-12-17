@@ -255,10 +255,20 @@ end
 -- but this author (CoverLabel.groupMode reads it as "author").
 --
 -- is_group_text tells the row which face to set it in (the groups' own).
+--- True when a fetch-mode source folder supplies member records so it
+--- renders like a built-in group rather than a bare navigation tile (#512).
+function M.isSourceGroup(item)
+    return type(item) == "table"
+        and item.kind == "opds_nav"
+        and not not item.source_nav
+        and type(item.books) == "table"
+        and #item.books > 0
+end
+
 function M.groupLabel(mode, item, name, group_text, format)
     local n = M.externalLabel(mode, name)
     if n then return n, false end
-    if type(item) ~= "table" or item.kind == "opds_nav" then return nil end
+    if type(item) ~= "table" or (item.kind == "opds_nav" and not M.isSourceGroup(item)) then return nil end
     if group_text == "author" then
         if item.kind == "author" then return nil end
         local a = item.stack_author
@@ -272,7 +282,7 @@ end
 -- groupTextDraws(item, group_text) -> bool: whether groupLabel can print the
 -- group text under this tile, for the strip budget below.
 local function groupTextDraws(item, group_text)
-    if item.kind == "opds_nav" then return false end
+    if item.kind == "opds_nav" and not M.isSourceGroup(item) then return false end
     if group_text == "author" then
         local a = item.stack_author
         return item.kind ~= "author" and type(a) == "string" and a ~= ""
@@ -302,7 +312,7 @@ function M.itemDrawsExternalLabel(item, mode, labels)
         if M.externalLabel(mode, item.series_name) ~= nil then return true end
         return groups ~= nil and groupTextDraws(item, groups)
     end
-    if item.kind == "opds_nav" then return false end
+    if item.kind == "opds_nav" and not M.isSourceGroup(item) then return false end
     if M.externalLabel(mode, item.label) ~= nil then return true end
     return groups ~= nil and groupTextDraws(item, groups)
 end

@@ -118,6 +118,8 @@ They follow the reader's own badge settings, exactly as a local folder's do: no 
 
 A folder with `series = true` is a series (a manga, a comic run, a Komga series). It behaves as any folder does, and on a shelf with series boxes switched on, one that carries `books` (its member records, see [Spines](#spines-fetch-mode)) stands as a box set of them, the way Bookshelf's own series do. Tapping the box drills in, exactly as tapping the folder does, so `fetch` is asked for the level as usual.
 
+Any fetch-mode folder that carries a non-empty `books` array (`books = { record, ... }`) opts in to built-in group rendering across Views as well: in **Covers** view it renders as a stack tile using the shelf's group display style (stack, collage, divider, etc.), and in **List** view it renders a group row with the fanned deck of member covers and member count alongside `book_count` / `finished_count` / `finished_total` (falling back to `#books` and KOReader progress when omitted), while keeping `open_folder` / `drill` tap routing and `folder_info` hold routing. Folders without `books` (or with an empty list) keep standard folder / navigation tile rendering.
+
 Long-press on a folder calls `folder_info(record, ctx)` if you give it, for your own details dialog (a series' description, its downloads). Without it, a long-press on a folder does nothing.
 
 Tapping it drills in. Bookshelf asks `open_folder(record)` for a **drill entry**, or uses the record's own `drill` field if you don't give the hook:

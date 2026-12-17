@@ -118,7 +118,9 @@ function Group.countText(item, selection)
     -- Where it does, that is the count; where it does not, the row says
     -- nothing rather than guessing, which is why an OPDS listing can still
     -- come out with a bare title and why the deck below matters there.
-    if item.is_opds_nav then
+    local StackDisplay = require("lib/bookshelf_stack_display")
+    local is_src_group = StackDisplay.isSourceGroup and StackDisplay.isSourceGroup(item) or false
+    if item.is_opds_nav and not is_src_group then
         local n = tonumber(item.nav_item_count)
         if not n or n < 1 then return nil end
         return string.format(N_("%d book", "%d books", n), n)
@@ -126,7 +128,8 @@ function Group.countText(item, selection)
 
     local paths = memberPaths(item)
     if not paths or #paths == 0 then return nil end
-    local total = #paths
+    local total = (is_src_group and tonumber(item.book_count)) or #paths
+    if total < #paths then total = #paths end
 
     -- Selection wins, exactly as it does on the badge: while picking books the
     -- user wants to see how much of each stack they have got.
@@ -142,6 +145,11 @@ function Group.countText(item, selection)
     -- Finished is an OUT-of-selection format on the badge too: while a
     -- selection is live the user is being told about the selection instead.
     if format == "finished_total" and not sel_active then
+        if is_src_group and item.finished_count ~= nil then
+            local f = tonumber(item.finished_count) or 0
+            local n = tonumber(item.finished_total) or total
+            return string.format(_("%d of %d finished"), f, n)
+        end
         local f = countIn(paths, function(fp)
             local _pct, status = Repo.readProgress(fp)
             return status == "finished"
@@ -511,6 +519,7 @@ function Group.tile(item, width, height, opts)
     end
     local StackDisplay = require("lib/bookshelf_stack_display")
     local is_nav = item.kind == "opds_nav"
+        and not (StackDisplay.isSourceGroup and StackDisplay.isSourceGroup(item))
     if is_nav or item.kind == "folder" then
         local FolderStack = require("lib/bookshelf_folder_stack")
         -- No first_book stand-in for a nav entry, unlike the cover grid's
@@ -587,8 +596,13 @@ end
 -- A shelf of shelves' "+ Add shelf" tile is the same kind of thing: a button
 -- named by its label, with nothing to fan or count.
 function Group.fillsRow(item)
-    return type(item) == "table"
-        and (item.kind == "opds_nav" or item.add_subshelf == true)
+    if type(item) ~= "table" then return false end
+    if item.add_subshelf == true then return true end
+    if item.kind == "opds_nav" then
+        local StackDisplay = require("lib/bookshelf_stack_display")
+        return not (StackDisplay.isSourceGroup and StackDisplay.isSourceGroup(item))
+    end
+    return false
 end
 
 -- The slot a tile or a deck occupies, so the two agree and a row with either

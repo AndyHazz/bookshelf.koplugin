@@ -245,6 +245,7 @@ function MicroFullscreen:init()
     end
     -- Register so a module add/edit/remove rebuilds THIS overlay live: the edit
     -- reload path routes through HeroModules._rebuild, which checks this ref.
+    MicroFullscreen._live = self
     if self.bw then self.bw._micro_fullscreen = self end
     self:_build()  -- sets self.dimen + size-dependent ges_events + content
 end
@@ -832,6 +833,9 @@ function MicroFullscreen:refreshStatus()
 end
 
 local function _clearRef(self)
+    if MicroFullscreen._live == self then
+        MicroFullscreen._live = nil
+    end
     if self.bw and self.bw._micro_fullscreen == self then
         self.bw._micro_fullscreen = nil
     end
@@ -840,7 +844,7 @@ end
 function MicroFullscreen:onTapClose()
     _clearRef(self)
     UIManager:close(self)
-    if self.bw then
+    if self.bw and not self.bw._closed then
         -- If the hero is ALSO showing its (now separate) micro-module grid, the
         -- overlay just overwrote the shared cell registry (bw._hero_cells) with
         -- its own cells. Rebuild the hero so its cells -- and their async updates

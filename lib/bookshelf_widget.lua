@@ -14898,6 +14898,26 @@ end
 -- callback in show().
 function BookshelfWidget:onCloseWidget()
     self._closed = true   -- the registered-source listener (init) stands down
+    -- Close shelf-owned overlays (start menu, full-screen modules) so they
+    -- cannot remain open above KOReader's file browser (#654). Only inspect
+    -- already-loaded modules so closing never pulls in unused ones, and leave
+    -- reader-context or another shelf's overlays untouched.
+    local SM = package.loaded["lib/bookshelf_start_menu"]
+    if type(SM) == "table" and SM._live and SM._live.bw == self then
+        local sm = SM._live
+        SM._live = nil
+        UIManager:close(sm)
+    end
+    local MF = package.loaded["lib/bookshelf_micro_fullscreen"]
+    local mf = self._micro_fullscreen
+    if not mf and type(MF) == "table" and MF._live and MF._live.bw == self then
+        mf = MF._live
+    end
+    if mf and (mf.bw == self or mf.bw == nil) then
+        self._micro_fullscreen = nil
+        if type(MF) == "table" and MF._live == mf then MF._live = nil end
+        UIManager:close(mf)
+    end
     if Repo.onDataGeneration then Repo.onDataGeneration(self, nil) end
     self:_heroKeptClear()
     self:_stopStatusTimer()

@@ -2631,7 +2631,7 @@ local _sourceFilterChoices, _sourceFilterCounts
 -- State for Repo.countFinishedBooks, which is DEFINED after cachedWalk --
 -- the walk is a later local and Lua does not hoist. The state lives here
 -- so invalidateWalkCache below can clear it.
-local _finished_count = { value = nil, expires_at = 0 }
+local _finished_count = { value = nil, expires_at = 0, unread = { value = nil, expires_at = 0 } }
 
 -- Repo.countStartedBooks() -> how many books the statistics plugin has ANY
 -- reading time for, or nil when its database is unavailable.
@@ -2754,6 +2754,7 @@ function Repo.invalidateWalkCache()
     _bumpDataGeneration()
     Repo.invalidateCalibreCache()
     _finished_count.value = nil
+    _finished_count.unread.value = nil
     _dropFinishedCount()
     _dropWalkSnapshot()
     _walk_cache       = {}
@@ -2997,6 +2998,7 @@ function Repo.invalidateProgressCache(filepath)
     if Repo._dropTimeLeft then Repo._dropTimeLeft() end
     -- A status change is exactly what makes the stored finished count wrong.
     _finished_count.value = nil
+    _finished_count.unread.value = nil
     _dropFinishedCount()
     -- The Kindle catalogue bakes each record's status in when it builds, and
     -- keeps that build for a minute. Marking a Kindle book finished and then
@@ -4121,6 +4123,30 @@ function Repo.countFinishedBooks()
     local n = _finishedCountWalked()
     local k = _librarySourceStatusCounts()
     if k then n = n + k.finished end
+    return n
+end
+
+-- Mirrors countFinishedBooks: walked unread books (in-memory TTL cache,
+-- invalidated alongside _finished_count) plus any unread entries in the
+-- configured Kindle library, added per call so Kindle changes aren't stale.
+function Repo.countUnreadBooks()
+    local cache = _finished_count.unread
+    local now = os.time()
+    local n = cache.value
+    if n == nil or now >= cache.expires_at then
+        local home  = HomeDir.get() or "/"
+        local depth = BookshelfSettings.read("latest_walk_depth") or 3
+        n = 0
+        for _i, c in ipairs(cachedWalk(home, depth) or {}) do
+            if _statusForFp(c.fp) == "unread" then
+                n = n + 1
+            end
+        end
+        cache.value = n
+        cache.expires_at = now + 60
+    end
+    local k = _librarySourceStatusCounts()
+    if k then n = n + (k.unread or 0) end
     return n
 end
 

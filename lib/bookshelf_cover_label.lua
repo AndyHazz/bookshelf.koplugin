@@ -250,7 +250,7 @@ end
 -- %time_today: over-matching only costs a re-expansion a minute.
 CoverLabel.CLOCK_TOKENS = {
     "%time", "%date", "%weekday", "%datetime",
-    "%books_read", "%books_started", "%books_finished",
+    "%books_read", "%books_unread", "%books_started", "%books_finished",
     "%total_read_time", "%pages_today",
     "%highlights", "%notes", "%bookmarks", "%annotations",
     "%quote",

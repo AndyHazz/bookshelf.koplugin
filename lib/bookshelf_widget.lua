@@ -5149,6 +5149,7 @@ function BookshelfWidget:_buildDeviceState()
     -- one query rather than two -- hence the `field` in this map.
     local LAZY = {
         books_read         = "countFinishedBooks",
+        books_unread       = "countUnreadBooks",
         books_started      = "countStartedBooks",
         total_read_time_seconds = "totalReadTimeSeconds",
         pages_today        = { "todayStats", "pages" },

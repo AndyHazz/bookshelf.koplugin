@@ -46,6 +46,9 @@ local SeriesStack = InputContainer:extend{
     -- to #books when omitted. Provided so F/N stays stack-wide even
     -- when the chip is filtered (visible #books is filtered count).
     finished_total   = nil,
+    -- book_count: optional total size when a source folder passes only a
+    -- preview slice in `series.books` (falls back to #books when nil).
+    book_count       = nil,
     -- show_count_badge: false suppresses the badge entirely (the
     -- stack_count_badge_mode setting routes this from shelf_row).
     -- Default true preserves legacy behaviour for any direct callers.
@@ -318,8 +321,9 @@ function SeriesStack:init()
     -- stack_count_badge_mode and decides per-kind). nil/true keeps
     -- legacy behaviour (always show); false suppresses.
     local show_badge = (self.show_count_badge ~= false)
-    if show_badge and books and #books > 0 then
-        local badge = CountBadge.render(#books, self.selected_count, self.finished_count, self.finished_total)
+    local badge_n = tonumber(self.book_count) or (books and #books or 0)
+    if show_badge and badge_n > 0 then
+        local badge = CountBadge.render(badge_n, self.selected_count, self.finished_count, self.finished_total)
         if badge then
             local badge_w = badge:getSize().w
             -- Anchored to the FRONT COVER's right edge, not the slot's.

@@ -714,18 +714,54 @@ function ShelfRow.new(opts)
             -- window. No cover -> first_book stays nil and FolderStack's own
             -- empty-folder fallback renders the label-only placeholder
             -- exactly as before.
-            item.first_book = item.cover_image_path and item or nil
-            local nav_cur = opts.selected_filepath and item.filepath
-                            and item.filepath == opts.selected_filepath or false
-            -- A REGISTERED SOURCE's folder (bookshelf_sources, a Komga series)
-            -- is a real folder with artwork of its own, unlike an OPDS
-            -- catalogue link: with a cover it takes the shelf's folder style
-            -- the way a local folder does, and its badge numbers come from the
-            -- record, since there are no files on disk to count (issue 452).
-            local src_folder = item.source_nav and true or false
-            local nav_mode = (src_folder and item.cover_image_path) and group_mode
-                             or StackDisplay.TEXT
-            row[#row + 1] = wrap_for_title_alignment(FolderStack:new{
+            if StackDisplay.isSourceGroup and StackDisplay.isSourceGroup(item) then
+                local nav_fp   = item.books[1] and item.books[1].filepath
+                local nav_k    = stack_sel_count(item.books)
+                local nav_bulk = nav_k > 0
+                local nav_cur  = opts.selected_filepath
+                    and ((item.filepath and item.filepath == opts.selected_filepath)
+                         or (nav_fp and nav_fp == opts.selected_filepath))
+                    or false
+                local nav_finished, nav_finished_total
+                if show_finished and show_group_badge and item.finished_count ~= nil then
+                    nav_finished = tonumber(item.finished_count)
+                    nav_finished_total = tonumber(item.finished_total) or tonumber(item.book_count)
+                else
+                    nav_finished, nav_finished_total = group_finished(item)
+                    nav_finished_total = nav_finished_total
+                        or tonumber(item.finished_total)
+                        or tonumber(item.book_count)
+                end
+                local nav_total = tonumber(item.book_count) or #item.books
+                row[#row + 1] = wrap_for_title_alignment(SeriesStack:new{
+                    display_mode     = group_mode,
+                    series           = item,
+                    width            = slot_w,
+                    height           = non_book_h,
+                    on_tap           = opts.on_opds_nav_tap,
+                    on_hold          = opts.on_opds_nav_hold
+                                       or function() return true end,
+                    is_selected      = nav_bulk or nav_cur,
+                    is_bulk_selected = nav_bulk,
+                    selected_count   = partial_count(nav_k, nav_total),
+                    book_count       = tonumber(item.book_count),
+                    finished_count   = nav_finished,
+                    finished_total   = nav_finished_total,
+                    show_count_badge = show_group_badge,
+                }, _groupLabel(item, item.label or item.series_name or item.title))
+            else
+                item.first_book = item.cover_image_path and item or nil
+                local nav_cur = opts.selected_filepath and item.filepath
+                                and item.filepath == opts.selected_filepath or false
+                -- A REGISTERED SOURCE's folder (bookshelf_sources, a Komga series)
+                -- is a real folder with artwork of its own, unlike an OPDS
+                -- catalogue link: with a cover it takes the shelf's folder style
+                -- the way a local folder does, and its badge numbers come from the
+                -- record, since there are no files on disk to count (issue 452).
+                local src_folder = item.source_nav and true or false
+                local nav_mode = (src_folder and item.cover_image_path) and group_mode
+                                 or StackDisplay.TEXT
+                row[#row + 1] = wrap_for_title_alignment(FolderStack:new{
                 -- ALWAYS text for a remote subcatalog, whatever the chip's
                 -- folder style says. A catalog folder has no artwork of its
                 -- own, so every image mode ends up showing a borrowed cover
@@ -761,6 +797,7 @@ function ShelfRow.new(opts)
             -- chip's style, so a catalog whose chip was set to any other mode
             -- got a text card with its own name repeated below it.
             }, StackDisplay.externalLabel(nav_mode, item.label))
+            end
         elseif item and item.kind == "author" then
             -- Author group (SeriesStack visual, author name on the band)
             local author_fp = item.books and item.books[1] and item.books[1].filepath

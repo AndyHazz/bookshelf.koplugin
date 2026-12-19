@@ -264,4 +264,77 @@ t.test("an Untidy shelf switch reaches the next page shown, never a page kept fr
     end
 end)
 
+
+-- Memory: kept pages only use memory the system has to spare.
+local MB = 1024 * 1024
+local function withMem(fn, info)
+    local real = PC.memInfo
+    PC.memInfo = info
+    local ok, err = pcall(fn)
+    PC.memInfo = real
+    if not ok then error(err, 0) end
+end
+local function pxOf(tag, freed, mb)
+    -- 1 MB per "mb": 1024 x 256 at 32 bits.
+    return { bb = { free = function() freed[#freed + 1] = tag end,
+        getWidth = function() return 1024 end, getHeight = function() return 256 * mb end,
+        getBpp = function() return 32 end }, y0 = 0 }
+end
+
+t.test("with memory to spare every page keeps its pixels", function()
+    local pc, freed = PC.new(), {}
+    withMem(function()
+        for i = 1, 3 do PC.put(pc, { key = "p" .. i, rows = rows("r" .. i, freed), px = pxOf("x" .. i, freed, 6) }) end
+    end, function() return 300 * MB, 512 * MB end)
+    eq(PC.size(pc), 3); eq(#freed, 0, "a page was dropped with memory to spare")
+end)
+
+t.test("short of memory the oldest pixel copies go first, then no more than needed", function()
+    local pc, freed = PC.new(), {}
+    local avail = 300 * MB
+    withMem(function()
+        for i = 1, 3 do PC.put(pc, { key = "p" .. i, rows = rows("r" .. i, freed), px = pxOf("x" .. i, freed, 6) }) end
+        -- 8 MB below the floor (64 MB on 512 MB): two 6 MB copies cover it.
+        avail = 56 * MB
+        PC.put(pc, { key = "p4", rows = rows("r4", freed), px = pxOf("x4", freed, 6) })
+    end, function() return avail, 512 * MB end)
+    eq(table.concat(freed, ","), "x1,x2", "not the two oldest pixel copies")
+    eq(PC.size(pc), 4, "a page went when its pixels were enough")
+    local e = PC.take(pc, "p1")
+    assert(e and e.rows and e.px == nil, "the oldest page lost its rows or kept its pixels")
+end)
+
+t.test("still short with no pixels left, the oldest pages go until there is room", function()
+    local pc, freed = PC.new(), {}
+    local avail = 300 * MB
+    withMem(function()
+        for i = 1, 3 do PC.put(pc, { key = "p" .. i, rows = rows("r" .. i, freed) }) end
+        avail = 40 * MB
+        PC.put(pc, { key = "p4", rows = rows("r4", freed) })
+    end, function()
+        -- Each page freed gives back 10 MB.
+        return avail + (#freed / 2) * 10 * MB, 512 * MB
+    end)
+    -- The floor is 64 MB, the system had 40: three pages freed reach 70.
+    eq(table.concat(freed, ","), "r11,r12,r21,r22,r31,r32", "not the three oldest pages")
+    eq(PC.size(pc), 1, "more pages went than were needed")
+end)
+
+t.test("the floor is a share of a large device's memory", function()
+    local pc, freed = PC.new(), {}
+    withMem(function()
+        PC.put(pc, { key = "p1", rows = {}, px = pxOf("x1", freed, 6) })
+        PC.put(pc, { key = "p2", rows = {}, px = pxOf("x2", freed, 6) })
+    end, function() return 150 * MB, 2048 * MB end)   -- floor 204.8 MB
+    eq(table.concat(freed, ","), "x1,x2", "a 2 GB device kept pixels below 10% free")
+end)
+
+t.test("memory unknown: nothing is dropped for it", function()
+    local pc, freed = PC.new(), {}
+    withMem(function()
+        for i = 1, 3 do PC.put(pc, { key = "p" .. i, rows = rows("r" .. i, freed), px = pxOf("x" .. i, freed, 6) }) end
+    end, function() return nil end)
+    eq(#freed, 0)
+end)
+
 t.done()

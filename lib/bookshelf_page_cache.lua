@@ -30,6 +30,41 @@ M.MAX = 6
 -- Off switch, for tests and the rig's comparison runs.
 M.enabled = true
 
+-- Kept pages are a convenience, so they only hold memory the system has to
+-- spare: below this much available the oldest pixel copies go first, then
+-- the oldest pages. MAX stays the ceiling. A pixel copy is 2 MB on a PW5 but
+-- about 6 MB on a 32-bit colour screen (issue 658: a Clara Colour rose
+-- 6-10 MB a swipe until the cache was full).
+M.MIN_FREE_BYTES = 64 * 1024 * 1024
+M.MIN_FREE_SHARE = 0.10
+
+-- memInfo() -> available, total in bytes, or nil when unknown (off Linux,
+-- tests): then nothing is dropped for memory. KOReader's util.calcFreeMem
+-- reads /proc/meminfo, with the MemAvailable fallback for old kernels.
+function M.memInfo()
+    local ok, util = pcall(require, "util")
+    if not (ok and type(util) == "table" and util.calcFreeMem) then return nil end
+    local ok2, avail, total = pcall(util.calcFreeMem)
+    if ok2 and tonumber(avail) and tonumber(total) and total > 0 then return avail, total end
+    return nil
+end
+
+-- shortBy() -> bytes below the floor, or nil when there is room (or no
+-- telling).
+local function shortBy()
+    local avail, total = M.memInfo()
+    if not avail then return nil end
+    local need = math.max(M.MIN_FREE_BYTES, total * M.MIN_FREE_SHARE) - avail
+    return need > 0 and need or nil
+end
+
+local function pxBytes(px)
+    local bb = px and px.bb
+    if not bb then return 0 end
+    local ok, n = pcall(function() return bb:getWidth() * bb:getHeight() * bb:getBpp() / 8 end)
+    return ok and tonumber(n) or 0
+end
+
 function M.new()
     return { list = {} }
 end
@@ -81,6 +116,29 @@ function M.put(pc, entry)
     table.insert(pc.list, 1, entry)
     while #pc.list > M.MAX do
         free(table.remove(pc.list))
+    end
+    M._fitMemory(pc)
+end
+
+-- _fitMemory(pc): drop what the cache keeps, oldest first, until the system
+-- has its floor available again: pixel copies first (their size is known,
+-- and the page can still be shown from its rows), then whole pages, asking
+-- again after each, since what a page's rows held is not known.
+function M._fitMemory(pc)
+    local need = shortBy()
+    if not need then return end
+    for i = #pc.list, 1, -1 do
+        local e = pc.list[i]
+        if e.px then
+            need = need - pxBytes(e.px)
+            if e.px.bb and e.px.bb.free then pcall(function() e.px.bb:free() end) end
+            e.px = nil
+            if need <= 0 then return end
+        end
+    end
+    while #pc.list > 0 do
+        free(table.remove(pc.list))
+        if not shortBy() then return end
     end
 end
 

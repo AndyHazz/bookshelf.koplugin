@@ -3186,6 +3186,9 @@ end
 
 function Repo.readProgress(filepath)
     if not filepath then return nil, nil, nil, nil end
+    -- Not a file on the device: no sidecar to open, and no facts row to keep
+    -- for it (issue 658: one per record of a 15,000-book source).
+    if _isRemotePath(filepath) then return nil, nil, nil, nil end
     local now = os.time()
     local cached = _progress_cache[filepath]
     if cached then

@@ -53,7 +53,12 @@ end)
 t.test("Shelf order keeps the shelf's fetch cache; a change to the shelf drops it", function()
     local wsrc = io.open("lib/bookshelf_widget.lua"):read("*a")
     local ace = wsrc:match("\n(function BookshelfWidget:_afterChipEdit%(info%).-\nend)\n")
-    assert(ace and ace:find("if not info or info.fetch_changed or info.source_changed then", 1, true),
+    -- Issue 658: a change to the shelf expires the list (fetched again, the
+    -- page on screen keeping its ornament deal); another source drops it.
+    assert(ace and ace:find("elseif info.fetch_changed then", 1, true)
+        and ace:find("c.at = -math.huge", 1, true),
+        "a change to the shelf keeps a stale list")
+    assert(ace:find("if not info or info.source_changed then", 1, true),
         "the fetch cache goes on every change")
     assert(body(src, "local function commit("):find("owed_info.fetch_changed = true", 1, true), "a shelf change keeps a stale cache")
     assert(body(src, "local function onArranged()"):find("owed_info.fetch_changed = true", 1, true),

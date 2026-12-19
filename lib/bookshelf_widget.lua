@@ -1141,8 +1141,19 @@ function BookshelfWidget:_afterChipEdit(info)
     -- Chip settings (sort, filter, density) change what a fetch returns and
     -- how its pages break. Not for Shelf order (info without fetch_changed):
     -- the shelf's books and pages are as they were; only the bar moved.
-    if not info or info.fetch_changed or info.source_changed then
+    -- Another source is another list: nothing of the old one is kept. Any
+    -- other change fetches again, but the page on screen keeps its ornament
+    -- deal and every other page's is learnt again, as a piece's size change
+    -- does (_dropOrnPages). Dropping the cache outright left the page with no
+    -- deal state, and finding one laid out the whole shelf before it, again
+    -- for each preview while the editor was open: minutes on a 15,000-book
+    -- shelf (issue 658).
+    if not info or info.source_changed then
         self._spine_fetch_cache = nil
+    elseif info.fetch_changed then
+        self:_dropOrnPages(true)
+        local c = self._spine_fetch_cache
+        if c then c.at = -math.huge end
     end
     self:_rebuild()
     UIManager:setDirty(self, "ui")
@@ -8642,6 +8653,16 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
     -- plan) and how many of that item's spines are already behind us.
     self._spine_next_item = plan.next_item
     self._spine_next_skip = plan.next_skip or 0
+    -- How many items a whole page held, for page arithmetic while there is
+    -- no page map (_pageEstimateView). Not the last page, which holds what
+    -- is left (its next_item points past the end), nor a page inside one item.
+    do
+        local c = self._spine_fetch_cache
+        local nxt = plan.next_item
+        if c and nxt and nxt > 1 and (self._cursor or 1) + nxt - 1 <= (self._total_items or 0) then
+            c.page_items = nxt - 1
+        end
+    end
     self:_noteSpineRows(plan)
     local page_books
     page_books, self._spine_books_shown = self:_planPageBooks(plan)
@@ -9053,7 +9074,8 @@ function BookshelfWidget:_spineCachedFetch(n)
                                          and self:_spineListFromPagedSource()) or nil,
                                 page_orn = page_orn,
                                 orn_sig = keep and keep.orn_sig or nil,
-                                orn_epoch = keep and keep.orn_epoch or nil }
+                                orn_epoch = keep and keep.orn_epoch or nil,
+                                page_items = (c and c.key == key) and c.page_items or nil }
     return items, nil
 end
 
@@ -18085,6 +18107,20 @@ end
 -- special case the aligned formula would give page 1, leaving the user
 -- looking at end-of-list content while the footer claims "page 1 of 2"
 -- and the prev button is disabled.
+-- _pageEstimateView(view) -> the items a page holds, for page arithmetic
+-- without the page map. On a spine shelf, as many as the last whole page
+-- showed: the view is the most a page could ever hold, every spine at its
+-- narrowest, and a shelf of 284 pages read "148 of 148" after an edit
+-- (issue 658). The map, once built, outranks this.
+function BookshelfWidget:_pageEstimateView(view)
+    if self._isSpineMode and self:_isSpineMode() then
+        local c = self._spine_fetch_cache
+        local n = c and tonumber(c.page_items)
+        if n and n >= 1 and n < view then return n end
+    end
+    return view
+end
+
 function BookshelfWidget:_syncPageFromCursor()
     -- "Page of the last visible book". For a clamped near-end view
     -- (cursor=9, view=12, total=18: visible 9-18), the last visible
@@ -18094,7 +18130,7 @@ function BookshelfWidget:_syncPageFromCursor()
     -- page 2 -- also reasonable, since most of the view is page-2-ish
     -- content. Aligned cursors are unaffected (cursor=1 → page 1,
     -- cursor=13 → page 2, etc).
-    local view  = self:_viewSize()
+    local view  = self:_pageEstimateView(self:_viewSize())
     local total = self._total_items or 0
     local last_visible = self._cursor + view - 1
     if total > 0 and last_visible > total then last_visible = total end
@@ -18173,7 +18209,8 @@ function BookshelfWidget:_noteFetchTotals(all_items, total_hint, view)
     -- ceil(total / view) under the cursor model (no overlap on pagination).
     -- Spine mode: the page map knows the real page count (see
     -- _spineTotalPages); the estimate only bounds it.
-    local total_pages = total <= view and 1 or math.ceil(total / view)
+    local ev = self:_pageEstimateView(view)
+    local total_pages = total <= ev and 1 or math.ceil(total / ev)
     -- Cached for the swipe handlers, which run outside the rebuild.
     self._total_pages = self:_spineTotalPages() or total_pages
     self._total_items = total

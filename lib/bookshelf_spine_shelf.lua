@@ -547,10 +547,25 @@ local function _sidecarMtime(fp)
     return ok and (m or 0) or 0
 end
 
+-- _remote(fp): a record of a source that is not a file on the device (an
+-- OPDS entry, a path under a source's remote_prefix). It has no sidecar to
+-- read and nothing of it is kept in the facts store: a 15,000-book source
+-- shown as spines looked for 15,000 sidecars and wrote a row for each
+-- (issue 658). The registry is only asked once it is loaded, which is the
+-- only way a remote source can exist.
+local function _remote(fp)
+    if type(fp) ~= "string" then return false end
+    if fp:find("^OPDS://") then return true end
+    local Sources = package.loaded["lib/bookshelf_sources"]
+    return type(Sources) == "table" and Sources.isRemotePath(fp) or false
+end
+
 -- sidecarMtime(fp) -> the book's sidecar's mtime, or 0 for none.
 SpineShelf.sidecarMtime = function(fp) return _sidecarMtime(fp) end
 
 function SpineShelf.cachedProgress(fp)
+    -- Known, and nothing to know: the record carries what its source said.
+    if _remote(fp) then return nil, nil, true end
     local F = fp and _facts()
     local e = F and F.get(fp)
     if not e then return nil, nil, false end
@@ -607,7 +622,7 @@ local SHOWN_TAGS = { print = true, user = true, calibre = true, filename = true,
 SpineShelf.SCAN_TAGS = SCAN_TAGS
 
 function SpineShelf.persistProgress(fp, pages, status, src)
-    if not fp then return end
+    if not fp or _remote(fp) then return end
     local F = _facts()
     if not F then return end
     local e = F.get(fp)

@@ -74,6 +74,7 @@ t.test("a changed sidecar drops the reading state, keeps the scanned count", fun
             put = function(_fp, f) put = f end,
         } end,
         _progress_validated = {},
+        _remote = function() return false end,
         _sidecarMtime = function() return 200 end,
     }, { __index = _G })
     local f = compile("local fp = ...\n" .. cp_body, env, "cachedProgress")
@@ -90,6 +91,7 @@ t.test("a changed sidecar: a count the sidecar gave is read again", function()
         local env = setmetatable({
             _facts = function() return { get = function() return row end, put = function() end } end,
             _progress_validated = {},
+            _remote = function() return false end,
             _sidecarMtime = function() return 200 end,
         }, { __index = _G })
         local p = compile("local fp = ...\n" .. cp_body, env, "cachedProgress")("/b/a.epub")

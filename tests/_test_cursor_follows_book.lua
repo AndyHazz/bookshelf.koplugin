@@ -30,7 +30,7 @@ local Shelf = {}
 do
     local src = io.open("lib/bookshelf_widget.lua"):read("a")
     for _i, name in ipairs({ "_setCursorToShow", "_maxCursor", "_clampCursor",
-                             "_syncPageFromCursor", "_setExpanded",
+                             "_syncPageFromCursor", "_pageEstimateView", "_setExpanded",
                              "onSwipeShelvesUp", "onBookshelfToggleHero",
                              "_setSpineCursor", "_spineSkip",
                              "_noteSpineRows" }) do

@@ -70,6 +70,7 @@ local persist = fn(ss, "persistProgress", "fp, pages, status, src", {
     SCAN_TAGS = { print = true, user = true, layout = true, scan = true },
     _facts = function() return F end,
     _sidecarMtime = function() return 7 end,
+    _remote = function() return false end,
     _progress_validated = {},
 })
 

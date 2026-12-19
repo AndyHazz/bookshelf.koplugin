@@ -34,6 +34,7 @@ local function shelf(o)
             return o.firsts[math.min(p, #o.firsts)], #o.firsts
         end,
         _viewSize = function() return o.view end,
+        _pageEstimateView = function(_s, v) return v end,
         _total_items = o.total, _total_pages = o.total_pages, _cursor = o.cursor,
     }
     self_tbl._spineTotalPages = function(s) return compile("local self = ...; " .. total_pages_body, env)(s) end
@@ -75,6 +76,32 @@ t.test("cover/list page arithmetic is untouched", function()
     local s = shelf{ spine = false, view = 12, total = 30, total_pages = 3, cursor = 13 }
     s:_syncPageFromCursor()
     assert(s.page == 2, "cursor 13 of view 12 is page 2, got " .. tostring(s.page))
+end)
+
+-- Issue 658: with no page map (after a shelf editor change) the view is the
+-- most a spine page could ever hold, every spine at its narrowest, and a
+-- shelf of 284 pages read "148 of 148". The estimate takes what the last
+-- whole page held.
+t.test("without the map, a spine shelf estimates from the last whole page", function()
+    local est_body = bodyOf("_pageEstimateView%(view%)", "_pageEstimateView")
+    local est = compile("local self, view = ...\n" .. est_body, { tonumber = tonumber })
+    local function sh(spine, items)
+        return { _isSpineMode = function() return spine end,
+                 _spine_fetch_cache = items and { page_items = items } or nil }
+    end
+    assert(est(sh(true, 53), 104) == 53, "a spine shelf kept the view's maximum")
+    assert(est(sh(true, nil), 104) == 104, "nothing shown yet: the view stands")
+    assert(est(sh(false, 53), 12) == 12, "covers and lists are untouched")
+    assert(est(sh(true, 200), 104) == 104, "never more than a page can hold")
+    local w = src
+    -- Not the last page: its next_item points past the end, and a last page
+    -- of one series read "page 1022 of 1022" on a level of 125 pages (PW5).
+    local rec = w:match("local nxt = plan.next_item\n(.-)\n        end")
+    assert(rec and rec:find("c.page_items = nxt - 1", 1, true), "the render does not record a whole page")
+    assert(rec:find("(self._cursor or 1) + nxt - 1 <= (self._total_items or 0)", 1, true),
+        "the last page's count is taken for a whole page's")
+    assert(w:find("local view  = self:_pageEstimateView(self:_viewSize())", 1, true), "the page number ignores it")
+    assert(w:find("local ev = self:_pageEstimateView(view)", 1, true), "the page count ignores it")
 end)
 
 t.done()

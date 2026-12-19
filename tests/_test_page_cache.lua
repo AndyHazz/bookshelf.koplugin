@@ -201,7 +201,7 @@ t.test("an Untidy shelf switch reaches the next page shown, never a page kept fr
     local prepare
     if setfenv then prepare = assert(loadstring("local self = ...\n" .. prep)); setfenv(prepare, env)
     else prepare = assert(load("local self = ...\n" .. prep, "prepare", "t", env)) end
-    for _i, stub in ipairs({ "_ornScanWindow", "_heroKeptClear", "_markOpdsNav", "_syncPageFromCursor" }) do
+    for _i, stub in ipairs({ "_ornScanWindow", "_heroKeptClear", "_markOpdsNav", "_syncPageFromCursor", "_dropOrnPages" }) do
         Wd[stub] = function() end
     end
     function Wd:_viewMode() return "spines" end

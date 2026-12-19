@@ -266,6 +266,41 @@ t.test("a per-book change expires the fetch, and the same list keeps its page st
     assert(hook and hook:find("bw:_expireSpineFetch()", 1, true), "a book's invalidation still drops the page states")
 end)
 
+t.test("a shelf editor change keeps the page on screen's deal: no whole-shelf layout", function()
+    -- Issue 658: every preview while the editor was open dropped the whole
+    -- fetch cache, and the page on screen, with no deal state left, laid out
+    -- the whole shelf before it to find one: minutes on 15,000 books.
+    local after = method("_afterChipEdit")
+    local function shelf()
+        local self = { _cursor = 9, _drilldown_path = {}, rebuilt = 0 }
+        self._spineSkip = function() return 0 end
+        self._ornKey = method("_ornKey")
+        self._dropOrnPages = method("_dropOrnPages")
+        self._markOpdsNav = function() end
+        self._rebuild = function(s) s.rebuilt = s.rebuilt + 1 end
+        self._spine_fetch_cache = { at = os.time(), page_firsts = { 1, 5, 9 },
+            page_orn = { ["9:0"] = { n = 8, shelf = 4, bnd = 1, owed = {} },
+                         ["5:0"] = { n = 4, shelf = 2, bnd = 0, owed = {} } } }
+        return self
+    end
+    local saved_ui = rawget(_G, "UIManager")
+    UIManager = { setDirty = function() end }
+    local self = shelf()
+    local c = self._spine_fetch_cache
+    after(self, { fetch_changed = true })
+    eq(self._spine_fetch_cache, c, "the fetch cache was dropped")
+    assert(c.at == -math.huge, "the list is not fetched again")
+    eq(c.page_firsts, nil, "a stale page map was kept")
+    eq(c.page_orn["9:0"].n, 8, "the page on screen lost its deal")
+    eq(c.page_orn["5:0"], nil, "another page's stale deal was kept")
+    eq(self.rebuilt, 1)
+    -- Another source: nothing of the old list is kept.
+    self = shelf()
+    after(self, { source_changed = true, fetch_changed = true })
+    eq(self._spine_fetch_cache, nil, "another source's list kept the old one's")
+    UIManager = saved_ui
+end)
+
 t.test("an open-ended feed neither reads nor writes another chip's page states", function()
     -- Review: an OPDS window returns before replacing the fetch cache, so the
     -- deal states read and recorded were the previous chip's.

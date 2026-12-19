@@ -40,6 +40,7 @@ local function fake(o)
     local s = {
         _cursor = o.cursor or 1, _cursor_idx = o.cursor_idx,
         _spineTotalPages = function() return o.spine_pages end,
+        _pageEstimateView = function(_s, v) return v end,
         _syncPageFromCursor = function() calls[#calls + 1] = "sync" end,
         _spineUpdateBookCounts = function() calls[#calls + 1] = "counts" end,
     }

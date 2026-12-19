@@ -288,6 +288,14 @@ do
                             "/authors/12", "/opds/authority/3" }) do
         eq(navRec(nil, nil, href).nav_keep_folder, nil, href .. " is no category folder")
     end
+    -- Read at use too: a row cached before the flag existed has only its link.
+    eq(Feed.keepsFolder({ opds = { feed_url = "http://h/opds/author/12" } }), true,
+        "an unflagged category row keeps its folder")
+    eq(Feed.keepsFolder({ nav_keep_folder = true, opds = { feed_url = "/x" } }), true,
+        "the stored flag counts")
+    eq(Feed.keepsFolder({ opds = { feed_url = "http://h/ebooks/1.opds" } }), nil,
+        "a per-work folder may flatten")
+    eq(Feed.keepsFolder(nil), nil, "no record, no folder")
 end
 
 -- tiny inline data: thumbnails (Gutenberg's per-tile placeholder glyph) are

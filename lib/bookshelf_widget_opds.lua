@@ -211,7 +211,7 @@ function BookshelfWidget:_opdsResetFlattenedChildren(server_key, win)
         for _i = 1, #page do
             local rec = page[_i]
             local url = rec and rec.is_opds_nav and rec.opds and rec.opds.feed_url
-            if url and not rec.nav_keep_folder
+            if url and not require("lib/bookshelf_opds_feed").keepsFolder(rec)
                     and Repo.opdsLoneChildBook(server_key, url) then
                 OpdsWindow.reset(server_key, url)
                 n = n + 1
@@ -954,7 +954,7 @@ local function _opdsNavResolveQueue(records, chip)
                 -- even a stated 1 has nothing to resolve (issue 650: 28
                 -- fetches a page of authors).
                 local declared = tonumber(rec.nav_item_count)
-                local one_book_possible = not rec.nav_keep_folder
+                local one_book_possible = not OpdsFeed.keepsFolder(rec)
                     and (not declared or declared <= 1)
                 local win = OpdsWindow.load(sk, rec.opds.feed_url)
                 if one_book_possible and (win.fetched_at or 0) <= 0 then
@@ -3647,7 +3647,7 @@ function BookshelfWidget:_expandOpdsNav(rec, no_fetch)
     end
     -- A folder that states its count stays a folder (issue 650), so the tap
     -- drills just as the tile looks; the render path makes the same check.
-    local lone = not rec.nav_keep_folder
+    local lone = not require("lib/bookshelf_opds_feed").keepsFolder(rec)
         and Repo.opdsLoneChildBook(server_key, feed_url)
     if lone then
         -- Same journey as a plain book tap: the first tap stages the

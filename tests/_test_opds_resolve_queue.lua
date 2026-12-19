@@ -21,7 +21,7 @@ local function queue(records)
             load = function() return { fetched_at = 0 } end },
         ["lib/bookshelf_opds_source"] = {
             getServer = function() return { url = "http://h/" } end },
-        ["lib/bookshelf_opds_feed"] = { sameOrigin = function() return true end },
+        ["lib/bookshelf_opds_feed"] = dofile("lib/bookshelf_opds_feed.lua"),
         ["lib/bookshelf_opds_prefs"] = { timeouts = function() return {} end },
     }
     local env = { require = function(n) return assert(mods[n], n) end,
@@ -52,6 +52,12 @@ end)
 
 t.test("a tile whose entry text states its count is not, even at one (#650)", function()
     eq(#queue({ nav("a", { nav_item_count = 1, nav_keep_folder = true }) }), 0)
+end)
+
+t.test("nor is a category tile cached without the flag (#650)", function()
+    local r = nav("a")
+    r.opds.feed_url = "http://h/opds/author/12"
+    eq(#queue({ r }), 0)
 end)
 
 t.done()

@@ -501,6 +501,18 @@ local function categoryFolder(url)
     return seg and CATEGORY_SEGMENTS[seg] or nil
 end
 
+-- keepsFolder(rec) -> true | nil
+-- Whether a nav record stays a folder: never flattened into its one book, and
+-- never fetched just to find that out. Every check reads this, not the stored
+-- nav_keep_folder alone: feed pages are stored whole, and a re-fetch of the
+-- same page keeps the rows already stored, so an author list browsed before
+-- the flag existed carries no flag at all. Its link still says what it is.
+function M.keepsFolder(rec)
+    if type(rec) ~= "table" then return nil end
+    if rec.nav_keep_folder then return true end
+    return categoryFolder(type(rec.opds) == "table" and rec.opds.feed_url or nil)
+end
+
 -- catalog: OPDSParser-shaped table. feed_url: the URL it was fetched from
 -- (base for relative hrefs). server_key: OpdsSource.serverKey of the server.
 -- Returns { records, next_url, total }. Nav entries are folded into records,

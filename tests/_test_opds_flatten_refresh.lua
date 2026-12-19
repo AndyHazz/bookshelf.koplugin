@@ -45,6 +45,9 @@ local function run(page, lone, opts)
                     reset = function(key, url) reset[#reset + 1] = url end,
                 }
             end
+            if name == "lib/bookshelf_opds_feed" then
+                return dofile("lib/bookshelf_opds_feed.lua")
+            end
             error("unexpected require: " .. tostring(name))
         end,
         Repo = { opdsLoneChildBook = function(_key, url) return lone[url] or nil end },

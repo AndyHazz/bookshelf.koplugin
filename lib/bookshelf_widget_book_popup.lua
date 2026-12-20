@@ -1701,8 +1701,12 @@ function BookshelfWidget:_descriptionTab(book, getModal)
                 label = hc and _("Hardcover") or _("Embedded"), html = a.html_body }
         else
             empty = true
+            -- With every description source off, Search online is greyed out:
+            -- the note doesn't point at it.
+            local any = require("lib/bookshelf_search_sources").anyOn("description")
             list[1] = { kind = "none", label = _("Embedded"), html = "<p><i>"
-                .. esc(_("This book has no description. Search online to find one."))
+                .. esc(any and _("This book has no description. Search online to find one.")
+                    or _("This book has no description."))
                 .. "</i></p>" }
         end
         local active = a.active_tab or 1
@@ -1730,6 +1734,8 @@ function BookshelfWidget:_descriptionTab(book, getModal)
     end
 
     local function search()
+        -- Every source off (Online tools): nowhere to look.
+        if not require("lib/bookshelf_search_sources").anyOn("description") then return end
         local CoverFetch = require("lib/bookshelf_cover_fetch")
         CoverFetch.runWhenOnline(function()
             local function run()
@@ -1786,6 +1792,7 @@ function BookshelfWidget:_descriptionTab(book, getModal)
         if not (src and src.kind == "online") then
             return { PopupKit.headerButton{ text = _("Search online\xE2\x80\xA6"),
                 icon = "\xEE\xB8\x8D", font_size = fs, -- search-web
+                enabled = require("lib/bookshelf_search_sources").anyOn("description"),
                 on_tap = search } }
         end
         local btns = {}
@@ -3467,8 +3474,11 @@ function BookshelfWidget:_buildBookCoverTab(book, show_parent, avail_w, avail_h,
     local device_btn = PopupKit.headerButton{ text = _("Choose from device"),
         icon = "\xEE\xA5\x8E", font_size = base, -- folder-image
         on_tap = function() bw:_pickBookCoverFromDevice(book, modal, state) end }
+    -- Greyed out with every cover source off (Online tools).
+    local online_on = require("lib/bookshelf_search_sources").anyOn("cover")
     local online_btn = PopupKit.headerButton{ text = _("Search online\xE2\x80\xA6"),
         icon = "\xEE\xB8\x8D", font_size = base, -- search-web
+        enabled = online_on,
         on_tap = function() bw:_searchOnlineCovers(book, state, modal) end }
     local strip = PopupKit.headerRow{ width = avail_w, inset = side_pad,
         buttons = { device_btn, online_btn } }
@@ -3527,7 +3537,8 @@ function BookshelfWidget:_buildBookCoverTab(book, show_parent, avail_w, avail_h,
         col[#col + 1] = CenterContainer:new{
             dimen = Geom:new{ w = content_w, h = math.max(cell_h, Screen:scaleBySize(80)) },
             TextWidget:new{
-                text = _("No covers stored yet. Use Search online or Choose from device."),
+                text = online_on and _("No covers stored yet. Use Search online or Choose from device.")
+                    or _("No covers stored yet. Use Choose from device."),
                 face = BFont:getFace("cfont", 15),
                 max_width = content_w - Space.px(20),
             },
@@ -3767,6 +3778,8 @@ end
 -- them into the grid. Wrapped in Trapper so per-source progress shows and the
 -- user can cancel; never auto-fetches (privacy invariant).
 function BookshelfWidget:_searchOnlineCovers(book, state, modal)
+    -- Every source off (Online tools): nowhere to look.
+    if not require("lib/bookshelf_search_sources").anyOn("cover") then return end
     local CoverFetch = require("lib/bookshelf_cover_fetch")
     local bw = self
     CoverFetch.runWhenOnline(function()
@@ -4767,7 +4780,7 @@ function BookshelfWidget:_showBookDetail(book, opts)
         -- A count with nothing under it: say why, not "no reviews".
         local empty_text
         if Hardcover.reviewsWithheld and Hardcover.reviewsWithheld(result) then
-            empty_text = _("Hardcover does not show other readers' reviews to this kind of sign-in. Add a Hardcover API key to see them: Hardcover enrichment > Hardcover API key. You stay signed in.")
+            empty_text = _("Hardcover does not show other readers' reviews to this kind of sign-in. Add a Hardcover API key to see them: Online tools > Hardcover > Hardcover API key. You stay signed in.")
         end
         return Tokens.reviewsHtml{ reviews = list, empty_text = empty_text }
     end

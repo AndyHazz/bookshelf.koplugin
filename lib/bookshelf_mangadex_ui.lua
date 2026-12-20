@@ -1,7 +1,7 @@
 --[[
 bookshelf_mangadex_ui.lua -- the MangaDex shelves' dialogs and menu: which
 list a shelf shows, a title's and a chapter's details (with the downloads),
-signing in, and Bookshelf > Settings > MangaDex.
+signing in, and Bookshelf > Online tools > MangaDex.
 ]]
 
 local A = require("lib/bookshelf_mangadex_api")
@@ -1844,7 +1844,7 @@ function M.addShelf(label, source)
     return tab
 end
 
--- allItems() -> every row of Bookshelf > Settings > MangaDex; menuItems() leaves out
+-- allItems() -> every row of Bookshelf > Online tools > MangaDex; menuItems() leaves out
 -- what a parent's lock takes away.
 local function allItems()
     local function radioMenu(list, key, default, nameOf)
@@ -2081,7 +2081,7 @@ local function allItems()
     }
 end
 
--- menuItems() -> Bookshelf > Settings > MangaDex. With a content lock set by hand in
+-- menuItems() -> Bookshelf > Online tools > MangaDex. With a content lock set by hand in
 -- Bookshelf's settings file (Src.ratingLock), the Content row is not there
 -- at all: nothing on the device changes it.
 function M.menuItems()

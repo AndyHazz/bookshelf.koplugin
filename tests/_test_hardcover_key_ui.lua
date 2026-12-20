@@ -196,17 +196,20 @@ t.test("the menu row opens the dialog and keeps the menu up", function()
     eq(changes, 1); eq(updated, 1, "the row's text is stale after a change")
 end)
 
-t.test("the key row is in Hardcover's menu, which is always there now", function()
+t.test("the key row is in Hardcover's menu, always there under Online tools", function()
     local f = assert(io.open("lib/bookshelf_settings.lua")); local src = f:read("*a"); f:close()
     assert(src:find('require("lib/bookshelf_hardcover_key_ui").menuItem(function() markDirty("hardcover-key") end)', 1, true),
         "not in the Hardcover menu")
     assert(not src:find('local row = require("lib/bookshelf_hardcover_key_ui").menuItem()', 1, true),
         "a second copy in Library settings")
     f = assert(io.open("main.lua")); src = f:read("*a"); f:close()
-    local block = src:match("(menu_items%.bookshelf_hardcover = {.-\n        }\n)")
-    assert(block, "no Hardcover menu")
-    local before = src:sub(1, src:find("menu_items.bookshelf_hardcover = {", 1, true))
-    assert(not before:sub(-400):find("isAvailable", 1, true), "the Hardcover menu still waits for a plugin")
+    local block = src:match("(menu_items%.bookshelf_online = {.-\n    }\n)")
+    assert(block and block:find("bookshelf_online_menu", 1, true), "no Online tools menu")
+    f = assert(io.open("lib/bookshelf_online_menu.lua")); src = f:read("*a"); f:close()
+    local row = src:match('text = _%("Hardcover"%),(.-)\n    }')
+    assert(row and row:find("S:_hardcoverSubItems()", 1, true), "no Hardcover row in Online tools")
+    assert(not row:find("enabled_func", 1, true) and not row:find("isAvailable", 1, true),
+        "the Hardcover menu still waits for a plugin")
 end)
 
 t.test("Hardcover's menu says what it is connected through, and the reviews hint asks for a key only", function()
@@ -215,7 +218,7 @@ t.test("Hardcover's menu says what it is connected through, and the reviews hint
     assert(src:find('_("Connected through %1 (%2)")', 1, true))
     local w = dofile("tests/_widget_source.lua")
     assert(not w:find("sign out of Hardcover", 1, true), "the hint still tells the reader to sign out")
-    assert(w:find("Hardcover enrichment > Hardcover API key", 1, true), "the hint does not say where to add a key")
+    assert(w:find("Online tools > Hardcover > Hardcover API key", 1, true), "the hint does not say where to add a key")
 end)
 
 t.done()

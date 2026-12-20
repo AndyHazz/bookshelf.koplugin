@@ -34,6 +34,7 @@ M.THEME      = "\xEF\x80\xBE"   -- U+F03E  image
 -- link books. The crossed-out link clears one.
 M.HARDCOVER  = "\xEE\xA8\xB8"   -- U+EA38  link-variant
 M.HARDCOVER_OFF = "\xEE\xA8\xB9" -- U+EA39  link-variant-off
+M.ONLINE     = "\xEE\xB2\x9E"   -- U+EC9E  web
 M.SETTINGS   = "\xEF\x80\x93"   -- U+F013  cog
 M.UPDATES    = "\xEE\xB6\xAE"   -- U+EDAE  update
 

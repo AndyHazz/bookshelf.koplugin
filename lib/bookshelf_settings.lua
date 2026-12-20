@@ -3817,7 +3817,8 @@ function Settings:_settingsSubItems()
         separator           = true,
     }
 
-    -- ("Hardcover enrichment" lives at the top level - see main.lua.)
+    -- (Hardcover and MangaDex live under Online tools - see
+    -- lib/bookshelf_online_menu.lua.)
     items[#items + 1] = {
         text                = _("Behavior"),
         sub_item_table_func = function()
@@ -3828,14 +3829,6 @@ function Settings:_settingsSubItems()
         text                = _("Library & search"),
         sub_item_table_func = function()
             return self:_librarySubItems()
-        end,
-    }
-    -- MangaDex: a source most readers will not use, so a row in Settings
-    -- rather than one in Bookshelf's own menu (maintainer).
-    items[#items + 1] = {
-        text                = _("MangaDex"),
-        sub_item_table_func = function()
-            return require("lib/bookshelf_mangadex_ui").menuItems()
         end,
     }
     items[#items + 1] = {
@@ -5143,18 +5136,7 @@ function Settings:_librarySubItems()
             callback = function(touchmenu_instance)
                 self:_pickImageLibraryPath(touchmenu_instance)
             end,
-        },
-        {
-            text = _("Find author images online\xE2\x80\xA6"),
-            help_text = _("Looks up a photo of every author on your shelves that has no image yet, from Open Library, or Wikipedia when it has none, and saves it in the image library's authors folder. Images you already have are kept. To replace one author's image, long-press the author and choose Find author image online."),
-            -- The menu closes first, as for Extract page counts: the pass
-            -- reports in the shelf's status line, which the menu would cover.
-            callback = function(touchmenu_instance)
-                if touchmenu_instance then UIManager:close(touchmenu_instance) end
-                UIManager:nextTick(function()
-                    require("lib/bookshelf_author_images_flow").findAll(self._bw)
-                end)
-            end,
+            -- (Find author images online moved to Online tools.)
             separator = true,  -- end the metadata band
         },
         -- ── search ──

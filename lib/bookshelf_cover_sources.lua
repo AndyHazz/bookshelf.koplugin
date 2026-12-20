@@ -444,11 +444,17 @@ function CoverSources.searchOnline(book)
     -- Apple + Google are the reliable high-resolution sources; run them first.
     -- (Google's anonymous API is also frequently rate-limited, so it may return
     -- nothing on a given day -- Apple then carries the high-res case.)
-    info(_("Searching Apple Books\xE2\x80\xA6"));   pcall(_apple, book, out)
-    info(_("Searching Google Books\xE2\x80\xA6"));  pcall(_google, book, out)
-    info(_("Searching Open Library\xE2\x80\xA6"));  pcall(_openLibrary, book, out)
-    info(_("Searching Wikidata\xE2\x80\xA6"));      pcall(_wikidata, book, out)
-    info(_("Searching Hardcover\xE2\x80\xA6"));     pcall(_hardcover, book, out)
+    -- Only the sources left on under Online tools > Cover search sources.
+    local Sources = require("lib/bookshelf_search_sources")
+    local function ask(id, msg, fn)
+        if not Sources.isOn("cover", id) then return end
+        info(msg); pcall(fn, book, out)
+    end
+    ask("apple",        _("Searching Apple Books\xE2\x80\xA6"),  _apple)
+    ask("google",       _("Searching Google Books\xE2\x80\xA6"), _google)
+    ask("open_library", _("Searching Open Library\xE2\x80\xA6"), _openLibrary)
+    ask("wikidata",     _("Searching Wikidata\xE2\x80\xA6"),     _wikidata)
+    ask("hardcover",    _("Searching Hardcover\xE2\x80\xA6"),    _hardcover)
 
     if Trapper and Trapper.clear then pcall(function() Trapper:clear() end) end
     -- Covers are portrait: drop clearly-landscape results (banner art, result-

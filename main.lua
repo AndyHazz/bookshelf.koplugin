@@ -70,7 +70,7 @@ local Bookshelf = WidgetContainer:extend{
 -- action, which probes addToMainMenu and hosts these in this order.
 -- Display order, banded with separators (set on the last item of each band in
 -- addToMainMenu): actions (Open) | customise (Shelf size, Chips) | configure
--- (Hardcover, Settings) | meta (Updates, About). The reader's own look
+-- (Online tools, Settings) | meta (Updates, About). The reader's own look
 -- joined the customise band in 5.1: it is what a reader changes to make the
 -- shelf look like theirs, and it was buried two levels down under Settings. The detail-view editor and
 -- collection manager moved under Settings in 4.0, and the selection-mode
@@ -83,7 +83,7 @@ Bookshelf.MENU_ORDER = {
     "bookshelf_shelf_size",
     "bookshelf_shelf_tabs",
     "bookshelf_theme",
-    "bookshelf_hardcover",
+    "bookshelf_online",
     "bookshelf_settings",
     "bookshelf_updates",
     "bookshelf_about",
@@ -920,28 +920,25 @@ function Bookshelf:buildMenuItems(menu_items)
         end,
     }
 
-    -- Hardcover enrichment, promoted from Settings to the top level (below
-    -- Manage collections). Always there: Bookshelf can reach Hardcover
-    -- itself with an API key, so a reader with no sync plugin finds the
-    -- key here, and the menu's first line says whether it is connected.
-    -- The actions that need Hardcover grey themselves while it is not.
-    menu_items.bookshelf_hardcover = {
-        text                = MenuIcons.label(MenuIcons.HARDCOVER,
-                                  _("Hardcover enrichment")),
+    -- Online tools: everything that goes online, each only when chosen
+    -- (lib/bookshelf_online_menu): Hardcover (it was the top-level
+    -- "Hardcover enrichment"), MangaDex, the theme pack upload page, author
+    -- photos and the Search online sources.
+    menu_items.bookshelf_online = {
+        text                = MenuIcons.label(MenuIcons.ONLINE, _("Online tools")),
         sub_item_table_func = function()
             S._bw = _live_widget
-            return S:_hardcoverSubItems()
+            return require("lib/bookshelf_online_menu").items(S)
         end,
     }
 
-    -- MangaDex shelves: off until switched on here (lib/bookshelf_mangadex_ui).
     menu_items.bookshelf_settings = {
         text                = MenuIcons.label(MenuIcons.SETTINGS, _("Settings")),
         sub_item_table_func = function()
             S._bw = _live_widget
             return S:_settingsSubItems()
         end,
-        -- End the configure band (Hardcover, Settings) before Updates / About.
+        -- End the configure band (Online tools, Settings) before Updates / About.
         separator = true,
     }
 

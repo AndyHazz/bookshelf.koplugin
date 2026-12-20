@@ -94,7 +94,7 @@ return function(Sources)
     })
 
     -- MangaDex shelves (lib/bookshelf_mangadex_source), off until the reader
-    -- switches them on under Bookshelf > Settings > MangaDex. Only that one setting is
+    -- switches them on under Bookshelf > Online tools > MangaDex. Only that one setting is
     -- read until then: the modules behind it load on first use, so a reader
     -- who never turns it on never pays for them.
     local function mdx() return require("lib/bookshelf_mangadex_source") end

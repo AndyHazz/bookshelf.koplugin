@@ -4,7 +4,7 @@ as chapters downloaded to the device.
 
 A shelf source in fetch mode (lib/bookshelf_sources), registered by
 lib/bookshelf_builtin_sources like any other plugin's source would be, and
-only offered once the reader switches MangaDex on (Bookshelf > Settings > MangaDex).
+only offered once the reader switches MangaDex on (Bookshelf > Online tools > MangaDex).
 
   shelf level     titles (folders standing as series)
   a title         its volumes (folders, as box sets on Spines) and the
@@ -271,7 +271,7 @@ end
 function M.errorText(err, detail)
     if err == "offline" then return _("Could not reach MangaDex. Check the Wi-Fi connection.") end
     if err == "ratelimited" then return _("MangaDex asked us to slow down. Try again in a minute.") end
-    if err == "auth" then return _("MangaDex did not accept the sign-in. Sign in again under Bookshelf > Settings > MangaDex.") end
+    if err == "auth" then return _("MangaDex did not accept the sign-in. Sign in again under Bookshelf > Online tools > MangaDex.") end
     if err == "forbidden" then return _("MangaDex refused the request. Try again later.") end
     if err == "not_found" then return _("MangaDex could not find that.") end
     if err == "no_pages" then return _("This chapter has no pages on MangaDex.") end
@@ -1450,7 +1450,7 @@ function M.empty(source, drill)
             _("Open a title on another MangaDex shelf and tap a chapter to download it.")
     end
     if listNeedsAuth(source) and not Account.signedIn() then
-        return _("Not signed in to MangaDex"), _("Sign in under Bookshelf > Settings > MangaDex to see this list.")
+        return _("Not signed in to MangaDex"), _("Sign in under Bookshelf > Online tools > MangaDex to see this list.")
     end
     if not M.online() then
         return _("MangaDex needs Wi-Fi"), _("Turn on Wi-Fi, then swipe down to load this shelf.")
@@ -1464,7 +1464,7 @@ function M.empty(source, drill)
         if l and not l.from_disk then
             if #l.items > 0 and (M.setting("hide_empty", true) ~= false or M.setting("hide_partway", true) ~= false) then
                 return _("Nothing to read here"),
-                    _("These titles have no chapters to read in your language, or start part-way. Hiding them can be turned off under Bookshelf > Settings > MangaDex.")
+                    _("These titles have no chapters to read in your language, or start part-way. Hiding them can be turned off under Bookshelf > Online tools > MangaDex.")
             end
             return _("Nothing here yet"), nil
         end
@@ -1756,7 +1756,7 @@ local function loadThen(manga_id, opts, retry)
 end
 
 -- embedCoverUrl(manga, volume) -> the full-size cover a whole volume's
--- download puts first in its file (Settings > MangaDex > Cover in the
+-- download puts first in its file (Online tools > MangaDex > Cover in the
 -- downloaded file, on by default): the volume's own, else the title's. nil
 -- when the setting is off. On by default: of 41 volumes sampled from the
 -- most followed titles, about one opened on its cover already (most open on

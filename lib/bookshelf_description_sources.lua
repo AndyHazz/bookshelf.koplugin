@@ -173,9 +173,15 @@ function DescriptionSources.searchOnline(book)
     local function info(msg)
         if Trapper and Trapper.info then pcall(function() Trapper:info(msg) end) end
     end
-    info(_("Searching Apple Books\xE2\x80\xA6"));  pcall(_apple, book, out, seen)
-    info(_("Searching Google Books\xE2\x80\xA6")); pcall(_google, book, out, seen)
-    info(_("Searching Open Library\xE2\x80\xA6")); pcall(_openLibrary, book, out, seen)
+    -- Only the sources left on under Online tools > Description search sources.
+    local Sources = require("lib/bookshelf_search_sources")
+    local function ask(id, msg, fn)
+        if not Sources.isOn("description", id) then return end
+        info(msg); pcall(fn, book, out, seen)
+    end
+    ask("apple",        _("Searching Apple Books\xE2\x80\xA6"),  _apple)
+    ask("google",       _("Searching Google Books\xE2\x80\xA6"), _google)
+    ask("open_library", _("Searching Open Library\xE2\x80\xA6"), _openLibrary)
     if Trapper and Trapper.clear then pcall(function() Trapper:clear() end) end
     return out
 end

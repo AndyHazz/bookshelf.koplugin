@@ -25,7 +25,7 @@ local M = {}
 
 M.ID = "mangadex"
 
--- enabled() -> MangaDex is switched on (Bookshelf > Settings > MangaDex).
+-- enabled() -> MangaDex is switched on (Bookshelf > Online tools > MangaDex).
 function M.enabled()
     local ok, v = pcall(function()
         return require("lib/bookshelf_settings_store").read("mangadex_enabled")
@@ -67,7 +67,7 @@ end
 -- offCard(ctx) -> a placed card while MangaDex is off.
 function M.offCard(ctx)
     return (M.message(ctx, { tab = "MangaDex", title = _("MangaDex is off"),
-        hint = _("Turn it on under Bookshelf > Settings > MangaDex.") }))
+        hint = _("Turn it on under Bookshelf > Online tools > MangaDex.") }))
 end
 
 -- ago(at, now) -> how long ago, in words, or nil without a time.

@@ -30,7 +30,7 @@ local function codepoint(g)
 end
 
 local NAMES = { "RESET", "SHELF_SIZE", "SHELVES", "THEME",
-                "HARDCOVER", "HARDCOVER_OFF", "SETTINGS", "UPDATES",
+                "HARDCOVER", "HARDCOVER_OFF", "ONLINE", "SETTINGS", "UPDATES",
                 -- A theme's parts: the Theme menu's rows and the Theme
                 -- library's cards (ornaments: bookshelf_ornaments' cup).
                 "WALLPAPER", "PLANK", "COLORS", "LIGHT", "DARK", "LIGHT_DARK" }
@@ -45,7 +45,7 @@ local WANTS_ICON = {
     bookshelf_shelf_size = true,
     bookshelf_shelf_tabs = true,
     bookshelf_theme      = true,
-    bookshelf_hardcover  = true,
+    bookshelf_online     = true,
     bookshelf_settings   = true,
     bookshelf_updates    = true,
     bookshelf_about      = false,

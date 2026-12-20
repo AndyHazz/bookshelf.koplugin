@@ -87,6 +87,25 @@ t.test("Open Library's Markdown: links to their words, references and rules gone
     eq(P(nil), nil)
 end)
 
+t.test("a source switched off under Online tools is not asked", function()
+    asked = {}
+    replies = {}
+    local real = package.loaded["lib/bookshelf_search_sources"]
+    package.loaded["lib/bookshelf_search_sources"] = {
+        isOn = function(kind, id) return not (kind == "description" and id == "google") end }
+    DS.searchOnline({ title = "Three Men", author = "Jerome", isbn = "978" })
+    package.loaded["lib/bookshelf_search_sources"] = real
+    local apple, google, ol = false, false, false
+    for _i, u in ipairs(asked) do
+        if u:find("itunes.apple.com", 1, true) then apple = true end
+        if u:find("googleapis.com", 1, true) then google = true end
+        if u:find("openlibrary.org", 1, true) then ol = true end
+    end
+    eq(apple, true, "Apple still asked")
+    eq(google, false, "Google is off")
+    eq(ol, true, "Open Library still asked")
+end)
+
 t.test("nothing found: an empty list", function()
     replies = {}
     eq(#DS.searchOnline({ title = "Nobody" }), 0)

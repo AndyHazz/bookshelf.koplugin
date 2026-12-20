@@ -3125,11 +3125,16 @@ function Editor._newSeed(old)
     return seed
 end
 
+-- _handLooks(draft) -> the shelf's hand-set looks (lib/bookshelf_shelf_looks).
+function Editor._handLooks(draft)
+    return draft.id ~= nil and require("lib/bookshelf_shelf_looks").poses(draft.id) or {}
+end
+
 -- _handPicked(draft) -> how many books on this shelf were faced out by hand
--- from Arrange (draft.spine_poses, lib/bookshelf_shelf_poses).
+-- from Arrange (lib/bookshelf_shelf_looks).
 function Editor._handPicked(draft)
     local n = 0
-    for _fp, p in pairs(type(draft.spine_poses) == "table" and draft.spine_poses or {}) do
+    for _fp, p in pairs(Editor._handLooks(draft)) do
         if p == "out" then n = n + 1 end
     end
     return n
@@ -3139,7 +3144,7 @@ end
 -- from Arrange: faced out, turned spine out or laid flat.
 function Editor._handSet(draft)
     local n = 0
-    for _fp, p in pairs(type(draft.spine_poses) == "table" and draft.spine_poses or {}) do
+    for _fp, p in pairs(Editor._handLooks(draft)) do
         if p == "out" or p == "spine" or p == "flat" then n = n + 1 end
     end
     return n
@@ -3148,7 +3153,7 @@ end
 -- _clearHandSet(draft): every book set by hand stands as the shelf's own
 -- Face out says again.
 function Editor._clearHandSet(draft)
-    draft.spine_poses = nil
+    if draft.id ~= nil then require("lib/bookshelf_shelf_looks").clearPoses(draft.id) end
 end
 
 -- _arrangeCard(draft, arrange, on_change) -> View mode's Arrange books card,
@@ -3191,18 +3196,18 @@ end
 -- _fromChosen(draft): a shelf set to "Choose for each book" (6.7.0: every
 -- book out but the ones turned in Arrange, kept beside the choice) is All
 -- books now, with those books' looks in the shelf's hand-set looks
--- (draft.spine_poses, lib/bookshelf_shelf_poses), where Arrange keeps them
+-- (lib/bookshelf_shelf_looks), where Arrange keeps them
 -- for every shelf. It looks the same.
 function Editor._fromChosen(draft)
     local v = draft.spine_face_out
     if type(v) ~= "table" or not v.chosen then return end
-    local poses = type(draft.spine_poses) == "table" and draft.spine_poses or {}
+    local Looks = require("lib/bookshelf_shelf_looks")
+    local have = Editor._handLooks(draft)
     for _i, k in ipairs({ "spine", "flat" }) do
         for fp, on in pairs(type(v[k]) == "table" and v[k] or {}) do
-            if on and poses[fp] == nil then poses[fp] = k end
+            if on and have[fp] == nil and draft.id ~= nil then Looks.setPose(draft.id, fp, k) end
         end
     end
-    draft.spine_poses = next(poses) and poses or nil
     draft.spine_face_out = "all"
 end
 

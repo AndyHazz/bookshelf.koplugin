@@ -140,19 +140,16 @@ local function piecesShown(self)
     return self:_activeShelfModules() ~= nil
 end
 
--- withMods(self, fn, deferred) -> fn(mods) on the shelf's own module list
--- (raw, so it stays right while Modules > On the shelf is off); saved when fn
--- returns true. deferred: kept in memory only, for a run of taps (written as
--- Arrange closes, and at every settings flush).
-local function withMods(self, fn, deferred)
+-- withMods(self, fn) -> fn(mods) on the shelf's own module list (raw, so it
+-- stays right while Modules > On the shelf is off); saved when fn returns
+-- true.
+local function withMods(self, fn)
     local TM = TabModel()
     local tabs = TM.load()
     for _i, t in ipairs(tabs) do
         if t.id == self.chip then
             local mods = type(t.shelf_modules) == "table" and t.shelf_modules or nil
-            if fn(mods, t) then
-                if deferred then TM.saveDeferred(tabs) else TM.save(tabs) end
-            end
+            if fn(mods, t) then TM.save(tabs) end
             return
         end
     end
@@ -576,13 +573,9 @@ function BookshelfWidget:_curatedTakeOff(fp)
                     end
                 end
             end
-            if type(t.spine_poses) == "table" and t.spine_poses[fp] then
-                t.spine_poses[fp] = nil
-                if not next(t.spine_poses) then t.spine_poses = nil end
-                dirty = true
-            end
             return dirty
         end)
+        require("lib/bookshelf_shelf_looks").dropBook(self.chip, fp)
     end
     return gone
 end
@@ -607,7 +600,7 @@ end
 -- _poseShelf() -> the shelf on screen when its books' looks can be set by
 -- hand (Face out, Lay flat): any shelf on Spines, at any level but inside a
 -- box set, where every book stands cover forward. The looks are the
--- shelf's own (tab.spine_poses), whatever its source.
+-- shelf's own (lib/bookshelf_shelf_looks), whatever its source.
 function BookshelfWidget:_poseShelf()
     if not (self._isSpineMode and self:_isSpineMode()) then return nil end
     if self._inBoxSet and self:_inBoxSet() then return nil end
@@ -685,7 +678,7 @@ end
 
 -- _curatedSetPose(fp, pose) -> true when the book's look changed (and was
 -- saved). pose: "out", "spine", "flat", or "reason" (back to whatever the
--- shelf's Face out says). Kept in tab.spine_poses, and only where it differs
+-- shelf's Face out says). Kept in lib/bookshelf_shelf_looks, and only where it differs
 -- from the reasons, so a book turned back is no exception. A Choose for each
 -- book shelf's own sets (spine_face_out.spine / .flat, from before) move into
 -- the map on the first change.
@@ -698,36 +691,37 @@ function BookshelfWidget:_curatedSetPose(fp, pose)
     local want = pose
     if pose == "reason" then want = reason_out and "out" or "spine" end
     if was == want then return false end
-    local changed = false
-    withMods(self, function(_mods, t)
-        local poses = type(t.spine_poses) == "table" and t.spine_poses or {}
-        local v = faceChoice(t)
-        if v then
-            -- Choose for each book (6.7.0) is All books now, its turned and
-            -- flat books kept as looks of their own.
+    local Looks = require("lib/bookshelf_shelf_looks")
+    local chip = tab0.id
+    -- Choose for each book (6.7.0) is All books now, its turned and flat
+    -- books kept as looks of their own. Moved when the looks left the
+    -- settings file (Looks.migrate); here for a shelf that missed it.
+    if faceChoice(tab0) then
+        withMods(self, function(_mods, t)
+            local v = faceChoice(t)
+            if not v then return false end
+            local have = Looks.poses(chip) or {}
             for _i, k in ipairs({ "spine", "flat" }) do
-                if type(v[k]) == "table" then
-                    for p2, on in pairs(v[k]) do
-                        if on and poses[p2] == nil then poses[p2] = k end
-                    end
+                for p2, on in pairs(type(v[k]) == "table" and v[k] or {}) do
+                    if on and have[p2] == nil then Looks.setPose(chip, p2, k) end
                 end
             end
             t.spine_face_out = "all"
-        end
-        local default = reason_out and "out" or "spine"
-        poses[self:_poseKey(fp)] = (want ~= default) and want or nil
-        t.spine_poses = next(poses) and poses or nil
-        changed = true
-        return true
-    end)
-    return changed
+            return true
+        end)
+    end
+    local default = reason_out and "out" or "spine"
+    -- One row in the facts database: the settings file is not written.
+    Looks.setPose(chip, self:_poseKey(fp), (want ~= default) and want or nil)
+    return true
 end
 
 -- _curatedSize(fp) -> the book's Size on this shelf, a percentage (100 is
 -- its usual size; SpineShelf.sizePct).
 function BookshelfWidget:_curatedSize(fp)
     local tab = self:_poseShelf()
-    return require("lib/bookshelf_book_size").pct(tab and tab.spine_sizes, self:_poseKey(fp))
+    return require("lib/bookshelf_book_size").pct(
+        tab and require("lib/bookshelf_shelf_looks").sizes(tab.id), self:_poseKey(fp))
 end
 
 -- _curatedSetSize(fp, pct) -> true when the book's Size changed (and was
@@ -738,16 +732,9 @@ function BookshelfWidget:_curatedSetSize(fp, pct)
     if not tonumber(pct) then return false end
     pct = require("lib/bookshelf_book_size").snap(pct)
     if pct == self:_curatedSize(fp) then return false end
-    local key = self:_poseKey(fp)
-    local changed = false
-    withMods(self, function(_mods, t)
-        local sizes = type(t.spine_sizes) == "table" and t.spine_sizes or {}
-        sizes[key] = (pct ~= 100) and pct or nil
-        t.spine_sizes = next(sizes) and sizes or nil
-        changed = true
-        return true
-    end, true)
-    return changed
+    -- One row in the facts database: the settings file is not written.
+    require("lib/bookshelf_shelf_looks").setSize(self:_poseShelf().id, self:_poseKey(fp), pct)
+    return true
 end
 
 -- _curatedPoseItems() -> Arrange's three ways to stand a book, as a
@@ -1433,8 +1420,6 @@ function BookshelfWidget:_curatedMoveMenu(book)
         title = titleText,
         page = page,
         on_close = function()
-            -- Size steps were kept in memory: written once, now.
-            pcall(function() TabModel().flush() end)
             -- The book put down; handed to the piece's menu, the books stay
             -- upright under it.
             local down = bw._tap_selected_fp == fp

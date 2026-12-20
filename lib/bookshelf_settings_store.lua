@@ -176,7 +176,10 @@ end
 -- Where each key lives depends on its name alone, so it is worked out once
 -- per key: every read asks (some 1,200-1,500 a page turn on the rig with a
 -- PW5's settings), and the name test made a new string each time.
-local SUB_STORES = { pos = pos, od = od, mm = mm, hc = hc, opds = opds }
+-- The keys holding one value per book: rows in the facts database
+-- (lib/bookshelf_book_kv), when it opens; else this file, as before.
+local function kv() return require("lib/bookshelf_book_kv") end
+local SUB_STORES = { pos = pos, od = od, mm = mm, hc = hc, opds = opds, kv = kv }
 local _route = {}       -- key -> a SUB_STORES name, or false (the main file)
 local function subStoreFor(key)
     if type(key) ~= "string" then return nil end
@@ -187,6 +190,7 @@ local function subStoreFor(key)
         elseif key:sub(1, 12) == "micromodule_" then r = "mm"
         elseif key == "hardcover_links" then r = "hc"
         elseif key == "opds_cache" then r = "opds"
+        elseif kv().KEYS[key] and kv().available() then r = "kv"
         else r = false end
         _route[key] = r
     end
@@ -252,22 +256,33 @@ end
 -- the keys removed. A crash in between leaves the value in BOTH files (the main
 -- deletes are in-memory until its flush), so the next run simply re-migrates --
 -- never a loss.
-local RELOCATED_FLAG = "aux_data_relocated_v3"
+local RELOCATED_FLAG = "aux_data_relocated_v4"
 -- Keys lib/bookshelf_module_cache took over (disposable: a refit, a recount),
 -- left behind in this file by the versions before it. Dropped by the pass.
 local LEFT_BEHIND = { "module_fit_memo", "shelf_size_tally", "reading_goal_last" }
 local function _relocateAux(s)
-    if s:readSetting(RELOCATED_FLAG) then return end
+    -- After the pass, only the per-book keys are looked for: written here
+    -- in a session whose database would not open, they are taken over (into
+    -- what the database holds, this file's entries winning) once it does.
+    local done = s:readSetting(RELOCATED_FLAG)
     local data = s.data or {}
     local moved = {}  -- sub-store -> count, for logging
     local keys = {}
     for k in pairs(data) do
-        if subStoreFor(k) then keys[#keys + 1] = k end
+        if (not done or kv().KEYS[k]) and subStoreFor(k) then keys[#keys + 1] = k end
     end
+    if done and #keys == 0 then return end
+    local kept = {}  -- keys whose new home refused them: left here
     for _i, k in ipairs(keys) do
         local sub = subStoreFor(k)
-        sub.saveDeferred(k, data[k])
-        moved[sub] = (moved[sub] or 0) + 1
+        local v = data[k]
+        if sub == kv() and type(v) == "table" then
+            local into = sub.read(k) or {}
+            for fp, x in pairs(v) do into[fp] = x end
+            v = into
+        end
+        if sub.saveDeferred(k, v) == false then kept[k] = true
+        else moved[sub] = (moved[sub] or 0) + 1 end
     end
     -- Flush every touched sub-store FIRST (durable), then drop the keys from the
     -- main file and flush it.
@@ -275,9 +290,12 @@ local function _relocateAux(s)
         sub.flush()
         logger.dbg(string.format("[bookshelf] relocated %d key(s) to %s", n, sub.path()))
     end
-    for _i, k in ipairs(keys) do s:delSetting(k) end
+    for _i, k in ipairs(keys) do
+        if not kept[k] then s:delSetting(k) end
+    end
     for _i, k in ipairs(LEFT_BEHIND) do s:delSetting(k) end
     s:delSetting("aux_data_relocated_v2")
+    s:delSetting("aux_data_relocated_v3")
     s:saveSetting(RELOCATED_FLAG, true)
     s:flush()
 end

@@ -1698,7 +1698,7 @@ function SpineShelf.liesFlat(face_spec, src)
         and type(face_spec.flat) == "table" and face_spec.flat[SpineShelf.poseKey(src)] == true
 end
 
--- poseKey(src) -> what a book's hand-set look (tab.spine_poses) is kept under:
+-- poseKey(src) -> what a book's hand-set look (lib/bookshelf_shelf_looks) is kept under:
 -- the key its source gives it when its path changes under it (pose_key: a
 -- MangaDex chapter's mangadex:// path stays its key once it is a file on the
 -- device), else its path.

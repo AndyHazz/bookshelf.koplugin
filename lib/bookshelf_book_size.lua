@@ -1,7 +1,7 @@
 -- lib/bookshelf_book_size.lua
 -- A book's Size, from Arrange: a percentage of the size its shelf gives it,
--- kept per shelf as tab.spine_sizes = { [pose key] = pct } (the key a hand-
--- set look uses: SpineShelf.poseKey). From MIN to MAX in steps of STEP; 100
+-- kept per shelf as { [pose key] = pct } in the facts database
+-- (lib/bookshelf_shelf_looks; the key a hand-set look uses: SpineShelf.poseKey). From MIN to MAX in steps of STEP; 100
 -- is stored as nothing. The planner scales the book's height and thickness
 -- by it, held to the row (SpineShelf.plan); it wins over Book sizes. On its
 -- own so Arrange can read it without the spine planner.

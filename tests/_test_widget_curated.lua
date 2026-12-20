@@ -80,6 +80,11 @@ package.loaded["lib/bookshelf_tab_model"] = {
     generation = function() return saves end,
     isCardOnly = function() return false end,
 }
+-- Arrange's looks and Sizes (lib/bookshelf_shelf_looks), kept on the test's
+-- shelf records so the checks below can read them there.
+local looks = dofile("tests/_fake_shelf_looks.lua")(function(id)
+    for _i, x in ipairs(tabs or {}) do if x.id == id then return x end end
+end)
 local filter_on = false
 package.loaded["lib/bookshelf_filter"] = { isActive = function() return filter_on end }
 -- The real module (it is plain list work): the swaps run through it.
@@ -427,13 +432,15 @@ t.test("All books: every book faces out until it is turned; turning it is saved"
     local self = shelf()
     tabs[2].spine_face_out = "all"
     eq(self:_curatedFacesOut("B"), true)
+    local w0 = looks.writes
     eq(self:_curatedSetFaceOut("B", false), true)
-    eq(saves, 1)
+    eq(saves, 0, "a row, not the settings file")
+    eq(looks.writes - w0, 1)
     eq(self:_curatedFacesOut("B"), false)
     eq(self:_curatedFacesOut("A"), true)
     eq(tabs[2].spine_poses.B, "spine")
     eq(self:_curatedSetFaceOut("B", false), false, "already spine out")
-    eq(saves, 1, "nothing changed, nothing saved")
+    eq(looks.writes - w0, 1, "nothing changed, nothing written")
     eq(self:_curatedSetFaceOut("B", true), true)
     eq(self:_curatedFacesOut("B"), true)
     eq(tabs[2].spine_poses, nil, "back to what the shelf says: no exception kept")
@@ -2438,16 +2445,18 @@ t.test("Size: stepped, held to 70..130, saved on the shelf, 100 stored as nothin
     eq(self:_curatedSetSize("A", "x"), false)
 end)
 
--- A run of taps on the stepper writes the settings file once, not once a
--- tap (Store.save rewrites the whole file: a tenth of a second on a Kindle).
-t.test("Size: a run of steps is kept in memory, not written each tap", function()
+-- A tap on the stepper writes one row (lib/bookshelf_shelf_looks), never the
+-- settings file (Store.save rewrites the whole file: seconds on a Kindle
+-- once thousands of books are arranged).
+t.test("Size: a step writes a row, not the settings file", function()
     local self = shelf({ chip = "home" })
-    local s0 = saves
+    local s0, w0 = saves, looks.writes
     deferred = 0
     eq(self:_curatedSetSize("A", 90), true)
     eq(self:_curatedSetSize("A", 85), true)
-    eq(saves, s0, "no full write per tap")
-    eq(deferred, 2)
+    eq(saves, s0, "no settings write per tap")
+    eq(deferred, 0, "nor a deferred one")
+    eq(looks.writes - w0, 2)
     eq(tabs[1].spine_sizes.A, 85, "the shelf sees it at once")
 end)
 
@@ -2482,9 +2491,6 @@ t.test("Arrange: a Size stepper, its buttons a step either way", function()
     eq(tabs[1].spine_sizes, nil, "a tap on the value does not put it back to 100%")
     eq(stepper().value, "100%")
     assert(m.d.refreshed > before, "the menu was not refreshed after the reset")
-    flushed = 0
-    m.close()
-    eq(flushed, 1, "the steps are written as Arrange closes")
 end)
 
 t.done()

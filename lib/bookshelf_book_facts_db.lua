@@ -60,7 +60,24 @@ CREATE TABLE IF NOT EXISTS finished_books (
     fp          TEXT,
     finished_on TEXT
 );
+CREATE TABLE IF NOT EXISTS book_kv (
+    kind TEXT NOT NULL,
+    fp   TEXT NOT NULL,
+    v    TEXT NOT NULL,
+    PRIMARY KEY (kind, fp)
+);
+CREATE TABLE IF NOT EXISTS shelf_looks (
+    chip TEXT NOT NULL,
+    key  TEXT NOT NULL,
+    pose TEXT,
+    size INTEGER,
+    PRIMARY KEY (chip, key)
+);
 ]]
+-- book_kv: the settings keys holding one value per book (opds_downloads,
+-- cover_choices and the rest), read and written by lib/bookshelf_book_kv.
+-- shelf_looks: what Arrange sets book by book on a shelf (how it stands, its
+-- Size), read and written by lib/bookshelf_shelf_looks.
 -- Columns added after the first release of the table, for a database made
 -- before them: ALTER TABLE fails harmlessly where a column is there already.
 local ADDED_COLUMNS = {

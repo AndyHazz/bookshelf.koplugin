@@ -8955,9 +8955,8 @@ end
 -- _spineBookSizes() -> { [poseKey] = pct } or nil: the shelf's books sized
 -- by hand from Arrange (SpineShelf.bookScale).
 function BookshelfWidget:_spineBookSizes()
-    local tab = require("lib/bookshelf_tab_model").getById(self.chip)
-    local v = tab and tab.spine_sizes
-    return (type(v) == "table" and next(v)) and v or nil
+    if self.chip == nil then return nil end
+    return require("lib/bookshelf_shelf_looks").sizes(self.chip)
 end
 
 function BookshelfWidget:_spineSameSize()

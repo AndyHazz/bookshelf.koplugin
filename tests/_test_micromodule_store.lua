@@ -77,7 +77,7 @@ t.test("first access relocates routed keys to their own files", function()
     for _i, k in ipairs({ "module_fit_memo", "shelf_size_tally", "reading_goal_last" }) do
         assert(fileData(MAIN)[k] == nil, k .. " (module_cache's now) left in the main file")
     end
-    assert(fileData(MAIN).aux_data_relocated_v3 == true,
+    assert(fileData(MAIN).aux_data_relocated_v4 == true,
         "relocation must set its one-shot flag")
     assert(fileData(MAIN).chip_font_scale == 110,
         "ordinary keys must be untouched by relocation")

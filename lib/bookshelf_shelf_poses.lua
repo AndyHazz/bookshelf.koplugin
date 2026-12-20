@@ -1,14 +1,14 @@
 -- lib/bookshelf_shelf_poses.lua
 --
--- A hand-ordered shelf's hand-set looks: books the reader faced out, turned
--- spine out or laid flat from Arrange, kept on the shelf as
--- tab.spine_poses = { [filepath] = "out" | "spine" | "flat" }. On its own so
--- the Arrange code can read it without the spine planner.
+-- A shelf's hand-set looks: books the reader faced out, turned spine out or
+-- laid flat from Arrange, { [pose key] = "out" | "spine" | "flat" }, kept in
+-- the facts database (lib/bookshelf_shelf_looks). On its own so the Arrange
+-- code can read it without the spine planner.
 
 local M = {}
 
 -- posesOf(tab) -> { [filepath] = "out" | "spine" | "flat" } or nil: the books
--- on this shelf the reader set by hand from Arrange (tab.spine_poses), over
+-- on this shelf the reader set by hand from Arrange (shelf_looks), over
 -- whatever the shelf's Face out reasons say. Lay flat and Face out are on
 -- offer on every hand-ordered Spines shelf. Before, they were a "Choose for
 -- each book" shelf's alone and kept inside that choice (spine_face_out.spine
@@ -27,10 +27,9 @@ function M.posesOf(tab)
             end
         end
     end
-    if type(tab.spine_poses) == "table" then
-        for fp, p in pairs(tab.spine_poses) do
-            if p == "out" or p == "spine" or p == "flat" then out[fp] = p; any = true end
-        end
+    local hand = tab.id ~= nil and require("lib/bookshelf_shelf_looks").poses(tab.id) or nil
+    for fp, p in pairs(hand or {}) do
+        out[fp] = p; any = true
     end
     return any and out or nil
 end

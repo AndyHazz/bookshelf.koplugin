@@ -54,6 +54,9 @@ package.loaded["lib/bookshelf_opds_source"] = {
 }
 
 local Editor = dofile("lib/bookshelf_chip_editor.lua")
+-- Arrange's hand-set looks, by shelf id (lib/bookshelf_shelf_looks).
+local looks = {}
+dofile("tests/_fake_shelf_looks.lua")(function(id) return looks[id] end)
 local D = assert(Editor._test, "chip_editor did not expose _test internals")
 
 local helpers = dofile("tests/_helpers.lua")
@@ -684,7 +687,8 @@ t.test("arrange card: names what it does, then how many books are set by hand", 
     eq(card.icon, "\u{E740}", "not Arrange's own arrow, as on the Sort card")
     ctl.moves = function() return true end
     eq(Editor._arrangeCard({}, ctl).value, "Move, face out or lay flat", "a collection's shelf moves its books too")
-    card = Editor._arrangeCard({ spine_poses = { ["/a"] = "out", ["/b"] = "flat", ["/c"] = "bogus" } }, ctl)
+    looks.p1 = { spine_poses = { ["/a"] = "out", ["/b"] = "flat", ["/c"] = "bogus" } }
+    card = Editor._arrangeCard({ id = "p1" }, ctl)
     eq(card.value, "2 set by hand"); eq(card.on, true)
 end)
 
@@ -707,21 +711,23 @@ end)
 
 t.test("arrange card: the cross resets the books set by hand, after asking", function()
     local changed = 0
-    local draft = { spine_poses = { ["/a"] = "spine" } }
+    looks.p2 = { spine_poses = { ["/a"] = "spine" } }
+    local draft = { id = "p2" }
     withUI(function(shown)
         Editor._arrangeCard(draft, nil, function() changed = changed + 1 end).on_clear()
         assert(shown[1] and shown[1].ok_callback, "reset without asking")
         eq(shown[1].text, "Reset every book set by hand to this shelf's Face out?")
         eq(shown[1].ok_text, "Reset")
-        eq(draft.spine_poses["/a"], "spine", "reset before the answer")
+        eq(looks.p2.spine_poses["/a"], "spine", "reset before the answer")
         shown[1].ok_callback()
     end)
-    eq(draft.spine_poses, nil)
+    eq(looks.p2.spine_poses, nil)
     eq(changed, 1, "the reset was not saved")
 end)
 
 t.test("arrange card: away from the shelf on screen, only its count and cross, or none at all", function()
-    local card = Editor._arrangeCard({ spine_poses = { ["/a"] = "out" } }, nil)
+    looks.p3 = { spine_poses = { ["/a"] = "out" } }
+    local card = Editor._arrangeCard({ id = "p3" }, nil)
     eq(card.value, "1 set by hand"); eq(card.callback, nil, "a tap that opens nothing")
     assert(card.on_clear, "old looks can't be cleared")
     eq(Editor._arrangeCard({}, nil), nil, "a card that does nothing")
@@ -888,7 +894,8 @@ end)
 
 t.test("View mode: Face out leaves the books set by hand to the card beside it", function()
     local ctl = { open = function() return true end, moves = function() return false end }
-    local draft = { view_mode = "spines", spine_face_out = "favorites", spine_poses = { ["/a"] = "out" } }
+    looks.p4 = { spine_poses = { ["/a"] = "out" } }
+    local draft = { id = "p4", view_mode = "spines", spine_face_out = "favorites" }
     local p = openStyle(draft, { arrange = ctl }, "Spines")
     eq(select(2, indexOf(p.blocks(), "Face out")).value, "Favorites", "By hand said twice")
     eq(select(2, indexOf(p.blocks(), "Arrange books")).value, "1 set by hand")
@@ -898,7 +905,8 @@ end)
 
 t.test("View mode: a 6.7.0 Choose for each book shelf's turned books are counted and reset there", function()
     local ctl = { open = function() return true end, moves = function() return false end }
-    local draft = { view_mode = "spines", spine_face_out = { chosen = true,
+    looks.p5 = {}
+    local draft = { id = "p5", view_mode = "spines", spine_face_out = { chosen = true,
         spine = { ["/a"] = true, ["/b"] = true }, flat = { ["/c"] = true } } }
     local p = openStyle(draft, { arrange = ctl }, "Spines")
     local _j, ar = indexOf(p.blocks(), "Arrange books")
@@ -907,7 +915,7 @@ t.test("View mode: a 6.7.0 Choose for each book shelf's turned books are counted
     withUI(function(shown)
         ar.on_clear(); shown[1].ok_callback()
     end)
-    eq(draft.spine_poses, nil)
+    eq(looks.p5.spine_poses, nil)
     local ShelfPoses = dofile("lib/bookshelf_shelf_poses.lua")
     eq(ShelfPoses.posesOf(draft), nil, "the old sets survived the reset")
 end)

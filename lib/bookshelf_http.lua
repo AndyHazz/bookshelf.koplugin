@@ -196,4 +196,56 @@ function M.getJSON(url, opts)
     return nil
 end
 
+-- downloadFile(url, path, opts) -> true | false, reason
+-- A file fetched to `path`: written to path .. ".part" and renamed at the end,
+-- so a broken transfer never leaves a partial file where a reader of `path`
+-- would find it. LuaSocket first, then curl. opts.total_timeout (seconds,
+-- default 300) is a ceiling on the whole transfer; the idle timeout still
+-- fails a stalled one within seconds. Blocks: callers show a message first.
+function M.downloadFile(url, path, opts)
+    opts = opts or {}
+    local user_agent = opts.user_agent or "KOReader-Bookshelf"
+    local tmp = path .. ".part"
+    pcall(os.remove, tmp)
+    local reason
+    local ok_require, http, socket, socketutil, ltn12 = pcall(function()
+        return require("socket.http"), require("socket"), require("socketutil"), require("ltn12")
+    end)
+    if ok_require then
+        local file = io.open(tmp, "wb")
+        if file then
+            local ok_dl, code, headers = pcall(function()
+                socketutil:set_timeout(socketutil.FILE_BLOCK_TIMEOUT, opts.total_timeout or 300)
+                local sink = socketutil.file_sink and socketutil.file_sink(file) or ltn12.sink.file(file)
+                local c, h = socket.skip(1, http.request({
+                    url = url, method = "GET", sink = sink, redirect = true,
+                    headers = { ["User-Agent"] = user_agent },
+                }))
+                socketutil:reset_timeout()
+                return c, h
+            end)
+            pcall(function() file:close() end)
+            pcall(function() socketutil:reset_timeout() end)
+            if ok_dl and tonumber(code) == 200 and headers then
+                pcall(os.remove, path)
+                if os.rename(tmp, path) then return true end
+                reason = "rename"
+            elseif not ok_dl then reason = "connection"
+            elseif code == socketutil.TIMEOUT_CODE or code == socketutil.SINK_TIMEOUT_CODE then reason = "timeout"
+            else reason = "HTTP " .. tostring(code) end
+        else
+            reason = "write"
+        end
+    end
+    pcall(os.remove, tmp)
+    local ret = os.execute(string.format("curl -sfL --connect-timeout 10 --max-time %d -A %s -o %s %s",
+        opts.total_timeout or 300, M.shellQuote(user_agent), M.shellQuote(tmp), M.shellQuote(url)))
+    if (ret == 0 or ret == true) then
+        pcall(os.remove, path)
+        if os.rename(tmp, path) then return true end
+    end
+    pcall(os.remove, tmp)
+    return false, reason or "connection"
+end
+
 return M

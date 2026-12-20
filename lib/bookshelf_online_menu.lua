@@ -1,8 +1,8 @@
 -- lib/bookshelf_online_menu.lua
 -- Bookshelf > Online tools: everything that reaches the internet, in one
 -- place. Each row goes online only when it is chosen (nothing here runs on
--- its own): Hardcover, MangaDex, the theme pack upload page, author photos,
--- and which sources a book's Search online asks.
+-- its own): Hardcover, MangaDex, the guide to read offline, the theme pack
+-- upload page, author photos, and which sources a book's Search online asks.
 
 local UIManager = require("ui/uimanager")
 local _ = require("lib/bookshelf_i18n").gettext
@@ -23,6 +23,11 @@ function M.items(S)
             return require("lib/bookshelf_mangadex_ui").menuItems()
         end,
         separator = true,
+    }
+    items[#items + 1] = {
+        text = _("Bookshelf guide"),
+        help_text = _("Download the user guide from its website and read it on this device, with no connection needed."),
+        sub_item_table_func = function() return require("lib/bookshelf_guide").menuItems() end,
     }
     items[#items + 1] = {
         text = _("Browse and install theme packs\xE2\x80\xA6"),

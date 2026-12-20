@@ -31,11 +31,20 @@ end
 
 t.test("the rows, in order", function()
     local items = M.items(S)
-    local want = { "Hardcover", "MangaDex", "Browse and install theme packs\xE2\x80\xA6",
+    local want = { "Hardcover", "MangaDex", "Bookshelf guide", "Browse and install theme packs\xE2\x80\xA6",
                    "Find author images online\xE2\x80\xA6", "Cover search sources",
                    "Description search sources" }
     eq(#items, #want)
     for i, w in ipairs(want) do eq(items[i].text, w) end
+end)
+
+t.test("the guide's own menu goes nowhere until a row is chosen", function()
+    local got
+    package.loaded["lib/bookshelf_guide"] = { menuItems = function() got = true; return { "guide" } end }
+    local row = byText(M.items(S), "Bookshelf guide")
+    eq(got, nil, "not even loaded by building the menu")
+    eq(row.sub_item_table_func()[1], "guide")
+    package.loaded["lib/bookshelf_guide"] = nil
 end)
 
 t.test("Hardcover and MangaDex open their own menus", function()

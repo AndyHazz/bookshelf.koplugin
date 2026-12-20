@@ -494,5 +494,39 @@ test("facts: a comic's ComicInfo fields survive a flush, \"\" included, and reac
     assert(m["/c/new.cbz"] == "X", "a new read reaches the map")
 end)
 
+-- A read left on its row keeps the connection's read transaction open: no
+-- checkpoint can finish and the -wal grows without end (audit 2026-12-20: 126
+-- MB after a page-count scan of 30,000 books). Every read must let go.
+test("reads let go: a checkpoint can truncate the log after them", function()
+    fresh()
+    for i = 1, 50 do Facts.put("/b/" .. i .. ".epub", { p = i }) end
+    Facts.flush()
+    Facts.close(); Facts.forgetMemo()
+    collectgarbage("stop")   -- no finaliser may tidy up behind the test
+    for i = 1, 50 do assert(Facts.get("/b/" .. i .. ".epub").p == i) end
+    assert(Facts.get("/b/none.epub") == nil)
+    assert(Facts.countRows() == 50)
+    assert(Facts.countPageCounts() == 50)
+    Facts.put("/b/x.epub", { p = 7 }); Facts.flush()
+    local db = Facts.open()
+    local ok, err = pcall(function() db:exec("PRAGMA wal_checkpoint(TRUNCATE);") end)
+    collectgarbage("restart")
+    assert(ok, "a read held the log open: " .. tostring(err))
+    local f = io.open(DBDIR .. "/bookshelf/" .. Facts.DB_NAME .. "-wal", "rb")
+    local size = f and f:seek("end") or 0
+    if f then f:close() end
+    assert(size == 0, "log not truncated: " .. size)
+end)
+
+test("close lets go of its statements and checkpoints", function()
+    fresh()
+    Facts.put("/b/a.epub", { p = 1 }); Facts.flush()
+    assert(Facts.get("/b/a.epub"))
+    Facts.close()
+    local f = io.open(DBDIR .. "/bookshelf/" .. Facts.DB_NAME .. "-wal", "rb")
+    assert(f == nil or f:seek("end") == 0, "close left a log behind")
+    if f then f:close() end
+end)
+
 io.write(string.format("\n%d passed, %d failed\n", pass, fail))
 os.exit(fail == 0 and 0 or 1)

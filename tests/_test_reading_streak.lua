@@ -57,6 +57,19 @@ t.test("a two-year jump is never consecutive", function()
     assert(consec("2026-52", "2028-00") == false)
 end)
 
+t.test("reading days round-trip as runs", function()
+    local D = 86400
+    local list = { 100 * D, 101 * D, 102 * D, 200 * D, 300 * D, 301 * D }
+    local str = spec._encodeDays(list)
+    assert(str == "100:3,200:1,300:2", str)
+    local back = spec._decodeDays(str)
+    assert(#back == #list)
+    for i = 1, #list do assert(back[i] == list[i]) end
+    assert(spec._encodeDays({}) == "")
+    assert(#spec._decodeDays("") == 0, "no days is a valid answer")
+    assert(spec._decodeDays("junk") == nil and spec._decodeDays(nil) == nil)
+end)
+
 t.test("malformed labels fail closed", function()
     assert(consec(nil, "2027-00") == false)
     assert(consec("2026-52", nil) == false)

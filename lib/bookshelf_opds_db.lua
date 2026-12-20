@@ -155,8 +155,51 @@ function M.open()
     return _db
 end
 
+-- Statements prepared once per connection, reset as handed out; one() lets
+-- go after its row. A statement left on a row holds the read transaction, so
+-- no checkpoint finished and the -wal only grew: 400 pages of entries left a
+-- 24.5 MB log beside a database never written to (audit 2026-12-20), which is
+-- the "9MB database carrying a 12MB -wal" seen on a device.
+local _stmts = {}
+local function stmt(db, sql)
+    local st = _stmts[sql]
+    if not st then st = db:prepare(sql); _stmts[sql] = st end
+    return st:reset()
+end
+local function one(db, sql, ...)
+    local st = stmt(db, sql)
+    if select("#", ...) > 0 then st:bind(...) end
+    local ok, row = pcall(st.step, st)
+    local out
+    if ok and row then
+        out = {}
+        for k, v in pairs(row) do out[k] = v end
+    end
+    st:reset()
+    if not ok then error(row, 0) end
+    return out
+end
+local function run(db, sql, ...)
+    local st = stmt(db, sql)
+    if select("#", ...) > 0 then st:bind(...) end
+    local ok, err = pcall(st.step, st)
+    st:reset()
+    if not ok then error(err, 0) end
+end
+M._one = one
+
+-- checkpoint(): the -wal folded in and cut to nothing (suspend, exit).
+function M.checkpoint()
+    if _db then pcall(function() _db:exec("PRAGMA wal_checkpoint(TRUNCATE);") end) end
+end
+
 function M.close()
-    if _db then pcall(function() _db:close() end) end
+    if _db then
+        for _sql, st in pairs(_stmts) do pcall(function() st:close() end) end
+        pcall(function() _db:exec("PRAGMA wal_checkpoint(TRUNCATE);") end)
+        pcall(function() _db:close() end)
+    end
+    _stmts = {}
     _db = nil
 end
 
@@ -183,15 +226,12 @@ local function feedId(db, server_key, feed_url, create)
             or server_key == "" or feed_url == "" then
         return nil
     end
-    local st = db:prepare("SELECT id FROM feeds WHERE server_key=? AND feed_url=?")
-    st:reset():bind(server_key, feed_url)
-    local row = st:step()
+    local SEL = "SELECT id FROM feeds WHERE server_key=? AND feed_url=?"
+    local row = one(db, SEL, server_key, feed_url)
     if row then return tonumber(row[1]) end
     if not create then return nil end
-    local ins = db:prepare("INSERT INTO feeds (server_key, feed_url) VALUES (?,?)")
-    ins:reset():bind(server_key, feed_url):step()
-    st:reset():bind(server_key, feed_url)
-    row = st:step()
+    run(db, "INSERT INTO feeds (server_key, feed_url) VALUES (?,?)", server_key, feed_url)
+    row = one(db, SEL, server_key, feed_url)
     return row and tonumber(row[1]) or nil
 end
 
@@ -202,13 +242,11 @@ function M.meta(server_key, feed_url)
                     complete = false, trimmed = false, search = nil, count = 0,
                     items_per_page = nil }
     return with(function(db)
-        local st = db:prepare([[
+        local r = one(db, [[
             SELECT f.fetched_at, f.next_url, f.total, f.complete, f.trimmed,
                    f.search, (SELECT COUNT(*) FROM entries e WHERE e.feed_id = f.id),
                    f.items_per_page
-            FROM feeds f WHERE f.server_key=? AND f.feed_url=?]])
-        st:reset():bind(server_key, feed_url)
-        local r = st:step()
+            FROM feeds f WHERE f.server_key=? AND f.feed_url=?]], server_key, feed_url)
         if not r then return blank end
         return {
             fetched_at = tonumber(r[1]) or 0,
@@ -322,9 +360,7 @@ function M.append(server_key, feed_url, records)
     return with(function(db)
         local id = feedId(db, server_key, feed_url, true)
         if not id then return 0 end
-        local seq_st = db:prepare("SELECT COALESCE(MAX(seq), 0) FROM entries WHERE feed_id=?")
-        seq_st:reset():bind(id)
-        local row = seq_st:step()
+        local row = one(db, "SELECT COALESCE(MAX(seq), 0) FROM entries WHERE feed_id=?", id)
         local seq = row and tonumber(row[1]) or 0
         local before = M.rawCount(db, id)
         db:exec("BEGIN;")
@@ -361,9 +397,7 @@ end
 
 -- rawCount(db, feed_id) - internal, assumes an open db and a known id.
 function M.rawCount(db, feed_id)
-    local st = db:prepare("SELECT COUNT(*) FROM entries WHERE feed_id=?")
-    st:reset():bind(feed_id)
-    local r = st:step()
+    local r = one(db, "SELECT COUNT(*) FROM entries WHERE feed_id=?", feed_id)
     return r and tonumber(r[1]) or 0
 end
 
@@ -429,8 +463,7 @@ end
 function M.evict(max_feeds, max_entries)
     with(function(db)
         local function scalar(sql)
-            local st = db:prepare(sql); st:reset()
-            local r = st:step()
+            local r = one(db, sql)
             return r and tonumber(r[1]) or 0
         end
         local feeds   = scalar("SELECT COUNT(*) FROM feeds")
@@ -462,8 +495,7 @@ end
 function M.stats()
     return with(function(db)
         local function scalar(sql)
-            local st = db:prepare(sql); st:reset()
-            local r = st:step()
+            local r = one(db, sql)
             return r and tonumber(r[1]) or 0
         end
         return { feeds = scalar("SELECT COUNT(*) FROM feeds"),

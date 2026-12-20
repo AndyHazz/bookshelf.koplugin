@@ -142,6 +142,7 @@ function Group.countText(item, selection)
     -- Finished is an OUT-of-selection format on the badge too: while a
     -- selection is live the user is being told about the selection instead.
     if format == "finished_total" and not sel_active then
+        if Repo.prefetchProgress then Repo.prefetchProgress(paths) end
         local f = countIn(paths, function(fp)
             local _pct, status = Repo.readProgress(fp)
             return status == "finished"

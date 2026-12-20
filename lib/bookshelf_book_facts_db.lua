@@ -160,8 +160,66 @@ function M.open()
     return _db
 end
 
+-- Statements prepared once per connection (sql -> statement), reset as
+-- they are handed out. A statement left on a row holds the connection's read
+-- transaction: no checkpoint can finish while it lives and the -wal grows
+-- without end (a page-count scan of 30,000 books left 126 MB and took 22 s
+-- against 1 s; audit 2026-12-20). So one() resets after its row, and run()
+-- steps a write to its end.
+local _stmts = {}
+
+-- stmt(db, sql) -> the cached statement, reset.
+function M.stmt(db, sql)
+    local st = _stmts[sql]
+    if not st then
+        st = db:prepare(sql)
+        _stmts[sql] = st
+    end
+    return st:reset()
+end
+
+-- one(db, sql, ...) -> the first row (a plain table) or nil; the statement
+-- is reset after it, so nothing stays open.
+function M.one(db, sql, ...)
+    local st = M.stmt(db, sql)
+    if select("#", ...) > 0 then st:bind(...) end
+    local ok, row = pcall(st.step, st)
+    local out
+    if ok and row then
+        out = {}
+        for k, v in pairs(row) do out[k] = v end
+    end
+    st:reset()
+    if not ok then error(row, 0) end
+    return out
+end
+
+-- run(db, sql, ...): a write, stepped to its end.
+function M.run(db, sql, ...)
+    local st = M.stmt(db, sql)
+    if select("#", ...) > 0 then st:bind(...) end
+    local ok, err = pcall(st.step, st)
+    st:reset()
+    if not ok then error(err, 0) end
+end
+
+-- checkpoint(): the -wal folded back into the file and cut to nothing, so
+-- the next start does not read it all back (on suspend and exit).
+function M.checkpoint()
+    if not _db then return end
+    M.flush()
+    pcall(function() _db:exec("PRAGMA wal_checkpoint(TRUNCATE);") end)
+end
+
 function M.close()
-    if _db then pcall(function() _db:close() end) end
+    if _db then
+        pcall(M.flush)
+        for _sql, st in pairs(_stmts) do pcall(function() st:close() end) end
+        _stmts = {}
+        pcall(function() _db:exec("PRAGMA wal_checkpoint(TRUNCATE);") end)
+        pcall(function() _db:close() end)
+    end
+    _stmts = {}
     _db = nil
     _open_failed = nil
 end
@@ -230,9 +288,7 @@ function M.get(fp)
         return hit
     end
     local e = with(function(db)
-        local st = db:prepare("SELECT " .. SELECT_COLS .. " FROM book_facts WHERE fp=?")
-        st:reset():bind(fp)
-        return _rowToFacts(st:step())
+        return _rowToFacts(M.one(db, "SELECT " .. SELECT_COLS .. " FROM book_facts WHERE fp=?", fp))
     end, nil)
     _memo[fp] = e or false
     return e
@@ -574,9 +630,7 @@ end
 function M.clearPageCounts()
     M.flush()
     local n = with(function(db)
-        local st = db:prepare("SELECT COUNT(*) FROM book_facts WHERE pages IS NOT NULL")
-        st:reset()
-        local row = st:step()
+        local row = M.one(db, "SELECT COUNT(*) FROM book_facts WHERE pages IS NOT NULL")
         local count = row and tonumber(row[1]) or 0
         db:exec("UPDATE book_facts SET pages=NULL, pages_src=NULL WHERE pages IS NOT NULL;")
         return count
@@ -596,9 +650,7 @@ end
 function M.clearLooks()
     M.flush()
     local n = with(function(db)
-        local st = db:prepare("SELECT COUNT(*) FROM book_facts WHERE r IS NOT NULL")
-        st:reset()
-        local row = st:step()
+        local row = M.one(db, "SELECT COUNT(*) FROM book_facts WHERE r IS NOT NULL")
         local count = row and tonumber(row[1]) or 0
         db:exec("UPDATE book_facts SET r=NULL, g=NULL, b=NULL, aspect=NULL WHERE r IS NOT NULL;")
         return count
@@ -611,9 +663,7 @@ end
 
 function M.countRows()
     return with(function(db)
-        local st = db:prepare("SELECT COUNT(*) FROM book_facts")
-        st:reset()
-        local row = st:step()
+        local row = M.one(db, "SELECT COUNT(*) FROM book_facts")
         return row and tonumber(row[1]) or 0
     end, 0)
 end
@@ -623,9 +673,7 @@ end
 function M.countPageCounts()
     M.flush()
     return with(function(db)
-        local st = db:prepare("SELECT COUNT(*) FROM book_facts WHERE pages IS NOT NULL")
-        st:reset()
-        local row = st:step()
+        local row = M.one(db, "SELECT COUNT(*) FROM book_facts WHERE pages IS NOT NULL")
         return row and tonumber(row[1]) or 0
     end, 0)
 end

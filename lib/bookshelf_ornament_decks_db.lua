@@ -80,7 +80,11 @@ local function _moveIn(db)
     local st = db:prepare("SELECT COUNT(*) FROM decks")
     st:reset()
     local row = st:step()
-    if row and tonumber(row[1]) and tonumber(row[1]) > 0 then return end
+    local n = row and tonumber(row[1])
+    -- Let go of the row: a statement left on one holds the read transaction
+    -- and no checkpoint can finish while it lives.
+    st:reset()
+    if n and n > 0 then return end
     local ok_s, Store = pcall(require, "lib/bookshelf_settings_store")
     if not (ok_s and Store) then return end
     local ok_r, old = pcall(Store.read, M.OLD_KEY)

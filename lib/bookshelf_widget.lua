@@ -21660,6 +21660,7 @@ function BookshelfWidget:_resolveStackPaths(group)
         local filter = tab and tab.filter
         if filter and filter.statuses and next(filter.statuses) then
             local Repo_local = Repo  -- alias for the inner readProgress calls
+            if Repo_local.prefetchProgress then Repo_local.prefetchProgress(fpaths) end
             local kept = {}
             for _i, fp in ipairs(fpaths) do
                 local _pct, status = Repo_local.readProgress(fp)

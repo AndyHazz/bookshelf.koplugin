@@ -100,13 +100,13 @@ function M.migrate()
     if not touched then return end
     local ok_w, err = pcall(function()
         d:exec("BEGIN;")
-        local st = d:prepare("INSERT OR IGNORE INTO shelf_looks (chip, key, pose, size) VALUES (?, ?, ?, ?)")
         for _i, m in ipairs(moves) do
             local keys = {}
             for k in pairs(m.poses) do keys[k] = true end
             for k in pairs(m.sizes) do keys[k] = true end
             for k in pairs(keys) do
-                st:reset():bind(m.chip, tostring(k), m.poses[k], m.sizes[k]):step()
+                Facts().run(d, "INSERT OR IGNORE INTO shelf_looks (chip, key, pose, size) VALUES (?, ?, ?, ?)",
+                    m.chip, tostring(k), m.poses[k], m.sizes[k])
             end
         end
         d:exec("COMMIT;")
@@ -165,10 +165,10 @@ local function store(chip, key)
     if d then
         local ok, err = pcall(function()
             if pose == nil and size == nil then
-                d:prepare("DELETE FROM shelf_looks WHERE chip = ? AND key = ?"):reset():bind(chip, key):step()
+                Facts().run(d, "DELETE FROM shelf_looks WHERE chip = ? AND key = ?", chip, key)
             else
-                d:prepare("INSERT OR REPLACE INTO shelf_looks (chip, key, pose, size) VALUES (?, ?, ?, ?)")
-                    :reset():bind(chip, key, pose, size):step()
+                Facts().run(d, "INSERT OR REPLACE INTO shelf_looks (chip, key, pose, size) VALUES (?, ?, ?, ?)",
+                    chip, key, pose, size)
             end
         end)
         if not ok then warn("write", err) end
@@ -245,10 +245,15 @@ function M.clearPoses(chip)
     local e = load(chip)
     local keys = {}
     for k in pairs(e.poses) do keys[#keys + 1] = k end
+    if #keys == 0 then return end
+    -- One transaction: a row each in their own commit was 8x slower.
+    local d = db()
+    if d then pcall(function() d:exec("BEGIN;") end) end
     for _i, k in ipairs(keys) do
         e.poses[k] = nil
         store(chip, k)
     end
+    if d then pcall(function() d:exec("COMMIT;") end) end
 end
 
 -- dropShelf(chip): the shelf is gone; its id may be given to a new one.
@@ -259,7 +264,7 @@ function M.dropShelf(chip)
     local d = db()
     if not d then return end
     local ok, err = pcall(function()
-        d:prepare("DELETE FROM shelf_looks WHERE chip = ?"):reset():bind(chip):step()
+        Facts().run(d, "DELETE FROM shelf_looks WHERE chip = ?", chip)
     end)
     if not ok then warn("drop", err) end
 end

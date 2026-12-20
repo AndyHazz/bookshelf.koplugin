@@ -3212,6 +3212,25 @@ function Repo._keepProgress(Facts, fp, smt, pct, status, rating, page_count, pag
     if Facts.flushSoon then Facts.flushSoon() end
 end
 
+-- prefetchProgress(fps, with_sidecar) - the facts rows behind readProgress
+-- for a whole batch in one query, before a loop asks book by book: a cold
+-- Facts.get a book cost about 4x the batch's share (audit 2026-12-20).
+-- Leaves out books already answered this session and ones not on the device;
+-- with_sidecar, also books with no sidecar, which the loops never read.
+function Repo.prefetchProgress(fps, with_sidecar)
+    if type(fps) ~= "table" or #fps == 0 then return end
+    local want = {}
+    for _i, fp in ipairs(fps) do
+        if type(fp) == "string" and not _progress_cache[fp] and not _isRemotePath(fp)
+                and (not with_sidecar or _hasSidecar(fp)) then
+            want[#want + 1] = fp
+        end
+    end
+    if #want == 0 then return end
+    local okF, Facts = pcall(require, "lib/bookshelf_book_facts_db")
+    if okF and Facts and Facts.prefetch then pcall(Facts.prefetch, want) end
+end
+
 function Repo.readProgress(filepath)
     if not filepath then return nil, nil, nil, nil end
     -- Not a file on the device: no sidecar to open, and no facts row to keep
@@ -5422,6 +5441,11 @@ function Repo.getAll(path, limit, offset, sort_priority, filter, opts)
         -- rating / page_count: set on the record (the comparator reads
         -- a.rating / a.page_count, no underscore) so a sort by either
         -- actually reorders. Only written when that key is in the priority.
+        local batch = {}
+        for _i, e in ipairs(entries) do
+            if e.attr and e.attr.mode == "file" then batch[#batch + 1] = e.fp end
+        end
+        Repo.prefetchProgress(batch)
         for _i, e in ipairs(entries) do
             if e.attr and e.attr.mode == "file" then
                 local pct, status, rating, page_count = Repo.readProgress(e.fp)
@@ -7448,6 +7472,11 @@ local function _prefetchSortProgress(recs, sort_priority, tag)
     if not needs_progress then return end
     local _t0 = _gettime()
     local fast_skipped, full_read = 0, 0
+    local batch = {}
+    for _i, b in ipairs(recs) do
+        if not b._progress_fetched and b.filepath then batch[#batch + 1] = b.filepath end
+    end
+    Repo.prefetchProgress(batch, true)
     for _i, b in ipairs(recs) do
         if not b._progress_fetched and b.filepath then
             local has_sdr = _hasSidecar(b.filepath)
@@ -7864,6 +7893,9 @@ function Repo.filterValueCounts(dim, filter, source)
         local cands = cachedWalk(home, depth)
         local counts = { unrated = 0 }
         for i = 1, 5 do counts[tostring(i)] = 0 end
+        local batch = {}
+        for _i, c in ipairs(cands) do batch[#batch + 1] = c.fp end
+        Repo.prefetchProgress(batch, true)
         for _i, c in ipairs(cands) do
             local rec = _lightMetaForFp(light_cache, c.fp)
             if rec and _recordMatches(rec, compiled) then
@@ -8312,6 +8344,9 @@ local function _buildRatingGroups()
         if t > (read_time[entry.file] or 0) then read_time[entry.file] = t end
     end
     local buckets = { [1]={}, [2]={}, [3]={}, [4]={}, [5]={}, unrated={} }
+    local batch = {}
+    for _i, c in ipairs(cands) do batch[#batch + 1] = c.fp end
+    Repo.prefetchProgress(batch, true)
     for _i, c in ipairs(cands) do
         local book = _lightMetaForFp(light_cache, c.fp)
         if book then
@@ -8705,9 +8740,14 @@ function Repo.enrichStats(book)
     local ok_sq, SQ3         = pcall(require, "lua-ljsqlite3/init")
     if not (ok_ds and DataStorage and ok_sq and SQ3) then return end
     local db_path = DataStorage:getSettingsDir() .. "/statistics.sqlite3"
-
-    local ok_conn, conn = pcall(SQ3.open, db_path)
+    -- Read-only, and only an existing file, like the other statistics
+    -- readers: the default mode makes the file, so a device without the
+    -- statistics plugin's database was left an empty one.
+    local ok_lfs, lfs = pcall(require, "libs/libkoreader-lfs")
+    if not (ok_lfs and lfs and lfs.attributes(db_path, "mode") == "file") then return end
+    local ok_conn, conn = pcall(SQ3.open, db_path, "ro")
     if not ok_conn or not conn then return end
+    pcall(function() conn:exec("PRAGMA busy_timeout=200;") end)
 
     -- Roll-ups from the book table (kept in sync by ReaderStatistics).
     -- KOReader keys a row by title + authors + md5 and starts a NEW row when

@@ -106,20 +106,36 @@ t.test("MangaDex: a job finishing after the delete writes nothing back", functio
     Store._reset()
 end)
 
-t.test("MangaDex: exit, sleep and power off close its databases", function()
+t.test("exit, sleep and power off close every database", function()
     for _i, ev in ipairs({ "onExit", "onSuspend", "onPowerOff", "onReboot", "onRestart" }) do
         assert(main:find("Bookshelf." .. ev .. " =", 1, true) or main:find("function Bookshelf:" .. ev .. "()", 1, true),
             ev .. " is not handled")
     end
-    local body = assert(main:match("function Bookshelf:onSuspend%(%)(.-)\nend\n"))
     local closed = 0
-    package.loaded["lib/bookshelf_mangadex_store"] = { close = function() closed = closed + 1 end }
-    local chunk = assert((loadstring or load)("local Bookshelf = {}\nfunction Bookshelf:onSuspend()" .. body
-        .. "\nend\nreturn Bookshelf"))
-    local ret = chunk():onSuspend()
-    package.loaded["lib/bookshelf_mangadex_store"] = nil
-    eq(closed, 1); eq(ret, nil, "the event was consumed")
-    assert(main:match("function Bookshelf:onExit%(%)(.-)\nend\n"):find("mdx_store.close", 1, true), "exit does not close")
+    local mods = { "lib/bookshelf_mangadex_store", "lib/bookshelf_book_facts_db", "lib/bookshelf_opds_db" }
+    local saved = {}
+    for _i, m in ipairs(mods) do
+        saved[m] = package.loaded[m]
+        package.loaded[m] = { close = function() closed = closed + 1 end }
+    end
+    local stubs = { "lib/bookshelf_reader_park", "lib/bookshelf_render_guard", "lib/bookshelf_start_guard" }
+    for _i, m in ipairs(stubs) do
+        saved[m] = package.loaded[m]
+        package.loaded[m] = { noteExit = function() end, clear = function() end, settle = function() end }
+    end
+    for _i, ev in ipairs({ "onSuspend", "onExit" }) do
+        closed = 0
+        local body = assert(main:match("function Bookshelf:" .. ev .. "%(%)(.-)\nend\n"))
+        local chunk = assert((loadstring or load)("local Bookshelf = {}\nfunction Bookshelf:" .. ev .. "()" .. body
+            .. "\nend\nreturn Bookshelf"))
+        local B = chunk()
+        local ret
+        if ev == "onSuspend" then ret = B:onSuspend() else ret = B:onExit() end
+        eq(closed, 3, ev .. ": MangaDex, book facts and OPDS databases closed")
+        eq(ret, nil, ev .. ": the event was consumed")
+    end
+    for _i, m in ipairs(mods) do package.loaded[m] = saved[m] end
+    for _i, m in ipairs(stubs) do package.loaded[m] = saved[m] end
 end)
 
 sh("rm -rf '" .. TMP .. "'")

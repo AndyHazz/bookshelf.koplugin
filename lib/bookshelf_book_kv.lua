@@ -50,9 +50,9 @@ end
 function M.available()
     if _avail == nil then
         local d = db()
-        _avail = d ~= nil and pcall(function()
-            d:prepare("SELECT COUNT(*) FROM book_kv"):reset():step()
-        end)
+        -- one(): the row read and let go (a statement left on a row holds
+        -- the log open; lib/bookshelf_book_facts_db).
+        _avail = d ~= nil and pcall(function() Facts().one(d, "SELECT COUNT(*) FROM book_kv") end)
     end
     return _avail
 end
@@ -138,12 +138,14 @@ function M.save(key, map)
     local ok, err = pcall(function()
         d:exec("BEGIN;")
         if #puts > 0 then
-            local st = d:prepare("INSERT OR REPLACE INTO book_kv (kind, fp, v) VALUES (?, ?, ?)")
-            for _i, fp in ipairs(puts) do st:reset():bind(key, fp, want[fp]):step() end
+            for _i, fp in ipairs(puts) do
+                Facts().run(d, "INSERT OR REPLACE INTO book_kv (kind, fp, v) VALUES (?, ?, ?)", key, fp, want[fp])
+            end
         end
         if #dels > 0 then
-            local st = d:prepare("DELETE FROM book_kv WHERE kind = ? AND fp = ?")
-            for _i, fp in ipairs(dels) do st:reset():bind(key, fp):step() end
+            for _i, fp in ipairs(dels) do
+                Facts().run(d, "DELETE FROM book_kv WHERE kind = ? AND fp = ?", key, fp)
+            end
         end
         d:exec("COMMIT;")
     end)

@@ -281,6 +281,28 @@ do
     eq(m.total, nil, "and that column alone is dropped")
 end
 
+-- Reads let go of their rows (audit 2026-12-20): with garbage collection
+-- stopped, a TRUNCATE checkpoint still succeeds after a walk of meta / append
+-- / count, and the log is cut to nothing.
+do
+    collectgarbage("stop")
+    for p = 1, 20 do
+        DB.meta("srv", "https://c/walk")
+        DB.append("srv", "https://c/walk", page(p * 25, p * 25 + 24))
+        DB.setMeta("srv", "https://c/walk", { fetched_at = os.time() })
+        DB.count("srv", "https://c/walk")
+    end
+    DB.stats()
+    local db = DB.open()
+    local okc, err = pcall(function() db:exec("PRAGMA wal_checkpoint(TRUNCATE);") end)
+    collectgarbage("restart")
+    ok(okc, "a read held the log open: " .. tostring(err))
+    local f = io.open(DBDIR .. "/cache/bookshelf/opds.sqlite3-wal", "rb")
+    local size = f and f:seek("end") or 0
+    if f then f:close() end
+    eq(size, 0, "log truncated after the walk")
+end
+
 DB.close()
 os.execute("rm -rf '" .. DBDIR .. "'")
 print(string.format("opds db: %d passed, %d failed", pass, fail))

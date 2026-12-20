@@ -2496,15 +2496,27 @@ function Bookshelf:onExit()
     -- And its databases written, checkpointed and closed.
     local mdx_store = package.loaded["lib/bookshelf_mangadex_store"]
     if mdx_store then pcall(mdx_store.close) end
+    -- The book facts and OPDS cache too: close() flushes the facts' pending
+    -- writes (flushSoon waits 3 s, and an exit inside that lost them) and
+    -- cuts each -wal to nothing, so the next start does not read it back.
+    for _i, m in ipairs({ "lib/bookshelf_book_facts_db", "lib/bookshelf_opds_db" }) do
+        local db = package.loaded[m]
+        if db then pcall(db.close) end
+    end
 end
 Bookshelf.onRestart = Bookshelf.onExit
 
--- Going to sleep, or powering off: the MangaDex databases are checkpointed
--- and closed, as on exit (a battery that dies asleep loses nothing committed).
--- Must NOT return true: other handlers still have to see the event.
+-- Going to sleep, or powering off: every database is checkpointed and
+-- closed, as on exit (a battery that dies asleep loses nothing committed).
+-- Each opens again on its next use. Must NOT return true: other handlers
+-- still have to see the event.
 function Bookshelf:onSuspend()
     local mdx_store = package.loaded["lib/bookshelf_mangadex_store"]
     if mdx_store then pcall(mdx_store.close) end
+    for _i, m in ipairs({ "lib/bookshelf_book_facts_db", "lib/bookshelf_opds_db" }) do
+        local db = package.loaded[m]
+        if db then pcall(db.close) end
+    end
 end
 Bookshelf.onPowerOff = Bookshelf.onSuspend
 Bookshelf.onReboot = Bookshelf.onSuspend
@@ -2907,7 +2919,17 @@ function Bookshelf:scanPageCounts(opts)
     -- Before it, a book whose pages turn (Progress.BOOK_ICONS).
 
     local function classify()
-        for _i, fp in ipairs(fps) do
+        -- Each book's facts read in blocks rather than one cold lookup a book
+        -- (a quarter of the database time; audit 2026-12-20), a block at a
+        -- time so a slice between breaths stays short on a large library.
+        local okF, Facts = pcall(require, "lib/bookshelf_book_facts_db")
+        local BLOCK = 500
+        for i, fp in ipairs(fps) do
+            if okF and Facts.prefetch and i % BLOCK == 1 then
+                local block = {}
+                for k = i, math.min(i + BLOCK - 1, #fps) do block[#block + 1] = fps[k] end
+                pcall(Facts.prefetch, block)
+            end
             maybeBreathe()
             local fn = Repo.pageCountFromFilename
                        and Repo.pageCountFromFilename(fp)

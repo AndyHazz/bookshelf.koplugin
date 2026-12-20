@@ -89,6 +89,82 @@ local function showSettings(ctx)
     UIManager:show(dialog)
 end
 
+-- The reading days are kept between queries, so a query dates only the page
+-- rows added since the last one. Dating every row (strftime 'localtime') was
+-- the whole cost: about 100 ms on a laptop per 100,000 rows, so 1-3 s of
+-- frozen screen on an e-reader each time the start menu opened more than
+-- STREAK_TTL_S after the last (audit 2026-12-20). New rows are found by
+-- rowid, not start_time: a statistics sync inserts rows from the past. Rows
+-- can be deleted too (a book's statistics reset), which an increment cannot
+-- see, so the whole table is dated again when the newest rowid goes down or
+-- its row has changed (SQLite gives a deleted top rowid to the next insert),
+-- and at least every FULL_RECOUNT_S for a deletion further down.
+local FULL_RECOUNT_S = 7 * 86400
+local DAYS_SQL = [[
+    SELECT DISTINCT CAST(strftime('%s',
+           date(start_time, 'unixepoch', 'localtime')) AS INTEGER)
+    FROM page_stat_data]]
+local _days   -- { list = sorted day epochs, max = rowid, top = that row's start_time, full_at }
+
+-- Days as runs of consecutive days, "first:length,..." in day numbers: a
+-- string, so the persisted cache stays one short value whatever the history.
+local function encodeDays(list)
+    local out, i = {}, 1
+    while i <= #list do
+        local first = math.floor(list[i] / 86400)
+        local len = 1
+        while list[i + len] and math.floor(list[i + len] / 86400) == first + len do len = len + 1 end
+        out[#out + 1] = first .. ":" .. len
+        i = i + len
+    end
+    return table.concat(out, ",")
+end
+local function decodeDays(str)
+    if type(str) ~= "string" then return nil end
+    local list = {}
+    for a, b in str:gmatch("(%d+):(%d+)") do
+        local first, len = tonumber(a), tonumber(b)
+        for k = 0, len - 1 do list[#list + 1] = (first + k) * 86400 end
+    end
+    if #list == 0 and str ~= "" then return nil end
+    return list
+end
+
+local function collectDays(conn, prev, now)
+    local function rows(sql, bind, fn)
+        local st = conn:prepare(sql)
+        if bind then st:bind(bind) end
+        local row = st:step()
+        while row do fn(row); row = st:step() end
+        st:close()
+    end
+    local max, top = 0, nil
+    rows("SELECT rowid, start_time FROM page_stat_data ORDER BY rowid DESC LIMIT 1", nil,
+        function(r) max, top = tonumber(r[1]) or 0, tonumber(r[2]) end)
+    -- The row the last count ended on, as it is now: gone or changed means
+    -- rows were deleted and its rowid handed out again.
+    local was_top
+    if prev and tonumber(prev.max) then
+        rows("SELECT start_time FROM page_stat_data WHERE rowid = ?", prev.max,
+            function(r) was_top = tonumber(r[1]) end)
+    end
+    local set, full_at = {}, now
+    local add = function(r) set[tonumber(r[1]) or 0] = true end
+    if prev and type(prev.list) == "table" and tonumber(prev.max) and max >= prev.max
+            and (prev.max == 0 or (was_top ~= nil and was_top == tonumber(prev.top)))
+            and now - (tonumber(prev.full_at) or 0) < FULL_RECOUNT_S then
+        for _i, d in ipairs(prev.list) do set[d] = true end
+        if max > prev.max then rows(DAYS_SQL .. " WHERE rowid > ?", prev.max, add) end
+        full_at = prev.full_at
+    else
+        rows(DAYS_SQL, nil, add)
+    end
+    local list = {}
+    for d in pairs(set) do list[#list + 1] = d end
+    table.sort(list)
+    return { list = list, max = max, top = top, full_at = full_at }
+end
+
 -- Returns { current, current_weeks, best, best_weeks } or nil
 local function queryStreak()
     local DataStorage = require("datastorage")
@@ -103,23 +179,8 @@ local function queryStreak()
         local ok_q, err = pcall(function()
             conn:exec("PRAGMA busy_timeout=200;")
 
-            -- Napi széria
-            local stmt = conn:prepare([[
-                SELECT CAST(strftime('%s',
-                       date(start_time, 'unixepoch', 'localtime'))
-                    AS INTEGER) AS day_epoch
-                FROM page_stat_data
-                GROUP BY day_epoch
-                ORDER BY day_epoch ASC
-            ]])
-
-            local days = {}
-            local row = stmt:step()
-            while row do
-                days[#days + 1] = tonumber(row[1]) or 0
-                row = stmt:step()
-            end
-            stmt:close()
+            _days = collectDays(conn, _days, os.time())
+            local days = _days.list
 
             local ONE_DAY = 86400
 
@@ -237,7 +298,18 @@ local function persistStore()
 end
 local function loadPersisted()
     local ok, c = pcall(function() return persistStore():get("cache") end)
-    if ok and type(c) == "table" and type(c.data) == "table" then return c end
+    if ok and type(c) == "table" and type(c.data) == "table" then
+        -- The reading days come back too, so even a session's first query
+        -- only dates what was read since.
+        if not _days and tonumber(c.max) then
+            local list = decodeDays(c.days)
+            if list then
+                _days = { list = list, max = tonumber(c.max), top = tonumber(c.top),
+                          full_at = tonumber(c.full_at) or 0 }
+            end
+        end
+        return c
+    end
     return nil
 end
 
@@ -255,7 +327,14 @@ local function refreshInBackground(refresh)
         local result = queryStreak()
         _streak_cache = { at = os.time(), data = result or false }
         if type(result) == "table" then
-            pcall(function() persistStore():set("cache", { at = os.time(), data = result }) end)
+            pcall(function()
+                local c = { at = os.time(), data = result }
+                if _days then
+                    c.days, c.max, c.top, c.full_at =
+                        encodeDays(_days.list), _days.max, _days.top, _days.full_at
+                end
+                persistStore():set("cache", c)
+            end)
         end
         _querying = false
         if refresh then pcall(refresh) end
@@ -345,6 +424,9 @@ return {
     -- Test hook: the week-consecutiveness rule (incl. the Monday-1-Jan year
     -- rollover) is pure; the registry ignores underscore keys.
     _isConsecutiveWeek = isConsecutiveWeek,
+    _encodeDays = encodeDays,
+    _decodeDays = decodeDays,
+    _collectDays = collectDays,
     render = function(ctx)
         local width, scale_pct, preview, avail_h, shape =
             ctx.width, ctx.scale, ctx.preview, ctx.height, ctx.shape

@@ -511,6 +511,11 @@ function ShelfRow.new(opts)
     local function finished_count(list, is_paths)
         if not show_finished or not list then return nil end
         local f = 0
+        if Repo.prefetchProgress then
+            local fps = {}
+            for _i = 1, #list do fps[#fps + 1] = is_paths and list[_i] or list[_i].filepath end
+            Repo.prefetchProgress(fps)
+        end
         for _i = 1, #list do
             local fp = is_paths and list[_i] or list[_i].filepath
             if fp then

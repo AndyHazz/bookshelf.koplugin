@@ -280,6 +280,41 @@ test("corners: what is put back can come from another buffer (the page wipe)", f
     assert(wipe:getPixel(0, H - 1) == "panel", "corner put back from: " .. tostring(wipe:getPixel(0, H - 1)))
 end)
 
+test("corners: Android night mode inks the arc once, not twice", function()
+    -- setPixel applies the buffer's invert flag itself, and Android inverts
+    -- the whole frame again at the blit: the arc came out the opposite of
+    -- the strip's outline (black arcs on a white-edged dark strip). The flag
+    -- is off while the corners are read and written, as Color.rawInvertBegin
+    -- does for KOReader's rounded RGB32 paints.
+    local dev = package.loaded["device"]
+    local was = dev.isAndroid
+    dev.isAndroid = function() return true end
+    local ok, err = pcall(function()
+        local bb = fakeBB()
+        local inv = 1
+        function bb:getInverse() return inv end
+        function bb:setInverse(v) inv = v end
+        local get, set = bb.getPixel, bb.setPixel
+        local flags = {}
+        function bb:getPixel(x, y) flags[#flags + 1] = inv; return get(self, x, y) end
+        function bb:setPixel(x, y, c) flags[#flags + 1] = inv; return set(self, x, y, c) end
+        local W, H, r = 100, 40, 8
+        local paint_inv
+        local b = bar(SIX, 900, 2)
+        b.round_corners = true
+        b[1].getSize = function() return { w = W, h = H } end
+        b.width, b.dimen.h = W, H
+        b:_paintRounded(bb, 0, 0, function() paint_inv = inv; bb:fill(0, 0, W, H, "bar") end)
+        assert(#flags > 0, "corners read and written")
+        for _i, f in ipairs(flags) do assert(f == 0, "a corner pixel went through the invert flag") end
+        assert(paint_inv == 1, "the strip itself paints as before")
+        assert(inv == 1, "the flag is back on afterwards")
+        assert(bb:getPixel(0, H - 1) == "bg", "corner tip put back")
+    end)
+    dev.isAndroid = was
+    if not ok then error(err, 0) end
+end)
+
 -- Which corners a bar rounds: all four, except a TOP corner where a SELECTED
 -- currently reading or micro modules button stands (its roof needs it
 -- square); its bottom corner rounds.

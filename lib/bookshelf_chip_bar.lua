@@ -1199,9 +1199,19 @@ function ChipBar:_paintRounded(bb, x, y, paint, under)
     local cx, cy, cw, ch, r
     if any then cx, cy, cw, ch, r = self:_cornerBox(x, y) end
     if not cx then return paint() end
-    local snap = ChipBar._snapCorners(under or bb, cx, cy, cw, ch, r, which)
+    -- getPixel/setPixel apply the buffer's invert flag, and Android inverts
+    -- the frame again at the blit: in night mode the arcs came out the
+    -- opposite colour. The flag is off while the corners are read and
+    -- written (Color.rawInvertBegin is a no-op elsewhere).
+    local Color = require("lib/bookshelf_color")
+    local src = under or bb
+    local raw = Color.rawInvertBegin(src)
+    local snap = ChipBar._snapCorners(src, cx, cy, cw, ch, r, which)
+    Color.rawInvertEnd(src, raw)
     paint()
+    raw = Color.rawInvertBegin(bb)
     ChipBar._cutCorners(bb, cx, cy, cw, ch, r, self:_cornerWidths(), self:_cornerInks(), snap, which)
+    Color.rawInvertEnd(bb, raw)
 end
 
 function ChipBar:paintTo(bb, x, y)

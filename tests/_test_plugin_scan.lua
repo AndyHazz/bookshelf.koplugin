@@ -126,6 +126,32 @@ t.test("existing callback launching still resolves (no regression)", function()
     assert(type(launch) == "function", "callback sentinel still resolves")
 end)
 
+-- A plugin's menu callback may close the TouchMenu it was handed with
+-- UIManager:close(menu), which calls menu:handleEvent twice. Without it on
+-- the stand-in, a Suwayomi entry in the start menu failed to launch
+-- ("attempt to call method 'handleEvent' (a nil value)").
+t.test("the menu stand-in survives UIManager:close", function()
+    -- What UIManager:close does to the widget it is given, before it looks
+    -- for it on the window stack (frontend/ui/uimanager.lua).
+    local closed = 0
+    local function close(widget)
+        widget:handleEvent({ handler = "onFlushSettings" })
+        widget:handleEvent({ handler = "onCloseWidget" })
+        closed = closed + 1
+    end
+    local closer = module("closer", function()
+        return { text = "Closer", callback = function(menu) close(menu); return "opened" end }
+    end)
+    local fm = package.loaded["apps/filemanager/filemanager"].instance
+    fm[#fm + 1] = closer; fm.closer = closer
+    local launch = Scan.resolve("closer", Scan.SENTINEL)
+    assert(type(launch) == "function", "callback sentinel resolves")
+    local ok, res = pcall(launch)
+    fm[#fm] = nil; fm.closer = nil
+    assert(ok, "the launch failed: " .. tostring(res))
+    assert(res == "opened" and closed == 1)
+end)
+
 t.test("scan() detects a plugin whose menu key differs from its field key (#140)", function()
     -- KOReader copies _meta.lua's `name` onto the module and registers it
     -- under that, mangling the module's own name to "filemanager"..key. But

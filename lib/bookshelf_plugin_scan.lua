@@ -226,6 +226,11 @@ end
 local TOUCHMENU_STUB = {
     closeMenu   = function() end,
     updateItems = function() end,
+    -- A callback may close its menu with UIManager:close(menu), which sends
+    -- the widget two events before looking for it on the window stack. The
+    -- stand-in is never on the stack, so taking the events makes the close a
+    -- no-op rather than an error that stopped the plugin opening.
+    handleEvent = function() end,
 }
 
 -- -> zero-arg launcher bound to the live module, or nil when unresolvable.

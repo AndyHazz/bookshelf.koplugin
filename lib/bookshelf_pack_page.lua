@@ -116,7 +116,7 @@ function PackPage.STRINGS()
         reinstall_note = _("Installing a pack you already have resets it to the original."),
         no_file = _("Choose a zip file first."),
         uploading = _("Uploading %1 MB of %2 MB"),
-        unpacking = _("Unpacking..."),
+        unpacking = _("Unpacking\xE2\x80\xA6"),
         busy = _("The device is still unpacking the last zip. Try again in a moment."),
         busy_other = _("The device is busy with another upload. Try again in a moment."),
         too_big = _("That file is too big. The most the device takes is 300 MB."),

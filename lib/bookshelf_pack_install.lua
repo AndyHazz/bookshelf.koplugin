@@ -326,7 +326,7 @@ local function statusText(s)
         if ns == 0 then return T(N_("Installed %1 pack", "Installed %1 packs", np), np) end
         if np == 0 then return T(N_("Installed %1 sleep screen", "Installed %1 sleep screens", ns), ns) end
         return T(_("Installed %1 and %2"),
-            T(N_("%1 pack", "%1 packs", np), np), T(N_("%1 sleep screen", "%1 sleep screens", ns), ns))
+            T(N_("%1 theme pack", "%1 theme packs", np), np), T(N_("%1 sleep screen", "%1 sleep screens", ns), ns))
     elseif s.state == "error" then
         return s.error or _("Couldn't install that zip.")
     end

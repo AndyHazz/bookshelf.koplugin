@@ -359,7 +359,7 @@ t.test("while receiving, the status repaints at most once a second; state change
     eq(W.painted[#W.painted], "Unpacking\xE2\x80\xA6", "unpacking was not painted at once")
     runTasks()
     runTasks()
-    eq(W.painted[#W.painted], "Installed 1 pack and 1 sleep screen", "done was not painted at once")
+    eq(W.painted[#W.painted], "Installed 1 theme pack and 1 sleep screen", "done was not painted at once")
     PI.stop()
 end)
 

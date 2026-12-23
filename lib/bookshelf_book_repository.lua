@@ -2628,10 +2628,11 @@ local _recordMatches
 -- above that.
 local _sourceFilterChoices, _sourceFilterCounts
 
--- State for Repo.countFinishedBooks, which is DEFINED after cachedWalk --
--- the walk is a later local and Lua does not hoist. The state lives here
--- so invalidateWalkCache below can clear it.
-local _finished_count = { value = nil, expires_at = 0, unread = { value = nil, expires_at = 0 } }
+-- State for Repo.countFinishedBooks (value) and Repo.countUnreadBooks
+-- (unread), which are DEFINED after cachedWalk -- the walk is a later local
+-- and Lua does not hoist. The state lives here so invalidateWalkCache below
+-- can clear it. One tally fills both, so clearing `value` clears the pair.
+local _finished_count = { value = nil, unread = nil, expires_at = 0 }
 
 -- Repo.countStartedBooks() -> how many books the statistics plugin has ANY
 -- reading time for, or nil when its database is unavailable.
@@ -2754,7 +2755,6 @@ function Repo.invalidateWalkCache()
     _bumpDataGeneration()
     Repo.invalidateCalibreCache()
     _finished_count.value = nil
-    _finished_count.unread.value = nil
     _dropFinishedCount()
     _dropWalkSnapshot()
     _walk_cache       = {}
@@ -2998,7 +2998,6 @@ function Repo.invalidateProgressCache(filepath)
     if Repo._dropTimeLeft then Repo._dropTimeLeft() end
     -- A status change is exactly what makes the stored finished count wrong.
     _finished_count.value = nil
-    _finished_count.unread.value = nil
     _dropFinishedCount()
     -- The Kindle catalogue bakes each record's status in when it builds, and
     -- keeps that build for a minute. Marking a Kindle book finished and then
@@ -3908,6 +3907,14 @@ local function cachedWalk(home, depth)
                   formats = formats, expires_at = now + WALK_CACHE_TTL }
         _walk_cache[key] = entry
         if Repo._persistsWalk(home) then
+            -- A library folder changed with no invalidation: books copied in
+            -- while KOReader was closed, or a sidecar synced from another
+            -- device. The stored counts are from before it. (A plain miss
+            -- follows an invalidation, which dropped them already.)
+            if stale_reason ~= "miss" then
+                _finished_count.value = nil
+                _dropFinishedCount()
+            end
             _saveWalkSnapshot(key, fresh, dirs, listings, formats)
         end
         if files_changed and stale_reason ~= "miss" then
@@ -3996,6 +4003,11 @@ end
 -- through invalidateWalkCache, and both drop the stored value. The 24h TTL is
 -- only a backstop for a status changed behind our back (a sync from another
 -- device), which the old 60s in-memory TTL used to catch.
+--
+-- The unread count (%books_unread, issue 652) is tallied in the same pass and
+-- stored beside it. It also changes when a book simply arrives, which can
+-- happen while KOReader is closed, so the stored pair is only trusted once
+-- cachedWalk has checked the library's folders and not dropped it.
 -- Assigned further down, next to search, which shares this gate.
 local _librarySourceBooks
 
@@ -4053,22 +4065,27 @@ local function _finishedCountPersist()
     return ok_new and p or nil
 end
 
-local function _loadFinishedCount()
+-- `key` is the library folder and depth the counts were taken with. A file
+-- from a version that stored the finished count alone has no key, and is
+-- counted afresh.
+local function _loadFinishedCount(key)
     local p = _finishedCountPersist()
     if not p then return nil end
     local ok, t = pcall(p.load, p)
-    if ok and type(t) == "table" and type(t.value) == "number"
+    if ok and type(t) == "table" and t.key == key
+            and type(t.value) == "number" and type(t.unread) == "number"
             and type(t.saved_at) == "number"
             and os.time() - t.saved_at < FINISHED_COUNT_TTL then
-        return t.value
+        return t.value, t.unread
     end
     return nil
 end
 
-local function _saveFinishedCount(n)
+local function _saveFinishedCount(key, finished, unread)
     local p = _finishedCountPersist()
     if not p then return end
-    pcall(p.save, p, { value = n, saved_at = os.time() })
+    pcall(p.save, p, { key = key, value = finished, unread = unread,
+                       saved_at = os.time() })
 end
 
 _dropFinishedCount = function()
@@ -4077,38 +4094,45 @@ _dropFinishedCount = function()
     pcall(p.save, p, {})
 end
 
-local function _finishedCountWalked()
+-- _walkedCounts() -> finished, unread: the walked library's share of both.
+local function _walkedCounts()
     local now = os.time()
     if _finished_count.value and now < _finished_count.expires_at then
-        return _finished_count.value
-    end
-    -- Adopt the stored count rather than re-walking on the first access after
-    -- a restart. Anything that could have changed it dropped it (see the note
-    -- on FINISHED_COUNT_TTL).
-    local stored = _loadFinishedCount()
-    if stored then
-        _finished_count.value      = stored
-        _finished_count.expires_at = now + 60
-        return stored
+        return _finished_count.value, _finished_count.unread
     end
     local home  = HomeDir.get() or "/"
     local depth = BookshelfSettings.read("latest_walk_depth") or 3
-    local live = {}
-    for _i, c in ipairs(cachedWalk(home, depth) or {}) do
-        local _pct, status = Repo.progressFor(c.fp)
-        -- Both spellings: readProgress normalises complete -> finished, but
-        -- accept the raw value too so this cannot break if that mapping moves.
-        if status == "finished" or status == "complete" then
-            live[#live + 1] = Repo._finishedEntry(c.fp)
+    local key   = home .. ":" .. tostring(depth)
+    -- The walk first: it drops the stored counts when a folder has changed
+    -- since they were taken. From the saved walk this is a stat per folder.
+    local cands = cachedWalk(home, depth) or {}
+    -- Then adopt the stored counts rather than reading every sidecar on the
+    -- first access after a restart. Anything else that could have changed
+    -- them dropped them (see the note on FINISHED_COUNT_TTL).
+    local finished, unread = _loadFinishedCount(key)
+    if not finished then
+        local live = {}
+        unread = 0
+        for _i, c in ipairs(cands) do
+            local status = _statusForFp(c.fp)
+            -- Both spellings: readProgress normalises complete -> finished,
+            -- but accept the raw value too so this cannot break if that
+            -- mapping moves.
+            if status == "finished" or status == "complete" then
+                live[#live + 1] = Repo._finishedEntry(c.fp)
+            elseif status == "unread" then
+                unread = unread + 1
+            end
         end
+        -- One per book (the same book under two paths counts once), plus the
+        -- finished books whose files have been deleted since.
+        finished = #require("lib/bookshelf_finished_ledger").counted(live)
+        _saveFinishedCount(key, finished, unread)
     end
-    -- One per book (the same book under two paths counts once), plus the
-    -- finished books whose files have been deleted since.
-    local n = #require("lib/bookshelf_finished_ledger").counted(live)
-    _finished_count.value = n
+    _finished_count.value      = finished
+    _finished_count.unread     = unread
     _finished_count.expires_at = now + 60
-    _saveFinishedCount(n)
-    return n
+    return finished, unread
 end
 
 -- A book finished on the Kindle is a book the user finished, so it belongs in
@@ -4120,33 +4144,19 @@ end
 -- Kindle contribution would keep a stale number for up to 24h. Recomputing it
 -- per call is free: it is a tally over an in-memory catalogue.
 function Repo.countFinishedBooks()
-    local n = _finishedCountWalked()
+    local n = _walkedCounts()
     local k = _librarySourceStatusCounts()
     if k then n = n + k.finished end
     return n
 end
 
--- Mirrors countFinishedBooks: walked unread books (in-memory TTL cache,
--- invalidated alongside _finished_count) plus any unread entries in the
--- configured Kindle library, added per call so Kindle changes aren't stale.
+-- Repo.countUnreadBooks() -> how many books in the library are unread, for
+-- %books_unread: never opened, or marked unread. The same number as the Shelf
+-- size module's, with the Kindle share added per call as above.
 function Repo.countUnreadBooks()
-    local cache = _finished_count.unread
-    local now = os.time()
-    local n = cache.value
-    if n == nil or now >= cache.expires_at then
-        local home  = HomeDir.get() or "/"
-        local depth = BookshelfSettings.read("latest_walk_depth") or 3
-        n = 0
-        for _i, c in ipairs(cachedWalk(home, depth) or {}) do
-            if _statusForFp(c.fp) == "unread" then
-                n = n + 1
-            end
-        end
-        cache.value = n
-        cache.expires_at = now + 60
-    end
+    local _finished, n = _walkedCounts()
     local k = _librarySourceStatusCounts()
-    if k then n = n + (k.unread or 0) end
+    if k then n = n + k.unread end
     return n
 end
 

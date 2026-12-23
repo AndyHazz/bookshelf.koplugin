@@ -203,7 +203,7 @@ end)
 
 t.test("the counts are wired to the record", function()
     local repo = io.open("lib/bookshelf_book_repository.lua"):read("*a")
-    local walked = repo:match("\nlocal function _finishedCountWalked%(%)\n(.-)\nend\n")
+    local walked = repo:match("\nlocal function _walkedCounts%(%)\n(.-)\nend\n")
     assert(walked and walked:find("bookshelf_finished_ledger", 1, true),
         "%books_read does not count recorded finished books")
     local rp = repo:match("function Repo.readProgress%(filepath%)(.-)\nend\n")

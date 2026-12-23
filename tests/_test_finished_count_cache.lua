@@ -18,20 +18,20 @@ local t = helpers.runner()
 local src   = io.open("lib/bookshelf_book_repository.lua"):read("*a")
 -- The walked count and the public one are separate: the walk is what gets
 -- stored, and Repo.countFinishedBooks adds the Kindle library on top of it.
-local count = src:match("\nlocal function _finishedCountWalked%(%)\n(.-)\nend\n")
+local count = src:match("\nlocal function _walkedCounts%(%)\n(.-)\nend\n")
 local pub   = src:match("\nfunction Repo%.countFinishedBooks%(%)\n(.-)\nend\n")
 local prog  = src:match("\nfunction Repo%.invalidateProgressCache%(filepath%)\n(.-)\nend\n")
 local walk  = src:match("\nfunction Repo%.invalidateWalkCache%(%)\n(.-)\nend\n")
 
 t.test("the four functions are still there", function()
-    assert(count, "_finishedCountWalked is gone or was renamed")
+    assert(count, "_walkedCounts is gone or was renamed")
     assert(pub,   "Repo.countFinishedBooks is gone or was renamed")
     assert(prog,  "Repo.invalidateProgressCache is gone or was renamed")
     assert(walk,  "Repo.invalidateWalkCache is gone or was renamed")
 end)
 
 t.test("the stored count is adopted instead of re-walking", function()
-    assert(count:match("_loadFinishedCount%(%)"),
+    assert(count:match("_loadFinishedCount%("),
         "the count must consult the store before walking, or every launch "
         .. "stats every sidecar again")
     assert(count:match("_saveFinishedCount"),

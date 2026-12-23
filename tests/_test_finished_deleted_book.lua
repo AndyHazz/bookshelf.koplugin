@@ -118,7 +118,7 @@ t.test("deleted, still in history: counted on the first refresh and every later 
 end)
 
 t.test("deleted: %books_read keeps it", function()
-    -- What _finishedCountWalked counts: the walk finds nothing for it now.
+    -- What _walkedCounts counts: the walk finds nothing for it now.
     eq(#Ledger.counted({}), 1)
 end)
 

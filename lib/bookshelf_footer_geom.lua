@@ -102,7 +102,8 @@ local function freshForScreen(stored)
         and stored.sh == Screen:getHeight()
 end
 function M.rememberButtonRect(d)
-    if d and d.x and d.w and d.w > 0 then
+    -- Still at the top: this paint left the footer out, so it says nothing.
+    if d and d.x and d.y > 0 and d.w and d.w > 0 then
         _remembered = { rect = { x = d.x, y = d.y, w = d.w, h = d.h },
             side = startMenuSide(), sw = Screen:getWidth(), sh = Screen:getHeight() }
     end
@@ -160,7 +161,8 @@ local function gridSide()
     return (p == "left") and "right" or ((p == "right") and "left" or "right")
 end
 function M.rememberGridRect(d)
-    if d and d.x and d.w and d.w > 0 then
+    -- Still at the top: this paint left the footer out, so it says nothing.
+    if d and d.x and d.y > 0 and d.w and d.w > 0 then
         _remembered_grid = { rect = { x = d.x, y = d.y, w = d.w, h = d.h },
             side = gridSide(), sw = Screen:getWidth(), sh = Screen:getHeight() }
     end
@@ -168,6 +170,16 @@ end
 function M.rememberedGridRect(side)
     if not freshForScreen(_remembered_grid) then return nil end
     return rectForSide(_remembered_grid, side or gridSide())
+end
+
+-- A footer button's rect, for a view that covers the shelf and draws over the
+-- button's spot. A rebuilt footer's buttons say 0,0 until they are painted, and
+-- the shelf isn't painted while it is covered; then it is where the button was
+-- last painted (remembered), or nil after a rotation. No button, no rect.
+function M.paintedRect(dimen, remembered)
+    if not dimen then return nil end
+    if dimen.y and dimen.y > 0 then return dimen end
+    return remembered
 end
 
 -- Left x + top y for painting the grid glyph, from the remembered frame when

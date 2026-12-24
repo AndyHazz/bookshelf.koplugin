@@ -225,4 +225,54 @@ t.test("keys: the cursor stays hidden until the first key, which only shows it",
     assert(not v._focus_close, "the first key moved the cursor as well")
 end)
 
+-- The X and the pencil sit on the shelf footer's own buttons. A footer rebuilt
+-- under this view (a cover arriving, a setting) isn't painted, so its buttons
+-- still say 0,0: the view must use where they were last painted instead.
+local FG = require("lib/bookshelf_footer_geom")
+local function footerView(grid_y, burger_y)
+    local v = view()
+    v.bw = {
+        _micromod_dimen = { x = grid_y > 0 and 1140 or 0, y = grid_y, w = 80, h = 60 },
+        _burger_dimen   = { x = burger_y > 0 and 20 or 0, y = burger_y, w = 80, h = 60 },
+        _startMenuPosition = function() return "left" end,
+    }
+    return v
+end
+
+t.test("the X and the pencil use the footer's painted buttons", function()
+    local v = footerView(1600, 1600)
+    local close = v:_closeDimen()
+    assert(close.x == 1140 and close.y == 1600)
+    local pencil = v:_pencilDimen(close, 1264)
+    assert(pencil.x == 20 and pencil.y == 1600)
+end)
+
+t.test("a footer rebuilt but not painted: where the buttons were last painted", function()
+    FG.rememberGridRect({ x = 1140, y = 1600, w = 80, h = 60 })
+    FG.rememberButtonRect({ x = 20, y = 1600, w = 80, h = 60 })
+    local v = footerView(0, 0)
+    local close = v:_closeDimen()
+    assert(close.x == 1140 and close.y == 1600, "X at " .. close.x .. "," .. close.y)
+    local pencil = v:_pencilDimen(close, 1264)
+    assert(pencil.x == 20 and pencil.y == 1600, "pencil at " .. pencil.x .. "," .. pencil.y)
+end)
+
+t.test("not painted, and the screen has turned since: a computed corner, not the top", function()
+    FG.rememberGridRect({ x = 1140, y = 1600, w = 80, h = 60 })
+    FG.rememberButtonRect({ x = 20, y = 1600, w = 80, h = 60 })
+    local Screen = require("device").screen
+    local w, h = Screen.getWidth, Screen.getHeight
+    Screen.getWidth, Screen.getHeight = h, w
+    local ok, err = pcall(function()
+        local v = footerView(0, 0)
+        v.button_dimen = { x = 1140, y = 1600, w = 80, h = 60 }
+        local close = v:_closeDimen()
+        assert(close.y > 1000 and close.y < 1264, "X at y " .. close.y)
+        local pencil = v:_pencilDimen(close, 1680)
+        assert(pencil.y > 1000 and pencil.y < 1264 and pencil.x < 840, "pencil at " .. pencil.x .. "," .. pencil.y)
+    end)
+    Screen.getWidth, Screen.getHeight = w, h
+    assert(ok, err)
+end)
+
 t.done()

@@ -250,6 +250,40 @@ function MicroFullscreen:init()
     self:_build()  -- sets self.dimen + size-dependent ges_events + content
 end
 
+-- Where the close X goes: over the footer's grid button, as the shelf behind
+-- has it now, or the open-time rect when it has none.
+function MicroFullscreen:_closeDimen()
+    local FG = require("lib/bookshelf_footer_geom")
+    local live = self.bw and self.bw._micromod_dimen
+    local dimen = self.button_dimen
+    if live then dimen = FG.paintedRect(live, FG.rememberedGridRect()) end
+    if dimen and dimen.w and dimen.w > 0 then return dimen end
+    -- Footer grid button hidden ("Show fullscreen button" off) -> no
+    -- remembered rect, so without this the close X never renders and a
+    -- touch-only device is trapped (#218). Fall back to the same computed
+    -- corner the reader launcher uses, mirroring the grid side (opposite
+    -- the start menu).
+    local ok_rb, ReaderButtons = pcall(require, "lib/bookshelf_reader_buttons")
+    if not (ok_rb and ReaderButtons) then return nil end
+    local menu_pos = (self.bw and self.bw._startMenuPosition
+        and self.bw:_startMenuPosition()) or "left"
+    return ReaderButtons.gridTapRect((menu_pos == "right") and "left" or "right")
+end
+
+-- Where the layout editor's pencil goes: over the footer's start-menu button;
+-- with the start menu off, in the corner opposite the close X.
+function MicroFullscreen:_pencilDimen(close_dimen, sw)
+    local FG = require("lib/bookshelf_footer_geom")
+    if self.bw and self.bw._startMenuPosition and self.bw:_startMenuPosition() ~= "off" then
+        local dimen = FG.paintedRect(self.bw._burger_dimen, FG.rememberedButtonRect())
+        if dimen then return dimen end
+    end
+    local ok_rb, ReaderButtons = pcall(require, "lib/bookshelf_reader_buttons")
+    if not (ok_rb and ReaderButtons and close_dimen) then return nil end
+    local close_side = (close_dimen.x + close_dimen.w / 2 < sw / 2) and "left" or "right"
+    return ReaderButtons.gridTapRect(close_side == "left" and "right" or "left")
+end
+
 function MicroFullscreen:_build()
     local Perf = require("lib/bookshelf_perf")
     local t_build = Perf.now()
@@ -475,23 +509,7 @@ function MicroFullscreen:_build()
     if panel then children[#children + 1] = panel end
     children[#children + 1] =
         OffsetContainer:new{ x_off = margin, y_off = top, col }
-    -- Read the CURRENT footer button dimen (refreshed when the bookshelf behind
-    -- rebuilds on resize), falling back to the open-time value.
-    local close_dimen = (self.bw and self.bw._micromod_dimen) or self.button_dimen
-    if not (close_dimen and close_dimen.w and close_dimen.w > 0) then
-        -- Footer grid button hidden ("Show fullscreen button" off) -> no
-        -- remembered rect, so without this the close X never renders and a
-        -- touch-only device is trapped (#218). Fall back to the same computed
-        -- corner the reader launcher uses, mirroring the grid side (opposite
-        -- the start menu).
-        local ok_rb, ReaderButtons = pcall(require, "lib/bookshelf_reader_buttons")
-        if ok_rb and ReaderButtons then
-            local menu_pos = (self.bw and self.bw._startMenuPosition
-                and self.bw:_startMenuPosition()) or "left"
-            local grid_side = (menu_pos == "right") and "left" or "right"
-            close_dimen = ReaderButtons.gridTapRect(grid_side)
-        end
-    end
+    local close_dimen = self:_closeDimen()
     local close_glyph = _closeGlyph(self.bw, close_dimen, self._dpad, self._focus_close,
         launcher and launcher.grid or nil)
     if close_glyph then
@@ -504,18 +522,7 @@ function MicroFullscreen:_build()
         self._close_rect = nil
     end
 
-    -- The layout editor's pencil, over the footer's start-menu button spot; with
-    -- the start menu off, in the corner opposite the close X.
-    local pencil_dimen = self.bw and self.bw._burger_dimen
-    if not (pencil_dimen and self.bw._startMenuPosition
-            and self.bw:_startMenuPosition() ~= "off") then
-        pencil_dimen = nil
-        local ok_rb, ReaderButtons = pcall(require, "lib/bookshelf_reader_buttons")
-        if ok_rb and ReaderButtons and close_dimen then
-            local close_side = (close_dimen.x + close_dimen.w / 2 < sw / 2) and "left" or "right"
-            pencil_dimen = ReaderButtons.gridTapRect(close_side == "left" and "right" or "left")
-        end
-    end
+    local pencil_dimen = self:_pencilDimen(close_dimen, sw)
     local pg = pencil_dimen and _pencilGlyph(self.bw, pencil_dimen, launcher and launcher.bars or nil,
         self._dpad, self._focus_pencil)
     if pg and not self._edit then

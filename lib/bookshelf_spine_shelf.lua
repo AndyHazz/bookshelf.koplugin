@@ -7202,6 +7202,7 @@ function SpineShelf.rowWidget(opts)
                     item           = e.book,
                     on_tap         = cbs.on_folder_tap,
                     on_hold        = cbs.on_folder_hold,
+                    note_key_cell  = cbs.note_key_cell,
                     reserve_shadow = false,
                 }
                 stack[#stack + 1] = VerticalSpan:new{ width = tail }

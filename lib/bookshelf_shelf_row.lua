@@ -626,6 +626,7 @@ function ShelfRow.new(opts)
                 item    = item,
                 on_tap  = opts.on_folder_tap,
                 on_hold = opts.on_folder_hold,
+                note_key_cell = opts.note_key_cell,
             }, nil)
         elseif item and item.kind == "folder" then
             -- Folder record (carries path / label / first_book).

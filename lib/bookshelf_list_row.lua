@@ -2174,6 +2174,7 @@ function ListRow.new(opts)
             subtitle      = ListGroup.countText(item, opts.selection),
             -- Same two states the row's own frame distinguishes.
             selected      = focused or bulk,
+            note_key_cell = opts.note_key_cell,
             on_tap        = tap_cb  and function() return tap_cb(item)  end,
             on_hold       = hold_cb and function() return hold_cb(item) end,
         })

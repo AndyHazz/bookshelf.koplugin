@@ -64,6 +64,12 @@ a control by hand, so a change lands everywhere.
   that can't act (greyed) is no stop for the keys, and the cursor is kept
   by its place among all the controls, so a neighbour greying (a slider's
   −5 at its minimum) never moves it onto another (+10).
+- A window with pages turns them with the page buttons too
+  (`widget:onPageKey(dir)`, GestureZones.takePageKey), as a side swipe does;
+  Arrange turns the shelf's page. Page buttons and arrows never go on to
+  what is under the window.
+- In a right-to-left UI Left and Right follow what is on screen, whether a
+  row is drawn mirrored or not (`Kit.sideMove`, which keyFocus uses).
 
 ## Controls
 
@@ -179,6 +185,12 @@ a control by hand, so a change lands everywhere.
   or the card in use (a thicker border) comes out narrower than the rest.
 - A picture on a card is drawn on the card's grey, so transparent parts
   show the card and not a white box.
+- The keys' cursor on a grey card is one black line: its shadow made black
+  and carried on all the way round, the card no bigger (`Kit.focusCard`,
+  which every kit tap cell, button and picker asks). No ring on it: with
+  the card's own edge that was a double border (maintainer). A card in use
+  has its heavy outline drawn thicker; a black one (on) keeps the ring, as
+  no black line shows on it.
 - The keys' focus ring follows the card's corner. It is a ring, not the
   cell inverted (inverted reads as selected), and it stays hidden until the
   first key: a menu opened by a tap shows no cursor, and the first key shows

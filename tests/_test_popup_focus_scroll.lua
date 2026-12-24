@@ -12,6 +12,11 @@ local t, eq = H.runner(), H.eq
 local src = io.open("lib/bookshelf_reviews_modal.lua"):read("*a")
 local body = src:match("\n(function ReviewsModal:_scrollFocusIntoView%(%).-\nend)\n")
 assert(body, "no _scrollFocusIntoView")
+local kit = io.open("lib/bookshelf_popup_kit.lua"):read("*a"):match("\n(function Kit%.scrollIntoView%(.-\nend)\n")
+assert(kit, "no Kit.scrollIntoView")
+local Kit = {}
+assert(load("local Kit, Space = ...\n" .. kit))(Kit, { px = function(v) return v end })
+package.loaded["lib/bookshelf_popup_kit"] = Kit
 
 local function run(item_y, item_h, sel_y)
     local env = setmetatable({ ReviewsModal = {}, Space = { px = function(v) return v end } }, { __index = _G })
@@ -42,7 +47,7 @@ t.test("a row in view, or not a body row (tabs, footer), leaves it", function()
 end)
 
 t.test("each key move brings the focus into view", function()
-    assert(src:find("function ReviewsModal:onFocusMove(args)\n    local r = FocusManager.onFocusMove(self, args)\n    self:_scrollFocusIntoView()", 1, true),
+    assert(src:find("        or FocusManager.onFocusMove(self, args)\n    self:_scrollFocusIntoView()", 1, true),
         "the move does not scroll")
     local w = dofile("tests/_widget_source.lua")
     assert(w:find("out.focus_scroll = scroll", 1, true), "the Edit tab does not name its scroll")

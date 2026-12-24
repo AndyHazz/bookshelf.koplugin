@@ -48,6 +48,7 @@ package.loaded["lib/bookshelf_colour_text"] = { new = function(_s, o)
     return o
 end }
 package.loaded["ui/widget/container/inputcontainer"].paintTo = function() end
+package.loaded["ui/bidi"] = { mirroredUILayout = function() return false end }
 local Kit = require("lib/bookshelf_popup_kit")
 
 
@@ -195,6 +196,28 @@ t.test("the shelf editor quiets its foot row and seeds on the first card", funct
     assert(pd:find("keyFocus(fm, self._key_state, 1, self.pg)", 1, true), "page dialogs have no cursor seed")
 end)
 
+-- Hand-built dialogs with no focus of their own: the keys reached only the
+-- footer of the font picker and of Extract page counts, and nothing at all on
+-- the panels with a QR code.
+t.test("the font picker, Extract page counts and the link panels take the keys", function()
+    local function read(n) return io.open("lib/bookshelf_" .. n .. ".lua"):read("*a") end
+    local fp = read("font_picker")
+    assert(fp:find("Kit.keyFocus(fm, key_state, seed, page)", 1, true), "the font rows are no stops")
+    assert(fp:find("Close    = { { Device.input.group.Back } }", 1, true)
+        and fp:find("function picker:onClose()\n        self:revertAndClose()", 1, true), "Back does nothing in it")
+    local pc = read("page_count_dialog")
+    assert(pc:find("self._stops[#self._stops + 1] = {", 1, true)
+        and pc:find("Kit.keyFocus(fm, self._key_state, 1)", 1, true), "its choices are no stops")
+    -- The keys go down it in the order it is read.
+    local at = 0
+    for _i, n in ipairs({ "pub", "hcv", "ren", "clb", "fnm" }) do
+        local i = assert(pc:find("local " .. n .. " = option{", 1, true), n)
+        assert(i > at, n .. " is built out of the order it is shown in"); at = i
+    end
+    assert(pc:find("pub, hcv, ren, clb, fnm,", 1, true), "shown in another order")
+    assert(read("link_panel"):find("Kit.keyFocus(focus, {}, 1)", 1, true), "the panel's buttons are no stops")
+end)
+
 -- The book popup and the shelf footer (maintainer, desktop): a tab's focus
 -- is the inset ring, not the cell inverted; the description's source
 -- switch takes the keys; stars and pills ring rather than invert; the
@@ -204,8 +227,16 @@ t.test("book popup and footer: rings, not inversions; every control keyed", func
     assert(rm:find("Kit.invertRing(bb,\n            x + self._tab_x[self._focused_idx] + inset,", 1, true),
         "a focused tab is not ringed")
     assert(rm:find("strip.seg_rows = seg_rows", 1, true)
-           and rm:find("local focus = body.seg_rows and { layout = { body.seg_rows[1] },", 1, true),
+           and rm:find("strip.keys = ReviewsModal._stripKeys(seg_rows[1], buttons)", 1, true)
+           and rm:find("local focus = body.strip_keys and { layout = { body.strip_keys },", 1, true),
         "the source switch is not keyed")
+    -- Its cells, then the buttons that can act (Search online).
+    local RM = {}
+    assert(load("local ReviewsModal = ...\n" .. rm:match("\n(function ReviewsModal%._stripKeys%(.-\nend)\n")))(RM)
+    local a, b, on, off = {}, {}, { enabled = true }, { enabled = false }
+    local keys = RM._stripKeys({ a, b }, { off, on })
+    assert(#keys == 3 and keys[1] == a and keys[3] == on, "the strip's buttons are left out")
+    assert(RM._stripKeys(nil, { off }) == nil, "an empty focus row")
     local w = dofile("tests/_widget_source.lua")
     assert(w:find('ringFocus(pill, 0, Space.radius.button)', 1, true), "a focused pill is inverted")
     assert(w:find('ringFocus(star, 0, Space.px(4))', 1, true), "a focused star is inverted")
@@ -234,6 +265,60 @@ t.test("shelf menu bar and shelf: chip and crumb rings; the cover's ring follows
         "the cover keeps its ring off the grid")
     assert(w:find('for _i, name in ipairs({ "onBSFocusUp", "onBSFocusDown", "onBSFocusLeft", "onBSFocusRight" }) do', 1, true),
         "a zone change does not repaint the ring")
+end)
+
+t.test("a grey card's cursor is one black line in its shadow's room, no ring", function()
+    local function cell(o)
+        local card = Kit.card(o)
+        card.getSize = function() return { w = 200, h = 60 } end
+        card.paintTo = function() end
+        card.dimen = { x = 100, y = 50 }
+        local c = Kit.tapCell(card, 200, 60, function() end)
+        c._focused = true
+        local bb, rects = paintRecorder()
+        local lines = {}
+        bb.paintBorder = function(_s, ...) lines[#lines + 1] = { ... } end
+        c:paintTo(bb, 100, 50)
+        return lines, rects
+    end
+    local s = Kit.shadowSize()
+    local lines, rects = cell({ {}, width = 200, height = 60 })
+    eq(#rects, 0, "a ring as well")
+    eq(lines, { { 100, 50, 200 + s, 60 + s, s, 0, Kit.RADIUS } })
+    -- The one in use: its outline, thicker, and still no ring.
+    lines, rects = cell({ {}, width = 200, height = 60, outline = true })
+    eq(#rects, 0)
+    eq(lines, { { 100, 50, 200, 60, 8, 0, Kit.RADIUS } })
+    -- Black, or white with its own border: the ring, which shows on them.
+    for _i, o in ipairs({ { on = true }, { plain = true } }) do
+        o[1] = {}
+        lines, rects = cell(o)
+        assert(#lines == 0 and #rects > 0, "no cursor on card " .. _i)
+    end
+    for _i, f in ipairs({ "chip_button", "library_modal" }) do
+        assert(io.open("lib/bookshelf_" .. f .. ".lua"):read("*a"):find("Kit.focusCard(", 1, true), f .. " rings its cards")
+    end
+end)
+
+t.test("right to left, Left and Right go to what is drawn that way", function()
+    local rtl = true
+    package.loaded["ui/bidi"] = { mirroredUILayout = function() return rtl end }
+    local function fm(xs, at)
+        local row = {}
+        for i, x in ipairs(xs) do row[i] = { dimen = { x = x, w = 10 } } end
+        return { layout = { row }, selected = { x = at, y = 1 },
+                 moveFocusTo = function(s, x) s.selected.x = x end }
+    end
+    local function go(xs, at, dx) local f = fm(xs, at); return Kit.sideMove(f, { dx, 0 }), f.selected.x end
+    eq({ go({ 0, 20, 40 }, 1, 1) }, { true, 2 })     -- a segmented control: left to right
+    eq({ go({ 40, 20, 0 }, 1, -1) }, { true, 2 })    -- a mirrored row
+    -- A segmented control (first three) mirrored to the right of a stepper.
+    eq({ go({ 60, 70, 80, 40, 20 }, 1, -1) }, { true, 4 })
+    eq({ go({ 60, 70, 80, 40, 20 }, 1, 1) }, { true, 2 })
+    eq({ go({ 0, 20, 40 }, 3, 1) }, { true, 1 }, "round the end")
+    eq((Kit.sideMove(fm({ 0, 20 }, 1), { 0, 1 })), nil, "up and down are KOReader's")
+    rtl = false
+    eq((Kit.sideMove(fm({ 0, 20 }, 1), { 1, 0 })), nil)
 end)
 
 t.done()

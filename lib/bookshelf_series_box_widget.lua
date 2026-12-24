@@ -171,6 +171,8 @@ function Box:init()
     -- series read through is one read book on the shelf.
     self._faded = require("lib/bookshelf_cover_marks").shown("finished_fade", "spines")
         and Box.allRead(self.book, done, total) or false
+    local note = self.callbacks and self.callbacks.note_key_cell
+    if note then note(self.book, self) end
     if shape.style == "spines" then return self:_initSpines() end
     return self:_initSlipcase()
 end
@@ -902,6 +904,12 @@ function Box:paintTo(bb, x, y)
     -- After the mix: the tick stays sharp on a faded box, as a cover's
     -- badges do on a faded cover.
     self:_paintDownloaded(bb, x, y)
+    -- The keys' cursor is on this box (BookshelfWidget:_noteKeyCell): a ring
+    -- just inside its outline.
+    if self.key_focus and self.key_focus() then
+        local Kit = require("lib/bookshelf_popup_kit")
+        Kit.invertRing(bb, x, y + (self.top or 0), p.w, p.h, Kit.focusWidth(), 0)
+    end
 end
 
 return Box

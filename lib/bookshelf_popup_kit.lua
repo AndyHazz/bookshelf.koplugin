@@ -71,6 +71,7 @@ function Kit.tapCell(widget, w, h, on_tap, enabled, on_hold, instant)
             -- one. focus_radius: round it to a rounded card's corner.
             -- focus_inset: set it in from the cell's edge, clear of an
             -- outline drawn round the cell (a segmented control's).
+            if Kit.focusCard(widget, bb) then return end
             local i = self.focus_inset or 0
             Kit.invertRing(bb, x + i, y + i, w - 2 * i, h - 2 * i, Kit.focusWidth(),
                 self.focus_radius or 0)
@@ -174,6 +175,34 @@ function Kit.quietFocus(fm)
     return fm
 end
 
+-- sideMove(fm, args) -> true when it moved a FocusManager's cursor along its
+-- row: in a right-to-left UI, to the control drawn next that way. KOReader's
+-- own move turns Left and Right round there, taking every row as mirrored,
+-- and ours are not all: a segmented control, a slider's steps and a tab
+-- strip stay left to right, some beside controls that are mirrored. Nothing
+-- to do (nil) in a left-to-right UI, up or down, or before a paint.
+function Kit.sideMove(fm, args)
+    local dx = args and args[1] or 0
+    if dx == 0 or not require("ui/bidi").mirroredUILayout() then return nil end
+    local row = fm.layout and fm.selected and fm.layout[fm.selected.y]
+    if not row or #row < 2 then return nil end
+    local seen = {}
+    for i, w in ipairs(row) do
+        local d = w.dimen
+        if not (d and d.x and d.w) then return nil end
+        seen[i] = { i = i, x = d.x + d.w / 2 }
+    end
+    table.sort(seen, function(a, b) return a.x < b.x end)
+    for at, s in ipairs(seen) do
+        if s.i == fm.selected.x then
+            -- Past an end, round to the other, as KOReader's does.
+            local to = seen[(at - 1 + (dx > 0 and 1 or -1)) % #seen + 1]
+            fm:moveFocusTo(to.i, fm.selected.y)
+            return true
+        end
+    end
+end
+
 -- keyFocus(fm, state, seed_y): the keys on a FocusManager our popup rebuilds
 -- (STYLE.md): the cursor seeded on row seed_y (the first thing a reader
 -- would reach for, not the strip above it), hidden until the first key,
@@ -245,7 +274,10 @@ function Kit.keyFocus(fm, state, seed_y, page)
         local w = row and row[fm.selected.x]
         local d = w and w.dimen
         if d and d.x then
-            UIManager:setDirty(target, function() return "ui", d end)
+            -- And a little round it: a ring can stand off its control.
+            local m = 2 * Kit.focusWidth()
+            local r = Geom:new{ x = d.x - m, y = d.y - m, w = d.w + 2 * m, h = d.h + 2 * m }
+            UIManager:setDirty(target, function() return "ui", r end)
         else
             UIManager:setDirty(target, "ui")
         end
@@ -258,13 +290,31 @@ function Kit.keyFocus(fm, state, seed_y, page)
             repaint()
             return true
         end
-        local r = move(self, args)
+        local r = Kit.sideMove(self, args) or move(self, args)
         local from = back[self.selected.y] and back[self.selected.y][self.selected.x]
         if from then state.sel = { x = from.x, y = from.y } end
         return r
     end
     -- Rebuilt with the cursor already showing: show it again where it was.
     if state.shown then fm:moveFocusTo(x, y, FocusManager.FORCED_FOCUS) end
+end
+
+-- scrollIntoView(scroll, item): scroll a ScrollableContainer so item (a
+-- widget in it, the keys' cursor on it) shows whole, by as little as that
+-- takes, with a margin. Its rect is where it was last painted: inside the
+-- scroll that is its place less the offset, so off the view when above or
+-- below the scroll's own rect.
+function Kit.scrollIntoView(scroll, item)
+    if not (scroll and scroll._is_scrollable and scroll.dimen and scroll.dimen.y) then return end
+    local d = item and item.dimen
+    if not (d and d.y and d.h) then return end
+    local top, bottom = scroll.dimen.y, scroll.dimen.y + scroll.dimen.h
+    local margin = Space.px(12)
+    if d.y < top then
+        scroll:_scrollBy(0, d.y - top - margin)
+    elseif d.y + d.h > bottom then
+        scroll:_scrollBy(0, d.y + d.h - bottom + margin)
+    end
 end
 
 -- findCard(widget) -> the kit card in widget (itself, or a few levels in),
@@ -278,6 +328,26 @@ function Kit.findCard(widget, depth)
         if c then return c end
     end
     return nil
+end
+
+-- focusCard(widget, bb) -> true when widget is (or holds) a grey card, whose
+-- cursor is one black line and no ring (maintainer: "takes the shadow made
+-- black and extends it all the way around without changing the size of the
+-- shape"): round the card and its shadow, where they were just painted. A
+-- card outlined as the one in use has its outline drawn thicker: a ring
+-- inverted it away. Not a black card, on which no black line shows.
+function Kit.focusCard(widget, bb)
+    local card = Kit.findCard(widget)
+    local d = card and card._focus_line and card.dimen
+    if not (d and d.x) then return false end
+    local sz, s = card:getSize(), Kit.shadowSize()
+    local w, h = card.width or sz.w, card.height or sz.h
+    if card._focus_line == "outline" then
+        bb:paintBorder(d.x, d.y, w, h, Space.px(8), Blitbuffer.COLOR_BLACK, Kit.RADIUS)
+    else
+        bb:paintBorder(d.x, d.y, w + s, h + s, s, Blitbuffer.COLOR_BLACK, Kit.RADIUS)
+    end
+    return true
 end
 
 -- segmented(o) -> widget, focus_rows: one rounded control split into cells,
@@ -667,6 +737,7 @@ function Kit.card(o)
         o[1],
     }
     card._kit_card = true
+    card._focus_line = not o.on and (o.outline and "outline" or "shadow")   -- Kit.focusCard
     function card:paintTo(bb, x, y) paintCard(self, bb, x, y, o.outline) end
     return card
 end
@@ -709,6 +780,7 @@ function Kit.cardify(frame, o)
     frame.radius = Kit.RADIUS
     if not o.keep_bg then frame.background = Kit.STRIP_BG end
     frame._kit_card = true
+    frame._focus_line = not o.keep_bg and (o.outline and "outline" or "shadow")   -- Kit.focusCard
     function frame:paintTo(bb, x, y) paintCard(self, bb, x, y, o.outline) end
     return frame
 end

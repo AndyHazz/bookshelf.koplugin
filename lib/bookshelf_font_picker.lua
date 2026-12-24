@@ -172,8 +172,13 @@ function FontPicker.show(current_face, on_select, default_face)
     local check_width = Screen:scaleBySize(30)
 
     local picker
+    -- The keys' cursor across rebuilds (Kit.keyFocus).
+    local key_state = {}
 
+    -- buildPage() -> the frame, and the keys' focus over it.
     local function buildPage()
+        local Kit = require("lib/bookshelf_popup_kit")
+        local layout, seed = {}, 1
         -- "Pick font: <name>", the name in its own typeface.
         local title_row_height = Screen:scaleBySize(48)
         local title_baseline = math.floor(title_row_height * 0.7)
@@ -256,6 +261,8 @@ function FontPicker.show(current_face, on_select, default_face)
                 return true
             end
             list_group[#list_group + 1] = row
+            layout[#layout + 1] = { Kit.ringFocus(row, 0, Kit.RADIUS) }
+            if is_selected then seed = #layout end
         end
 
         local page_nav = require("lib/bookshelf_pagination").buildNav{
@@ -264,6 +271,12 @@ function FontPicker.show(current_face, on_select, default_face)
             on_goto = function(p) page = p; picker:rebuild() end,
             show_parent = picker,
         }
+        -- Its chevrons, not the page number between them, which does nothing.
+        local nav_row = {}
+        for _i, b in ipairs(page_nav) do
+            if b.onFocus and b.icon then nav_row[#nav_row + 1] = Kit.ringFocus(b, 0, Kit.RADIUS) end
+        end
+        layout[#layout + 1] = nav_row
         -- The footer runs edge to edge under a full-width line (STYLE.md),
         -- in the size pages' words: Cancel puts back the font it opened on,
         -- Default, Done keeps.
@@ -299,9 +312,12 @@ function FontPicker.show(current_face, on_select, default_face)
             for _c, b in ipairs(row) do
                 if b.frame then b.frame.radius = Space.radius.window end
             end
+            layout[#layout + 1] = row
         end
+        Kit.ringFocusTable(actions, { Space.px(10), Space.px(4) }, Kit.RADIUS)
+        Kit.quietFocus(actions)
 
-        return FrameContainer:new{
+        local frame = FrameContainer:new{
             radius = Space.radius.window,
             bordersize = Size.border.window,
             padding = 0,
@@ -331,6 +347,10 @@ function FontPicker.show(current_face, on_select, default_face)
                 actions,
             },
         }
+        local fm = require("ui/widget/focusmanager"):new{
+            layout = layout, show_parent = picker, frame }
+        Kit.keyFocus(fm, key_state, seed, page)
+        return frame, fm
     end
 
     picker = InputContainer:new{
@@ -342,6 +362,14 @@ function FontPicker.show(current_face, on_select, default_face)
         },
     }
 
+    if Device:hasKeys() then
+        picker.key_events = {
+            Close    = { { Device.input.group.Back } },
+            NextPage = { { Device.input.group.PgFwd } },
+            PrevPage = { { Device.input.group.PgBack } },
+        }
+    end
+
     function picker:revertAndClose()
         if selected ~= FontPicker.visibleFace(original_face, fonts, by_family, FontList) then
             on_select(original_face)
@@ -350,7 +378,7 @@ function FontPicker.show(current_face, on_select, default_face)
     end
 
     function picker:rebuild()
-        local ok, frame = xpcall(buildPage, debug.traceback)
+        local ok, frame, fm = xpcall(buildPage, debug.traceback)
         if not ok then
             logger.warn("bookshelf: font picker failed to build:", frame)
             UIManager:close(self)
@@ -358,21 +386,33 @@ function FontPicker.show(current_face, on_select, default_face)
         end
         self[1] = CenterContainer:new{
             dimen = Geom:new{ w = screen_w, h = screen_h },
-            frame,
+            fm,
         }
         self.frame = frame
         UIManager:setDirty(self, "ui")
     end
 
+    local function turn(by)
+        local to = math.max(1, math.min(total_pages, page + by))
+        if to ~= page then
+            page = to
+            picker:rebuild()
+        end
+        return true
+    end
+
     function picker:onSwipe(_arg, ges_ev)
         local dir = ges_ev.direction
-        if (dir == "west" or dir == "north") and page < total_pages then
-            page = page + 1
-            self:rebuild()
-        elseif (dir == "east" or dir == "south") and page > 1 then
-            page = page - 1
-            self:rebuild()
-        end
+        if dir == "west" or dir == "north" then return turn(1) end
+        if dir == "east" or dir == "south" then return turn(-1) end
+        return true
+    end
+    function picker:onNextPage() return turn(1) end
+    function picker:onPrevPage() return turn(-1) end
+
+    -- The Back key leaves as a tap outside does.
+    function picker:onClose()
+        self:revertAndClose()
         return true
     end
 

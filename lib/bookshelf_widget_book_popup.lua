@@ -864,6 +864,10 @@ function BookshelfWidget:_buildBookMenuHeader(book, override_width, pill_specs, 
     -- Expose the cover thumb frame (stamps its painted dimen) so the detail
     -- popup can flex it open as tap feedback on its Open button.
     result._cover_thumb = thumb_widget and thumb_widget[1] or nil
+    -- What of it a tap does, for the keys: the cover, shown full screen
+    -- (ReviewsModal:_assemble puts it above the tabs).
+    result._key_cover = thumb_widget
+        and require("lib/bookshelf_popup_kit").ringFocus(thumb_widget, 0, 0) or nil
     return result
 end
 

@@ -30,6 +30,8 @@ local AddTile = InputContainer:extend{
     on_tap         = nil,
     on_hold        = nil,
     is_selected    = false,  -- pressed / D-pad focus: a heavier outline
+    note_key_cell  = nil,    -- registers the tile for the keys' cursor, which
+                             -- it then asks after itself (key_focus)
     reserve_shadow = true,   -- keep a card's shadow strip free (cover grid)
     -- On a list, which draws its own panel under its rows: no shading of its
     -- own, and the rows' ink (the panel's). Its own fill there was the page's
@@ -111,6 +113,7 @@ function AddTile:init()
         Tap  = { GestureRange:new{ ges = "tap",  range = self.dimen } },
         Hold = { GestureRange:new{ ges = "hold", range = self.dimen } },
     }
+    if self.note_key_cell and self.item then self.note_key_cell(self.item, self) end
 end
 
 function AddTile:getSize() return self.dimen end
@@ -124,14 +127,17 @@ function AddTile:paintTo(bb, x, y)
                 self._fill, self._strength, 0)
         end)
     end
-    local t = self.is_selected and Screen:scaleBySize(3) or math.max(1, Screen:scaleBySize(1.5))
+    -- Under the keys' cursor the outline is unbroken too: heavier dashes alone
+    -- were hard to tell from the tile at rest.
+    local cursor = self.key_focus and self.key_focus()
+    local t = (cursor or self.is_selected) and Screen:scaleBySize(3) or math.max(1, Screen:scaleBySize(1.5))
     local dash, gap = Screen:scaleBySize(9), Screen:scaleBySize(6)
     local ink = self._ink or Blitbuffer.COLOR_DARK_GRAY
-    for _i, d in ipairs(AddTile.dashes(w, dash, gap)) do
+    for _i, d in ipairs(cursor and { { 0, w } } or AddTile.dashes(w, dash, gap)) do
         require("lib/bookshelf_color").paintRect(bb, x + d[1], y, d[2], t, ink)
         require("lib/bookshelf_color").paintRect(bb, x + d[1], y + h - t, d[2], t, ink)
     end
-    for _i, d in ipairs(AddTile.dashes(h, dash, gap)) do
+    for _i, d in ipairs(cursor and { { 0, h } } or AddTile.dashes(h, dash, gap)) do
         require("lib/bookshelf_color").paintRect(bb, x, y + d[1], t, d[2], ink)
         require("lib/bookshelf_color").paintRect(bb, x + w - t, y + d[1], t, d[2], ink)
     end

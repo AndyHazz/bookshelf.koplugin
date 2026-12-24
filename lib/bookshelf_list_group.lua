@@ -508,6 +508,7 @@ function Group.tile(item, width, height, opts)
             on_tap         = opts.on_tap and function() return opts.on_tap() end,
             on_hold        = opts.on_hold and function() return opts.on_hold() end,
             is_selected    = opts.selected or nil,
+            note_key_cell  = opts.note_key_cell,
             reserve_shadow = false,
             ink            = require("lib/bookshelf_list_row").ROW_FG,
             no_fill        = true,

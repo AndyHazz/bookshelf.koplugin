@@ -290,34 +290,44 @@ function LibraryModal:_stripPos()
     return row[self._strip_col]
 end
 
-function LibraryModal:onGridFocusLeft()
+-- _keySide(dir) -> the step along the row the keys are on that goes dir (1
+-- right, -1 left) on screen: the other way where a right-to-left UI drew it
+-- mirrored. The grid's rows are; a strip's or a footer's is read off where
+-- its ends were painted, as some of theirs are not.
+function LibraryModal:_keySide(dir)
+    local row
     if self._focus_zone == "strip" then
-        self._strip_col = (self._strip_col or 1) - 1
-        self:_stripPos(); self:refresh()
-        return true
-    end
-    if self:_revealFocus() then return true end
-    if self._focus_zone == "footer" then
-        self._footer_col = self:_clampFooterCol(self._footer_row or 1, (self._footer_col or 1) - 1)
-        self:refresh()
+        row = self._strip_layout and self._strip_layout[self._strip_row or 1]
+    elseif self._focus_zone == "footer" then
+        row = self._footer_layout and self._footer_layout[self._footer_row or 1]
     else
-        self:_gridNav(-1)
+        return require("ui/bidi").mirroredUILayout() and -dir or dir
     end
-    return true
+    local a, b = row and row[1], row and row[#row]
+    a, b = a and a.dimen, b and b.dimen
+    return a and b and a.x and b.x and a.x > b.x and -dir or dir
+end
+
+function LibraryModal:onGridFocusLeft()
+    return self:_gridSide(self:_keySide(-1))
 end
 
 function LibraryModal:onGridFocusRight()
+    return self:_gridSide(self:_keySide(1))
+end
+
+function LibraryModal:_gridSide(by)
     if self._focus_zone == "strip" then
-        self._strip_col = (self._strip_col or 1) + 1
+        self._strip_col = (self._strip_col or 1) + by
         self:_stripPos(); self:refresh()
         return true
     end
     if self:_revealFocus() then return true end
     if self._focus_zone == "footer" then
-        self._footer_col = self:_clampFooterCol(self._footer_row or 1, (self._footer_col or 1) + 1)
+        self._footer_col = self:_clampFooterCol(self._footer_row or 1, (self._footer_col or 1) + by)
         self:refresh()
     else
-        self:_gridNav(1)
+        self:_gridNav(by)
     end
     return true
 end
@@ -1200,12 +1210,14 @@ function LibraryModal:_renderGridArea(content_width, area_height)
         local focused = modal._focus_zone == "grid" and modal._dpad_idx ~= nil and idx == modal._dpad_idx
         local cell_widget = modal.config.cell_renderer(item, Geom:new{ w = cell_w, h = cell_h }, focused)
         if focused then
-            -- The kit's focus ring, inverted inside the card's edge at its
-            -- corner: a heavy outline round it read as the card in use.
+            -- The kit's cursor: a card's black line (Kit.focusCard), else its
+            -- ring, inverted inside the edge at its corner: a heavy outline
+            -- round it read as the card in use.
             local inner = cell_widget
             cell_widget = WidgetContainer:new{ dimen = Geom:new{ w = cell_w, h = cell_h }, inner }
             function cell_widget:paintTo(bb, x, y)
                 inner:paintTo(bb, x, y)
+                if PopupKit.focusCard(inner, bb) then return end
                 local sz = inner:getSize()
                 PopupKit.invertRing(bb, x, y, sz.w, sz.h, PopupKit.focusWidth(), PopupKit.RADIUS)
             end
@@ -1426,6 +1438,21 @@ function LibraryModal:onSwipePrevPage()
         self:refresh()
     end
     return true
+end
+
+-- A page button turns the picker's pages (GestureZones.takePageKey), the
+-- keys' cursor going along: left on the page before, it was out of sight and
+-- the next arrow went back there.
+function LibraryModal:onPageKey(dir)
+    local to = (self.page or 1) + dir
+    if to < 1 or to > (self._total_pages or 1) then return end
+    if self._dpad_idx ~= nil then
+        local total = self.config.item_count and self.config.item_count() or 0
+        local idx = self._dpad_idx + dir * self:_cellsPerPage(self.content_w)
+        self._dpad_idx = math.max(1, math.min(total, idx))
+    end
+    self.page = to
+    self:refresh()
 end
 
 function LibraryModal:refresh()

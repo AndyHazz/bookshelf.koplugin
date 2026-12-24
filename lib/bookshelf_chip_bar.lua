@@ -2452,7 +2452,10 @@ function ChipBar:_initBreadcrumb()
                         Kit.focusWidth(), Space.px(4))
                 end
                 ring.overlap_offset = { z.x + dx, z.y or 0 }
+                -- Not mirrored either, as the crumbs' own rows: mirrored, the
+                -- whole trail jumped across the bar and the ring missed it.
                 row = OverlapGroup:new{
+                    allow_mirroring = false,
                     dimen = Geom:new{ w = self.width, h = band_h },
                     row, ring,
                 }

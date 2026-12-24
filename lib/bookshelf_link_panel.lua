@@ -47,11 +47,11 @@ end
 
 function M.linkButton(display, url)
     local Button = require("ui/widget/button")
-    return Button:new{
+    return require("lib/bookshelf_popup_kit").ringFocus(Button:new{
         text = display, bordersize = 0, padding = 0, margin = 0,
         text_font_face = "cfont", text_font_size = 14,
         callback = function() M.openLink(url) end,
-    }
+    }, 0, Space.radius.button)
 end
 
 -- qr(text, side): whole pixels a module, so no module blurs into the next;
@@ -99,7 +99,14 @@ function M.show(o)
     local FRAME_PAD = Space.px(24)
     local content_w = frame_w - FRAME_PAD * 2
     local column = VerticalGroup:new{ align = "center" }
-    for _i, w in ipairs(o.build(content_w)) do column[#column + 1] = w end
+    -- Its buttons (the link, Stop, Install from phone or computer), top to
+    -- bottom, for the keys.
+    local Kit = require("lib/bookshelf_popup_kit")
+    local layout = {}
+    for _i, w in ipairs(o.build(content_w)) do
+        column[#column + 1] = w
+        if type(w.onFocus) == "function" then layout[#layout + 1] = { w } end
+    end
     local frame = FrameContainer:new{
         radius      = Space.radius.window,
         padding     = FRAME_PAD,
@@ -108,14 +115,17 @@ function M.show(o)
         background  = Blitbuffer.COLOR_WHITE,
         column,
     }
+    local focus = require("ui/widget/focusmanager"):new{ layout = layout, frame }
     local dialog = InputContainer:new{
         align = "center",
         dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh },
         CenterContainer:new{
             dimen = Geom:new{ w = sw, h = sh },
-            MovableContainer:new{ frame },
+            MovableContainer:new{ focus },
         },
     }
+    focus.show_parent = dialog
+    Kit.keyFocus(focus, {}, 1)
     if Device:isTouchDevice() then
         dialog.ges_events = {
             TapClose = { GestureRange:new{ ges = "tap", range = Geom:new{ x = 0, y = 0, w = sw, h = sh } } },

@@ -2292,19 +2292,23 @@ function Editor:editTab(tab_id, opts)
     end
     -- A side swipe on the window turns the page it shows, when it has more
     -- than one; anywhere else KOReader's gestures have it (handleEvent).
+    local function turnPage(by)
+        local page = pages[#pages]
+        if not page or (page.n_pages or 1) <= 1 then return end
+        local n = (page.pg or 1) + by
+        if n >= 1 and n <= page.n_pages then
+            page.pg = n
+            rebuild()
+        end
+    end
     dialog.onSwipePage = function(_self_d, _arg, ges_ev)
         if outside(ges_ev) then return false end
-        local page = pages[#pages]
         local dir = ges_ev and ges_ev.direction
-        if page and (page.n_pages or 1) > 1 and (dir == "west" or dir == "east") then
-            local n = (page.pg or 1) + (dir == "west" and 1 or -1)
-            if n >= 1 and n <= page.n_pages then
-                page.pg = n
-                rebuild()
-            end
-        end
+        if dir == "west" or dir == "east" then turnPage(dir == "west" and 1 or -1) end
         return true
     end
+    -- So do the page buttons (GestureZones.takePageKey).
+    function dialog:onPageKey(dir) turnPage(dir) end
     dialog.onTapClose = function(_self_d, _arg, ges_ev)
         if outside(ges_ev) then
             if GestureZones.tryLiveZones(ges_ev) then return true end

@@ -239,6 +239,7 @@ function M.buildTab(bw, fp, modal, avail_w, avail_h)
     end
     local colour_screen = Screen.isColorEnabled and Screen:isColorEnabled() or false
     local vg = VerticalGroup:new{ align = "left" }
+    local rows = {}   -- for the keys, a row each
     for _i, h in ipairs(list) do
         -- The type glyph in a column of its own, so it can take the
         -- highlight's colour and the text wraps under the text.
@@ -274,13 +275,18 @@ function M.buildTab(bw, fp, modal, avail_w, avail_h)
             return true
         end
         vg[#vg + 1] = tap
+        rows[#rows + 1] = { require("lib/bookshelf_popup_kit").ringFocus(tap, Space.px(4), Space.radius.button) }
     end
-    return SnugScroll:new{
+    local scroll = SnugScroll:new{
         dimen = Geom:new{ w = avail_w, h = avail_h },
         scroll_bar_width = bar_w,
         show_parent = modal,
         vg,
     }
+    -- What ReviewsModal:_assemble merges, and scrolls to follow the cursor.
+    scroll.focus_table = { layout = rows, disableFocusManagement = function() end }
+    scroll.focus_scroll = scroll
+    return scroll
 end
 
 return M

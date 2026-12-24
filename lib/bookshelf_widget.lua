@@ -7056,6 +7056,7 @@ function BookshelfWidget:_shelfCallbacks()
         on_folder_hold    = function(f) if Gestures.on("group_hold") then bw:_openGroupMenu(f, "folder") end end,
         on_opds_nav_tap   = function(n) bw:_expandOpdsNav(n) end,
         on_opds_nav_hold  = function(n) if Gestures.on("group_hold") then bw:_openOpdsNavMenu(n) end end,
+        note_key_cell     = function(item, w_) bw:_noteKeyCell(item, w_) end,
     }
 end
 
@@ -7067,7 +7068,7 @@ local SHELF_CALLBACK_KEYS = {
     "on_series_tap", "on_series_hold", "on_author_tap", "on_author_hold",
     "on_genre_tap", "on_genre_hold", "on_tag_tap", "on_tag_hold",
     "on_language_tap", "on_language_hold", "on_folder_tap",
-    "on_folder_hold", "on_opds_nav_tap", "on_opds_nav_hold",
+    "on_folder_hold", "on_opds_nav_tap", "on_opds_nav_hold", "note_key_cell",
 }
 
 -- _buildListRows — the list-mode counterpart of _buildShelfRows. Returns the
@@ -8137,6 +8138,12 @@ function BookshelfWidget:_spineModuleMenu(entry, how)
         if ev and ev.ges == "hold" and onHoldOther(ev) then return true end
         if ev and ev.ges == "tap" and onTapOther(ev) then return true end
         return handle(self, event)
+    end
+    -- The page buttons turn the shelf's page, as a side swipe off the menu
+    -- does (GestureZones.takePageKey).
+    function d:onPageKey(dir)
+        owed:now()
+        GestureZones.shelfPageKey(self, dir)
     end
     return d
 end
@@ -15774,6 +15781,33 @@ function BookshelfWidget:_noteKeyOrn(w_)
     w_.key_focus = function(w) return bw:_keyOrnWidget() == w end
 end
 
+-- _noteKeyCell(item, w_): a tile that draws the keys' cursor itself, asked at
+-- each paint (key_focus): a series box and the "+ Add shelf" button, which no
+-- book's path marks as the selection does a cover or a spine. Known by name,
+-- not by record: a page kept and shown again has other records.
+local function keyCellId(item)
+    if type(item) ~= "table" then return nil end
+    if item.add_subshelf then return "+" end
+    return item.series_name and ("series:" .. tostring(item.series_name)) or nil
+end
+
+function BookshelfWidget:_noteKeyCell(item, w_)
+    local id = keyCellId(item)
+    if not id then return end
+    self._key_cells = self._key_cells or setmetatable({}, { __mode = "v" })
+    self._key_cells[id] = w_
+    local bw = self
+    w_.key_focus = function() return keyCellId(bw:_cursorItem()) == id end
+end
+
+-- _cursorItem() -> the shelf's item the keys' cursor is on, or nil (off the
+-- grid, or on a piece between two items).
+function BookshelfWidget:_cursorItem()
+    if not (self._focus_zone == nil or self._focus_zone == "grid") then return nil end
+    if self:_keyOrnIndex() then return nil end
+    return self._cursor_idx and self._page_items and self._page_items[self._cursor_idx] or nil
+end
+
 -- _keyOrnIndex() -> the piece the keys' cursor is on (its place in
 -- _key_orns), while it is on this page's grid; nil otherwise.
 function BookshelfWidget:_keyOrnIndex()
@@ -15807,7 +15841,7 @@ function BookshelfWidget:_paintKeyRing(bb, x, y, size)
     Kit.invertRing(bb, x, y, size.w, size.h, Kit.focusWidth(), Space.px(8))
 end
 
--- _keyTargetRect() -> where the module or piece under the cursor was drawn
+-- _keyTargetRect() -> where the module, piece or box under the cursor was drawn
 -- (its ring), or nil. _keyTargetRepaint(rect): that place again, after the
 -- cursor came or went without a rebuild (a zone change, a menu opening). A
 -- covers module's ring is built into its card, so its rows are rebuilt.
@@ -15815,6 +15849,10 @@ function BookshelfWidget:_keyTargetRect()
     local w_ = self:_keyOrnWidget()
     local m = not w_ and self:_cursorModule()
     local c = w_ or (m and self._spine_module_cells and self._spine_module_cells[m.id])
+    if not (w_ or m) then
+        local id = self._key_cells and keyCellId(self:_cursorItem())
+        c = id and self._key_cells[id]
+    end
     local d = c and c.dimen
     if not (d and d.x) then return nil end
     return Geom:new{ x = d.x, y = d.y, w = d.w, h = d.h }
@@ -16418,9 +16456,19 @@ end
 -- grid or back onto it, the cover that wore the ring and the one that
 -- should now are repainted (_selectedFilepath rings the cursor only on the
 -- grid). One place for every zone change, not each of the handlers' own.
+-- In a right-to-left UI the shelf and the footer (with bulk selection's
+-- buttons on it) are mirrored, so there Left and Right trade places (the
+-- shelf menu is not: ChipBar, issue 559).
+local _bs_left, _bs_right = BookshelfWidget.onBSFocusLeft, BookshelfWidget.onBSFocusRight
+local function mirroredZone(zone)
+    return (zone == "grid" or zone == "footer" or zone == "selection_overlay")
+        and require("ui/bidi").mirroredUILayout()
+end
 for _i, name in ipairs({ "onBSFocusUp", "onBSFocusDown", "onBSFocusLeft", "onBSFocusRight" }) do
-    local move = BookshelfWidget[name]
+    local plain = BookshelfWidget[name]
+    local across = (plain == _bs_left and _bs_right) or (plain == _bs_right and _bs_left) or nil
     BookshelfWidget[name] = function(self, ...)
+        local move = across and mirroredZone(self._focus_zone) and across or plain
         local zone, before = self._focus_zone, self:_selectedFilepath()
         local had = self:_keyTargetRect()
         -- Up and down leave a piece for the rows (its book's).
@@ -16516,7 +16564,7 @@ function BookshelfWidget:onBSKbPress()
         local idx  = self._cursor_idx
         local item = idx and self._page_items and self._page_items[idx]
         if not item then return true end
-        if item.filepath and not item.kind then
+        if item.filepath and not item.kind and not item.is_opds_nav then
             -- Single-book cover.
             if self._selection:isActive() then
                 -- In select mode: toggle selection instead of opening/previewing.
@@ -16533,7 +16581,7 @@ function BookshelfWidget:onBSKbPress()
             self:_clearDpadFocus()
             if item.kind == "folder" then
                 self:_expandFolder(item)
-            elseif item.kind == "opds_nav" then
+            elseif item.kind == "opds_nav" or item.is_opds_nav then
                 -- Remote navigation tile. It carries a filepath (the synthetic
                 -- OPDS:// one), so without an arm of its own it would fall
                 -- through every branch here and Enter would silently no-op --
@@ -16551,7 +16599,7 @@ function BookshelfWidget:onBSKbPress()
                 self:_expandRating(item)
             elseif item.kind == "language" then
                 self:_expandLanguage(item)
-            elseif item.books then
+            elseif item.books or item.first_book then
                 self:_expandSeries(item)
             end
         end
@@ -16692,7 +16740,7 @@ function BookshelfWidget:onBSKbHold()
         local idx  = self._cursor_idx
         local item = idx and self._page_items and self._page_items[idx]
         if not item then return true end
-        if item.filepath and not item.kind then
+        if item.filepath and not item.kind and not item.is_opds_nav then
             -- Book cover: suppressed in selection mode (no per-book
             -- menu while bulk-selecting — same as touch).
             if self._selection and self._selection:isActive() then return true end
@@ -16702,11 +16750,15 @@ function BookshelfWidget:onBSKbHold()
             -- Stack / folder. Selection-mode shows the Pin / Add /
             -- Remove dialog rather than the chip-pin menu — both end
             -- up in _openGroupMenu which routes by current state.
+            -- A series on a Series shelf carries no kind of its own, so it
+            -- goes in as one, as a long-press sends it (_shelfCallbacks).
+            local rect = self:_keyTargetRect()
             self:_clearDpadFocus()
-            if item.kind == "folder" then
-                self:_openGroupMenu(item, "folder")
-            elseif item.books then
-                self:_openGroupMenu(item, item.kind)
+            self:_keyTargetRepaint(rect)
+            if item.kind == "opds_nav" or item.is_opds_nav then
+                self:_openOpdsNavMenu(item)
+            elseif item.kind or item.books or item.first_book then
+                self:_openGroupMenu(item, item.kind or "series")
             end
         end
         return true
@@ -18546,6 +18598,9 @@ function BookshelfWidget:_selectedFilepath()
     if on_grid and self._cursor_idx and self._page_items then
         local ci = self._page_items[self._cursor_idx]
         if ci then
+            -- "+ Add shelf" marks itself (_noteKeyCell); the book in the top
+            -- panel does not keep the ring meanwhile.
+            if     ci.add_subshelf          then return nil end
             if     ci.filepath              then return ci.filepath end
             if     ci.first_book            then return ci.first_book.filepath end
             if     ci.books and ci.books[1] then return ci.books[1].filepath end

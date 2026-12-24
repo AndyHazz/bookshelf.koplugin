@@ -9,6 +9,8 @@ package.path = "./?.lua;" .. package.path
 package.loaded["ui/event"] = { new = function(_s, name, ...) return { name = name, args = { ... } } end }
 package.loaded["ui/geometry"] = { new = function(_s, t) return t end }
 package.loaded["ui/time"] = { now = function() return 0 end }
+local mirrored = false
+package.loaded["ui/bidi"] = { mirroredUILayout = function() return mirrored end }
 local t  = dofile("tests/_helpers.lua").runner()
 local eq = dofile("tests/_helpers.lua").eq
 local src = io.open("lib/bookshelf_library_modal.lua"):read("*a")
@@ -19,7 +21,8 @@ local function method(name)
     assert(load("local LibraryModal = ...\n" .. body))(LibraryModal)
 end
 for _i, n in ipairs({ "_revealFocus", "_cellsPerPage", "_gridNav", "_gridCols", "onGridFocusDown", "onGridFocusRight", "onGridPress",
-                      "onGridFocusUp", "onGridFocusLeft", "_stripPos", "refreshCell" }) do
+                      "onGridFocusUp", "onGridFocusLeft", "_gridSide", "_keySide", "_stripPos", "refreshCell",
+                      "onSwipeNextPage", "onSwipePrevPage", "onPageKey" }) do
     method(n)
 end
 
@@ -124,6 +127,47 @@ t.test("refreshCell draws one card again and refreshes its box; off the page, al
     eq(m.refreshes, 1, "a card off the page did not fall back to a full refresh")
     local ed = io.open("lib/bookshelf_chip_editor.lua"):read("*a")
     assert(ed:find("modal:refreshCell(item)", 1, true), "the filter picker's tick refreshes the whole picker")
+end)
+
+t.test("in a right-to-left UI the grid is mirrored, so Left goes on and Right back", function()
+    mirrored = true
+    local m = modal(nil, 1, 2)
+    m:onGridFocusLeft()
+    eq(m._dpad_idx, 3)
+    m:onGridFocusRight()
+    eq(m._dpad_idx, 2)
+    mirrored = false
+    m:onGridFocusRight()
+    eq(m._dpad_idx, 3)
+end)
+
+t.test("a footer goes by where its ends were painted, mirrored or not", function()
+    local m = modal(nil, 1, 1)
+    m._focus_zone, m._footer_row, m._footer_col = "footer", 1, 1
+    m._clampFooterCol = function(_s, _r, c) return math.max(1, math.min(2, c)) end
+    m._footer_layout = { { { dimen = { x = 300 } }, { dimen = { x = 10 } } } }
+    m:onGridFocusLeft()
+    eq(m._footer_col, 2, "the second button is the one on the left")
+    m._footer_layout = { { { dimen = { x = 10 } }, { dimen = { x = 300 } } } }
+    m:onGridFocusLeft()
+    eq(m._footer_col, 1)
+end)
+
+t.test("the page buttons turn the picker's pages, and stop at the ends", function()
+    local m = modal(nil)
+    m._total_pages = 2
+    m:onPageKey(1); eq(m.page, 2)
+    m:onPageKey(1); eq(m.page, 2)
+    m:onPageKey(-1); eq(m.page, 1)
+    m:onPageKey(-1); eq(m.page, 1)
+end)
+
+t.test("the cursor goes along with a page button, onto the page shown", function()
+    local m = modal(nil, 1, 2)     -- 10 items, 4 a page
+    m._total_pages = 3
+    m:onPageKey(1); eq({ m.page, m._dpad_idx }, { 2, 6 })
+    m:onPageKey(1); eq({ m.page, m._dpad_idx }, { 3, 10 })
+    m:onPageKey(-1); eq({ m.page, m._dpad_idx }, { 2, 6 })
 end)
 
 t.done()

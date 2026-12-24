@@ -263,6 +263,8 @@ function Editor:onSwipe(_arg, ges)
     return true
 end
 
+function Editor:onPageKey(dir) self:onSwipe(nil, { direction = dir > 0 and "west" or "east" }) end
+
 -- KOReader's own gestures (the menu, brightness) keep working over it: it
 -- covers the screen, so they get what its own handlers leave
 -- (GestureZones.overlayEvent; maintainer, PW5).

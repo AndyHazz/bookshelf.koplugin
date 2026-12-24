@@ -1527,22 +1527,27 @@ function BookshelfWidget:_curatedMoveMenu(book)
     end
     -- A swipe on the shelf, off the picked-up book: the page turns and the
     -- menu stays, so a book can be sent to a place on another page.
-    local function onSwipeShelf(ges)
-        if not (ges and ges.pos) then return false end
-        local frame = d.frame and d.frame.dimen
-        if frame and ges.pos:intersectWith(frame) then return false end
-        local by = UI.swipeStep(ges.direction, mirrored)
-        if not by then return false end
+    local function turnShelf(dir)
         owed:now()   -- the page turned from is the one the last tap left
-        if by == -1 then
+        if dir > 0 then
             if bw._paginateNext then bw:_paginateNext() end
         elseif bw._paginatePrev then
             bw:_paginatePrev()
         end
         -- The turn keeps the book lifted while arranging (_paginateNext),
         -- so the page turned to is drawn once, with it up when it is there.
+    end
+    local function onSwipeShelf(ges)
+        if not (ges and ges.pos) then return false end
+        local frame = d.frame and d.frame.dimen
+        if frame and ges.pos:intersectWith(frame) then return false end
+        local by = UI.swipeStep(ges.direction, mirrored)
+        if not by then return false end
+        turnShelf(by == -1 and 1 or -1)
         return true
     end
+    -- The page buttons turn it too (GestureZones.takePageKey).
+    function d:onPageKey(dir) turnShelf(dir) end
     local handle = d.handleEvent
     function d:handleEvent(event)
         local ev = event.handler == "onGesture" and event.args and event.args[1]

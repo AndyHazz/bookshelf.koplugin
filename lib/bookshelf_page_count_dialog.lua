@@ -141,6 +141,9 @@ function Dialog:init()
             radio = spec.radio, width = iw, parent = dialog, show_parent = dialog,
             callback = spec.callback,
         }
+        self._stops[#self._stops + 1] = {
+            -- Round the tick box, not over it.
+            Kit.ringFocus(cb, { -Space.px(8), -Space.px(3) }, Kit.RADIUS) }
         local g = VerticalGroup:new{ align = "left", cb }
         if spec.hint then
             local indent = cb._checkmark and cb._checkmark.dimen.w or Screen:scaleBySize(30)
@@ -158,6 +161,7 @@ function Dialog:init()
         local btn = self.buttons and self.buttons:getButtonById("start")
         if not btn then return end
         if M.anySource(o, hc, cal) then btn:enable() else btn:disable() end
+        self:_keys()   -- a Start that can't act is no stop for them
         UIManager:setDirty(self, function() return "ui", btn.dimen end)
     end
     local function source(key)
@@ -211,6 +215,7 @@ function Dialog:init()
     -- ScrollableContainer.
     local function build(inner_w)
         iw = inner_w
+        self._stops = {}   -- its rows for the keys, top to bottom
         -- KOReader's Characters per page default for new books, when set:
         -- the render then counts what a first open will show.
         local Lay = require("lib/bookshelf_reader_layout")
@@ -221,16 +226,21 @@ function Dialog:init()
         local pub_hint = (cpp and Lay.overridesPublisher())
             and _("Printed page numbers that some books carry. Not used while your stable page numbers default overrides them.")
             or _("Printed page numbers that some books carry.")
-        local pub, _pub = option{
+        local pub = option{
             label = _("Publisher page numbers (fast)"),
             hint  = pub_hint,
             checked = o.publisher, callback = source("publisher"),
         }
-        local hcv, _hcv = option{
+        local hcv = option{
             label = _("Hardcover editions (fast)"),
             hint  = hc and _("The page count of the edition each linked book is matched to.")
                        or _("No books are linked to Hardcover."),
             checked = hc and o.hardcover, enabled = hc, callback = source("hardcover"),
+        }
+        local ren = option{
+            label = _("Your reading settings (slow)"),
+            hint  = ren_hint,
+            checked = o.render, callback = source("render"),
         }
         local cal_hint
         if cal then
@@ -240,20 +250,15 @@ function Dialog:init()
         else
             cal_hint = _("No page count column in your Calibre metadata.")
         end
-        local clb, _clb = option{
+        local clb = option{
             label = _("Calibre page column (fast)"),
             hint  = cal_hint,
             checked = cal and o.calibre, enabled = cal ~= nil, callback = source("calibre"),
         }
-        local fnm, _fnm = option{
+        local fnm = option{
             label = _("Page counts in file names (fastest)"),
             hint  = _("A count in the file name, like p(320), as some Calibre setups add. Often an estimate."),
             checked = o.filename, callback = source("filename"),
-        }
-        local ren, _ren = option{
-            label = _("Your reading settings (slow)"),
-            hint  = ren_hint,
-            checked = o.render, callback = source("render"),
         }
         -- Radios, not the segmented control: this is a form to fill in and
         -- submit, like the checkboxes above (maintainer).
@@ -288,7 +293,7 @@ function Dialog:init()
             VerticalSpan:new{ width = pad },
             heading(_("Use page counts from, in this order")),
             VerticalSpan:new{ width = gap },
-            pub, hcv, ren, clb, fnm,
+            pub, hcv, ren, clb, fnm,   -- built in this order (self._stops)
             VerticalSpan:new{ width = gap },
             heading(_("Which books")),
             VerticalSpan:new{ width = gap },
@@ -348,7 +353,13 @@ function Dialog:init()
         },
     }
     self.frame = frame
-    self.movable = MovableContainer:new{ frame }
+    self.focus = require("ui/widget/focusmanager"):new{ show_parent = self, frame }
+    self._key_state = {}
+    Kit.ringFocusTable(self.buttons, { Space.px(10), Space.px(4) }, Kit.RADIUS)
+    self._button_rows = self.buttons.buttons_layout or {}
+    Kit.quietFocus(self.buttons)
+    self:_keys()
+    self.movable = MovableContainer:new{ self.focus }
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
     self[1] = CenterContainer:new{ dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }, self.movable }
     self.ges_events = {
@@ -356,6 +367,28 @@ function Dialog:init()
     }
     if Device:hasKeys() then
         self.key_events = { Close = { { Device.input.group.Back } } }
+    end
+end
+
+-- _keys(): what the keys can reach now: each choice, then the buttons.
+function Dialog:_keys()
+    local fm = self.focus
+    if not fm then return end
+    local layout = {}
+    for _i, row in ipairs(self._stops) do layout[#layout + 1] = row end
+    for _i, row in ipairs(self._button_rows) do layout[#layout + 1] = row end
+    fm.layout, fm.onFocusMove = layout, nil
+    local Kit = require("lib/bookshelf_popup_kit")
+    Kit.keyFocus(fm, self._key_state, 1)
+    -- A choice below the fold of the scrolled body comes into view.
+    local move, dialog = fm.onFocusMove, self
+    if not move then return end
+    function fm:onFocusMove(args)
+        local r = move(self, args)
+        if self.selected.y <= #dialog._stops then
+            Kit.scrollIntoView(dialog.cropping_widget, self:getFocusItem())
+        end
+        return r
     end
 end
 

@@ -74,7 +74,10 @@ t.test("the book modal has a Highlights tab: our list, at the modal's size, scro
     assert(w:find("return Highlights.buildTab(self, book.filepath, show_parent or modal, avail_w, avail_h)", 1, true), "not our list")
     local hl = io.open("lib/bookshelf_book_highlights.lua"):read("*a")
     assert(hl:find("local font_size = (modal and modal.font_size) or 20", 1, true), "ignores the modal's font size")
-    assert(hl:find("return SnugScroll:new{", 1, true), "doesn't scroll like the other tabs")
+    assert(hl:find("local scroll = SnugScroll:new{", 1, true), "doesn't scroll like the other tabs")
+    -- Its rows are stops for the keys, and the list follows the cursor.
+    assert(hl:find("scroll.focus_table = { layout = rows,", 1, true)
+        and hl:find("scroll.focus_scroll = scroll", 1, true), "the keys can't reach a highlight")
     local q = io.open("micromodules/quote_of_day.lua"):read("*a")
     assert(q:find('require("lib/bookshelf_book_highlights").showBrowser(q.filepath)', 1, true), "the quote module opens its own copy")
 end)

@@ -510,6 +510,11 @@ local function _normaliseIdentifierToken(attrs, value)
     value = _xmlDecode(value)
     if value == "" then return nil end
     local lower_value = value:lower()
+    -- An EPUB's usual form: urn:isbn:978..., most often with no scheme.
+    if lower_value:match("^urn:isbn:") then
+        value = value:sub(#"urn:isbn:" + 1)
+        return value:find("%d") and "isbn:" .. value or nil
+    end
     if lower_value:match("^hardcover[%w_-]*:") or lower_value:match("^isbn[%w_-]*:") then
         return value
     end

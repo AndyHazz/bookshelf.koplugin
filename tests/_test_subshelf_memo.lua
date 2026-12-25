@@ -124,4 +124,19 @@ t.test("a source change refreshes its covers and parent count but leaves other t
     assert(read(other, "covers4") ~= unrelated and read(native, "members") == genres)
 end)
 
+t.test("a source that registers after the tile was first drawn still refreshes it", function()
+    -- A plugin that loads after Bookshelf: the tile asked while its source
+    -- was unknown, got nothing, and that answer was tied to no source.
+    local w = widget()
+    local leaf = { id = "late", source = { kind = "latecomer" } }
+    tabs = { leaf }
+    local function read() return w:_subShelfMemo("covers4", leaf, counted(w, {})) end
+    local before = read()
+    assert(read() == before, "kept until something changes")
+    assert(Sources.register("latecomer", { available = function() return true end,
+        label = function() return "Late" end, list = function() return {} end }))
+    Sources.changed("latecomer")
+    assert(read() ~= before, "the answer from before it registered was kept")
+end)
+
 t.done()

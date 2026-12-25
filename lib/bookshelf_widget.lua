@@ -9317,10 +9317,11 @@ local function scalarSig(r)
 end
 
 -- _pageDrawSig() -> what the page on screen shows, as a string: each record
--- on it and each book in its boxes and runs (scalarSig), the counts the
--- footer reads, and the top panel's book. nil when part of it is drawn from
--- data no record holds (a module other than an ornament, or modules in the
--- top panel: their cards read their own), which always redraws.
+-- on it and each book in its boxes and runs (scalarSig), a sub-shelf tile's
+-- covers and count, the counts the footer reads, and the top panel's book.
+-- nil when part of it is drawn from data no record holds (a module other than
+-- an ornament, or modules in the top panel: their cards read their own),
+-- which always redraws.
 function BookshelfWidget:_pageDrawSig()
     if self._hero_mode == "micro" then return nil end
     local parts = {}
@@ -9331,6 +9332,10 @@ function BookshelfWidget:_pageDrawSig()
             for _j, m in ipairs(type(r[key]) == "table" and r[key] or {}) do
                 if type(m) == "table" then parts[#parts + 1] = "\2" .. scalarSig(m) end
             end
+        end
+        -- A shelf of shelves' tile: its covers and its count.
+        if r.subshelf_id then
+            parts[#parts + 1] = table.concat(r.cover_fps or {}, "\2") .. "\2" .. #(r.member_fps or {})
         end
     end
     for _i, it in ipairs(self._page_items or {}) do
@@ -22744,10 +22749,12 @@ function BookshelfWidget:_subShelfMemo(slot, tab, compute)
 
     -- A parent tile counts and borrows covers from its descendants. Record
     -- their sources before the fetch, which can itself publish new records.
+    -- A kind nobody has registered counts too: its plugin may load after the
+    -- shelf is first drawn. (One of Bookshelf's own never changes: 0.)
     local revisions = {}
     local function remember(t)
         local kind = type(t.source) == "table" and t.source.kind
-        if kind and Sources.get(kind) then revisions[kind] = Sources.revision(kind) end
+        if kind then revisions[kind] = Sources.revision(kind) end
     end
     if TabModel.isShelves(tab) then
         local all = TabModel.load()
@@ -22759,6 +22766,8 @@ function BookshelfWidget:_subShelfMemo(slot, tab, compute)
         remember(tab)
     end
     local value = compute()
+    -- compute can itself move the epoch (the walk finding new files): then
+    -- this answer belongs to the newer one, and is not kept under the old.
     if (Repo.cacheEpoch and Repo.cacheEpoch()) == epoch and value ~= nil then
         memo.kept[key] = { value = value, sources = revisions }
     end

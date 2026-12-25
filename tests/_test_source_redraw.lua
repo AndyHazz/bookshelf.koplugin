@@ -196,4 +196,41 @@ t.test("a toast over the shelf: refreshed as before", function()
     eq(#dirty, 1); eq(dirty[1].mode, "ui")
 end)
 
+-- A shelf of shelves: a tile's covers and count are what the source changes
+-- (PR 659), and none of them is a plain field of its record.
+local function tile(covers, members, o)
+    local r = { kind = "folder", label = "Komga", subshelf_id = "kom",
+                cover_fps = covers, member_fps = members }
+    for k, v in pairs(o or {}) do r[k] = v end
+    return r
+end
+
+t.test("a sub-shelf tile whose covers changed: refreshed", function()
+    dirty = {}
+    local s = shelf({ tile({}) }, function() return { tile({ "/a.epub" }) } end)
+    s:_redrawForSource()
+    eq(#dirty, 1); eq(dirty[1].mode, "ui", "the new covers never reached the screen")
+end)
+
+t.test("a sub-shelf tile whose count changed: refreshed", function()
+    dirty = {}
+    local s = shelf({ tile({ "/a.epub" }, { "/a.epub" }) },
+        function() return { tile({ "/a.epub" }, { "/a.epub", "/b.epub" }) } end)
+    s:_redrawForSource()
+    eq(#dirty, 1); eq(dirty[1].mode, "ui", "the new count never reached the screen")
+end)
+
+t.test("a sub-shelf tile that came back the same: painted, not refreshed", function()
+    dirty = {}
+    local s = shelf({ tile({ "/a.epub" }, { "/a.epub" }) },
+        function() return { tile({ "/a.epub" }, { "/a.epub" }) } end)
+    s:_redrawForSource()
+    eq(#dirty, 1); paintedOnly(dirty[1], s)
+    -- The count badge off: a tile carries no count.
+    dirty = {}
+    s = shelf({ tile({ "/a.epub" }) }, function() return { tile({ "/a.epub" }) } end)
+    s:_redrawForSource()
+    eq(#dirty, 1); paintedOnly(dirty[1], s)
+end)
+
 t.done()

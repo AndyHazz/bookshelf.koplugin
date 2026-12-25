@@ -436,10 +436,23 @@ end
 -- One slot per name, so a shelf widget made afresh replaces its predecessor's
 -- listener instead of piling up beside it.
 local _listeners = {}
+local _revisions = {}
+
+-- revision(id) -> a number that changes when this source has new records.
+-- A shelf tile can ask again for its count and covers without dropping the
+-- repository's groups for books on disk.
+function M.revision(id) return _revisions[id] or 0 end
+
 function M.onChanged(name, fn) _listeners[name] = fn end
 -- offChanged(name, fn): drop that listener, if it is still this one.
 function M.offChanged(name, fn) if fn and _listeners[name] == fn then _listeners[name] = nil end end
 function M.changed(id)
+    -- A change with no id reaches every registered source.
+    if id == nil then
+        for _i, kind in ipairs(_order) do _revisions[kind] = M.revision(kind) + 1 end
+    elseif _specs[id] then
+        _revisions[id] = M.revision(id) + 1
+    end
     for _name, fn in pairs(_listeners) do pcall(fn, id) end
 end
 
@@ -514,6 +527,9 @@ end
 registerBuiltins()
 
 -- Tests only: back to the built-ins alone.
-function M._reset() _order, _specs = {}, {}; registerBuiltins() end
+function M._reset()
+    _order, _specs, _revisions = {}, {}, {}
+    registerBuiltins()
+end
 
 return M

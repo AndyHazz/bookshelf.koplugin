@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:38+0000\n"
+"POT-Creation-Date: 2026-12-25 09:04+0000\n"
 "PO-Revision-Date: 2026-06-20 04:29+0800\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -130,7 +130,7 @@ msgstr "平装"
 
 #: lib/bookshelf_book_highlights.lua:161 lib/bookshelf_book_highlights.lua:172
 #: lib/bookshelf_module_grid_session.lua:391
-#: lib/bookshelf_widget_book_popup.lua:1843
+#: lib/bookshelf_widget_book_popup.lua:1847
 msgid "Page %1"
 msgstr "第 %1 页"
 
@@ -139,28 +139,28 @@ msgid "Bookmark"
 msgstr "书签"
 
 #: lib/bookshelf_book_highlights.lua:188
-#: lib/bookshelf_widget_book_popup.lua:1853
+#: lib/bookshelf_widget_book_popup.lua:1857
 msgid "Highlight"
 msgstr "标注"
 
 #: lib/bookshelf_book_highlights.lua:192
-#: lib/bookshelf_widget_book_popup.lua:1857
+#: lib/bookshelf_widget_book_popup.lua:1861
 msgid "View in book"
 msgstr "在书中查看"
 
 #: lib/bookshelf_book_highlights.lua:197 lib/bookshelf_changelog.lua:148
 #: lib/bookshelf_chip_editor.lua:1289 lib/bookshelf_chip_editor.lua:2165
-#: lib/bookshelf_chip_editor.lua:3657 lib/bookshelf_collection_manager.lua:548
-#: lib/bookshelf_folder_picker.lua:178 lib/bookshelf_guide_viewer.lua:322
+#: lib/bookshelf_chip_editor.lua:3661 lib/bookshelf_collection_manager.lua:548
+#: lib/bookshelf_folder_picker.lua:178 lib/bookshelf_guide_viewer.lua:483
 #: lib/bookshelf_hardcover_key_ui.lua:165
 #: lib/bookshelf_hardcover_picker.lua:215 lib/bookshelf_icons_library.lua:500
-#: lib/bookshelf_library_modal.lua:653 lib/bookshelf_module_kit.lua:114
+#: lib/bookshelf_library_modal.lua:663 lib/bookshelf_module_kit.lua:114
 #: lib/bookshelf_module_picker.lua:330 lib/bookshelf_ornament_browser.lua:390
 #: lib/bookshelf_plank_browser.lua:278 lib/bookshelf_reviews_modal.lua:600
 #: lib/bookshelf_settings.lua:340 lib/bookshelf_theme_library.lua:734
 #: lib/bookshelf_updater.lua:507 lib/bookshelf_updater.lua:739
 #: lib/bookshelf_wallpaper_browser.lua:397
-#: lib/bookshelf_widget_book_popup.lua:1861 lib/bookshelf_widget_opds.lua:2825
+#: lib/bookshelf_widget_book_popup.lua:1865 lib/bookshelf_widget_opds.lua:2825
 msgid "Close"
 msgstr "关闭"
 
@@ -170,7 +170,7 @@ msgstr "关闭"
 msgid "Unknown"
 msgstr "未知"
 
-#: lib/bookshelf_book_repository.lua:8438 lib/bookshelf_chip_editor.lua:3714
+#: lib/bookshelf_book_repository.lua:8438 lib/bookshelf_chip_editor.lua:3718
 #: lib/bookshelf_filter.lua:343
 msgid "Unrated"
 msgstr "无评分"
@@ -202,13 +202,13 @@ msgstr "编辑所选 (%d)"
 
 #: lib/bookshelf_bulk_actions.lua:79 lib/bookshelf_bulk_actions.lua:84
 #: lib/bookshelf_bulk_actions.lua:613 lib/bookshelf_bulk_actions.lua:618
-#: lib/bookshelf_chip_editor.lua:432 lib/bookshelf_chip_editor.lua:3985
-#: lib/bookshelf_settings.lua:667 lib/bookshelf_widget_book_popup.lua:3961
-#: lib/bookshelf_widget_book_popup.lua:4084
+#: lib/bookshelf_chip_editor.lua:432 lib/bookshelf_chip_editor.lua:3989
+#: lib/bookshelf_settings.lua:667 lib/bookshelf_widget_book_popup.lua:3965
+#: lib/bookshelf_widget_book_popup.lua:4088
 msgid "Collections"
 msgstr "书单"
 
-#: lib/bookshelf_bulk_actions.lua:108 lib/bookshelf_widget_book_popup.lua:2195
+#: lib/bookshelf_bulk_actions.lua:108 lib/bookshelf_widget_book_popup.lua:2199
 msgid "Reset book data…"
 msgstr "重置书籍数据…"
 
@@ -217,10 +217,10 @@ msgstr "重置书籍数据…"
 msgid "Reset %d books?"
 msgstr "重置 %d 本书籍？"
 
-#: lib/bookshelf_bulk_actions.lua:115 lib/bookshelf_chip_editor.lua:3187
+#: lib/bookshelf_bulk_actions.lua:115 lib/bookshelf_chip_editor.lua:3191
 #: lib/bookshelf_module_card_menu.lua:146 lib/bookshelf_ornament_menu.lua:404
-#: lib/bookshelf_settings.lua:5371 lib/bookshelf_settings.lua:5414
-#: lib/bookshelf_theme_pack.lua:1451 lib/bookshelf_widget_book_popup.lua:3067
+#: lib/bookshelf_settings.lua:5392 lib/bookshelf_settings.lua:5435
+#: lib/bookshelf_theme_pack.lua:1451 lib/bookshelf_widget_book_popup.lua:3071
 #: main.lua:3417
 msgid "Reset"
 msgstr "重置"
@@ -232,7 +232,7 @@ msgstr "已撤销未保存更改"
 
 #: lib/bookshelf_bulk_actions.lua:159 lib/bookshelf_bulk_actions.lua:175
 #: lib/bookshelf_chip_editor.lua:1950 lib/bookshelf_chip_editor.lua:1961
-#: lib/bookshelf_chip_editor.lua:3810 lib/bookshelf_collection_manager.lua:326
+#: lib/bookshelf_chip_editor.lua:3814 lib/bookshelf_collection_manager.lua:326
 #: lib/bookshelf_collection_manager.lua:355 lib/bookshelf_guide.lua:347
 #: lib/bookshelf_mangadex_ui.lua:687 lib/bookshelf_mangadex_ui.lua:1389
 #: lib/bookshelf_mangadex_ui.lua:1391 lib/bookshelf_mangadex_ui.lua:1449
@@ -241,11 +241,11 @@ msgstr "已撤销未保存更改"
 #: lib/bookshelf_mangadex_ui.lua:1576 lib/bookshelf_move_flow.lua:426
 #: lib/bookshelf_opds_catalog_editor.lua:104
 #: lib/bookshelf_ornament_browser.lua:293
-#: lib/bookshelf_page_count_dialog.lua:72 lib/bookshelf_settings.lua:1796
-#: lib/bookshelf_start_menu_edit.lua:382 lib/bookshelf_widget.lua:22150
-#: lib/bookshelf_widget_book_popup.lua:2199
-#: lib/bookshelf_widget_book_popup.lua:2218
-#: lib/bookshelf_widget_book_popup.lua:4577
+#: lib/bookshelf_page_count_dialog.lua:72 lib/bookshelf_settings.lua:1817
+#: lib/bookshelf_start_menu_edit.lua:382 lib/bookshelf_widget.lua:22228
+#: lib/bookshelf_widget_book_popup.lua:2203
+#: lib/bookshelf_widget_book_popup.lua:2222
+#: lib/bookshelf_widget_book_popup.lua:4581
 msgid "Delete"
 msgstr "删除"
 
@@ -270,34 +270,34 @@ msgstr "移动到文件夹…"
 #: lib/bookshelf_collection_manager.lua:398
 #: lib/bookshelf_collection_manager.lua:539 lib/bookshelf_color_palette.lua:719
 #: lib/bookshelf_curated_ui.lua:234 lib/bookshelf_folder_picker.lua:64
-#: lib/bookshelf_font_picker.lua:274 lib/bookshelf_guide_viewer.lua:453
-#: lib/bookshelf_hardcover_key_ui.lua:76 lib/bookshelf_library_modal.lua:667
+#: lib/bookshelf_font_picker.lua:287 lib/bookshelf_guide_viewer.lua:614
+#: lib/bookshelf_hardcover_key_ui.lua:76 lib/bookshelf_library_modal.lua:677
 #: lib/bookshelf_line_editor.lua:167 lib/bookshelf_line_editor.lua:543
 #: lib/bookshelf_mangadex_ui.lua:151 lib/bookshelf_mangadex_ui.lua:1113
 #: lib/bookshelf_mangadex_ui.lua:1168 lib/bookshelf_mangadex_ui.lua:1736
 #: lib/bookshelf_move_flow.lua:35 lib/bookshelf_move_flow.lua:386
 #: lib/bookshelf_opds_catalog_editor.lua:45
 #: lib/bookshelf_ornament_browser.lua:390
-#: lib/bookshelf_page_count_dialog.lua:188 lib/bookshelf_settings.lua:1804
-#: lib/bookshelf_settings.lua:3581 lib/bookshelf_settings.lua:3980
-#: lib/bookshelf_settings.lua:5707 lib/bookshelf_settings.lua:6030
-#: lib/bookshelf_start_menu_edit.lua:57 lib/bookshelf_widget.lua:11102
-#: lib/bookshelf_widget.lua:23071 lib/bookshelf_widget_book_popup.lua:1498
-#: lib/bookshelf_widget_book_popup.lua:4335
-#: lib/bookshelf_widget_book_popup.lua:4415
-#: lib/bookshelf_widget_book_popup.lua:4462
-#: lib/bookshelf_widget_book_popup.lua:4530
-#: lib/bookshelf_widget_book_popup.lua:4578
-#: lib/bookshelf_widget_book_popup.lua:4584 lib/bookshelf_widget_opds.lua:2178
+#: lib/bookshelf_page_count_dialog.lua:192 lib/bookshelf_settings.lua:1825
+#: lib/bookshelf_settings.lua:3602 lib/bookshelf_settings.lua:4001
+#: lib/bookshelf_settings.lua:5728 lib/bookshelf_settings.lua:6051
+#: lib/bookshelf_start_menu_edit.lua:57 lib/bookshelf_widget.lua:11132
+#: lib/bookshelf_widget.lua:23149 lib/bookshelf_widget_book_popup.lua:1502
+#: lib/bookshelf_widget_book_popup.lua:4339
+#: lib/bookshelf_widget_book_popup.lua:4419
+#: lib/bookshelf_widget_book_popup.lua:4466
+#: lib/bookshelf_widget_book_popup.lua:4534
+#: lib/bookshelf_widget_book_popup.lua:4582
+#: lib/bookshelf_widget_book_popup.lua:4588 lib/bookshelf_widget_opds.lua:2178
 #: main.lua:2683 micromodules/action.lua:240 micromodules/countdown.lua:74
 #: micromodules/reading_goal.lua:486 micromodules/reading_goal.lua:531
 #: micromodules/shelf.lua:396 micromodules/weather.lua:254
 msgid "Cancel"
 msgstr "取消"
 
-#: lib/bookshelf_bulk_actions.lua:290 lib/bookshelf_chip_editor.lua:4259
+#: lib/bookshelf_bulk_actions.lua:290 lib/bookshelf_chip_editor.lua:4263
 #: lib/bookshelf_color_palette.lua:723 lib/bookshelf_pack_page.lua:144
-#: lib/bookshelf_settings.lua:6044
+#: lib/bookshelf_settings.lua:6065
 msgid "Apply"
 msgstr "应用"
 
@@ -371,12 +371,12 @@ msgid "Change collections"
 msgstr "更改书单"
 
 #: lib/bookshelf_bulk_actions.lua:560 lib/bookshelf_bulk_actions.lua:624
-#: lib/bookshelf_widget_book_popup.lua:2234
+#: lib/bookshelf_widget_book_popup.lua:2238
 msgid "Refresh metadata"
 msgstr "刷新元数据"
 
 #: lib/bookshelf_bulk_actions.lua:561 lib/bookshelf_bulk_actions.lua:626
-#: lib/bookshelf_widget_book_popup.lua:2164
+#: lib/bookshelf_widget_book_popup.lua:2168
 msgid "Remove from history"
 msgstr "从历史记录删除"
 
@@ -392,56 +392,56 @@ msgstr ""
 "应用后将：\n"
 "%1"
 
-#: lib/bookshelf_bulk_actions.lua:593 lib/bookshelf_chip_editor.lua:4251
-#: lib/bookshelf_widget_book_popup.lua:2671
+#: lib/bookshelf_bulk_actions.lua:593 lib/bookshelf_chip_editor.lua:4255
+#: lib/bookshelf_widget_book_popup.lua:2675
 msgid "Clear"
 msgstr "清除"
 
-#: lib/bookshelf_bulk_actions.lua:603 lib/bookshelf_chip_editor.lua:3326
-#: lib/bookshelf_widget_book_popup.lua:2555
-#: lib/bookshelf_widget_book_popup.lua:3891
+#: lib/bookshelf_bulk_actions.lua:603 lib/bookshelf_chip_editor.lua:3330
+#: lib/bookshelf_widget_book_popup.lua:2559
+#: lib/bookshelf_widget_book_popup.lua:3895
 msgid "Reading status"
 msgstr "阅读状态"
 
 #: lib/bookshelf_bulk_actions.lua:605 lib/bookshelf_widget_book_popup.lua:550
-#: lib/bookshelf_widget_book_popup.lua:2558
-#: lib/bookshelf_widget_book_popup.lua:3898
+#: lib/bookshelf_widget_book_popup.lua:2562
+#: lib/bookshelf_widget_book_popup.lua:3902
 msgid "Unopened"
 msgstr "未读"
 
-#: lib/bookshelf_bulk_actions.lua:606 lib/bookshelf_chip_editor.lua:3108
-#: lib/bookshelf_chip_editor.lua:4588 lib/bookshelf_filter.lua:298
+#: lib/bookshelf_bulk_actions.lua:606 lib/bookshelf_chip_editor.lua:3112
+#: lib/bookshelf_chip_editor.lua:4592 lib/bookshelf_filter.lua:298
 #: lib/bookshelf_filter.lua:330 lib/bookshelf_icons_catalogue.lua:23
 #: lib/bookshelf_mangadex_ui.lua:21 lib/bookshelf_mangadex_ui.lua:286
 #: lib/bookshelf_start_menu_modules.lua:534 lib/bookshelf_tokens.lua:265
-#: lib/bookshelf_widget_book_popup.lua:2559
-#: lib/bookshelf_widget_book_popup.lua:3899 micromodules/shelf_size.lua:23
+#: lib/bookshelf_widget_book_popup.lua:2563
+#: lib/bookshelf_widget_book_popup.lua:3903 micromodules/shelf_size.lua:23
 msgid "Reading"
 msgstr "在读"
 
-#: lib/bookshelf_bulk_actions.lua:607 lib/bookshelf_chip_editor.lua:3110
+#: lib/bookshelf_bulk_actions.lua:607 lib/bookshelf_chip_editor.lua:3114
 #: lib/bookshelf_filter.lua:299 lib/bookshelf_filter.lua:331
 #: lib/bookshelf_mangadex_ui.lua:24 lib/bookshelf_mangadex_ui.lua:289
 #: lib/bookshelf_tokens.lua:266 lib/bookshelf_widget_book_popup.lua:535
-#: lib/bookshelf_widget_book_popup.lua:2560
-#: lib/bookshelf_widget_book_popup.lua:3900 micromodules/random_unread.lua:311
+#: lib/bookshelf_widget_book_popup.lua:2564
+#: lib/bookshelf_widget_book_popup.lua:3904 micromodules/random_unread.lua:311
 #: micromodules/shelf_size.lua:25
 msgid "On hold"
 msgstr "搁置"
 
-#: lib/bookshelf_bulk_actions.lua:608 lib/bookshelf_chip_editor.lua:3109
+#: lib/bookshelf_bulk_actions.lua:608 lib/bookshelf_chip_editor.lua:3113
 #: lib/bookshelf_filter.lua:299 lib/bookshelf_filter.lua:332
 #: lib/bookshelf_tokens.lua:267 lib/bookshelf_widget_book_popup.lua:533
-#: lib/bookshelf_widget_book_popup.lua:2561
-#: lib/bookshelf_widget_book_popup.lua:3901
+#: lib/bookshelf_widget_book_popup.lua:2565
+#: lib/bookshelf_widget_book_popup.lua:3905
 #: micromodules/mangadex_continue.lua:306 micromodules/random_unread.lua:312
 #: micromodules/shelf_size.lua:26
 msgid "Finished"
 msgstr "读完"
 
 #: lib/bookshelf_bulk_actions.lua:610 lib/bookshelf_chip_editor.lua:448
-#: lib/bookshelf_chip_editor.lua:3619 lib/bookshelf_chip_editor.lua:3973
-#: lib/bookshelf_chip_editor.lua:4001 lib/bookshelf_filter.lua:35
+#: lib/bookshelf_chip_editor.lua:3623 lib/bookshelf_chip_editor.lua:3977
+#: lib/bookshelf_chip_editor.lua:4005 lib/bookshelf_filter.lua:35
 #: lib/bookshelf_sort_engine.lua:757
 msgid "Rating"
 msgstr "评分"
@@ -453,15 +453,15 @@ msgstr "收藏"
 #: lib/bookshelf_bulk_actions.lua:615 lib/bookshelf_module_grid_editor.lua:451
 #: lib/bookshelf_module_grid_session.lua:400
 #: lib/bookshelf_start_menu_edit.lua:519
-#: lib/bookshelf_widget_book_popup.lua:4169
-#: lib/bookshelf_widget_book_popup.lua:4337
-#: lib/bookshelf_widget_book_popup.lua:4417 micromodules/countdown.lua:137
+#: lib/bookshelf_widget_book_popup.lua:4173
+#: lib/bookshelf_widget_book_popup.lua:4341
+#: lib/bookshelf_widget_book_popup.lua:4421 micromodules/countdown.lua:137
 msgid "Add"
 msgstr "添加"
 
 #: lib/bookshelf_bulk_actions.lua:616 lib/bookshelf_module_grid_editor.lua:288
-#: lib/bookshelf_module_grid_session.lua:385 lib/bookshelf_widget.lua:7960
-#: lib/bookshelf_widget_book_popup.lua:4566
+#: lib/bookshelf_module_grid_session.lua:385 lib/bookshelf_widget.lua:7981
+#: lib/bookshelf_widget_book_popup.lua:4570
 msgid "Remove"
 msgstr "删除"
 
@@ -478,7 +478,7 @@ msgid "Add to shelf"
 msgstr "添加到书架"
 
 #: lib/bookshelf_bulk_actions.lua:650 lib/bookshelf_ornament_browser.lua:316
-#: lib/bookshelf_widget.lua:22086
+#: lib/bookshelf_widget.lua:22164
 msgid "Delete…"
 msgstr "删除…"
 
@@ -499,7 +499,7 @@ msgid "Newer"
 msgstr "较新"
 
 #: lib/bookshelf_changelog.lua:139 lib/bookshelf_reviews_modal.lua:568
-#: lib/bookshelf_widget_book_popup.lua:3203 micromodules/quote_of_day.lua:226
+#: lib/bookshelf_widget_book_popup.lua:3207 micromodules/quote_of_day.lua:226
 msgid "Refresh"
 msgstr "刷新"
 
@@ -511,42 +511,42 @@ msgstr "更新日志 (%1 / %2)"
 msgid "Could not fetch the changelog."
 msgstr "无法获取更新日志。"
 
-#: lib/bookshelf_chip_editor.lua:97 lib/bookshelf_chip_editor.lua:3012
-#: lib/bookshelf_chip_editor.lua:3055 lib/bookshelf_chip_editor.lua:3075
+#: lib/bookshelf_chip_editor.lua:97 lib/bookshelf_chip_editor.lua:3016
+#: lib/bookshelf_chip_editor.lua:3059 lib/bookshelf_chip_editor.lua:3079
 #: lib/bookshelf_widget.lua:6435 lib/bookshelf_widget.lua:6445
 msgid "List"
 msgstr "列表"
 
 #: lib/bookshelf_chip_editor.lua:98 lib/bookshelf_chip_editor.lua:1698
 #: lib/bookshelf_chip_editor.lua:1793 lib/bookshelf_chip_editor.lua:1811
-#: lib/bookshelf_chip_editor.lua:3011 lib/bookshelf_chip_editor.lua:3054
-#: lib/bookshelf_chip_editor.lua:3076 lib/bookshelf_widget.lua:6434
+#: lib/bookshelf_chip_editor.lua:3015 lib/bookshelf_chip_editor.lua:3058
+#: lib/bookshelf_chip_editor.lua:3080 lib/bookshelf_widget.lua:6434
 #: lib/bookshelf_widget.lua:6444
 msgid "Covers"
 msgstr "封面"
 
-#: lib/bookshelf_chip_editor.lua:99 lib/bookshelf_chip_editor.lua:2677
-#: lib/bookshelf_chip_editor.lua:2680 lib/bookshelf_chip_editor.lua:3010
-#: lib/bookshelf_module_card_menu.lua:52 lib/bookshelf_settings.lua:2306
-#: lib/bookshelf_settings.lua:2794 lib/bookshelf_settings.lua:4394
-#: lib/bookshelf_settings.lua:4999 lib/bookshelf_settings.lua:5002
-#: lib/bookshelf_settings.lua:5034 lib/bookshelf_start_menu_edit.lua:318
+#: lib/bookshelf_chip_editor.lua:99 lib/bookshelf_chip_editor.lua:2681
+#: lib/bookshelf_chip_editor.lua:2684 lib/bookshelf_chip_editor.lua:3014
+#: lib/bookshelf_module_card_menu.lua:52 lib/bookshelf_settings.lua:2327
+#: lib/bookshelf_settings.lua:2815 lib/bookshelf_settings.lua:4415
+#: lib/bookshelf_settings.lua:5020 lib/bookshelf_settings.lua:5023
+#: lib/bookshelf_settings.lua:5055 lib/bookshelf_start_menu_edit.lua:318
 #: lib/bookshelf_widget.lua:6443 lib/bookshelf_widget.lua:6458
 msgid "Auto"
 msgstr "自动"
 
-#: lib/bookshelf_chip_editor.lua:100 lib/bookshelf_chip_editor.lua:2783
-#: lib/bookshelf_chip_editor.lua:2889 lib/bookshelf_chip_editor.lua:3016
-#: lib/bookshelf_chip_editor.lua:3057 lib/bookshelf_chip_editor.lua:3074
+#: lib/bookshelf_chip_editor.lua:100 lib/bookshelf_chip_editor.lua:2787
+#: lib/bookshelf_chip_editor.lua:2893 lib/bookshelf_chip_editor.lua:3020
+#: lib/bookshelf_chip_editor.lua:3061 lib/bookshelf_chip_editor.lua:3078
 #: lib/bookshelf_widget.lua:6436 lib/bookshelf_widget.lua:6446
-#: lib/bookshelf_widget.lua:21978 lib/bookshelf_widget.lua:22006
+#: lib/bookshelf_widget.lua:22056 lib/bookshelf_widget.lua:22084
 msgid "Spines"
 msgstr "书脊"
 
 #: lib/bookshelf_chip_editor.lua:311 lib/bookshelf_chip_editor.lua:2022
 #: lib/bookshelf_chip_editor.lua:2051 lib/bookshelf_curated_ui.lua:180
-#: lib/bookshelf_mangadex_ui.lua:133 lib/bookshelf_settings.lua:6700
-#: lib/bookshelf_widget.lua:22482 lib/bookshelf_widget.lua:22534
+#: lib/bookshelf_mangadex_ui.lua:133 lib/bookshelf_settings.lua:6721
+#: lib/bookshelf_widget.lua:22560 lib/bookshelf_widget.lua:22612
 msgid "New shelf"
 msgstr "新书架"
 
@@ -575,85 +575,85 @@ msgid "Book count"
 msgstr "书籍数量"
 
 #: lib/bookshelf_chip_editor.lua:417 lib/bookshelf_chip_editor.lua:450
-#: lib/bookshelf_chip_editor.lua:3975 lib/bookshelf_chip_editor.lua:4003
+#: lib/bookshelf_chip_editor.lua:3979 lib/bookshelf_chip_editor.lua:4007
 msgid "Decade"
 msgstr "年代"
 
-#: lib/bookshelf_chip_editor.lua:425 lib/bookshelf_chip_editor.lua:3943
+#: lib/bookshelf_chip_editor.lua:425 lib/bookshelf_chip_editor.lua:3947
 msgid "Home (folders)"
 msgstr "首页 (文件夹)"
 
-#: lib/bookshelf_chip_editor.lua:426 lib/bookshelf_chip_editor.lua:3940
+#: lib/bookshelf_chip_editor.lua:426 lib/bookshelf_chip_editor.lua:3944
 msgid "Home (flattened)"
 msgstr "首页 (平铺)"
 
-#: lib/bookshelf_chip_editor.lua:427 lib/bookshelf_chip_editor.lua:3960
+#: lib/bookshelf_chip_editor.lua:427 lib/bookshelf_chip_editor.lua:3964
 #: micromodules/last_books.lua:107
 msgid "Recently read"
 msgstr "在读"
 
-#: lib/bookshelf_chip_editor.lua:428 lib/bookshelf_chip_editor.lua:3961
+#: lib/bookshelf_chip_editor.lua:428 lib/bookshelf_chip_editor.lua:3965
 msgid "Latest added"
 msgstr "最后添加"
 
-#: lib/bookshelf_chip_editor.lua:429 lib/bookshelf_chip_editor.lua:3331
-#: lib/bookshelf_chip_editor.lua:3467 lib/bookshelf_chip_editor.lua:3618
-#: lib/bookshelf_chip_editor.lua:3982 lib/bookshelf_chip_editor.lua:4170
-#: lib/bookshelf_chip_editor.lua:4585 lib/bookshelf_filter.lua:37
+#: lib/bookshelf_chip_editor.lua:429 lib/bookshelf_chip_editor.lua:3335
+#: lib/bookshelf_chip_editor.lua:3471 lib/bookshelf_chip_editor.lua:3622
+#: lib/bookshelf_chip_editor.lua:3986 lib/bookshelf_chip_editor.lua:4174
+#: lib/bookshelf_chip_editor.lua:4589 lib/bookshelf_filter.lua:37
 #: lib/bookshelf_settings.lua:666 lib/bookshelf_settings.lua:963
 #: lib/bookshelf_sort_engine.lua:636 lib/bookshelf_tab_model.lua:82
-#: lib/bookshelf_widget.lua:1786 lib/bookshelf_widget_book_popup.lua:3961
-#: lib/bookshelf_widget_book_popup.lua:4083
-#: lib/bookshelf_widget_book_popup.lua:4692
+#: lib/bookshelf_widget.lua:1786 lib/bookshelf_widget_book_popup.lua:3965
+#: lib/bookshelf_widget_book_popup.lua:4087
+#: lib/bookshelf_widget_book_popup.lua:4696
 msgid "Series"
 msgstr "系列"
 
-#: lib/bookshelf_chip_editor.lua:430 lib/bookshelf_chip_editor.lua:3983
+#: lib/bookshelf_chip_editor.lua:430 lib/bookshelf_chip_editor.lua:3987
 #: lib/bookshelf_settings.lua:156 lib/bookshelf_tab_model.lua:86
 #: lib/bookshelf_tokens.lua:31 lib/bookshelf_widget.lua:1785
-#: lib/bookshelf_widget_book_popup.lua:3961
+#: lib/bookshelf_widget_book_popup.lua:3965
 msgid "Authors"
 msgstr "作者"
 
-#: lib/bookshelf_chip_editor.lua:431 lib/bookshelf_chip_editor.lua:3984
+#: lib/bookshelf_chip_editor.lua:431 lib/bookshelf_chip_editor.lua:3988
 #: lib/bookshelf_mangadex_ui.lua:375 lib/bookshelf_settings.lua:668
 #: lib/bookshelf_tab_model.lua:94 lib/bookshelf_widget.lua:1787
-#: lib/bookshelf_widget_book_popup.lua:4085
+#: lib/bookshelf_widget_book_popup.lua:4089
 msgid "Genres"
 msgstr "类型"
 
-#: lib/bookshelf_chip_editor.lua:433 lib/bookshelf_chip_editor.lua:3986
+#: lib/bookshelf_chip_editor.lua:433 lib/bookshelf_chip_editor.lua:3990
 msgid "Formats"
 msgstr "格式"
 
-#: lib/bookshelf_chip_editor.lua:434 lib/bookshelf_chip_editor.lua:3987
-#: lib/bookshelf_widget.lua:1790 lib/bookshelf_widget_book_popup.lua:2896
-#: lib/bookshelf_widget_book_popup.lua:2902
+#: lib/bookshelf_chip_editor.lua:434 lib/bookshelf_chip_editor.lua:3991
+#: lib/bookshelf_widget.lua:1790 lib/bookshelf_widget_book_popup.lua:2900
+#: lib/bookshelf_widget_book_popup.lua:2906
 msgid "Ratings"
 msgstr "评分"
 
-#: lib/bookshelf_chip_editor.lua:435 lib/bookshelf_chip_editor.lua:3988
+#: lib/bookshelf_chip_editor.lua:435 lib/bookshelf_chip_editor.lua:3992
 #: lib/bookshelf_tab_model.lua:99
 msgid "Languages"
 msgstr "语言"
 
-#: lib/bookshelf_chip_editor.lua:436 lib/bookshelf_chip_editor.lua:3989
+#: lib/bookshelf_chip_editor.lua:436 lib/bookshelf_chip_editor.lua:3993
 msgid "Decades"
 msgstr "年代"
 
-#: lib/bookshelf_chip_editor.lua:437 lib/bookshelf_chip_editor.lua:3104
-#: lib/bookshelf_chip_editor.lua:3962 lib/bookshelf_collection_manager.lua:100
+#: lib/bookshelf_chip_editor.lua:437 lib/bookshelf_chip_editor.lua:3108
+#: lib/bookshelf_chip_editor.lua:3966 lib/bookshelf_collection_manager.lua:100
 #: lib/bookshelf_curated_ui.lua:56 lib/bookshelf_tab_model.lua:101
-#: lib/bookshelf_widget_book_popup.lua:1004
-#: lib/bookshelf_widget_book_popup.lua:1042
+#: lib/bookshelf_widget_book_popup.lua:1008
+#: lib/bookshelf_widget_book_popup.lua:1046
 msgid "Favorites"
 msgstr "收藏夹"
 
-#: lib/bookshelf_chip_editor.lua:439 lib/bookshelf_chip_editor.lua:3620
-#: lib/bookshelf_chip_editor.lua:3995 lib/bookshelf_settings.lua:669
-#: lib/bookshelf_settings.lua:3396 lib/bookshelf_widget.lua:1789
-#: lib/bookshelf_widget_book_popup.lua:3962
-#: lib/bookshelf_widget_book_popup.lua:4086
+#: lib/bookshelf_chip_editor.lua:439 lib/bookshelf_chip_editor.lua:3624
+#: lib/bookshelf_chip_editor.lua:3999 lib/bookshelf_settings.lua:669
+#: lib/bookshelf_settings.lua:3417 lib/bookshelf_widget.lua:1789
+#: lib/bookshelf_widget_book_popup.lua:3966
+#: lib/bookshelf_widget_book_popup.lua:4090
 msgid "Folder"
 msgstr "文件夹"
 
@@ -662,60 +662,60 @@ msgid "Folder (flattened)"
 msgstr "文件夹 (平铺)"
 
 #: lib/bookshelf_chip_editor.lua:441 lib/bookshelf_chip_editor.lua:442
-#: lib/bookshelf_chip_editor.lua:3371 lib/bookshelf_chip_editor.lua:3620
-#: lib/bookshelf_chip_editor.lua:4560 lib/bookshelf_filter.lua:36
+#: lib/bookshelf_chip_editor.lua:3375 lib/bookshelf_chip_editor.lua:3624
+#: lib/bookshelf_chip_editor.lua:4564 lib/bookshelf_filter.lua:36
 msgid "Collection"
 msgstr "书单"
 
-#: lib/bookshelf_chip_editor.lua:443 lib/bookshelf_chip_editor.lua:3618
-#: lib/bookshelf_chip_editor.lua:3971 lib/bookshelf_chip_editor.lua:3999
+#: lib/bookshelf_chip_editor.lua:443 lib/bookshelf_chip_editor.lua:3622
+#: lib/bookshelf_chip_editor.lua:3975 lib/bookshelf_chip_editor.lua:4003
 #: lib/bookshelf_filter.lua:32
 msgid "Genre"
 msgstr "类型"
 
-#: lib/bookshelf_chip_editor.lua:444 lib/bookshelf_chip_editor.lua:3466
-#: lib/bookshelf_chip_editor.lua:3618 lib/bookshelf_chip_editor.lua:3970
-#: lib/bookshelf_chip_editor.lua:3998 lib/bookshelf_mangadex_ui.lua:80
+#: lib/bookshelf_chip_editor.lua:444 lib/bookshelf_chip_editor.lua:3470
+#: lib/bookshelf_chip_editor.lua:3622 lib/bookshelf_chip_editor.lua:3974
+#: lib/bookshelf_chip_editor.lua:4002 lib/bookshelf_mangadex_ui.lua:80
 #: lib/bookshelf_settings.lua:460 lib/bookshelf_settings.lua:665
 #: lib/bookshelf_settings.lua:962 lib/bookshelf_sort_engine.lua:632
 msgid "Author"
 msgstr "作者"
 
-#: lib/bookshelf_chip_editor.lua:445 lib/bookshelf_chip_editor.lua:3969
-#: lib/bookshelf_chip_editor.lua:3997
+#: lib/bookshelf_chip_editor.lua:445 lib/bookshelf_chip_editor.lua:3973
+#: lib/bookshelf_chip_editor.lua:4001
 msgctxt "one series"
 msgid "Series"
 msgstr "单个系列"
 
-#: lib/bookshelf_chip_editor.lua:446 lib/bookshelf_chip_editor.lua:4590
+#: lib/bookshelf_chip_editor.lua:446 lib/bookshelf_chip_editor.lua:4594
 #: lib/bookshelf_filter.lua:31 lib/bookshelf_mangadex_ui.lua:526
 msgid "Status"
 msgstr "状态"
 
-#: lib/bookshelf_chip_editor.lua:447 lib/bookshelf_chip_editor.lua:3619
-#: lib/bookshelf_chip_editor.lua:3972 lib/bookshelf_chip_editor.lua:4000
+#: lib/bookshelf_chip_editor.lua:447 lib/bookshelf_chip_editor.lua:3623
+#: lib/bookshelf_chip_editor.lua:3976 lib/bookshelf_chip_editor.lua:4004
 #: lib/bookshelf_filter.lua:34 lib/bookshelf_mangadex_ui.lua:376
 msgid "Format"
 msgstr "格式"
 
-#: lib/bookshelf_chip_editor.lua:449 lib/bookshelf_chip_editor.lua:3619
-#: lib/bookshelf_chip_editor.lua:3974 lib/bookshelf_chip_editor.lua:4002
+#: lib/bookshelf_chip_editor.lua:449 lib/bookshelf_chip_editor.lua:3623
+#: lib/bookshelf_chip_editor.lua:3978 lib/bookshelf_chip_editor.lua:4006
 #: lib/bookshelf_filter.lua:33 lib/bookshelf_tokens.lua:99
 #: micromodules/trivia.lua:476
 msgid "Language"
 msgstr "语言"
 
-#: lib/bookshelf_chip_editor.lua:454 lib/bookshelf_chip_editor.lua:3621
-#: lib/bookshelf_chip_editor.lua:4011
+#: lib/bookshelf_chip_editor.lua:454 lib/bookshelf_chip_editor.lua:3625
+#: lib/bookshelf_chip_editor.lua:4015
 msgid "OPDS catalog"
 msgstr "OPDS 目录"
 
-#: lib/bookshelf_chip_editor.lua:456 lib/bookshelf_chip_editor.lua:4010
+#: lib/bookshelf_chip_editor.lua:456 lib/bookshelf_chip_editor.lua:4014
 msgid "Shelf of shelves"
 msgstr "书架组"
 
 #: lib/bookshelf_chip_editor.lua:458 lib/bookshelf_chip_editor.lua:473
-#: lib/bookshelf_settings.lua:5132
+#: lib/bookshelf_settings.lua:5153
 msgid "(none)"
 msgstr "(无)"
 
@@ -732,8 +732,8 @@ msgid "Shelf sort: %1"
 msgstr "书架排序：%1"
 
 #: lib/bookshelf_chip_editor.lua:574 lib/bookshelf_chip_editor.lua:1289
-#: lib/bookshelf_guide_viewer.lua:177 lib/bookshelf_library_modal.lua:654
-#: lib/bookshelf_menu_host.lua:135 lib/bookshelf_popup_kit.lua:1065
+#: lib/bookshelf_guide_viewer.lua:187 lib/bookshelf_library_modal.lua:664
+#: lib/bookshelf_menu_host.lua:135 lib/bookshelf_popup_kit.lua:1137
 #: lib/bookshelf_widget.lua:1809 micromodules/quote_of_day.lua:95
 msgid "Back"
 msgstr "返回"
@@ -746,8 +746,8 @@ msgstr "%1（副本）"
 msgid "Move to"
 msgstr "移动到"
 
-#: lib/bookshelf_chip_editor.lua:856 lib/bookshelf_settings.lua:6153
-#: lib/bookshelf_widget.lua:21932
+#: lib/bookshelf_chip_editor.lua:856 lib/bookshelf_settings.lua:6174
+#: lib/bookshelf_widget.lua:22010
 msgid "Shelf menu"
 msgstr "书架菜单"
 
@@ -776,7 +776,7 @@ msgid "Change"
 msgstr "更改"
 
 #: lib/bookshelf_chip_editor.lua:1256 lib/bookshelf_chip_editor.lua:1297
-#: lib/bookshelf_settings.lua:3471 micromodules/shelf.lua:41
+#: lib/bookshelf_settings.lua:3492 micromodules/shelf.lua:41
 #: micromodules/shelf.lua:364 micromodules/shelf.lua:572
 msgid "Shelf"
 msgstr "书架"
@@ -785,12 +785,12 @@ msgstr "书架"
 msgid "Insert icon…"
 msgstr "插入图标…"
 
-#: lib/bookshelf_chip_editor.lua:1419 lib/bookshelf_chip_editor.lua:2973
-#: lib/bookshelf_chip_editor.lua:3474 lib/bookshelf_color_palette.lua:721
-#: lib/bookshelf_font_picker.lua:192 lib/bookshelf_font_picker.lua:278
+#: lib/bookshelf_chip_editor.lua:1419 lib/bookshelf_chip_editor.lua:2977
+#: lib/bookshelf_chip_editor.lua:3478 lib/bookshelf_color_palette.lua:721
+#: lib/bookshelf_font_picker.lua:197 lib/bookshelf_font_picker.lua:291
 #: lib/bookshelf_line_editor.lua:168 lib/bookshelf_line_editor.lua:568
-#: lib/bookshelf_settings.lua:2442 lib/bookshelf_settings.lua:2448
-#: lib/bookshelf_settings.lua:3583 lib/bookshelf_settings.lua:6038
+#: lib/bookshelf_settings.lua:2463 lib/bookshelf_settings.lua:2469
+#: lib/bookshelf_settings.lua:3604 lib/bookshelf_settings.lua:6059
 #: lib/bookshelf_slider.lua:192 lib/bookshelf_stack_display.lua:194
 msgid "Default"
 msgstr "默认"
@@ -832,20 +832,20 @@ msgstr "来源 / 分组："
 msgid "Add shelf tile: %1"
 msgstr "添加书架卡片：%1"
 
-#: lib/bookshelf_chip_editor.lua:1631 lib/bookshelf_chip_editor.lua:2641
-#: lib/bookshelf_chip_editor.lua:2782 lib/bookshelf_chip_editor.lua:2886
+#: lib/bookshelf_chip_editor.lua:1631 lib/bookshelf_chip_editor.lua:2645
+#: lib/bookshelf_chip_editor.lua:2786 lib/bookshelf_chip_editor.lua:2890
 #: lib/bookshelf_mangadex_ui.lua:1994 lib/bookshelf_module_card_menu.lua:62
 #: lib/bookshelf_ornament_menu.lua:492 lib/bookshelf_settings.lua:792
 #: lib/bookshelf_settings.lua:852 lib/bookshelf_settings.lua:925
-#: lib/bookshelf_settings.lua:1482 lib/bookshelf_settings.lua:3734
-#: lib/bookshelf_settings.lua:4394 lib/bookshelf_settings.lua:4408
-#: lib/bookshelf_settings.lua:4575 lib/bookshelf_settings.lua:4600
-#: lib/bookshelf_settings.lua:5857 lib/bookshelf_widget.lua:21395
+#: lib/bookshelf_settings.lua:1482 lib/bookshelf_settings.lua:3755
+#: lib/bookshelf_settings.lua:4415 lib/bookshelf_settings.lua:4429
+#: lib/bookshelf_settings.lua:4596 lib/bookshelf_settings.lua:4621
+#: lib/bookshelf_settings.lua:5878 lib/bookshelf_widget.lua:21473
 msgid "Off"
 msgstr "关闭"
 
-#: lib/bookshelf_chip_editor.lua:1631 lib/bookshelf_chip_editor.lua:2641
-#: lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_widget.lua:21395
+#: lib/bookshelf_chip_editor.lua:1631 lib/bookshelf_chip_editor.lua:2645
+#: lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_widget.lua:21473
 msgid "On"
 msgstr "开启"
 
@@ -853,7 +853,7 @@ msgstr "开启"
 msgid "Filters: %1"
 msgstr "筛选：%1"
 
-#: lib/bookshelf_chip_editor.lua:1659 lib/bookshelf_chip_editor.lua:2508
+#: lib/bookshelf_chip_editor.lua:1659 lib/bookshelf_chip_editor.lua:2512
 msgid "Catalog settings"
 msgstr "目录设置"
 
@@ -910,9 +910,9 @@ msgid "Modules: Add to this shelf…"
 msgstr "模块：添加到此书架…"
 
 #: lib/bookshelf_chip_editor.lua:1853 lib/bookshelf_chip_editor.lua:1862
-#: lib/bookshelf_module_picker.lua:292 lib/bookshelf_settings.lua:3734
-#: lib/bookshelf_settings.lua:3736 lib/bookshelf_settings.lua:4623
-#: lib/bookshelf_settings.lua:6171 lib/bookshelf_widget.lua:19865
+#: lib/bookshelf_module_picker.lua:292 lib/bookshelf_settings.lua:3755
+#: lib/bookshelf_settings.lua:3757 lib/bookshelf_settings.lua:4644
+#: lib/bookshelf_settings.lua:6192 lib/bookshelf_widget.lua:19943
 msgid "Modules"
 msgstr "模块"
 
@@ -956,8 +956,8 @@ msgstr "还没有可移入的书架组。可通过「新书架 > 书架组」创
 msgid "Choose a source to keep this new shelf."
 msgstr "请选择一个来源以保留这个新书架。"
 
-#: lib/bookshelf_chip_editor.lua:2208 lib/bookshelf_widget.lua:7978
-#: lib/bookshelf_widget_curated.lua:1246
+#: lib/bookshelf_chip_editor.lua:2208 lib/bookshelf_widget.lua:7999
+#: lib/bookshelf_widget_curated.lua:1260
 msgid "Edit shelf"
 msgstr "编辑书架"
 
@@ -965,812 +965,812 @@ msgstr "编辑书架"
 msgid "Editing shelf: %1"
 msgstr "正在编辑书架：%1"
 
-#: lib/bookshelf_chip_editor.lua:2437
+#: lib/bookshelf_chip_editor.lua:2441
 msgid "Shelf order"
 msgstr "书架顺序"
 
-#: lib/bookshelf_chip_editor.lua:2463
+#: lib/bookshelf_chip_editor.lua:2467
 msgid "Starts at"
 msgstr "起始于"
 
-#: lib/bookshelf_chip_editor.lua:2465
+#: lib/bookshelf_chip_editor.lua:2469
 msgid "The top of the catalog"
 msgstr "目录顶层"
 
-#: lib/bookshelf_chip_editor.lua:2465
+#: lib/bookshelf_chip_editor.lua:2469
 msgid "a subcatalog"
 msgstr "某个子目录"
 
-#: lib/bookshelf_chip_editor.lua:2466
+#: lib/bookshelf_chip_editor.lua:2470
 msgid "Long-press a subcatalog on the shelf to start there."
 msgstr "在书架上长按某个子目录，即可从那里开始。"
 
-#: lib/bookshelf_chip_editor.lua:2467 lib/bookshelf_widget_opds.lua:3508
+#: lib/bookshelf_chip_editor.lua:2471 lib/bookshelf_widget_opds.lua:3508
 msgid "Back to the top"
 msgstr "返回顶层"
 
-#: lib/bookshelf_chip_editor.lua:2476 lib/bookshelf_chip_editor.lua:2486
+#: lib/bookshelf_chip_editor.lua:2480 lib/bookshelf_chip_editor.lua:2490
 msgid "Saves downloads to"
 msgstr "下载内容保存到"
 
-#: lib/bookshelf_chip_editor.lua:2477
+#: lib/bookshelf_chip_editor.lua:2481
 msgid "KOReader's download folder"
 msgstr "KOReader 的下载文件夹"
 
-#: lib/bookshelf_chip_editor.lua:2480
+#: lib/bookshelf_chip_editor.lua:2484
 msgid "A folder of your own"
 msgstr "自选文件夹"
 
-#: lib/bookshelf_chip_editor.lua:2485
+#: lib/bookshelf_chip_editor.lua:2489
 msgid "Save downloads to…"
 msgstr "将下载内容保存到…"
 
-#: lib/bookshelf_chip_editor.lua:2499
+#: lib/bookshelf_chip_editor.lua:2503
 msgid "Refresh this catalog"
 msgstr "刷新此目录"
 
-#: lib/bookshelf_chip_editor.lua:2537
+#: lib/bookshelf_chip_editor.lua:2541
 msgid "No collections yet. Make one from a book's menu."
 msgstr "还没有书单。可从书籍菜单中创建。"
 
-#: lib/bookshelf_chip_editor.lua:2552
+#: lib/bookshelf_chip_editor.lua:2556
 msgid "Books in this collection stand face out."
 msgstr "此书单中的书籍封面朝外摆放。"
 
-#: lib/bookshelf_chip_editor.lua:2557 lib/bookshelf_chip_editor.lua:3113
+#: lib/bookshelf_chip_editor.lua:2561 lib/bookshelf_chip_editor.lua:3117
 msgid "In a collection"
 msgstr "在书单中"
 
-#: lib/bookshelf_chip_editor.lua:2649 lib/bookshelf_chip_editor.lua:2891
+#: lib/bookshelf_chip_editor.lua:2653 lib/bookshelf_chip_editor.lua:2895
 msgid "Series boxes"
 msgstr "系列书盒"
 
-#: lib/bookshelf_chip_editor.lua:2654
+#: lib/bookshelf_chip_editor.lua:2658
 msgid "On a shelf of books, and inside an author or other group, a series' books share one tile."
 msgstr "在书籍书架上，以及作者或其他分组内，同一系列的书籍共用一张卡片。"
 
-#: lib/bookshelf_chip_editor.lua:2692
+#: lib/bookshelf_chip_editor.lua:2696
 msgid "Columns"
 msgstr "列数"
 
-#: lib/bookshelf_chip_editor.lua:2695 lib/bookshelf_chip_editor.lua:2853
+#: lib/bookshelf_chip_editor.lua:2699 lib/bookshelf_chip_editor.lua:2857
 msgid "Rows"
 msgstr "行数"
 
-#: lib/bookshelf_chip_editor.lua:2714
+#: lib/bookshelf_chip_editor.lua:2718
 msgid "columns: %1, rows: %2"
 msgstr "列数：%1，行数：%2"
 
-#: lib/bookshelf_chip_editor.lua:2722 lib/bookshelf_chip_editor.lua:2927
-#: lib/bookshelf_chip_editor.lua:2977
+#: lib/bookshelf_chip_editor.lua:2726 lib/bookshelf_chip_editor.lua:2931
+#: lib/bookshelf_chip_editor.lua:2981
 msgid "series boxes"
 msgstr "系列书盒"
 
-#: lib/bookshelf_chip_editor.lua:2734 lib/bookshelf_ornament_menu.lua:492
+#: lib/bookshelf_chip_editor.lua:2738 lib/bookshelf_ornament_menu.lua:492
 #: lib/bookshelf_settings.lua:1350
 msgid "Always"
 msgstr "总是"
 
-#: lib/bookshelf_chip_editor.lua:2734
+#: lib/bookshelf_chip_editor.lua:2738
 msgid "Often"
 msgstr "经常"
 
-#: lib/bookshelf_chip_editor.lua:2734
+#: lib/bookshelf_chip_editor.lua:2738
 msgid "Pinned only"
 msgstr "仅固定"
 
-#: lib/bookshelf_chip_editor.lua:2734
+#: lib/bookshelf_chip_editor.lua:2738
 msgid "Rarely"
 msgstr "偶尔"
 
-#: lib/bookshelf_chip_editor.lua:2762
+#: lib/bookshelf_chip_editor.lua:2766
 msgid "Thickness"
 msgstr "厚度"
 
-#: lib/bookshelf_chip_editor.lua:2770
+#: lib/bookshelf_chip_editor.lua:2774
 msgid "Book sizes"
 msgstr "书籍尺寸"
 
-#: lib/bookshelf_chip_editor.lua:2771
+#: lib/bookshelf_chip_editor.lua:2775
 msgid "Varied"
 msgstr "不一"
 
-#: lib/bookshelf_chip_editor.lua:2772
+#: lib/bookshelf_chip_editor.lua:2776
 msgid "Equal height"
 msgstr "高度统一"
 
-#: lib/bookshelf_chip_editor.lua:2773
+#: lib/bookshelf_chip_editor.lua:2777
 msgid "Same"
 msgstr "统一"
 
-#: lib/bookshelf_chip_editor.lua:2781
+#: lib/bookshelf_chip_editor.lua:2785
 msgid "Untidy shelf"
 msgstr "凌乱书架"
 
-#: lib/bookshelf_chip_editor.lua:2784
+#: lib/bookshelf_chip_editor.lua:2788
 msgid "Stacks"
 msgstr "书堆"
 
-#: lib/bookshelf_chip_editor.lua:2785 lib/bookshelf_settings.lua:1294
+#: lib/bookshelf_chip_editor.lua:2789 lib/bookshelf_settings.lua:1294
 #: micromodules/quote_of_day.lua:115 micromodules/quote_of_day.lua:217
 msgid "Both"
 msgstr "两者皆有"
 
-#: lib/bookshelf_chip_editor.lua:2788 lib/bookshelf_widget.lua:21981
+#: lib/bookshelf_chip_editor.lua:2792 lib/bookshelf_widget.lua:22059
 msgid "Book binding"
 msgstr "装帧"
 
-#: lib/bookshelf_chip_editor.lua:2798
+#: lib/bookshelf_chip_editor.lua:2802
 msgid "Spine colors"
 msgstr "书脊颜色"
 
-#: lib/bookshelf_chip_editor.lua:2799 lib/bookshelf_chip_editor.lua:2887
-#: lib/bookshelf_widget.lua:21443 lib/bookshelf_widget.lua:22004
-#: lib/bookshelf_widget_book_popup.lua:4922
+#: lib/bookshelf_chip_editor.lua:2803 lib/bookshelf_chip_editor.lua:2891
+#: lib/bookshelf_widget.lua:21521 lib/bookshelf_widget.lua:22082
+#: lib/bookshelf_widget_book_popup.lua:4926
 msgid "Cover"
 msgstr "封面"
 
-#: lib/bookshelf_chip_editor.lua:2800
+#: lib/bookshelf_chip_editor.lua:2804
 msgid "Rainbow"
 msgstr "彩虹"
 
-#: lib/bookshelf_chip_editor.lua:2801
+#: lib/bookshelf_chip_editor.lua:2805
 msgid "Ombre"
 msgstr "渐变"
 
-#: lib/bookshelf_chip_editor.lua:2802 lib/bookshelf_chip_editor.lua:3115
+#: lib/bookshelf_chip_editor.lua:2806 lib/bookshelf_chip_editor.lua:3119
 msgid "Random"
 msgstr "随机"
 
-#: lib/bookshelf_chip_editor.lua:2803
+#: lib/bookshelf_chip_editor.lua:2807
 msgid "One color"
 msgstr "单一颜色"
 
-#: lib/bookshelf_chip_editor.lua:2810
+#: lib/bookshelf_chip_editor.lua:2814
 msgid "Color"
 msgstr "颜色"
 
-#: lib/bookshelf_chip_editor.lua:2816
+#: lib/bookshelf_chip_editor.lua:2820
 msgid "Spine color"
 msgstr "书脊颜色"
 
-#: lib/bookshelf_chip_editor.lua:2825
+#: lib/bookshelf_chip_editor.lua:2829
 msgid "Author on spine"
 msgstr "书脊显示作者"
 
-#: lib/bookshelf_chip_editor.lua:2829
+#: lib/bookshelf_chip_editor.lua:2833
 msgid "ombre spines"
 msgstr "渐变书脊"
 
-#: lib/bookshelf_chip_editor.lua:2829
+#: lib/bookshelf_chip_editor.lua:2833
 msgid "rainbow spines"
 msgstr "彩虹书脊"
 
-#: lib/bookshelf_chip_editor.lua:2830
+#: lib/bookshelf_chip_editor.lua:2834
 msgid "one spine color"
 msgstr "单色书脊"
 
-#: lib/bookshelf_chip_editor.lua:2830
+#: lib/bookshelf_chip_editor.lua:2834
 msgid "random spine colors"
 msgstr "随机书脊颜色"
 
-#: lib/bookshelf_chip_editor.lua:2833 lib/bookshelf_chip_editor.lua:2917
+#: lib/bookshelf_chip_editor.lua:2837 lib/bookshelf_chip_editor.lua:2921
 msgid "%1% thick"
 msgstr "厚度 %1%"
 
-#: lib/bookshelf_chip_editor.lua:2834 lib/bookshelf_chip_editor.lua:2918
+#: lib/bookshelf_chip_editor.lua:2838 lib/bookshelf_chip_editor.lua:2922
 msgid "equal height books"
 msgstr "书籍高度统一"
 
-#: lib/bookshelf_chip_editor.lua:2835 lib/bookshelf_chip_editor.lua:2919
+#: lib/bookshelf_chip_editor.lua:2839 lib/bookshelf_chip_editor.lua:2923
 msgid "same size books"
 msgstr "书籍尺寸统一"
 
-#: lib/bookshelf_chip_editor.lua:2836
+#: lib/bookshelf_chip_editor.lua:2840
 msgid "varied sizes"
 msgstr "大小不一"
 
-#: lib/bookshelf_chip_editor.lua:2837 lib/bookshelf_chip_editor.lua:2920
+#: lib/bookshelf_chip_editor.lua:2841 lib/bookshelf_chip_editor.lua:2924
 msgid "untidy shelf"
 msgstr "凌乱书架"
 
-#: lib/bookshelf_chip_editor.lua:2838 lib/bookshelf_chip_editor.lua:2921
+#: lib/bookshelf_chip_editor.lua:2842 lib/bookshelf_chip_editor.lua:2925
 msgid "paperbacks"
 msgstr "平装"
 
-#: lib/bookshelf_chip_editor.lua:2840 lib/bookshelf_chip_editor.lua:2928
+#: lib/bookshelf_chip_editor.lua:2844 lib/bookshelf_chip_editor.lua:2932
 msgid "no author on spines"
 msgstr "书脊不显示作者"
 
-#: lib/bookshelf_chip_editor.lua:2862 lib/bookshelf_chip_editor.lua:3385
+#: lib/bookshelf_chip_editor.lua:2866 lib/bookshelf_chip_editor.lua:3389
 #: lib/bookshelf_widget_curated.lua:745
 msgid "Face out"
 msgstr "封面朝外"
 
-#: lib/bookshelf_chip_editor.lua:2870 lib/bookshelf_chip_editor.lua:2873
+#: lib/bookshelf_chip_editor.lua:2874 lib/bookshelf_chip_editor.lua:2877
 msgid "Book looks"
 msgstr "书籍外观"
 
-#: lib/bookshelf_chip_editor.lua:2888 lib/bookshelf_theme_pack.lua:399
-#: lib/bookshelf_widget.lua:22005
+#: lib/bookshelf_chip_editor.lua:2892 lib/bookshelf_theme_pack.lua:399
+#: lib/bookshelf_widget.lua:22083
 msgid "Plain"
 msgstr "素色"
 
-#: lib/bookshelf_chip_editor.lua:2890 lib/bookshelf_widget.lua:22007
+#: lib/bookshelf_chip_editor.lua:2894 lib/bookshelf_widget.lua:22085
 #: lib/bookshelf_widget_curated.lua:746
 msgid "Lay flat"
 msgstr "平放"
 
-#: lib/bookshelf_chip_editor.lua:2901
+#: lib/bookshelf_chip_editor.lua:2905
 msgid "Ornaments"
 msgstr "摆件"
 
-#: lib/bookshelf_chip_editor.lua:2906 lib/bookshelf_chip_editor.lua:3433
+#: lib/bookshelf_chip_editor.lua:2910 lib/bookshelf_chip_editor.lua:3437
 #: lib/bookshelf_plank_browser.lua:230
 msgid "Plank"
 msgstr "搁板"
 
-#: lib/bookshelf_chip_editor.lua:2915
+#: lib/bookshelf_chip_editor.lua:2919
 msgid "face out: %1"
 msgstr "封面朝外：%1"
 
-#: lib/bookshelf_chip_editor.lua:2916
+#: lib/bookshelf_chip_editor.lua:2920
 msgid "rows: %1"
 msgstr "行数：%1"
 
-#: lib/bookshelf_chip_editor.lua:2923
+#: lib/bookshelf_chip_editor.lua:2927
 msgid "plain series boxes"
 msgstr "素色系列书盒"
 
-#: lib/bookshelf_chip_editor.lua:2924
+#: lib/bookshelf_chip_editor.lua:2928
 msgid "series boxes of spines"
 msgstr "书脊式系列书盒"
 
-#: lib/bookshelf_chip_editor.lua:2926
+#: lib/bookshelf_chip_editor.lua:2930
 msgid "series laid flat"
 msgstr "系列平放"
 
-#: lib/bookshelf_chip_editor.lua:2930
+#: lib/bookshelf_chip_editor.lua:2934
 msgid "ornaments: %1"
 msgstr "摆件：%1"
 
-#: lib/bookshelf_chip_editor.lua:2955
+#: lib/bookshelf_chip_editor.lua:2959
 msgid "Folder tiles"
 msgstr "文件夹卡片"
 
-#: lib/bookshelf_chip_editor.lua:2958 lib/bookshelf_chip_editor.lua:3527
+#: lib/bookshelf_chip_editor.lua:2962 lib/bookshelf_chip_editor.lua:3531
 #: lib/bookshelf_cover_label_editor.lua:60 lib/bookshelf_settings.lua:1022
-#: lib/bookshelf_settings.lua:6149
+#: lib/bookshelf_settings.lua:6170
 msgid "Cover captions"
 msgstr "封面题注"
 
-#: lib/bookshelf_chip_editor.lua:2974
+#: lib/bookshelf_chip_editor.lua:2978
 msgid "folder tiles: %1"
 msgstr "文件夹卡片：%1"
 
-#: lib/bookshelf_chip_editor.lua:2976
+#: lib/bookshelf_chip_editor.lua:2980
 msgid "captions: %1"
 msgstr "题注：%1"
 
-#: lib/bookshelf_chip_editor.lua:2991
+#: lib/bookshelf_chip_editor.lua:2995
 msgid "View mode"
 msgstr "显示方式"
 
-#: lib/bookshelf_chip_editor.lua:3020 lib/bookshelf_widget.lua:6441
+#: lib/bookshelf_chip_editor.lua:3024 lib/bookshelf_widget.lua:6441
 msgid "Show as"
 msgstr "显示为"
 
-#: lib/bookshelf_chip_editor.lua:3061 lib/bookshelf_chip_editor.lua:3085
+#: lib/bookshelf_chip_editor.lua:3065 lib/bookshelf_chip_editor.lua:3089
 #: lib/bookshelf_widget.lua:6459
 msgid "Inside folders and stacks"
 msgstr "文件夹与堆叠内"
 
-#: lib/bookshelf_chip_editor.lua:3061 lib/bookshelf_chip_editor.lua:3085
+#: lib/bookshelf_chip_editor.lua:3065 lib/bookshelf_chip_editor.lua:3089
 msgid "Top level"
 msgstr "顶层"
 
-#: lib/bookshelf_chip_editor.lua:3079 lib/bookshelf_module_grid_editor.lua:281
-#: lib/bookshelf_module_grid_session.lua:383 lib/bookshelf_widget.lua:7940
+#: lib/bookshelf_chip_editor.lua:3083 lib/bookshelf_module_grid_editor.lua:281
+#: lib/bookshelf_module_grid_session.lua:383 lib/bookshelf_widget.lua:7961
 #: main.lua:936
 msgid "Settings"
 msgstr "设置"
 
-#: lib/bookshelf_chip_editor.lua:3084 lib/bookshelf_mangadex_source.lua:1720
+#: lib/bookshelf_chip_editor.lua:3088 lib/bookshelf_mangadex_source.lua:1720
 #: lib/bookshelf_mangadex_source.lua:1721 lib/bookshelf_mangadex_ui.lua:126
 #: lib/bookshelf_mangadex_ui.lua:707 lib/bookshelf_mangadex_ui.lua:1074
 #: lib/bookshelf_mangadex_ui.lua:1076 lib/bookshelf_module_card_menu.lua:66
 #: lib/bookshelf_pack_page.lua:135 lib/bookshelf_theme_menu.lua:220
-#: lib/bookshelf_widget_book_popup.lua:1687
+#: lib/bookshelf_widget_book_popup.lua:1691
 msgid "%1: %2"
 msgstr "%1：%2"
 
-#: lib/bookshelf_chip_editor.lua:3103 lib/bookshelf_chip_editor.lua:3469
+#: lib/bookshelf_chip_editor.lua:3107 lib/bookshelf_chip_editor.lua:3473
 #: lib/bookshelf_filter.lua:431 lib/bookshelf_mangadex_ui.lua:531
 #: lib/bookshelf_ornament_menu.lua:504 lib/bookshelf_settings.lua:965
 #: lib/bookshelf_settings.lua:1231 lib/bookshelf_settings.lua:1291
-#: lib/bookshelf_settings.lua:1906 lib/bookshelf_settings.lua:1936
-#: lib/bookshelf_settings.lua:2058 lib/bookshelf_shelf_row.lua:418
+#: lib/bookshelf_settings.lua:1927 lib/bookshelf_settings.lua:1957
+#: lib/bookshelf_settings.lua:2079 lib/bookshelf_shelf_row.lua:418
 #: lib/bookshelf_stack_display.lua:106
 msgid "None"
 msgstr "无"
 
-#: lib/bookshelf_chip_editor.lua:3105
+#: lib/bookshelf_chip_editor.lua:3109
 msgid "First in series"
 msgstr "系列首本"
 
-#: lib/bookshelf_chip_editor.lua:3106
+#: lib/bookshelf_chip_editor.lua:3110
 msgid "First unread in series"
 msgstr "系列首本未读"
 
-#: lib/bookshelf_chip_editor.lua:3111 lib/bookshelf_filter.lua:298
+#: lib/bookshelf_chip_editor.lua:3115 lib/bookshelf_filter.lua:298
 #: lib/bookshelf_filter.lua:329 lib/bookshelf_tokens.lua:264
 #: micromodules/random_unread.lua:309 micromodules/shelf_size.lua:24
 msgid "Unread"
 msgstr "未读"
 
-#: lib/bookshelf_chip_editor.lua:3112
+#: lib/bookshelf_chip_editor.lua:3116
 msgid "Unread standalone"
 msgstr "未读单行本"
 
-#: lib/bookshelf_chip_editor.lua:3114 lib/bookshelf_mangadex_ui.lua:59
+#: lib/bookshelf_chip_editor.lua:3118 lib/bookshelf_mangadex_ui.lua:59
 #: lib/bookshelf_mangadex_ui.lua:263
 msgid "Recently added"
 msgstr "最近添加"
 
-#: lib/bookshelf_chip_editor.lua:3116 micromodules/random_unread.lua:308
+#: lib/bookshelf_chip_editor.lua:3120 micromodules/random_unread.lua:308
 msgid "All books"
 msgstr "所有书籍"
 
-#: lib/bookshelf_chip_editor.lua:3117
+#: lib/bookshelf_chip_editor.lua:3121
 msgid "By hand"
 msgstr "手动设置"
 
-#: lib/bookshelf_chip_editor.lua:3171
+#: lib/bookshelf_chip_editor.lua:3175
 msgid "%1 set by hand"
 msgstr "已手动设置 %1 本"
 
-#: lib/bookshelf_chip_editor.lua:3172
+#: lib/bookshelf_chip_editor.lua:3176
 msgid "Move, face out or lay flat"
 msgstr "移动、封面朝外或平放"
 
-#: lib/bookshelf_chip_editor.lua:3173
+#: lib/bookshelf_chip_editor.lua:3177
 msgid "Face out or lay flat"
 msgstr "封面朝外或平放"
 
-#: lib/bookshelf_chip_editor.lua:3174
+#: lib/bookshelf_chip_editor.lua:3178
 msgid "Arrange books"
 msgstr "排列书籍"
 
-#: lib/bookshelf_chip_editor.lua:3181
+#: lib/bookshelf_chip_editor.lua:3185
 msgid "Nothing on the page on screen can be arranged."
 msgstr "当前显示的页面上没有可排列的书籍。"
 
-#: lib/bookshelf_chip_editor.lua:3182
+#: lib/bookshelf_chip_editor.lua:3186
 msgid "Nothing on the page on screen can be set by hand."
 msgstr "当前显示的页面上没有可手动设置的书籍。"
 
-#: lib/bookshelf_chip_editor.lua:3186
+#: lib/bookshelf_chip_editor.lua:3190
 msgid "Reset every book set by hand to this shelf's Face out?"
 msgstr "将所有手动设置的书籍重置为此书架的「封面朝外」设置？"
 
-#: lib/bookshelf_chip_editor.lua:3230
+#: lib/bookshelf_chip_editor.lua:3234
 msgid "Newest %1"
 msgstr "最新 %1 本"
 
-#: lib/bookshelf_chip_editor.lua:3234
+#: lib/bookshelf_chip_editor.lua:3238
 msgid "Random, 1 in %1"
 msgstr "随机，每 %1 本中 1 本"
 
-#: lib/bookshelf_chip_editor.lua:3241
+#: lib/bookshelf_chip_editor.lua:3245
 msgid "%1 + %2 more"
 msgstr "%1 + 另外 %2 项"
 
-#: lib/bookshelf_chip_editor.lua:3321
+#: lib/bookshelf_chip_editor.lua:3325
 msgid "Choose which books show their cover facing out on this shelf. The rest show their spines."
 msgstr "选择此书架上哪些书籍封面朝外，其余书籍显示书脊。"
 
-#: lib/bookshelf_chip_editor.lua:3333
+#: lib/bookshelf_chip_editor.lua:3337
 msgid "Other"
 msgstr "其他"
 
-#: lib/bookshelf_chip_editor.lua:3342
+#: lib/bookshelf_chip_editor.lua:3346
 msgid "How many of the newest"
 msgstr "最新的几本"
 
-#: lib/bookshelf_chip_editor.lua:3352
+#: lib/bookshelf_chip_editor.lua:3356
 msgid "1 in %1"
 msgstr "每 %1 本中 1 本"
 
-#: lib/bookshelf_chip_editor.lua:3354
+#: lib/bookshelf_chip_editor.lua:3358
 msgid "How many at random"
 msgstr "随机比例"
 
-#: lib/bookshelf_chip_editor.lua:3358
+#: lib/bookshelf_chip_editor.lua:3362
 msgid "Pick other books"
 msgstr "换一批书籍"
 
-#: lib/bookshelf_chip_editor.lua:3358 lib/bookshelf_ornament_menu.lua:369
+#: lib/bookshelf_chip_editor.lua:3362 lib/bookshelf_ornament_menu.lua:369
 msgid "Shuffle"
 msgstr "随机排列"
 
-#: lib/bookshelf_chip_editor.lua:3369
+#: lib/bookshelf_chip_editor.lua:3373
 msgid "%1 (not found)"
 msgstr "%1 (未找到)"
 
-#: lib/bookshelf_chip_editor.lua:3374
+#: lib/bookshelf_chip_editor.lua:3378
 msgid "Whole shelf"
 msgstr "整个书架"
 
-#: lib/bookshelf_chip_editor.lua:3394
+#: lib/bookshelf_chip_editor.lua:3398
 msgid "Same as main shelf"
 msgstr "与主书架相同"
 
-#: lib/bookshelf_chip_editor.lua:3395 lib/bookshelf_plank_browser.lua:118
+#: lib/bookshelf_chip_editor.lua:3399 lib/bookshelf_plank_browser.lua:118
 #: lib/bookshelf_theme_library.lua:134
 msgid "Plain color"
 msgstr "纯色"
 
-#: lib/bookshelf_chip_editor.lua:3396 lib/bookshelf_plank_browser.lua:119
+#: lib/bookshelf_chip_editor.lua:3400 lib/bookshelf_plank_browser.lua:119
 #: lib/bookshelf_theme_library.lua:137
 msgid "Oak"
 msgstr "橡木"
 
-#: lib/bookshelf_chip_editor.lua:3399 lib/bookshelf_plank_browser.lua:154
+#: lib/bookshelf_chip_editor.lua:3403 lib/bookshelf_plank_browser.lua:154
 #: lib/bookshelf_theme_pack.lua:968
 msgid "%1 (%2 pack)"
 msgstr "%1（%2 摆件包）"
 
-#: lib/bookshelf_chip_editor.lua:3428
+#: lib/bookshelf_chip_editor.lua:3432
 msgid "The plank this module's shelf stands on."
 msgstr "此模块书架所用的搁板。"
 
-#: lib/bookshelf_chip_editor.lua:3446
+#: lib/bookshelf_chip_editor.lua:3450
 msgid "Cover captions: %1"
 msgstr "封面题注：%1"
 
-#: lib/bookshelf_chip_editor.lua:3465 lib/bookshelf_mangadex_ui.lua:199
+#: lib/bookshelf_chip_editor.lua:3469 lib/bookshelf_mangadex_ui.lua:199
 #: lib/bookshelf_mangadex_ui.lua:420 lib/bookshelf_settings.lua:459
 #: lib/bookshelf_settings.lua:961 lib/bookshelf_sort_engine.lua:621
 #: lib/bookshelf_tokens.lua:69
 msgid "Title"
 msgstr "标题"
 
-#: lib/bookshelf_chip_editor.lua:3468 lib/bookshelf_settings.lua:964
+#: lib/bookshelf_chip_editor.lua:3472 lib/bookshelf_settings.lua:964
 msgid "Custom"
 msgstr "自定义"
 
-#: lib/bookshelf_chip_editor.lua:3472 lib/bookshelf_theme_pack.lua:541
+#: lib/bookshelf_chip_editor.lua:3476 lib/bookshelf_theme_pack.lua:541
 msgid "Same as %1"
 msgstr "与%1相同"
 
-#: lib/bookshelf_chip_editor.lua:3507
+#: lib/bookshelf_chip_editor.lua:3511
 msgid "The text under each cover on this shelf."
 msgstr "此书架上每个封面下方的文字。"
 
-#: lib/bookshelf_chip_editor.lua:3509
+#: lib/bookshelf_chip_editor.lua:3513
 msgid "A line of your own"
 msgstr "自定义文字行"
 
-#: lib/bookshelf_chip_editor.lua:3510
+#: lib/bookshelf_chip_editor.lua:3514
 msgid "Choose what it shows, from the book's details."
 msgstr "从书籍详情中选择要显示的内容。"
 
-#: lib/bookshelf_chip_editor.lua:3568 lib/bookshelf_collection_manager.lua:574
-#: lib/bookshelf_folder_picker.lua:142 lib/bookshelf_library_modal.lua:773
-#: lib/bookshelf_widget.lua:11067 lib/bookshelf_widget_book_popup.lua:4435
+#: lib/bookshelf_chip_editor.lua:3572 lib/bookshelf_collection_manager.lua:574
+#: lib/bookshelf_folder_picker.lua:142 lib/bookshelf_library_modal.lua:783
+#: lib/bookshelf_widget.lua:11097 lib/bookshelf_widget_book_popup.lua:4439
 msgid "Search…"
 msgstr "搜索…"
 
-#: lib/bookshelf_chip_editor.lua:3631 lib/bookshelf_chip_editor.lua:3738
-#: lib/bookshelf_chip_editor.lua:4055
+#: lib/bookshelf_chip_editor.lua:3635 lib/bookshelf_chip_editor.lua:3742
+#: lib/bookshelf_chip_editor.lua:4059
 msgid "Shelf module source"
 msgstr "书架模块来源"
 
-#: lib/bookshelf_chip_editor.lua:3631 lib/bookshelf_chip_editor.lua:3738
-#: lib/bookshelf_chip_editor.lua:4055
+#: lib/bookshelf_chip_editor.lua:3635 lib/bookshelf_chip_editor.lua:3742
+#: lib/bookshelf_chip_editor.lua:4059
 msgid "Source"
 msgstr "来源"
 
-#: lib/bookshelf_chip_editor.lua:3739 lib/bookshelf_chip_editor.lua:3953
+#: lib/bookshelf_chip_editor.lua:3743 lib/bookshelf_chip_editor.lua:3957
 msgid "Your own collection"
 msgstr "自选书单"
 
-#: lib/bookshelf_chip_editor.lua:3787
+#: lib/bookshelf_chip_editor.lua:3791
 msgid "Choose OPDS catalog"
 msgstr "选择 OPDS 目录"
 
-#: lib/bookshelf_chip_editor.lua:3789
+#: lib/bookshelf_chip_editor.lua:3793
 msgid "Add catalog…"
 msgstr "添加目录…"
 
-#: lib/bookshelf_chip_editor.lua:3806 lib/bookshelf_line_editor.lua:586
-#: lib/bookshelf_widget.lua:7979 lib/bookshelf_widget_book_popup.lua:2996
-#: lib/bookshelf_widget_book_popup.lua:3370
-#: lib/bookshelf_widget_book_popup.lua:4062
-#: lib/bookshelf_widget_book_popup.lua:4147
+#: lib/bookshelf_chip_editor.lua:3810 lib/bookshelf_line_editor.lua:586
+#: lib/bookshelf_widget.lua:8000 lib/bookshelf_widget_book_popup.lua:3000
+#: lib/bookshelf_widget_book_popup.lua:3374
+#: lib/bookshelf_widget_book_popup.lua:4066
+#: lib/bookshelf_widget_book_popup.lua:4151
 msgid "Edit"
 msgstr "编辑"
 
-#: lib/bookshelf_chip_editor.lua:3881
+#: lib/bookshelf_chip_editor.lua:3885
 msgid "Choose folder within home folder"
 msgstr "在主页文件夹内选择文件夹"
 
-#: lib/bookshelf_chip_editor.lua:3883 lib/bookshelf_folder_picker.lua:116
+#: lib/bookshelf_chip_editor.lua:3887 lib/bookshelf_folder_picker.lua:116
 msgid "Browse device…"
 msgstr "浏览设备…"
 
-#: lib/bookshelf_chip_editor.lua:3897
+#: lib/bookshelf_chip_editor.lua:3901
 msgid "Every book, ungrouped."
 msgstr "所有书籍，不分组。"
 
-#: lib/bookshelf_chip_editor.lua:3898
+#: lib/bookshelf_chip_editor.lua:3902
 msgid "Grouped by folder."
 msgstr "按文件夹分组。"
 
-#: lib/bookshelf_chip_editor.lua:3899
+#: lib/bookshelf_chip_editor.lua:3903
 msgid "Every book in one folder and its subfolders."
 msgstr "某个文件夹及其子文件夹中的所有书籍。"
 
-#: lib/bookshelf_chip_editor.lua:3918
+#: lib/bookshelf_chip_editor.lua:3922
 msgid "Pick one"
 msgstr "选择一个"
 
-#: lib/bookshelf_chip_editor.lua:3930 lib/bookshelf_sort_engine.lua:749
-#: lib/bookshelf_widget.lua:21971 micromodules/shelf_size.lua:254
+#: lib/bookshelf_chip_editor.lua:3934 lib/bookshelf_sort_engine.lua:749
+#: lib/bookshelf_widget.lua:22049 micromodules/shelf_size.lua:254
 #: micromodules/trivia.lua:44
 msgid "Books"
 msgstr "本书籍"
 
-#: lib/bookshelf_chip_editor.lua:3935 lib/bookshelf_guide_viewer.lua:502
+#: lib/bookshelf_chip_editor.lua:3939 lib/bookshelf_guide_viewer.lua:663
 #: lib/bookshelf_tab_model.lua:61
 msgid "Home"
 msgstr "首页"
 
-#: lib/bookshelf_chip_editor.lua:3937
+#: lib/bookshelf_chip_editor.lua:3941
 msgid "A folder"
 msgstr "某个文件夹"
 
-#: lib/bookshelf_chip_editor.lua:3955
+#: lib/bookshelf_chip_editor.lua:3959
 msgid "Books you pick, in the order you place them. Add a book from its long-press menu."
 msgstr "你挑选的书籍，按你摆放的顺序排列。可从书籍的长按菜单中添加。"
 
-#: lib/bookshelf_chip_editor.lua:3968 lib/bookshelf_chip_editor.lua:3993
+#: lib/bookshelf_chip_editor.lua:3972 lib/bookshelf_chip_editor.lua:3997
 msgid "Just one"
 msgstr "单一项"
 
-#: lib/bookshelf_chip_editor.lua:3980
+#: lib/bookshelf_chip_editor.lua:3984
 msgid "Grouped: a stack for each"
 msgstr "分组：每项一个堆叠"
 
-#: lib/bookshelf_chip_editor.lua:3996
+#: lib/bookshelf_chip_editor.lua:4000
 msgid "Flattened folder"
 msgstr "平铺文件夹"
 
-#: lib/bookshelf_chip_editor.lua:4005 lib/bookshelf_chip_editor.lua:4046
+#: lib/bookshelf_chip_editor.lua:4009 lib/bookshelf_chip_editor.lua:4050
 msgid "More"
 msgstr "更多"
 
-#: lib/bookshelf_chip_editor.lua:4115
+#: lib/bookshelf_chip_editor.lua:4119
 msgid "Books matching the filters you choose below will show in this shelf."
 msgstr "符合下方所选筛选条件的书籍会显示在此书架中。"
 
-#: lib/bookshelf_chip_editor.lua:4117
+#: lib/bookshelf_chip_editor.lua:4121
 msgid "Clear all filters"
 msgstr "清除全部筛选"
 
-#: lib/bookshelf_chip_editor.lua:4123 lib/bookshelf_mangadex_ui.lua:578
+#: lib/bookshelf_chip_editor.lua:4127 lib/bookshelf_mangadex_ui.lua:578
 msgid "Filters"
 msgstr "筛选"
 
-#: lib/bookshelf_chip_editor.lua:4187
+#: lib/bookshelf_chip_editor.lua:4191
 msgid "Reading status filter"
 msgstr "阅读状态筛选"
 
-#: lib/bookshelf_chip_editor.lua:4188
+#: lib/bookshelf_chip_editor.lua:4192
 msgid "Genre filter"
 msgstr "类型筛选"
 
-#: lib/bookshelf_chip_editor.lua:4189
+#: lib/bookshelf_chip_editor.lua:4193
 msgid "Language filter"
 msgstr "语言筛选"
 
-#: lib/bookshelf_chip_editor.lua:4190
+#: lib/bookshelf_chip_editor.lua:4194
 msgid "Format filter"
 msgstr "格式筛选"
 
-#: lib/bookshelf_chip_editor.lua:4191
+#: lib/bookshelf_chip_editor.lua:4195
 msgid "Rating filter"
 msgstr "评分筛选"
 
-#: lib/bookshelf_chip_editor.lua:4192
+#: lib/bookshelf_chip_editor.lua:4196
 msgid "Collection filter"
 msgstr "书单筛选"
 
-#: lib/bookshelf_chip_editor.lua:4194
+#: lib/bookshelf_chip_editor.lua:4198
 msgid "Filter"
 msgstr "筛选"
 
-#: lib/bookshelf_chip_editor.lua:4275
+#: lib/bookshelf_chip_editor.lua:4279
 msgid "Any of these genres"
 msgstr "任一类型"
 
-#: lib/bookshelf_chip_editor.lua:4275 lib/bookshelf_chip_editor.lua:4282
-#: lib/bookshelf_chip_editor.lua:4379
+#: lib/bookshelf_chip_editor.lua:4279 lib/bookshelf_chip_editor.lua:4286
+#: lib/bookshelf_chip_editor.lua:4383
 msgid "OR"
 msgstr "OR"
 
-#: lib/bookshelf_chip_editor.lua:4276
+#: lib/bookshelf_chip_editor.lua:4280
 msgid "AND"
 msgstr "AND"
 
-#: lib/bookshelf_chip_editor.lua:4276
+#: lib/bookshelf_chip_editor.lua:4280
 msgid "All of these genres"
 msgstr "全部类型"
 
-#: lib/bookshelf_chip_editor.lua:4277
+#: lib/bookshelf_chip_editor.lua:4281
 msgid "Leave out these genres"
 msgstr "排除这些类型"
 
-#: lib/bookshelf_chip_editor.lua:4277 lib/bookshelf_chip_editor.lua:4283
-#: lib/bookshelf_chip_editor.lua:4380
+#: lib/bookshelf_chip_editor.lua:4281 lib/bookshelf_chip_editor.lua:4287
+#: lib/bookshelf_chip_editor.lua:4384
 msgid "NOT"
 msgstr "NOT"
 
-#: lib/bookshelf_chip_editor.lua:4278
+#: lib/bookshelf_chip_editor.lua:4282
 msgid "Add genres"
 msgstr "添加类型"
 
-#: lib/bookshelf_chip_editor.lua:4279
+#: lib/bookshelf_chip_editor.lua:4283
 msgid "A book needs one genre from the first list, every genre in the second and none from the third. An empty list is ignored."
 msgstr "书籍需具有第一个列表中的任一类型、第二个列表中的全部类型，且不含第三个列表中的任何类型。空列表会被忽略。"
 
-#: lib/bookshelf_chip_editor.lua:4282
+#: lib/bookshelf_chip_editor.lua:4286
 msgid "In any of these collections"
 msgstr "在任一书单中"
 
-#: lib/bookshelf_chip_editor.lua:4283
+#: lib/bookshelf_chip_editor.lua:4287
 msgid "Leave out these collections"
 msgstr "排除这些书单"
 
-#: lib/bookshelf_chip_editor.lua:4284
+#: lib/bookshelf_chip_editor.lua:4288
 msgid "Add collections"
 msgstr "添加书单"
 
-#: lib/bookshelf_chip_editor.lua:4285
+#: lib/bookshelf_chip_editor.lua:4289
 msgid "A book needs to be in one collection from the first list and in none from the second. An empty list is ignored."
 msgstr "书籍需在第一个列表的任一书单中，且不在第二个列表的任何书单中。空列表会被忽略。"
 
-#: lib/bookshelf_chip_editor.lua:4379
+#: lib/bookshelf_chip_editor.lua:4383
 msgid "Add a folder"
 msgstr "添加文件夹"
 
-#: lib/bookshelf_chip_editor.lua:4379
+#: lib/bookshelf_chip_editor.lua:4383
 msgid "Only books in these folders"
 msgstr "仅这些文件夹中的书籍"
 
-#: lib/bookshelf_chip_editor.lua:4380
+#: lib/bookshelf_chip_editor.lua:4384
 msgid "Add a folder to leave out"
 msgstr "添加要排除的文件夹"
 
-#: lib/bookshelf_chip_editor.lua:4380
+#: lib/bookshelf_chip_editor.lua:4384
 msgid "Leave out these folders"
 msgstr "排除这些文件夹"
 
-#: lib/bookshelf_chip_editor.lua:4382
+#: lib/bookshelf_chip_editor.lua:4386
 msgid "Leave the first list empty to include every folder except those left out."
 msgstr "第一个列表留空，即包含除已排除文件夹以外的所有文件夹。"
 
-#: lib/bookshelf_chip_editor.lua:4386 lib/bookshelf_filter.lua:38
+#: lib/bookshelf_chip_editor.lua:4390 lib/bookshelf_filter.lua:38
 msgid "Folders"
 msgstr "文件夹"
 
-#: lib/bookshelf_chip_editor.lua:4412
+#: lib/bookshelf_chip_editor.lua:4416
 msgid "Newest first"
 msgstr "最新优先"
 
-#: lib/bookshelf_chip_editor.lua:4412
+#: lib/bookshelf_chip_editor.lua:4416
 msgid "Oldest first"
 msgstr "最早优先"
 
-#: lib/bookshelf_chip_editor.lua:4414
+#: lib/bookshelf_chip_editor.lua:4418
 msgid "Least read first"
 msgstr "读得最少优先"
 
-#: lib/bookshelf_chip_editor.lua:4414
+#: lib/bookshelf_chip_editor.lua:4418
 msgid "Most read first"
 msgstr "读得最多优先"
 
-#: lib/bookshelf_chip_editor.lua:4415
+#: lib/bookshelf_chip_editor.lua:4419
 msgid "Highest first"
 msgstr "最高优先"
 
-#: lib/bookshelf_chip_editor.lua:4415
+#: lib/bookshelf_chip_editor.lua:4419
 msgid "Lowest first"
 msgstr "最低优先"
 
-#: lib/bookshelf_chip_editor.lua:4416
+#: lib/bookshelf_chip_editor.lua:4420
 msgid "Largest first"
 msgstr "最大优先"
 
-#: lib/bookshelf_chip_editor.lua:4416
+#: lib/bookshelf_chip_editor.lua:4420
 msgid "Smallest first"
 msgstr "最小优先"
 
-#: lib/bookshelf_chip_editor.lua:4417
+#: lib/bookshelf_chip_editor.lua:4421
 msgid "Longest first"
 msgstr "最长优先"
 
-#: lib/bookshelf_chip_editor.lua:4417
+#: lib/bookshelf_chip_editor.lua:4421
 msgid "Shortest first"
 msgstr "最短优先"
 
-#: lib/bookshelf_chip_editor.lua:4418
+#: lib/bookshelf_chip_editor.lua:4422
 msgid "Fewest first"
 msgstr "最少优先"
 
-#: lib/bookshelf_chip_editor.lua:4418
+#: lib/bookshelf_chip_editor.lua:4422
 msgid "Most first"
 msgstr "最多优先"
 
-#: lib/bookshelf_chip_editor.lua:4420 lib/bookshelf_chip_editor.lua:4421
+#: lib/bookshelf_chip_editor.lua:4424 lib/bookshelf_chip_editor.lua:4425
 msgid "Finished first"
 msgstr "读完优先"
 
-#: lib/bookshelf_chip_editor.lua:4420
+#: lib/bookshelf_chip_editor.lua:4424
 msgid "Unread first"
 msgstr "未读优先"
 
-#: lib/bookshelf_chip_editor.lua:4421
+#: lib/bookshelf_chip_editor.lua:4425
 msgid "Reading first"
 msgstr "在读优先"
 
-#: lib/bookshelf_chip_editor.lua:4422 lib/bookshelf_sort_engine.lua:705
+#: lib/bookshelf_chip_editor.lua:4426 lib/bookshelf_sort_engine.lua:705
 msgid "Favorites first"
 msgstr "收藏优先"
 
-#: lib/bookshelf_chip_editor.lua:4422
+#: lib/bookshelf_chip_editor.lua:4426
 msgid "Favorites last"
 msgstr "收藏置后"
 
-#: lib/bookshelf_chip_editor.lua:4423
+#: lib/bookshelf_chip_editor.lua:4427
 msgid "Reversed"
 msgstr "倒序"
 
-#: lib/bookshelf_chip_editor.lua:4423
+#: lib/bookshelf_chip_editor.lua:4427
 msgid "Your order"
 msgstr "自定顺序"
 
-#: lib/bookshelf_chip_editor.lua:4534
+#: lib/bookshelf_chip_editor.lua:4538
 msgid "Add a sort"
 msgstr "添加排序"
 
-#: lib/bookshelf_chip_editor.lua:4535
+#: lib/bookshelf_chip_editor.lua:4539
 msgid "Sort the books inside each"
 msgstr "每组内书籍排序"
 
-#: lib/bookshelf_chip_editor.lua:4536
+#: lib/bookshelf_chip_editor.lua:4540
 msgid "Add a tie-breaker"
 msgstr "添加次要排序"
 
-#: lib/bookshelf_chip_editor.lua:4545
+#: lib/bookshelf_chip_editor.lua:4549
 msgid "Order the groups by"
 msgstr "分组排序依据"
 
-#: lib/bookshelf_chip_editor.lua:4575
+#: lib/bookshelf_chip_editor.lua:4579
 msgid "Edit collection order"
 msgstr "编辑书单顺序"
 
-#: lib/bookshelf_chip_editor.lua:4583 lib/bookshelf_settings.lua:155
+#: lib/bookshelf_chip_editor.lua:4587 lib/bookshelf_settings.lua:155
 #: lib/bookshelf_tokens.lua:32 lib/bookshelf_widget_curated.lua:1191
 msgid "Book"
 msgstr "书籍"
 
-#: lib/bookshelf_chip_editor.lua:4592 lib/bookshelf_line_editor.lua:418
+#: lib/bookshelf_chip_editor.lua:4596 lib/bookshelf_line_editor.lua:418
 #: lib/bookshelf_ornament_menu.lua:511
 msgid "Size"
 msgstr "大小"
 
-#: lib/bookshelf_chip_editor.lua:4599 lib/bookshelf_mangadex_ui.lua:504
+#: lib/bookshelf_chip_editor.lua:4603 lib/bookshelf_mangadex_ui.lua:504
 msgid "Sort"
 msgstr "排序"
 
@@ -1779,7 +1779,7 @@ msgid "Rename collection"
 msgstr "重命名书单"
 
 #: lib/bookshelf_collection_manager.lua:279
-#: lib/bookshelf_widget_book_popup.lua:4528
+#: lib/bookshelf_widget_book_popup.lua:4532
 msgid "New name"
 msgstr "新名称"
 
@@ -1787,8 +1787,8 @@ msgstr "新名称"
 #: lib/bookshelf_collection_manager.lua:351 lib/bookshelf_move_flow.lua:389
 #: lib/bookshelf_start_menu_edit.lua:101 lib/bookshelf_start_menu_edit.lua:107
 #: lib/bookshelf_start_menu_edit.lua:108
-#: lib/bookshelf_widget_book_popup.lua:4532
-#: lib/bookshelf_widget_book_popup.lua:4573
+#: lib/bookshelf_widget_book_popup.lua:4536
+#: lib/bookshelf_widget_book_popup.lua:4577
 msgid "Rename"
 msgstr "重命名"
 
@@ -1807,8 +1807,8 @@ msgstr "\"?书籍不会被删除，仅删除标签。"
 
 #: lib/bookshelf_collection_manager.lua:352
 #: lib/bookshelf_collection_manager.lua:363
-#: lib/bookshelf_widget_book_popup.lua:4575
-#: lib/bookshelf_widget_book_popup.lua:4582
+#: lib/bookshelf_widget_book_popup.lua:4579
+#: lib/bookshelf_widget_book_popup.lua:4586
 msgid "Pin to shelf menu"
 msgstr "固定到书架菜单"
 
@@ -1849,8 +1849,8 @@ msgstr "全部包含"
 #: lib/bookshelf_collection_manager.lua:543
 #: lib/bookshelf_hardcover_key_ui.lua:77 lib/bookshelf_line_editor.lua:572
 #: lib/bookshelf_opds_catalog_editor.lua:50
-#: lib/bookshelf_widget_book_popup.lua:1500
-#: lib/bookshelf_widget_book_popup.lua:4464 main.lua:2688
+#: lib/bookshelf_widget_book_popup.lua:1504
+#: lib/bookshelf_widget_book_popup.lua:4468 main.lua:2688
 #: micromodules/action.lua:243 micromodules/countdown.lua:160
 #: micromodules/reading_goal.lua:493 micromodules/reading_goal.lua:538
 #: micromodules/shelf.lua:397 micromodules/weather.lua:261
@@ -1890,11 +1890,11 @@ msgstr "点击自定义书单可以重命名、删除或固定到书架菜单上
 msgid "Arrange books in collection"
 msgstr "排列书单中的书籍"
 
-#: lib/bookshelf_color_palette.lua:383 lib/bookshelf_settings.lua:2886
+#: lib/bookshelf_color_palette.lua:383 lib/bookshelf_settings.lua:2907
 msgid "Background"
 msgstr "背景"
 
-#: lib/bookshelf_color_palette.lua:383 lib/bookshelf_settings.lua:2886
+#: lib/bookshelf_color_palette.lua:383 lib/bookshelf_settings.lua:2907
 #: lib/bookshelf_stack_display.lua:105
 msgid "Text"
 msgstr "文字"
@@ -1903,7 +1903,7 @@ msgstr "文字"
 msgid "or"
 msgstr "或"
 
-#: lib/bookshelf_color_palette.lua:725 lib/bookshelf_settings.lua:2429
+#: lib/bookshelf_color_palette.lua:725 lib/bookshelf_settings.lua:2450
 msgid "White"
 msgstr "白色"
 
@@ -1916,10 +1916,10 @@ msgstr "选择一个颜色"
 msgid "Invalid hex color (use #RGB or #RRGGBB)"
 msgstr "无效的十六进制颜色 (使用 #RGB 或 #RRGGBB)"
 
-#: lib/bookshelf_cover_apply.lua:189 lib/bookshelf_widget_book_popup.lua:1624
-#: lib/bookshelf_widget_book_popup.lua:1701
-#: lib/bookshelf_widget_book_popup.lua:1707
-#: lib/bookshelf_widget_book_popup.lua:4281
+#: lib/bookshelf_cover_apply.lua:189 lib/bookshelf_widget_book_popup.lua:1628
+#: lib/bookshelf_widget_book_popup.lua:1705
+#: lib/bookshelf_widget_book_popup.lua:1711
+#: lib/bookshelf_widget_book_popup.lua:4285
 msgid "Embedded"
 msgstr "内嵌"
 
@@ -1937,12 +1937,12 @@ msgstr "上一个封面"
 
 #: lib/bookshelf_cover_apply.lua:231 lib/bookshelf_cover_sources.lua:304
 #: lib/bookshelf_online_menu.lua:16 lib/bookshelf_search_sources.lua:27
-#: lib/bookshelf_widget.lua:21474 lib/bookshelf_widget_book_popup.lua:1625
-#: lib/bookshelf_widget_book_popup.lua:1701
-#: lib/bookshelf_widget_book_popup.lua:2646
-#: lib/bookshelf_widget_book_popup.lua:2729
-#: lib/bookshelf_widget_book_popup.lua:2876
-#: lib/bookshelf_widget_book_popup.lua:4283
+#: lib/bookshelf_widget.lua:21552 lib/bookshelf_widget_book_popup.lua:1629
+#: lib/bookshelf_widget_book_popup.lua:1705
+#: lib/bookshelf_widget_book_popup.lua:2650
+#: lib/bookshelf_widget_book_popup.lua:2733
+#: lib/bookshelf_widget_book_popup.lua:2880
+#: lib/bookshelf_widget_book_popup.lua:4287
 msgid "Hardcover"
 msgstr "Hardcover"
 
@@ -2139,15 +2139,15 @@ msgstr "文件夹名称无效。"
 msgid "New folder…"
 msgstr "新建文件夹…"
 
-#: lib/bookshelf_font_picker.lua:181
+#: lib/bookshelf_font_picker.lua:186
 msgid "Pick font"
 msgstr "选择字体"
 
-#: lib/bookshelf_font_picker.lua:287 lib/bookshelf_line_editor.lua:170
+#: lib/bookshelf_font_picker.lua:300 lib/bookshelf_line_editor.lua:170
 #: lib/bookshelf_mangadex_ui.lua:372 lib/bookshelf_module_grid_editor.lua:471
-#: lib/bookshelf_module_grid_session.lua:401 lib/bookshelf_settings.lua:3585
-#: lib/bookshelf_widget_book_popup.lua:3074
-#: lib/bookshelf_widget_book_popup.lua:4147
+#: lib/bookshelf_module_grid_session.lua:401 lib/bookshelf_settings.lua:3606
+#: lib/bookshelf_widget_book_popup.lua:3078
+#: lib/bookshelf_widget_book_popup.lua:4151
 msgid "Done"
 msgstr "完成"
 
@@ -2412,61 +2412,63 @@ msgstr "删除指南"
 msgid "Delete the guide from this device? You can download it again later."
 msgstr "从此设备删除指南？以后可以再次下载。"
 
-#: lib/bookshelf_guide_viewer.lua:154 lib/bookshelf_online_menu.lua:28
+#: lib/bookshelf_guide_viewer.lua:164 lib/bookshelf_online_menu.lua:28
 msgid "Bookshelf guide"
 msgstr "Bookshelf 指南"
 
-#: lib/bookshelf_guide_viewer.lua:155
+#: lib/bookshelf_guide_viewer.lua:165
 msgid "Bookshelf %1 guide"
 msgstr "Bookshelf %1 指南"
 
-#: lib/bookshelf_guide_viewer.lua:219 lib/bookshelf_guide_viewer.lua:301
+#: lib/bookshelf_guide_viewer.lua:234 lib/bookshelf_guide_viewer.lua:462
 msgid "That page isn't in the guide on this device. Check for a newer guide."
 msgstr "此设备上的指南中没有该页面。请检查是否有更新的指南。"
 
-#: lib/bookshelf_guide_viewer.lua:319
+#: lib/bookshelf_guide_viewer.lua:480
 msgid ""
 "This link opens on the web:\n"
 "%1"
-msgstr "此链接需在网页中打开：\n%1"
+msgstr ""
+"此链接需在网页中打开：\n"
+"%1"
 
-#: lib/bookshelf_guide_viewer.lua:323
+#: lib/bookshelf_guide_viewer.lua:484
 msgid "Show QR code"
 msgstr "显示二维码"
 
-#: lib/bookshelf_guide_viewer.lua:377 lib/bookshelf_guide_viewer.lua:499
+#: lib/bookshelf_guide_viewer.lua:538 lib/bookshelf_guide_viewer.lua:660
 msgid "Contents"
 msgstr "目录"
 
-#: lib/bookshelf_guide_viewer.lua:450
+#: lib/bookshelf_guide_viewer.lua:611
 msgid "Search the guide"
 msgstr "搜索指南"
 
-#: lib/bookshelf_guide_viewer.lua:454 lib/bookshelf_guide_viewer.lua:501
-#: lib/bookshelf_library_modal.lua:809 lib/bookshelf_library_modal.lua:891
+#: lib/bookshelf_guide_viewer.lua:615 lib/bookshelf_guide_viewer.lua:662
+#: lib/bookshelf_library_modal.lua:819 lib/bookshelf_library_modal.lua:901
 #: lib/bookshelf_mangadex_ui.lua:275 lib/bookshelf_mangadex_ui.lua:1163
-#: lib/bookshelf_widget.lua:23076 lib/bookshelf_widget.lua:23084
+#: lib/bookshelf_widget.lua:23154 lib/bookshelf_widget.lua:23162
 #: lib/bookshelf_widget_opds.lua:2173
 msgid "Search"
 msgstr "搜索"
 
-#: lib/bookshelf_guide_viewer.lua:461
+#: lib/bookshelf_guide_viewer.lua:622
 msgid "Nothing in the guide matches \"%1\"."
 msgstr "指南中没有与「%1」匹配的内容。"
 
-#: lib/bookshelf_guide_viewer.lua:471 lib/bookshelf_mangadex_ui.lua:63
+#: lib/bookshelf_guide_viewer.lua:632 lib/bookshelf_mangadex_ui.lua:63
 msgid "Search: %1"
 msgstr "搜索：%1"
 
-#: lib/bookshelf_guide_viewer.lua:500
+#: lib/bookshelf_guide_viewer.lua:661
 msgid "On this page"
 msgstr "本页内容"
 
-#: lib/bookshelf_guide_viewer.lua:505
+#: lib/bookshelf_guide_viewer.lua:666
 msgid "Smaller text"
 msgstr "缩小文字"
 
-#: lib/bookshelf_guide_viewer.lua:506
+#: lib/bookshelf_guide_viewer.lua:667
 msgid "Larger text"
 msgstr "放大文字"
 
@@ -2511,7 +2513,7 @@ msgid "Restart KOReader to see the Hardcover menu."
 msgstr "重启 KOReader 后即可看到 Hardcover 菜单。"
 
 #: lib/bookshelf_hardcover_key_ui.lua:72 lib/bookshelf_hardcover_key_ui.lua:168
-#: lib/bookshelf_widget.lua:21421
+#: lib/bookshelf_widget.lua:21499
 msgid "Hardcover API key"
 msgstr "Hardcover API 密钥"
 
@@ -2688,7 +2690,7 @@ msgid "Dynamic"
 msgstr "动态"
 
 #: lib/bookshelf_icons_catalogue.lua:22 lib/bookshelf_settings.lua:159
-#: lib/bookshelf_tokens.lua:33 lib/bookshelf_widget_book_popup.lua:3771
+#: lib/bookshelf_tokens.lua:33 lib/bookshelf_widget_book_popup.lua:3775
 msgid "Device"
 msgstr "设备"
 
@@ -3150,7 +3152,7 @@ msgstr "按名称搜索 %1 个图标…"
 msgid "Drop .svg or .png files in koreader/icons/"
 msgstr "将 .svg 或 .png 文件放入 koreader/icons/"
 
-#: lib/bookshelf_library_modal.lua:949
+#: lib/bookshelf_library_modal.lua:959
 msgid "More…"
 msgstr "更多…"
 
@@ -3162,7 +3164,7 @@ msgstr "边框"
 msgid "Rounded"
 msgstr "圆角"
 
-#: lib/bookshelf_line_editor.lua:93 lib/bookshelf_settings.lua:2172
+#: lib/bookshelf_line_editor.lua:93 lib/bookshelf_settings.lua:2193
 msgid "Solid"
 msgstr "不透明"
 
@@ -3292,8 +3294,8 @@ msgid "Add a shelf of %1?"
 msgstr "添加一个「%1」书架？"
 
 #: lib/bookshelf_mangadex_modules.lua:170 lib/bookshelf_mangadex_ui.lua:1822
-#: lib/bookshelf_widget.lua:22552 lib/bookshelf_widget.lua:22755
-#: lib/bookshelf_widget.lua:22808
+#: lib/bookshelf_widget.lua:22630 lib/bookshelf_widget.lua:22833
+#: lib/bookshelf_widget.lua:22886
 msgid "Add shelf"
 msgstr "添加书架"
 
@@ -3591,9 +3593,9 @@ msgstr "%1，不含 %2"
 
 #: lib/bookshelf_mangadex_ui.lua:76 lib/bookshelf_mangadex_ui.lua:400
 #: lib/bookshelf_mangadex_ui.lua:552 lib/bookshelf_tab_model.lua:97
-#: lib/bookshelf_widget.lua:1788 lib/bookshelf_widget_book_popup.lua:3962
-#: lib/bookshelf_widget_book_popup.lua:4092
-#: lib/bookshelf_widget_book_popup.lua:4234
+#: lib/bookshelf_widget.lua:1788 lib/bookshelf_widget_book_popup.lua:3966
+#: lib/bookshelf_widget_book_popup.lua:4096
+#: lib/bookshelf_widget_book_popup.lua:4238
 msgid "Tags"
 msgstr "标签"
 
@@ -3983,12 +3985,12 @@ msgstr "MangaDex 搜索"
 msgid "manga title"
 msgstr "漫画标题"
 
-#: lib/bookshelf_mangadex_ui.lua:1169 lib/bookshelf_widget.lua:23076
+#: lib/bookshelf_mangadex_ui.lua:1169 lib/bookshelf_widget.lua:23154
 #: lib/bookshelf_widget_opds.lua:2183
 msgid "Search my library"
 msgstr "搜索我的书库"
 
-#: lib/bookshelf_mangadex_ui.lua:1321 lib/bookshelf_widget.lua:23084
+#: lib/bookshelf_mangadex_ui.lua:1321 lib/bookshelf_widget.lua:23162
 msgid "Search library"
 msgstr "搜索库"
 
@@ -4407,9 +4409,9 @@ msgstr "卡片文字"
 msgid "Colors"
 msgstr "颜色"
 
-#: lib/bookshelf_module_card_menu.lua:56 lib/bookshelf_settings.lua:2308
-#: lib/bookshelf_settings.lua:3268 lib/bookshelf_settings.lua:3382
-#: lib/bookshelf_settings.lua:3456
+#: lib/bookshelf_module_card_menu.lua:56 lib/bookshelf_settings.lua:2329
+#: lib/bookshelf_settings.lua:3289 lib/bookshelf_settings.lua:3403
+#: lib/bookshelf_settings.lua:3477
 msgid "%1: %2 on %3"
 msgstr "%1：%2，底色 %3"
 
@@ -4417,19 +4419,19 @@ msgstr "%1：%2，底色 %3"
 msgid "%1 · style for %2"
 msgstr "%1 · %2 的样式"
 
-#: lib/bookshelf_module_card_menu.lua:154 lib/bookshelf_settings.lua:2180
-#: lib/bookshelf_settings.lua:3107
+#: lib/bookshelf_module_card_menu.lua:154 lib/bookshelf_settings.lua:2201
+#: lib/bookshelf_settings.lua:3128
 msgid "Dark"
 msgstr "深色"
 
-#: lib/bookshelf_module_card_menu.lua:154 lib/bookshelf_settings.lua:2179
-#: lib/bookshelf_settings.lua:3109
+#: lib/bookshelf_module_card_menu.lua:154 lib/bookshelf_settings.lua:2200
+#: lib/bookshelf_settings.lua:3130
 msgid "Light"
 msgstr "浅色"
 
 #: lib/bookshelf_module_grid_editor.lua:256
 #: lib/bookshelf_module_grid_session.lua:369
-#: lib/bookshelf_module_grid_session.lua:370 lib/bookshelf_widget.lua:8009
+#: lib/bookshelf_module_grid_session.lua:370 lib/bookshelf_widget.lua:8030
 msgid "Width"
 msgstr "宽度"
 
@@ -4442,13 +4444,13 @@ msgstr "高度"
 
 #: lib/bookshelf_module_grid_editor.lua:285
 #: lib/bookshelf_module_grid_session.lua:384 lib/bookshelf_settings.lua:161
-#: lib/bookshelf_tokens.lua:36 lib/bookshelf_widget.lua:7950
+#: lib/bookshelf_tokens.lua:36 lib/bookshelf_widget.lua:7971
 msgid "Style"
 msgstr "样式"
 
-#: lib/bookshelf_module_grid_editor.lua:326 lib/bookshelf_widget.lua:7993
-#: lib/bookshelf_widget.lua:7999 lib/bookshelf_widget_curated.lua:1302
-#: lib/bookshelf_widget_curated.lua:1303
+#: lib/bookshelf_module_grid_editor.lua:326 lib/bookshelf_widget.lua:8014
+#: lib/bookshelf_widget.lua:8020 lib/bookshelf_widget_curated.lua:1317
+#: lib/bookshelf_widget_curated.lua:1318
 msgid "Page"
 msgstr "页"
 
@@ -4629,7 +4631,7 @@ msgstr "无法删除此文件夹：其中有书籍当前已打开。"
 msgid "Failed to delete folder."
 msgstr "删除文件夹失败。"
 
-#: lib/bookshelf_move_flow.lua:421 lib/bookshelf_widget.lua:21851
+#: lib/bookshelf_move_flow.lua:421 lib/bookshelf_widget.lua:21929
 msgid "%1 book"
 msgid_plural "%1 books"
 msgstr[0] "%1 本书"
@@ -4803,12 +4805,12 @@ msgid "Could not delete the file."
 msgstr "无法删除该文件。"
 
 #: lib/bookshelf_ornament_browser.lua:308 lib/bookshelf_ornament_menu.lua:381
-#: lib/bookshelf_settings.lua:4761 lib/bookshelf_widget_book_popup.lua:3052
+#: lib/bookshelf_settings.lua:4782 lib/bookshelf_widget_book_popup.lua:3056
 msgid "Hide"
 msgstr "隐藏"
 
 #: lib/bookshelf_ornament_browser.lua:308 lib/bookshelf_ornament_menu.lua:381
-#: lib/bookshelf_settings.lua:4761 lib/bookshelf_widget_book_popup.lua:3052
+#: lib/bookshelf_settings.lua:4782 lib/bookshelf_widget_book_popup.lua:3056
 #: micromodules/vocab_word.lua:1024
 msgid "Show"
 msgstr "显示"
@@ -4961,15 +4963,15 @@ msgstr "摆件包编辑器：%1"
 msgid "%1 on, %2 off · page %3 of %4 · swipe for more · tap a piece to adjust it"
 msgstr "%1 个开启，%2 个关闭 · 第 %3 / %4 页 · 滑动查看更多 · 点击某个摆件可调整"
 
-#: lib/bookshelf_pack_editor.lua:285
+#: lib/bookshelf_pack_editor.lua:287
 msgid "Saved the settings of %1 pieces into the %2 pack."
 msgstr "已将 %1 个摆件的设置保存到「%2」摆件包。"
 
-#: lib/bookshelf_pack_editor.lua:311
+#: lib/bookshelf_pack_editor.lua:313
 msgid "There are no ornament packs to edit."
 msgstr "没有可编辑的摆件包。"
 
-#: lib/bookshelf_pack_editor.lua:322
+#: lib/bookshelf_pack_editor.lua:324
 msgid "Pack editor"
 msgstr "摆件包编辑器"
 
@@ -5323,112 +5325,112 @@ msgstr ""
 msgid "Deleted %1 page counts."
 msgstr "已删除 %1 个页数。"
 
-#: lib/bookshelf_page_count_dialog.lua:180
+#: lib/bookshelf_page_count_dialog.lua:184
 msgid "Delete scanned page counts…"
 msgstr "删除扫描得到的页数…"
 
-#: lib/bookshelf_page_count_dialog.lua:190 lib/bookshelf_widget.lua:7991
-#: lib/bookshelf_widget_curated.lua:1302
+#: lib/bookshelf_page_count_dialog.lua:194 lib/bookshelf_widget.lua:8012
+#: lib/bookshelf_widget_curated.lua:1317
 msgid "Start"
 msgstr "开始"
 
-#: lib/bookshelf_page_count_dialog.lua:219
+#: lib/bookshelf_page_count_dialog.lua:224
 msgid "Lays out each remaining book and counts it at %1 characters per page, your stable page numbers default, so the count matches what you see when reading."
 msgstr "对其余每本书进行排版，并按你的固定页码默认设置以每页 %1 个字符计数，使页数与阅读时所见一致。"
 
-#: lib/bookshelf_page_count_dialog.lua:220
+#: lib/bookshelf_page_count_dialog.lua:225
 msgid "Lays out each remaining book in your font and margins, so the count matches what you see when reading."
 msgstr "按你的字体和页边距对其余每本书进行排版，使页数与阅读时所见一致。"
 
-#: lib/bookshelf_page_count_dialog.lua:222
+#: lib/bookshelf_page_count_dialog.lua:227
 msgid "Printed page numbers that some books carry. Not used while your stable page numbers default overrides them."
 msgstr "部分书籍自带的纸书页码。当你的固定页码默认设置覆盖它们时不使用。"
 
-#: lib/bookshelf_page_count_dialog.lua:223
+#: lib/bookshelf_page_count_dialog.lua:228
 msgid "Printed page numbers that some books carry."
 msgstr "部分书籍自带的纸书页码。"
 
-#: lib/bookshelf_page_count_dialog.lua:225
+#: lib/bookshelf_page_count_dialog.lua:230
 msgid "Publisher page numbers (fast)"
 msgstr "出版社页码 (快)"
 
-#: lib/bookshelf_page_count_dialog.lua:230
+#: lib/bookshelf_page_count_dialog.lua:235
 msgid "Hardcover editions (fast)"
 msgstr "Hardcover 版本 (快)"
 
-#: lib/bookshelf_page_count_dialog.lua:231
+#: lib/bookshelf_page_count_dialog.lua:236
 msgid "The page count of the edition each linked book is matched to."
 msgstr "每本已关联书籍所匹配版本的页数。"
 
-#: lib/bookshelf_page_count_dialog.lua:232
+#: lib/bookshelf_page_count_dialog.lua:237
 msgid "No books are linked to Hardcover."
 msgstr "没有书籍关联到 Hardcover。"
 
-#: lib/bookshelf_page_count_dialog.lua:237
-msgid "The #%1 column in your Calibre metadata, as the Count Pages plugin fills in. Often an estimate."
-msgstr "Calibre 元数据中的 #%1 列，由 Count Pages 插件填写。通常为估算值。"
-
-#: lib/bookshelf_page_count_dialog.lua:239
-msgid "Needs Calibre metadata, which is off."
-msgstr "需要 Calibre 元数据，但该功能已关闭。"
-
 #: lib/bookshelf_page_count_dialog.lua:241
-msgid "No page count column in your Calibre metadata."
-msgstr "Calibre 元数据中没有页数列。"
-
-#: lib/bookshelf_page_count_dialog.lua:244
-msgid "Calibre page column (fast)"
-msgstr "Calibre 页数列 (快)"
-
-#: lib/bookshelf_page_count_dialog.lua:249
-msgid "Page counts in file names (fastest)"
-msgstr "文件名中的页数 (最快)"
-
-#: lib/bookshelf_page_count_dialog.lua:250
-msgid "A count in the file name, like p(320), as some Calibre setups add. Often an estimate."
-msgstr "文件名中的页数，如 p(320)，部分 Calibre 配置会添加。通常为估算值。"
-
-#: lib/bookshelf_page_count_dialog.lua:254
 msgid "Your reading settings (slow)"
 msgstr "你的阅读设置 (慢)"
 
-#: lib/bookshelf_page_count_dialog.lua:272
+#: lib/bookshelf_page_count_dialog.lua:247
+msgid "The #%1 column in your Calibre metadata, as the Count Pages plugin fills in. Often an estimate."
+msgstr "Calibre 元数据中的 #%1 列，由 Count Pages 插件填写。通常为估算值。"
+
+#: lib/bookshelf_page_count_dialog.lua:249
+msgid "Needs Calibre metadata, which is off."
+msgstr "需要 Calibre 元数据，但该功能已关闭。"
+
+#: lib/bookshelf_page_count_dialog.lua:251
+msgid "No page count column in your Calibre metadata."
+msgstr "Calibre 元数据中没有页数列。"
+
+#: lib/bookshelf_page_count_dialog.lua:254
+msgid "Calibre page column (fast)"
+msgstr "Calibre 页数列 (快)"
+
+#: lib/bookshelf_page_count_dialog.lua:259
+msgid "Page counts in file names (fastest)"
+msgstr "文件名中的页数 (最快)"
+
+#: lib/bookshelf_page_count_dialog.lua:260
+msgid "A count in the file name, like p(320), as some Calibre setups add. Often an estimate."
+msgstr "文件名中的页数，如 p(320)，部分 Calibre 配置会添加。通常为估算值。"
+
+#: lib/bookshelf_page_count_dialog.lua:277
 msgid "Only books without a page count"
 msgstr "仅限没有页数的书籍"
 
-#: lib/bookshelf_page_count_dialog.lua:276
+#: lib/bookshelf_page_count_dialog.lua:281
 msgid "Every book, replacing earlier counts"
 msgstr "所有书籍，替换之前的页数"
 
-#: lib/bookshelf_page_count_dialog.lua:284
+#: lib/bookshelf_page_count_dialog.lua:289
 msgid "Finds how long each book in %1 is (%2 books), for spine thickness, page count badges, sorting and the page count token."
 msgstr "获取 %1 中每本书的篇幅（%2 本），用于书脊厚度、页数徽章、排序及页数占位符。"
 
-#: lib/bookshelf_page_count_dialog.lua:286
+#: lib/bookshelf_page_count_dialog.lua:291
 msgid "Finds how long each book is, for spine thickness, page count badges, sorting and the page count token."
 msgstr "获取每本书的篇幅，用于书脊厚度、页数徽章、排序及页数占位符。"
 
-#: lib/bookshelf_page_count_dialog.lua:289
+#: lib/bookshelf_page_count_dialog.lua:294
 msgid "Use page counts from, in this order"
 msgstr "按以下顺序使用页数来源"
 
-#: lib/bookshelf_page_count_dialog.lua:293
+#: lib/bookshelf_page_count_dialog.lua:298
 msgid "Which books"
 msgstr "哪些书籍"
 
-#: lib/bookshelf_page_count_dialog.lua:307
+#: lib/bookshelf_page_count_dialog.lua:312
 msgid "Extract page counts"
 msgstr "提取页数"
 
-#: lib/bookshelf_page_count_dialog.lua:409
+#: lib/bookshelf_page_count_dialog.lua:442
 msgid "No books to count here."
 msgstr "这里没有书籍可统计。"
 
-#: lib/bookshelf_pagination.lua:85 lib/bookshelf_widget.lua:9992
+#: lib/bookshelf_pagination.lua:85 lib/bookshelf_widget.lua:10022
 msgid "Page %1 of %2+"
 msgstr "第 %1 / %2+ 页"
 
-#: lib/bookshelf_pagination.lua:86 lib/bookshelf_widget.lua:9993
+#: lib/bookshelf_pagination.lua:86 lib/bookshelf_widget.lua:10023
 msgid "Page %1 of %2"
 msgstr "第 %1 / %2 页"
 
@@ -5454,7 +5456,7 @@ msgstr "更多搁板可通过摆件包获得：请在「摆件合集」中查看
 msgid "Built-in"
 msgstr "内置"
 
-#: lib/bookshelf_reader_park.lua:509 lib/bookshelf_widget.lua:23326
+#: lib/bookshelf_reader_park.lua:509 lib/bookshelf_widget.lua:23404
 #: main.lua:1500
 msgid "Closing book…"
 msgstr "关闭书籍…"
@@ -5535,11 +5537,11 @@ msgstr "评分 (可交互)"
 msgid "Metadata"
 msgstr "元数据"
 
-#: lib/bookshelf_settings.lua:463 lib/bookshelf_widget.lua:21449
-#: lib/bookshelf_widget_book_popup.lua:1614
-#: lib/bookshelf_widget_book_popup.lua:1673
-#: lib/bookshelf_widget_book_popup.lua:4738
-#: lib/bookshelf_widget_book_popup.lua:4748 lib/bookshelf_widget_opds.lua:2813
+#: lib/bookshelf_settings.lua:463 lib/bookshelf_widget.lua:21527
+#: lib/bookshelf_widget_book_popup.lua:1618
+#: lib/bookshelf_widget_book_popup.lua:1677
+#: lib/bookshelf_widget_book_popup.lua:4742
+#: lib/bookshelf_widget_book_popup.lua:4752 lib/bookshelf_widget_opds.lua:2813
 msgid "Description"
 msgstr "描述"
 
@@ -5580,14 +5582,14 @@ msgid "Center"
 msgstr "中"
 
 #: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:703
-#: lib/bookshelf_settings.lua:5855 lib/bookshelf_widget.lua:7995
-#: lib/bookshelf_widget_curated.lua:1302
+#: lib/bookshelf_settings.lua:5876 lib/bookshelf_widget.lua:8016
+#: lib/bookshelf_widget_curated.lua:1317
 msgid "Left"
 msgstr "左"
 
 #: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:705
-#: lib/bookshelf_settings.lua:5856 lib/bookshelf_widget.lua:7998
-#: lib/bookshelf_widget_curated.lua:1303
+#: lib/bookshelf_settings.lua:5877 lib/bookshelf_widget.lua:8019
+#: lib/bookshelf_widget_curated.lua:1318
 msgid "Right"
 msgstr "右"
 
@@ -5603,7 +5605,7 @@ msgstr "标签最大行数"
 msgid "How many rows of tag pills the top panel shows before the rest collapse into a tappable +N button."
 msgstr "顶部面板最多显示多少行标签色块，其余的会收进一个可点击的 +N 按钮。"
 
-#: lib/bookshelf_settings.lua:729 lib/bookshelf_settings.lua:4127
+#: lib/bookshelf_settings.lua:729 lib/bookshelf_settings.lua:4148
 msgid "Set"
 msgstr "设置"
 
@@ -5653,8 +5655,8 @@ msgstr "仅显示数字"
 msgid "Show \"220\" rather than \"220 p\"."
 msgstr "显示“220”而非“220 页”。"
 
-#: lib/bookshelf_settings.lua:874 lib/bookshelf_settings.lua:4923
-#: lib/bookshelf_widget.lua:21964
+#: lib/bookshelf_settings.lua:874 lib/bookshelf_settings.lua:4944
+#: lib/bookshelf_widget.lua:22042
 msgid "Extract page counts…"
 msgstr "提取页数…"
 
@@ -5850,214 +5852,222 @@ msgstr "完成 / 总计"
 msgid "Stack count format"
 msgstr "堆叠计数格式"
 
+#: lib/bookshelf_settings.lua:1561
+msgid "Show count on series boxes"
+msgstr "在系列书盒上显示数量"
+
 #: lib/bookshelf_settings.lua:1562
+msgid "How many of its books you have finished, like 2/8, on each series box on a spines shelf. A series laid flat shows how many books it holds after its name."
+msgstr "在书脊书架的每个系列书盒上显示已读完的本数，例如 2/8。平放的系列会在名称后显示其书籍数量。"
+
+#: lib/bookshelf_settings.lua:1583
 msgid "Cover opening effect"
 msgstr "封面翻开效果"
 
-#: lib/bookshelf_settings.lua:1563
+#: lib/bookshelf_settings.lua:1584
 msgid "When you open a book, briefly flex its cover open before the page appears. Purely cosmetic; turn it off for an instant, plain open. On by default."
 msgstr "打开书籍时，在页面出现前先短暂展现封面翻开的动画。纯装饰效果；关闭后即为即时、朴素的打开方式。默认开启。"
 
-#: lib/bookshelf_settings.lua:1651
+#: lib/bookshelf_settings.lua:1672
 msgid "Rows, columns and view are set per shelf:"
 msgstr "行数、列数与显示方式均按各书架单独设置："
 
-#: lib/bookshelf_settings.lua:1655
+#: lib/bookshelf_settings.lua:1676
 msgid "long-press a shelf, then open View mode."
 msgstr "长按书架，然后打开「显示方式」。"
 
-#: lib/bookshelf_settings.lua:1682
+#: lib/bookshelf_settings.lua:1703
 msgid "Add a line (maximum reached)"
 msgstr "添加一行（已达上限）"
 
-#: lib/bookshelf_settings.lua:1684
+#: lib/bookshelf_settings.lua:1705
 msgid "Add a line"
 msgstr "添加一行"
 
-#: lib/bookshelf_settings.lua:1788
+#: lib/bookshelf_settings.lua:1809
 msgid "Move up"
 msgstr "上移"
 
-#: lib/bookshelf_settings.lua:1791
+#: lib/bookshelf_settings.lua:1812
 msgid "Move down"
 msgstr "下移"
 
-#: lib/bookshelf_settings.lua:1899 lib/bookshelf_theme_pack.lua:442
+#: lib/bookshelf_settings.lua:1920 lib/bookshelf_theme_pack.lua:442
 #: lib/bookshelf_theme_pack.lua:964
 msgid "%1 (missing)"
 msgstr "%1 (缺失)"
 
-#: lib/bookshelf_settings.lua:1912 lib/bookshelf_settings.lua:1914
+#: lib/bookshelf_settings.lua:1933 lib/bookshelf_settings.lua:1935
 #: lib/bookshelf_theme_library.lua:104 lib/bookshelf_wallpaper_browser.lua:207
 msgid "%1 pack"
 msgstr "%1 摆件包"
 
-#: lib/bookshelf_settings.lua:1936
+#: lib/bookshelf_settings.lua:1957
 msgid "Wallpaper: %1"
 msgstr "壁纸：%1"
 
-#: lib/bookshelf_settings.lua:1942
+#: lib/bookshelf_settings.lua:1963
 msgid "Images are loaded from %1 and %2"
 msgstr "图片从 %1 和 %2 加载"
 
-#: lib/bookshelf_settings.lua:1943
+#: lib/bookshelf_settings.lua:1964
 msgid "Images are loaded from %1"
 msgstr "图片从 %1 加载"
 
-#: lib/bookshelf_settings.lua:1950
+#: lib/bookshelf_settings.lua:1971
 msgid "Full screen wallpaper: %1"
 msgstr "全屏壁纸：%1"
 
-#: lib/bookshelf_settings.lua:1951 lib/bookshelf_wallpaper_browser.lua:273
+#: lib/bookshelf_settings.lua:1972 lib/bookshelf_wallpaper_browser.lua:273
 msgid "Same as wallpaper"
 msgstr "与壁纸相同"
 
-#: lib/bookshelf_settings.lua:1953
+#: lib/bookshelf_settings.lua:1974
 msgid "A different picture for full screen shelves. That view is wall-to-wall covers and spines, where a backdrop that reads well behind the top panel is often too busy."
 msgstr "为全屏书架单独指定一张图片。该视图中封面与书脊铺满整屏，在顶部面板后方好看的背景，放在这里往往显得杂乱。"
 
-#: lib/bookshelf_settings.lua:1960
+#: lib/bookshelf_settings.lua:1981
 msgid "Invert wallpaper when dark"
 msgstr "深色时反转壁纸"
 
-#: lib/bookshelf_settings.lua:1961
+#: lib/bookshelf_settings.lua:1982
 msgid "Show the wallpaper as its negative when the shelf is dark, so a light picture turns dark. Off, the picture looks the same dark as light. A theme's own dark wallpaper is always shown as drawn."
 msgstr "书架为深色时，以负片显示壁纸，让浅色图片变暗。关闭时，图片在深色和浅色下看起来一样。主题自带的深色壁纸始终按原样显示。"
 
-#: lib/bookshelf_settings.lua:1983
+#: lib/bookshelf_settings.lua:2004
 msgid "Color behind wallpaper: %1"
 msgstr "壁纸后方颜色：%1"
 
-#: lib/bookshelf_settings.lua:1990
+#: lib/bookshelf_settings.lua:2011
 msgid "Color behind wallpaper"
 msgstr "壁纸后方颜色"
 
-#: lib/bookshelf_settings.lua:2023
+#: lib/bookshelf_settings.lua:2044
 msgid "Covers and ornaments contrast boost"
 msgstr "封面与摆件对比度增强"
 
-#: lib/bookshelf_settings.lua:2024
+#: lib/bookshelf_settings.lua:2045
 msgid "Wallpaper contrast"
 msgstr "壁纸对比度"
 
-#: lib/bookshelf_settings.lua:2025
+#: lib/bookshelf_settings.lua:2046
 msgid "Wallpaper brightness"
 msgstr "壁纸亮度"
 
-#: lib/bookshelf_settings.lua:2030
+#: lib/bookshelf_settings.lua:2051
 msgid "%1: %2%"
 msgstr "%1：%2%"
 
-#: lib/bookshelf_settings.lua:2058
+#: lib/bookshelf_settings.lua:2079
 msgid "Extra wallpaper folder: %1"
 msgstr "额外壁纸文件夹：%1"
 
-#: lib/bookshelf_settings.lua:2060
+#: lib/bookshelf_settings.lua:2081
 msgid "A folder of your own to take wallpapers from, listed along with the ones in %1. Useful when you already keep pictures somewhere else. Nothing in it is changed. Long-press to stop using it."
 msgstr "自选一个文件夹作为壁纸来源，其中的图片会与 %1 中的一同列出。适用于图片已存放在其他位置的情况。文件夹中的内容不会被改动。长按可停止使用。"
 
-#: lib/bookshelf_settings.lua:2068
+#: lib/bookshelf_settings.lua:2089
 msgid "Choose wallpaper folder"
 msgstr "选择壁纸文件夹"
 
-#: lib/bookshelf_settings.lua:2108
+#: lib/bookshelf_settings.lua:2129
 msgid "Panel colors and shading: %1"
 msgstr "面板颜色与遮罩：%1"
 
-#: lib/bookshelf_settings.lua:2110
+#: lib/bookshelf_settings.lua:2131
 msgid "How much to shade the top panel and the footer so the buttons stay legible over a picture. Transparent lets the wallpaper through untouched, which reads well over a plain texture and poorly over a busy photograph. Solid hides the picture behind those strips entirely. Part of the theme, as the wallpaper is."
 msgstr "为顶部面板和底栏添加多少遮罩，使按钮叠在图片上时仍然清晰可读。「透明」让壁纸原样透出，在素净的纹理上效果不错，在繁杂的照片上则很差。「不透明」会把这两条区域后方的图片完全遮住。与壁纸一样，属于主题的一部分。"
 
-#: lib/bookshelf_settings.lua:2124
+#: lib/bookshelf_settings.lua:2145
 msgid "Blur wallpaper behind panels"
 msgstr "模糊面板后方的壁纸"
 
-#: lib/bookshelf_settings.lua:2125
+#: lib/bookshelf_settings.lua:2146
 msgid "Blurs the wallpaper behind the top panel and the footer before the shading goes over it, like frosted glass, so the picture's detail does not compete with the buttons and text. Worked out once per wallpaper, then reused. Part of the theme."
 msgstr "在叠加遮罩之前，先模糊顶部面板和底栏后方的壁纸，如同磨砂玻璃，使图片细节不会干扰按钮和文字。每张壁纸只计算一次，之后重复使用。属于主题的一部分。"
 
-#: lib/bookshelf_settings.lua:2142
+#: lib/bookshelf_settings.lua:2163
 msgid "Panel behind Covers shelves"
 msgstr "封面书架衬底面板"
 
-#: lib/bookshelf_settings.lua:2143
+#: lib/bookshelf_settings.lua:2164
 msgid "Covers shelves get one panel behind the top panel, the covers and the footer, as list shelves have, in place of a plate under each title. Part of the theme."
 msgstr "封面书架在顶部面板、封面和底栏后方使用一整块面板 (与列表书架相同)，取代每个标题下方的衬底。属于主题的一部分。"
 
-#: lib/bookshelf_settings.lua:2168 lib/bookshelf_settings.lua:3416
-#: lib/bookshelf_settings.lua:3437
+#: lib/bookshelf_settings.lua:2189 lib/bookshelf_settings.lua:3437
+#: lib/bookshelf_settings.lua:3458
 msgid "Transparent"
 msgstr "透明"
 
-#: lib/bookshelf_settings.lua:2169
+#: lib/bookshelf_settings.lua:2190
 msgid "Low"
 msgstr "轻微"
 
-#: lib/bookshelf_settings.lua:2170
+#: lib/bookshelf_settings.lua:2191
 msgid "Moderate"
 msgstr "适中"
 
-#: lib/bookshelf_settings.lua:2171
+#: lib/bookshelf_settings.lua:2192
 msgid "Heavy"
 msgstr "浓重"
 
-#: lib/bookshelf_settings.lua:2178
+#: lib/bookshelf_settings.lua:2199
 msgid "Auto (follow night mode)"
 msgstr "自动 (跟随夜间模式)"
 
-#: lib/bookshelf_settings.lua:2207
+#: lib/bookshelf_settings.lua:2228
 msgid "Light or dark: %1"
 msgstr "浅色或深色：%1"
 
-#: lib/bookshelf_settings.lua:2209
+#: lib/bookshelf_settings.lua:2230
 msgid "Light or dark colors for the shelf, independently of KOReader's night mode, so you can keep the rest of KOReader light and still have a dark shelf. Auto follows night mode. Covers and ornaments are pictures and are never inverted; the wallpaper is inverted only when you ask for it."
 msgstr "为书架选择浅色或深色，与 KOReader 的夜间模式相互独立，因此可以让 KOReader 的其余部分保持浅色，而书架依然是深色。「自动」跟随夜间模式。封面和摆件都是图片，永远不会被反色；壁纸只在你要求时才会反色。"
 
-#: lib/bookshelf_settings.lua:2308 lib/bookshelf_settings.lua:2323
+#: lib/bookshelf_settings.lua:2329 lib/bookshelf_settings.lua:2344
 msgid "Panel colors"
 msgstr "面板颜色"
 
-#: lib/bookshelf_settings.lua:2310
+#: lib/bookshelf_settings.lua:2331
 msgid "The color of the top and bottom panels, blended over the wallpaper as strongly as the shading says, and the color of the text and icons on them. Left unset with a panel color, the text is black or white, whichever reads on it. Long-press to clear."
 msgstr "顶部和底部面板的颜色，按遮罩设定的强度叠加在壁纸上，以及面板上文字和图标的颜色。设置了面板颜色而文字颜色留空时，使用黑色或白色中更易辨认的一种。长按可清除。"
 
-#: lib/bookshelf_settings.lua:2430
+#: lib/bookshelf_settings.lua:2451
 msgid "Light gray"
 msgstr "浅灰色"
 
-#: lib/bookshelf_settings.lua:2431
+#: lib/bookshelf_settings.lua:2452
 msgid "Gray"
 msgstr "灰色"
 
-#: lib/bookshelf_settings.lua:2432
+#: lib/bookshelf_settings.lua:2453
 msgid "Dark gray"
 msgstr "深灰色"
 
-#: lib/bookshelf_settings.lua:2433
+#: lib/bookshelf_settings.lua:2454
 msgid "Black"
 msgstr "黑色"
 
-#: lib/bookshelf_settings.lua:2508
+#: lib/bookshelf_settings.lua:2529
 msgid "Shelf plank color"
 msgstr "书架搁板颜色"
 
-#: lib/bookshelf_settings.lua:2547
+#: lib/bookshelf_settings.lua:2568
 msgid "Plank: %1"
 msgstr "搁板：%1"
 
-#: lib/bookshelf_settings.lua:2548
+#: lib/bookshelf_settings.lua:2569
 msgid "color"
 msgstr "颜色"
 
-#: lib/bookshelf_settings.lua:2550
+#: lib/bookshelf_settings.lua:2571
 msgid "The plank the Spines style stands its books on: a plain color, the built-in oak, or a plank from an ornament pack."
 msgstr "书脊样式中书籍所立的搁板：可以是纯色、内置的橡木，或摆件包中的搁板。"
 
-#: lib/bookshelf_settings.lua:2924
+#: lib/bookshelf_settings.lua:2945
 msgid "Ornaments: %1 of %2 on"
 msgstr "摆件：%1/%2 已启用"
 
-#: lib/bookshelf_settings.lua:2929
+#: lib/bookshelf_settings.lua:2950
 msgid ""
 "Small pieces that stand in the gaps on a spine shelf. Drop PNG or SVG files into %1 and they appear there; a folder of them there is a pack, switched on and off as one.\n"
 "\n"
@@ -6067,266 +6077,266 @@ msgstr ""
 "\n"
 "点击可浏览、隐藏、显示或删除它们。出现频率按书架单独设置：长按书架，再选「显示方式」。"
 
-#: lib/bookshelf_settings.lua:2974
+#: lib/bookshelf_settings.lua:2995
 msgid "New ornaments go: %1"
 msgstr "新增摆件位置：%1"
 
-#: lib/bookshelf_settings.lua:2974
+#: lib/bookshelf_settings.lua:2995
 msgid "first"
 msgstr "最前"
 
-#: lib/bookshelf_settings.lua:2974
+#: lib/bookshelf_settings.lua:2995
 msgid "last"
 msgstr "最后"
 
-#: lib/bookshelf_settings.lua:2976
+#: lib/bookshelf_settings.lua:2997
 msgid "Where ornaments you add join the order they are dealt onto the shelf in. First: you see them straight away, and the pieces already there move along to make room. Last: your shelf stays as it is, and the new ones come round in their turn."
 msgstr "新加入的摆件会按这个顺序加入发到书架上的队列。「最前」：你会立刻看到它们，原有的摆件会向后挪让出位置。「最后」：书架保持不变，新摆件会在轮到它们时才出现。"
 
-#: lib/bookshelf_settings.lua:2978
+#: lib/bookshelf_settings.lua:2999
 msgid "First, so you see them"
 msgstr "最前，让你立刻看到它们"
 
-#: lib/bookshelf_settings.lua:2979
+#: lib/bookshelf_settings.lua:3000
 msgid "Last, so your shelf stays put"
 msgstr "最后，让书架保持不变"
 
-#: lib/bookshelf_settings.lua:3067
+#: lib/bookshelf_settings.lua:3088
 msgid "Reset to default colors"
 msgstr "重置为默认颜色"
 
-#: lib/bookshelf_settings.lua:3107 lib/bookshelf_settings.lua:3109
+#: lib/bookshelf_settings.lua:3128 lib/bookshelf_settings.lua:3130
 msgid "Colors for: %1"
 msgstr "编辑颜色：%1"
 
-#: lib/bookshelf_settings.lua:3111
+#: lib/bookshelf_settings.lua:3132
 msgid "Your colors come in two sets, one for a light shelf and one for a dark shelf. Tap to edit the other set; the shelf and KOReader's night mode are not changed."
 msgstr "你的颜色分为两套，一套用于浅色书架，一套用于深色书架。点击可编辑另一套；书架和 KOReader 的夜间模式不会改变。"
 
-#: lib/bookshelf_settings.lua:3135 lib/bookshelf_settings.lua:3144
+#: lib/bookshelf_settings.lua:3156 lib/bookshelf_settings.lua:3165
 msgid "Text ink"
 msgstr "文字墨色"
 
-#: lib/bookshelf_settings.lua:3137
+#: lib/bookshelf_settings.lua:3158
 msgid "The color of the shelf's own text. Black by default in the light theme and white in the dark one. Covers, wallpaper and ornaments are pictures and are never recolored."
 msgstr "书架自身文字的颜色。浅色主题下默认为黑色，深色主题下默认为白色。封面、壁纸和摆件都是图片，永远不会被改色。"
 
-#: lib/bookshelf_settings.lua:3155 lib/bookshelf_settings.lua:3160
+#: lib/bookshelf_settings.lua:3176 lib/bookshelf_settings.lua:3181
 msgid "Progress bar"
 msgstr "进度条"
 
-#: lib/bookshelf_settings.lua:3170 lib/bookshelf_settings.lua:3175
+#: lib/bookshelf_settings.lua:3191 lib/bookshelf_settings.lua:3196
 msgid "Progress bar track"
 msgstr "进度条轨道"
 
-#: lib/bookshelf_settings.lua:3186 lib/bookshelf_settings.lua:3191
+#: lib/bookshelf_settings.lua:3207 lib/bookshelf_settings.lua:3212
 msgid "Bookmark color"
 msgstr "书签颜色"
 
-#: lib/bookshelf_settings.lua:3201 lib/bookshelf_settings.lua:3207
+#: lib/bookshelf_settings.lua:3222 lib/bookshelf_settings.lua:3228
 msgid "Finished bookmark color"
 msgstr "已读完书签颜色"
 
-#: lib/bookshelf_settings.lua:3222 lib/bookshelf_settings.lua:3230
+#: lib/bookshelf_settings.lua:3243 lib/bookshelf_settings.lua:3251
 msgid "Favorite heart color"
 msgstr "收藏爱心颜色"
 
-#: lib/bookshelf_settings.lua:3222 lib/bookshelf_settings.lua:3233
+#: lib/bookshelf_settings.lua:3243 lib/bookshelf_settings.lua:3254
 msgid "Favorite star color"
 msgstr "收藏星标颜色"
 
-#: lib/bookshelf_settings.lua:3249 lib/bookshelf_settings.lua:3257
+#: lib/bookshelf_settings.lua:3270 lib/bookshelf_settings.lua:3278
 msgid "Rating stars"
 msgstr "评分星星"
 
-#: lib/bookshelf_settings.lua:3251
+#: lib/bookshelf_settings.lua:3272
 msgid "The rating stars in the top panel and in list rows. Left unset they follow the text color. Long-press to clear."
 msgstr "顶部面板和列表行中的评分星星。未设置时跟随文字颜色。长按可清除。"
 
-#: lib/bookshelf_settings.lua:3268 lib/bookshelf_settings.lua:3280
+#: lib/bookshelf_settings.lua:3289 lib/bookshelf_settings.lua:3301
 msgid "Badge colors"
 msgstr "徽章颜色"
 
-#: lib/bookshelf_settings.lua:3271
+#: lib/bookshelf_settings.lua:3292
 msgid "The page-count badge on a cover: its background and its text. Long-press to clear."
 msgstr "封面上的页数徽章：其背景和文字。长按可清除。"
 
-#: lib/bookshelf_settings.lua:3293 lib/bookshelf_settings.lua:3301
+#: lib/bookshelf_settings.lua:3314 lib/bookshelf_settings.lua:3322
 msgid "Module background"
 msgstr "模块背景"
 
-#: lib/bookshelf_settings.lua:3295
+#: lib/bookshelf_settings.lua:3316
 msgid "The card behind each module. Kept solid: the text inside a module draws its own opaque background, so a see-through card shows a box behind every line."
 msgstr "每个模块后方的卡片。保持不透明：模块内的文字会绘制自己的不透明背景，若卡片透明，每行文字后都会露出一个方框。"
 
-#: lib/bookshelf_settings.lua:3311 lib/bookshelf_settings.lua:3318
+#: lib/bookshelf_settings.lua:3332 lib/bookshelf_settings.lua:3339
 msgid "Module border"
 msgstr "模块边框"
 
-#: lib/bookshelf_settings.lua:3313
+#: lib/bookshelf_settings.lua:3334
 msgid "The thin line around each module card. Left unset it follows the text color. Long-press to clear."
 msgstr "每个模块卡片周围的细线。未设置时跟随文字颜色。长按可清除。"
 
-#: lib/bookshelf_settings.lua:3329 lib/bookshelf_settings.lua:3336
+#: lib/bookshelf_settings.lua:3350 lib/bookshelf_settings.lua:3357
 msgid "Border color"
 msgstr "边框颜色"
 
-#: lib/bookshelf_settings.lua:3331
+#: lib/bookshelf_settings.lua:3352
 msgid "The frame around covers and the border of badges. Default black."
 msgstr "封面外框和徽章边框。默认为黑色。"
 
-#: lib/bookshelf_settings.lua:3346 lib/bookshelf_settings.lua:3353
+#: lib/bookshelf_settings.lua:3367 lib/bookshelf_settings.lua:3374
 msgid "Selection outline color"
 msgstr "选择边框颜色"
 
-#: lib/bookshelf_settings.lua:3348
+#: lib/bookshelf_settings.lua:3369
 msgid "Color of the ring drawn around the selected book or the one you are currently reading. Default black."
 msgstr "选中书籍或正在阅读的书籍周围边框的颜色。默认黑色。"
 
-#: lib/bookshelf_settings.lua:3363 lib/bookshelf_settings.lua:3371
+#: lib/bookshelf_settings.lua:3384 lib/bookshelf_settings.lua:3392
 msgid "Cover shadow color"
 msgstr "封面投影颜色"
 
-#: lib/bookshelf_settings.lua:3365
+#: lib/bookshelf_settings.lua:3386
 msgid "Color of the drop shadow behind book covers and folder cards. Has no effect where the shadow is switched off. Default mid gray, and darker in night mode."
 msgstr "书籍封面和文件夹卡片后方投影的颜色。关闭投影时不起作用。默认中灰色，夜间模式下更深。"
 
-#: lib/bookshelf_settings.lua:3382 lib/bookshelf_settings.lua:3398
+#: lib/bookshelf_settings.lua:3403 lib/bookshelf_settings.lua:3419
 msgid "Folder label colors"
 msgstr "文件夹标签颜色"
 
-#: lib/bookshelf_settings.lua:3385
+#: lib/bookshelf_settings.lua:3406
 msgid "The label inside folder / series / author / genre / tag cards: its background and its text. The cardboard outline around the card itself follows the Border color setting above. Long-press to clear."
 msgstr "文件夹 / 系列 / 作者 / 类型 / 标签卡片内的标签：其背景和文字。卡片本身的纸板轮廓跟随上方的「边框颜色」设置。长按可清除。"
 
-#: lib/bookshelf_settings.lua:3416 lib/bookshelf_settings.lua:3418
-#: lib/bookshelf_settings.lua:3430
+#: lib/bookshelf_settings.lua:3437 lib/bookshelf_settings.lua:3439
+#: lib/bookshelf_settings.lua:3451
 msgid "Shelf menu background"
 msgstr "书架菜单背景"
 
-#: lib/bookshelf_settings.lua:3420
+#: lib/bookshelf_settings.lua:3441
 msgid "The bar behind the shelf menu. White by day and black at night unless you change it; Transparent leaves it out, so the wallpaper shows through (the selected shelf keeps its fill). The panels have their own color."
 msgstr "书架菜单后方的横条。除非另行更改，白天为白色、夜间为黑色；「透明」会去掉横条，让壁纸透出 (选中书架仍保留其填充色)。各面板另有自己的颜色。"
 
-#: lib/bookshelf_settings.lua:3456 lib/bookshelf_settings.lua:3473
+#: lib/bookshelf_settings.lua:3477 lib/bookshelf_settings.lua:3494
 msgid "Selected shelf colors"
 msgstr "选中书架颜色"
 
-#: lib/bookshelf_settings.lua:3459
+#: lib/bookshelf_settings.lua:3480
 msgid "The selected shelf in the shelf menu: its fill and its label. Left unset, the selected shelf is drawn by inverting it, the fastest path and identical on every device; setting a color paints it instead. The label defaults to paper white over the fill. Long-press to clear."
 msgstr "书架菜单中选中的书架：其填充色和标签。留空时，选中书架以反色绘制，这是最快的方式，且在所有设备上效果一致；设置颜色后则改为用该颜色绘制。标签默认在填充色之上使用纸白色。长按可清除。"
 
-#: lib/bookshelf_settings.lua:3614
+#: lib/bookshelf_settings.lua:3635
 msgid "Cover badge size"
 msgstr "封面徽章大小"
 
-#: lib/bookshelf_settings.lua:3640
+#: lib/bookshelf_settings.lua:3661
 msgid "Edit top panel content"
 msgstr "编辑顶部面板内容"
 
-#: lib/bookshelf_settings.lua:3641
+#: lib/bookshelf_settings.lua:3662
 msgid "The lines of book information shown in the top panel: title, author, rating, metadata, description, tags and progress. Tap a line to edit its template; hold to toggle it. The status line at the top has its own entry."
 msgstr "顶部面板中显示的书籍信息行：标题、作者、评分、元数据、描述、标签和进度。点击某一行可编辑它的模板；长按可开关该行。顶部的状态条有单独的条目。"
 
-#: lib/bookshelf_settings.lua:3651
+#: lib/bookshelf_settings.lua:3672
 msgid "Tap a line for its options, long-press to turn it on or off."
 msgstr "点击某一行查看选项，长按可开关该行。"
 
-#: lib/bookshelf_settings.lua:3668
+#: lib/bookshelf_settings.lua:3689
 msgid "Cover display"
 msgstr "封面显示"
 
-#: lib/bookshelf_settings.lua:3674
+#: lib/bookshelf_settings.lua:3695
 msgid "List view"
 msgstr "列表视图"
 
-#: lib/bookshelf_settings.lua:3680 lib/bookshelf_settings.lua:5780
+#: lib/bookshelf_settings.lua:3701 lib/bookshelf_settings.lua:5801
 msgid "Text size"
 msgstr "字体大小"
 
-#: lib/bookshelf_settings.lua:3695 micromodules/clock.lua:59
+#: lib/bookshelf_settings.lua:3716 micromodules/clock.lua:59
 msgid "Follow KOReader"
 msgstr "跟随 KOReader 设置"
 
-#: lib/bookshelf_settings.lua:3697
+#: lib/bookshelf_settings.lua:3718
 msgid "Bookshelf UI font: %1"
 msgstr "界面字体：%1"
 
-#: lib/bookshelf_settings.lua:3699
+#: lib/bookshelf_settings.lua:3720
 msgid "The font Bookshelf uses for its own UI text (shelf names, labels, metadata). Pick any installed font (same picker as the top panel); '(Default)' follows your KOReader UI font. The title and author have their own fonts in the book detail editor."
 msgstr "Bookshelf 界面文字 (书架名称、标签、元数据) 所用的字体。可选择任何已安装的字体 (与顶部面板使用同一个选择器)；「(默认)」跟随你的 KOReader 界面字体。标题和作者在书籍详情编辑器中另有各自的字体。"
 
-#: lib/bookshelf_settings.lua:3711
+#: lib/bookshelf_settings.lua:3732
 msgid "Image contrast"
 msgstr "图像对比度"
 
-#: lib/bookshelf_settings.lua:3712
+#: lib/bookshelf_settings.lua:3733
 msgid "Covers and ornaments contrast boost deepens the shadows and mid-tones of covers, spines and ornaments, which can help on a screen with few greys. Wallpaper contrast and brightness adjust the wallpaper, quieter or bolder; at 0% each shows the picture as it is."
 msgstr "「封面与摆件对比度增强」会加深封面、书脊和摆件的暗部与中间调，在灰阶较少的屏幕上可能有帮助。「壁纸对比度」和「壁纸亮度」用于调整壁纸，使其更柔和或更醒目；设为 0% 时，各项均按原图显示。"
 
-#: lib/bookshelf_settings.lua:3738
+#: lib/bookshelf_settings.lua:3759
 msgid "Where modules appear, each on its own. In the start menu: cards in the start menu. In the top panel: a shelf menu entry that swaps the book for modules. Full-screen button: a footer button that opens a full screen of modules. On the shelf: modules among a shelf's books (off, the books take their space back). Turn all four off to hide modules everywhere."
 msgstr "模块出现的位置，各自独立设置。「在快捷菜单中」：快捷菜单里的卡片。「在顶部面板中」：书架菜单中的一个条目，可将书籍替换为模块。「全屏按钮」：底栏中的一个按钮，打开全屏模块页。「在书架上」：模块摆放在书架的书籍之间 (关闭后书籍会收回其空间)。四项全部关闭即可在所有地方隐藏模块。"
 
-#: lib/bookshelf_settings.lua:3790
+#: lib/bookshelf_settings.lua:3811
 msgid "In the start menu"
 msgstr "在快捷菜单中"
 
-#: lib/bookshelf_settings.lua:3791
+#: lib/bookshelf_settings.lua:3812
 msgid "In the top panel"
 msgstr "在顶部面板中"
 
-#: lib/bookshelf_settings.lua:3792
+#: lib/bookshelf_settings.lua:3813
 msgid "Full-screen button"
 msgstr "全屏按钮"
 
-#: lib/bookshelf_settings.lua:3796
+#: lib/bookshelf_settings.lua:3817
 msgid "On the shelf"
 msgstr "在书架上"
 
-#: lib/bookshelf_settings.lua:3813 lib/bookshelf_settings.lua:5880
-#: lib/bookshelf_settings.lua:6176
+#: lib/bookshelf_settings.lua:3834 lib/bookshelf_settings.lua:5901
+#: lib/bookshelf_settings.lua:6197
 msgid "Start menu"
 msgstr "快捷菜单"
 
-#: lib/bookshelf_settings.lua:3823
+#: lib/bookshelf_settings.lua:3844
 msgid "Behavior"
 msgstr "行为"
 
-#: lib/bookshelf_settings.lua:3829
+#: lib/bookshelf_settings.lua:3850
 msgid "Library & search"
 msgstr "书库与搜索"
 
-#: lib/bookshelf_settings.lua:3835
+#: lib/bookshelf_settings.lua:3856
 msgid "Advanced"
 msgstr "高级设置"
 
-#: lib/bookshelf_settings.lua:3845
+#: lib/bookshelf_settings.lua:3866
 msgid "never"
 msgstr "从不"
 
-#: lib/bookshelf_settings.lua:3885 lib/bookshelf_settings.lua:3997
+#: lib/bookshelf_settings.lua:3906 lib/bookshelf_settings.lua:4018
 #: main.lua:3338
 msgid "Not connected to Hardcover"
 msgstr "未连接到 Hardcover"
 
-#: lib/bookshelf_settings.lua:3913
+#: lib/bookshelf_settings.lua:3934
 msgid "No unlinked books to auto-link."
 msgstr "没有待关联的书籍。"
 
-#: lib/bookshelf_settings.lua:3927
+#: lib/bookshelf_settings.lua:3948
 msgid "Auto-link report"
 msgstr "自动关联报告"
 
-#: lib/bookshelf_settings.lua:3931
+#: lib/bookshelf_settings.lua:3952
 msgid "Hardcover's request limit for today was reached. Run it again tomorrow to carry on."
 msgstr "已达到 Hardcover 今日的请求上限。请明天再次运行以继续。"
 
-#: lib/bookshelf_settings.lua:3932
+#: lib/bookshelf_settings.lua:3953
 msgid "Stopped after three books in a row could not be looked up. Check the connection and run it again."
 msgstr "连续三本书无法查询，已停止。请检查网络连接后再次运行。"
 
-#: lib/bookshelf_settings.lua:3967
+#: lib/bookshelf_settings.lua:3988
 msgid ""
 "Auto-link %1 unlinked book(s)?\n"
 "\n"
@@ -6336,157 +6346,157 @@ msgstr ""
 "\n"
 "将连接 Hardcover (有频率限制)，最多约 %2 分钟。进度显示在状态条中，可随时停止，完成后会显示报告。"
 
-#: lib/bookshelf_settings.lua:3972
+#: lib/bookshelf_settings.lua:3993
 msgid "Exact match (ISBN / Hardcover id)"
 msgstr "精确匹配 (ISBN / Hardcover id)"
 
-#: lib/bookshelf_settings.lua:3976
+#: lib/bookshelf_settings.lua:3997
 msgid "Best guess (title & author)"
 msgstr "智能匹配（书名 & 作者）"
 
-#: lib/bookshelf_settings.lua:3998
+#: lib/bookshelf_settings.lua:4019
 msgid "signed in, no API key"
 msgstr "已登录，无 API 密钥"
 
-#: lib/bookshelf_settings.lua:3999
+#: lib/bookshelf_settings.lua:4020
 msgid "API key"
 msgstr "API 密钥"
 
-#: lib/bookshelf_settings.lua:4000
+#: lib/bookshelf_settings.lua:4021
 msgid "not signed in"
 msgstr "未登录"
 
-#: lib/bookshelf_settings.lua:4001
+#: lib/bookshelf_settings.lua:4022
 msgid "Connected through %1 (%2)"
 msgstr "通过 %1 连接 (%2)"
 
-#: lib/bookshelf_settings.lua:4009
+#: lib/bookshelf_settings.lua:4030
 msgid "Cached Hardcover ratings: unavailable"
 msgstr "缓存 Hardcover 评分：不可用"
 
-#: lib/bookshelf_settings.lua:4012
+#: lib/bookshelf_settings.lua:4033
 #, lua-format
 msgid "Cached Hardcover ratings: %d/%d · %s"
 msgstr "缓存 Hardcover 评分：%d/%d · %s"
 
-#: lib/bookshelf_settings.lua:4022
+#: lib/bookshelf_settings.lua:4043
 msgid "Auto-link all books"
 msgstr "自动关联所有书籍"
 
-#: lib/bookshelf_settings.lua:4023
+#: lib/bookshelf_settings.lua:4044
 msgid "Scan the library and link books to Hardcover, fetching each match's details (description, cover, rating) in the same pass. Choose Exact match (uses an embedded ISBN / Hardcover id, fast) or Best guess (searches by title and author and picks the most confident match, slower but catches books with no embedded id). A report at the end lists exactly what was linked. Contacts Hardcover (rate-limited) with cancellable progress."
 msgstr ""
 "扫描书库并将书籍关联至 Hardcover，同步获取匹配项的详情（简介、封面、评分）。\n"
 "可选择精准匹配（依托内置 ISBN / Hardcover 编号，速度更快）或智能推测匹配（根据书名与作者检索，选取可信度最高的结果；速度较慢，但可识别无内置编号的书籍）。\n"
 "操作结束后会生成报告，详细列出所有已关联条目。该功能会访问 Hardcover（存在访问频次限制），运行过程可随时取消。"
 
-#: lib/bookshelf_settings.lua:4033
+#: lib/bookshelf_settings.lua:4054
 msgid "Show Hardcover ratings"
 msgstr "显示 Hardcover 评分"
 
-#: lib/bookshelf_settings.lua:4034
+#: lib/bookshelf_settings.lua:4055
 msgid "When enabled, the rating row shows the cached public Hardcover rating instead of KOReader's local rating. Enabling this also turns on the rating row. Normal Bookshelf rendering only reads the local cache."
 msgstr "开启后，评分行会显示缓存的 Hardcover 公开评分，而不是 KOReader 的本地评分。开启此项也会一并打开评分行。Bookshelf 平时渲染时只读取本地缓存。"
 
-#: lib/bookshelf_settings.lua:4060
+#: lib/bookshelf_settings.lua:4081
 msgid "Use Hardcover rating if no user rating"
 msgstr "无个人评分时使用 Hardcover 评分"
 
-#: lib/bookshelf_settings.lua:4061
+#: lib/bookshelf_settings.lua:4082
 msgid "Books you have not rated yourself use their Hardcover rating instead: in star ratings on covers, the Rating sort and the Ratings shelf. Only for books linked to Hardcover, from ratings already fetched."
 msgstr "你未亲自评分的书籍改用其 Hardcover 评分：用于封面上的星级、按评分排序和“评分”书架。仅适用于已关联 Hardcover 的书籍，使用已获取的评分。"
 
-#: lib/bookshelf_settings.lua:4076
+#: lib/bookshelf_settings.lua:4097
 msgid "Use Hardcover metadata"
 msgstr "使用 Hardcover 元数据"
 
-#: lib/bookshelf_settings.lua:4077
+#: lib/bookshelf_settings.lua:4098
 msgid "For books linked to Hardcover, show Hardcover's title, author, series and genres in place of the book's own -- a clean switch, no merging. Covers and descriptions stay under their per-book toggles. This affects sorting, search and series grouping for linked books; non-linked books are unaffected. Metadata is always cached, so this only decides whether it's used."
 msgstr ""
 "已关联 Hardcover 的书籍，将使用其对应的书名、作者、系列及分类信息替换书籍原有元数据（数据不合并）。封面与简介仍保留在书籍独立开关项中。\n"
 "该设置会影响已关联书籍的排序、搜索及系列分组，未关联书籍不受影响。相关元数据会持续缓存，本选项仅控制是否启用该套数据。"
 
-#: lib/bookshelf_settings.lua:4092
+#: lib/bookshelf_settings.lua:4113
 msgid "Download covers from Hardcover"
 msgstr "从 Hardcover 下载封面"
 
-#: lib/bookshelf_settings.lua:4093
+#: lib/bookshelf_settings.lua:4114
 msgid "When on, linking a book also downloads its Hardcover cover and stores it as the book's cover. Off by default: most books already have a cover, and downloaded covers use storage and get picked up by the library metadata scan. Descriptions, ratings and metadata are fetched either way; turn this on only if you want Hardcover covers too."
 msgstr "开启后，关联书籍时会同步下载 Hardcover 封面并设为书籍默认封面。默认关闭：多数书籍已自带封面，下载封面会占用存储空间，且会被书库元数据扫描识别。无论该选项开启与否，简介、评分及其他元数据均会正常获取；仅在需要使用 Hardcover 封面时开启即可。"
 
-#: lib/bookshelf_settings.lua:4109
+#: lib/bookshelf_settings.lua:4130
 msgid "Hardcover genres used: %1"
 msgstr "已启用 Hardcover 题材：%1"
 
-#: lib/bookshelf_settings.lua:4111
+#: lib/bookshelf_settings.lua:4132
 msgid "How many of a linked book's Hardcover genres to use -- for the tag pills and the genre shelves/stacks -- when Use Hardcover metadata is on. 0 uses none."
 msgstr "设置从已关联书籍中调取多少项 Hardcover 题材，用于标签色块与题材的书架/堆叠——在开启「使用 Hardcover 元数据」时生效。设为 0 则不使用任何题材。"
 
-#: lib/bookshelf_settings.lua:4120
+#: lib/bookshelf_settings.lua:4141
 msgid "Hardcover genres used"
 msgstr "已启用 Hardcover 题材"
 
-#: lib/bookshelf_settings.lua:4121
+#: lib/bookshelf_settings.lua:4142
 msgid "How many of a book's Hardcover genres to use for tag pills and the genre shelves/stacks."
 msgstr "选取书籍的 Hardcover 题材数量，用于展示标签色块与题材的书架/堆叠。"
 
-#: lib/bookshelf_settings.lua:4144
+#: lib/bookshelf_settings.lua:4165
 msgid "Manage Hardcover data"
 msgstr "管理 Hardcover 数据"
 
-#: lib/bookshelf_settings.lua:4151
+#: lib/bookshelf_settings.lua:4172
 msgid "Refresh ratings only"
 msgstr "仅刷新评分"
 
-#: lib/bookshelf_settings.lua:4156
+#: lib/bookshelf_settings.lua:4177
 msgid "Fetch up-to-date public ratings and review counts for every linked book in one quick batched request -- seconds, even for a large library. Ratings drift daily; for the rarely-changing details (author, genres, series, description, pages) use Refresh linked book details instead."
 msgstr "通过一次快速的批量请求，为所有已关联书籍获取最新的公开评分与评论数量；即使书库很大也只需数秒。评分每天都在变动；如需更新较少变化的详情（作者、题材、系列、简介、页数），请改用「刷新关联书籍详情」。"
 
-#: lib/bookshelf_settings.lua:4164 lib/bookshelf_widget.lua:21216
+#: lib/bookshelf_settings.lua:4185 lib/bookshelf_widget.lua:21294
 msgid "Hardcover integration could not be loaded"
 msgstr "无法加载 Hardcover 集成组件"
 
-#: lib/bookshelf_settings.lua:4167
+#: lib/bookshelf_settings.lua:4188
 msgid "Fetching Hardcover ratings..."
 msgstr "正在获取 Hardcover 评分…"
 
-#: lib/bookshelf_settings.lua:4170
+#: lib/bookshelf_settings.lua:4191
 msgid "Hardcover ratings refresh failed"
 msgstr "Hardcover 评分刷新失败"
 
-#: lib/bookshelf_settings.lua:4175
+#: lib/bookshelf_settings.lua:4196
 msgid "Hardcover ratings refreshed: %1 rated of %2 linked books"
 msgstr "Hardcover 评分已刷新：成功更新 %1 本，共 %2 本关联书籍"
 
-#: lib/bookshelf_settings.lua:4188
+#: lib/bookshelf_settings.lua:4209
 msgid "Refresh linked book details"
 msgstr "刷新关联书籍详情"
 
-#: lib/bookshelf_settings.lua:4193
+#: lib/bookshelf_settings.lua:4214
 msgid "Re-fetch the cached details (author, description, series, genres, page count, ratings) for every linked book, one rate-limited request per book -- minutes on a large library, cancellable. Use after an upgrade note asks for it, or when cached data looks stale; for just the ratings, Refresh ratings only is much faster."
 msgstr "为每一本已关联书籍重新获取缓存的详情（作者、简介、系列、题材、页数、评分），每本书发起一次受频次限制的请求；书库较大时需要数分钟，可随时取消。可在升级提示要求时使用，或在缓存数据看起来过时时使用；若只需评分，「仅刷新评分」要快得多。"
 
-#: lib/bookshelf_settings.lua:4206
+#: lib/bookshelf_settings.lua:4227
 msgid "Clear cache (keeps links)"
 msgstr "清除缓存（保留关联关系）"
 
-#: lib/bookshelf_settings.lua:4207
+#: lib/bookshelf_settings.lua:4228
 msgid "Remove Bookshelf's cached Hardcover descriptions, cover images, ratings, review counts and review text. Existing book links are kept, so you can refresh again later."
 msgstr "清除书架中缓存的 Hardcover 简介、封面图片、评分、评论数量及评论内容。已建立的书籍关联关系会保留，后续可重新刷新数据。"
 
-#: lib/bookshelf_settings.lua:4220
+#: lib/bookshelf_settings.lua:4241
 msgid "Hardcover cache cleared"
 msgstr "Hardcover 缓存已清除"
 
-#: lib/bookshelf_settings.lua:4228
+#: lib/bookshelf_settings.lua:4249
 msgid "Remove downloaded covers"
 msgstr "删除已下载的封面"
 
-#: lib/bookshelf_settings.lua:4229
+#: lib/bookshelf_settings.lua:4250
 msgid "Delete every downloaded Hardcover cover and restore each book's original cover, keeping links, descriptions and ratings. Frees the storage the covers use and clears them out of the library metadata scan."
 msgstr "删除所有已下载的 Hardcover 封面，并恢复书籍原始封面。关联关系、简介与评分均予以保留。此举可释放封面占用的存储空间，同时在书库元数据扫描中清除对应封面记录。"
 
-#: lib/bookshelf_settings.lua:4233
+#: lib/bookshelf_settings.lua:4254
 msgid ""
 "Remove all downloaded Hardcover covers?\n"
 "\n"
@@ -6496,23 +6506,23 @@ msgstr ""
 "\n"
 "操作后将恢复书籍原始封面，关联关系、简介及评分均保留。"
 
-#: lib/bookshelf_settings.lua:4234
+#: lib/bookshelf_settings.lua:4255
 msgid "Remove covers"
 msgstr "删除封面"
 
-#: lib/bookshelf_settings.lua:4247
+#: lib/bookshelf_settings.lua:4268
 msgid "Removed downloaded covers (%1 book(s))."
 msgstr "删除已下载的封面 (%1 本书)。"
 
-#: lib/bookshelf_settings.lua:4257
+#: lib/bookshelf_settings.lua:4278
 msgid "Remove all Hardcover data"
 msgstr "删除所有 Hardcover 数据"
 
-#: lib/bookshelf_settings.lua:4258
+#: lib/bookshelf_settings.lua:4279
 msgid "Unlink every book and delete all cached Hardcover descriptions, covers, ratings and reviews, resetting the library to how it was before any Hardcover linking. Only covers Hardcover added are removed; a cover you had before is restored. Cannot be undone."
 msgstr "解除所有书籍的关联，并删除全部缓存的 Hardcover 简介、封面、评分与评论，将书库恢复至关联功能启用前的状态。仅移除通过 Hardcover 添加的封面，恢复书籍原有封面。此操作无法撤销。"
 
-#: lib/bookshelf_settings.lua:4262
+#: lib/bookshelf_settings.lua:4283
 msgid ""
 "Remove ALL Hardcover data?\n"
 "\n"
@@ -6526,403 +6536,403 @@ msgstr ""
 "\n"
 "操作无法撤销。"
 
-#: lib/bookshelf_settings.lua:4263
+#: lib/bookshelf_settings.lua:4284
 msgid "Remove all"
 msgstr "删除全部"
 
-#: lib/bookshelf_settings.lua:4276
+#: lib/bookshelf_settings.lua:4297
 msgid "All Hardcover data removed (%1 book(s) unlinked)."
 msgstr "已清除全部 Hardcover 数据（共解除 %1 本书的关联）"
 
-#: lib/bookshelf_settings.lua:4297
+#: lib/bookshelf_settings.lua:4318
 msgid "Cover captions font scale"
 msgstr "封面题注字体比例"
 
-#: lib/bookshelf_settings.lua:4314
+#: lib/bookshelf_settings.lua:4335
 msgid "Disable spine mode shadows"
 msgstr "关闭书脊模式阴影"
 
-#: lib/bookshelf_settings.lua:4315
+#: lib/bookshelf_settings.lua:4336
 msgid "Spine shelves paint a recess behind the books and a shadow either side of each spine, which is what makes the shelf look deep. Turn this off if drawing it is slow on your device; the books then sit flat on the shelf."
 msgstr "书脊书架会在书籍后方绘制凹槽，并在每个书脊两侧绘制阴影，书架的纵深感由此而来。如果你的设备绘制这些较慢，可以关闭；此后书籍将平贴在书架上。"
 
-#: lib/bookshelf_settings.lua:4349
+#: lib/bookshelf_settings.lua:4370
 msgid "Plank designs: none in use"
 msgstr "搁板样式：未使用"
 
-#: lib/bookshelf_settings.lua:4350
+#: lib/bookshelf_settings.lua:4371
 msgid "Plank designs: %1"
 msgstr "搁板样式：%1"
 
-#: lib/bookshelf_settings.lua:4352
+#: lib/bookshelf_settings.lua:4373
 msgid "Draw plank designs (Oak, or one from a pack or a theme) on spine shelves. Drawing them is slow on some black and white e-readers; turn this off to use the plain plank color instead. Choosing a plank again, in the Plank picker, turns this back on."
 msgstr "在书脊书架上绘制搁板样式 (橡木，或来自摆件包或主题的样式)。在部分黑白墨水屏设备上绘制较慢；关闭此项可改用纯色搁板。在「搁板」选择器中重新选择一个搁板，会重新开启此项。"
 
-#: lib/bookshelf_settings.lua:4370
+#: lib/bookshelf_settings.lua:4391
 msgid "Close books in the background"
 msgstr "在后台关闭书籍"
 
-#: lib/bookshelf_settings.lua:4371
+#: lib/bookshelf_settings.lua:4392
 msgid "Show Bookshelf immediately when leaving a book. The book finishes closing at the next quiet moment - opening another book, half a minute of inactivity, or leaving Bookshelf - so browsing never has to wait for it. Until then, going straight back into the same book is instant. Turn this off to close books fully before Bookshelf appears."
 msgstr "离开书籍时立即显示书架。书籍会在下一个空闲时刻完成关闭 - 打开另一本书、半分钟无操作，或离开书架 - 因此浏览时无需等待。在那之前，直接返回同一本书是即时的。关闭此项则会在显示书架前先完全关闭书籍。"
 
-#: lib/bookshelf_settings.lua:4394 lib/bookshelf_settings.lua:4410
+#: lib/bookshelf_settings.lua:4415 lib/bookshelf_settings.lua:4431
 msgid "Ghostbusters"
 msgstr "捉鬼敢死队"
 
-#: lib/bookshelf_settings.lua:4395
+#: lib/bookshelf_settings.lua:4416
 msgid "Anti-ghosting: %1"
 msgstr "防残影：%1"
 
-#: lib/bookshelf_settings.lua:4397
+#: lib/bookshelf_settings.lua:4418
 msgid "Flashes that clear e-ink ghosting, colour screens most of all. Off: no flashes of Bookshelf's own. Auto: shelf page turns flash as often as KOReader's own Full refresh rate (Screen > E-ink settings) does for book pages. Ghostbusters: everything that can leave a ghost flashes: page turns and shelf switches (just the shelf's area), showing and hiding the top panel, closing a menu or a popup, and the whole screen on a change of theme. A flash takes a little longer. E-ink only."
 msgstr "用闪屏清除墨水屏残影，对彩色屏幕尤其有效。关闭：Bookshelf 自身不闪屏。自动：书架翻页的闪屏频率与 KOReader 为书页设定的「完全刷新频率」(「屏幕 > 墨水屏设置」) 相同。捉鬼敢死队：所有可能留下残影的操作都会闪屏：翻页和切换书架 (仅书架区域)、显示和隐藏顶部面板、关闭菜单或弹窗，以及更换主题时的整个屏幕。闪屏会稍微多花一点时间。仅限墨水屏。"
 
-#: lib/bookshelf_settings.lua:4409
+#: lib/bookshelf_settings.lua:4430
 msgid "Auto (follow KOReader's refresh rate)"
 msgstr "自动 (跟随 KOReader 的刷新频率)"
 
-#: lib/bookshelf_settings.lua:4424
+#: lib/bookshelf_settings.lua:4445
 msgid "Compiled code cache"
 msgstr "编译代码缓存"
 
-#: lib/bookshelf_settings.lua:4425
+#: lib/bookshelf_settings.lua:4446
 msgid "Keep a compiled copy of Bookshelf's code, so KOReader starts faster (about half a second on a Kindle Paperwhite). Turn it off if Bookshelf has trouble starting on your device. Bookshelf also turns it off by itself if it fails to start twice in a short time. Takes effect when KOReader restarts."
 msgstr "保留一份 Bookshelf 代码的编译副本，使 KOReader 启动更快 (在 Kindle Paperwhite 上约快半秒)。如果 Bookshelf 在你的设备上启动出现问题，请将其关闭。如果短时间内两次启动失败，Bookshelf 也会自动关闭此项。重启 KOReader 后生效。"
 
-#: lib/bookshelf_settings.lua:4441
+#: lib/bookshelf_settings.lua:4462
 msgid "Pre-warm shelf cache"
 msgstr "预热书架缓存"
 
-#: lib/bookshelf_settings.lua:4442
+#: lib/bookshelf_settings.lua:4463
 msgid "Warms each shelf's data in the background shortly after launch so switching shelves is instant. On a large library with many shelves this adds a few seconds of work after startup; turn it off for a quicker, lighter launch (shelves then load on first use)."
 msgstr "启动后稍候片刻，便会在后台预热各书架的数据，使切换书架即时完成。在书架众多的大型书库中，这会在启动后增加几秒的处理时间；如需更快、更轻量的启动，可将其关闭 (此时各书架将在首次使用时再加载)。"
 
-#: lib/bookshelf_settings.lua:4457
+#: lib/bookshelf_settings.lua:4478
 msgid "\"Latest\" walk depth"
 msgstr "新书遍历深度"
 
-#: lib/bookshelf_settings.lua:4463
+#: lib/bookshelf_settings.lua:4484
 msgid "Cover cache"
 msgstr "封面缓存"
 
-#: lib/bookshelf_settings.lua:4470
+#: lib/bookshelf_settings.lua:4491
 msgid "How much memory to use for ready-scaled book covers. A bigger cache keeps more covers warm -- smoother paging and preloading -- at the cost of RAM. Default %1 MB on this device. Lower it if memory is tight; raise it on a device with plenty of RAM. (How many covers that holds depends on their size: roughly 200-400 small grayscale covers, fewer large or color ones.)"
 msgstr "用于存放已缩放好的书籍封面的内存大小。缓存越大，保持就绪的封面越多，翻页和预加载也更流畅，代价是占用更多内存。本设备默认为 %1 MB。内存紧张时可调低；内存充裕的设备可以调高。(能容纳多少封面取决于封面尺寸：大致为 200-400 张小尺寸灰度封面，大尺寸或彩色封面则更少。)"
 
-#: lib/bookshelf_settings.lua:4483
+#: lib/bookshelf_settings.lua:4504
 msgid "Clear cover cache"
 msgstr "清除封面缓存"
 
-#: lib/bookshelf_settings.lua:4484
+#: lib/bookshelf_settings.lua:4505
 msgid "Drop all cached scaled covers, in memory and on disk, and the covers downloaded from OPDS catalogs. Use this when a book's cover has been updated outside KOReader (e.g. a metadata-enrichment tool rewrote the EPUB, or the cover was changed on a catalog's server) and the old cover is still showing on the shelf. The next render fetches fresh covers from the EPUBs and the catalogs."
 msgstr "清空内存和磁盘中所有已缩放封面缓存，以及从 OPDS 目录下载的封面。若在程序外部修改了书籍封面 (例如用元数据工具重写 EPUB 文件，或目录服务器上的封面已更换)，书架仍显示旧封面时可使用本功能；下次加载会从 EPUB 和目录重新获取最新封面。"
 
-#: lib/bookshelf_settings.lua:4515
+#: lib/bookshelf_settings.lua:4536
 msgid "Cover cache cleared"
 msgstr "封面缓存已清除"
 
-#: lib/bookshelf_settings.lua:4528
+#: lib/bookshelf_settings.lua:4549
 msgid "Color panel dithering"
 msgstr "彩色墨水屏抖动"
 
-#: lib/bookshelf_settings.lua:4529
+#: lib/bookshelf_settings.lua:4550
 msgid "Applies the color-dither waveform when redrawing book covers so they keep their full saturation on color e-ink panels. Turn it off to compare; with it off, covers can look washed out until a full-screen refresh. Color panels only."
 msgstr "重绘书籍封面时使用彩色抖动波形，让封面在彩色墨水屏上保持完整饱和度。关闭此选项可作对比；关闭后，封面可能显得发灰褪色，直到下一次全屏刷新才会恢复。仅适用于彩色墨水屏设备。"
 
-#: lib/bookshelf_settings.lua:4576 lib/bookshelf_settings.lua:4601
+#: lib/bookshelf_settings.lua:4597 lib/bookshelf_settings.lua:4622
 msgid "Fast"
 msgstr "快"
 
-#: lib/bookshelf_settings.lua:4577 lib/bookshelf_settings.lua:4602
+#: lib/bookshelf_settings.lua:4598 lib/bookshelf_settings.lua:4623
 msgid "Normal"
 msgstr "正常"
 
-#: lib/bookshelf_settings.lua:4578 lib/bookshelf_settings.lua:4603
+#: lib/bookshelf_settings.lua:4599 lib/bookshelf_settings.lua:4624
 msgid "Smooth"
 msgstr "平滑"
 
-#: lib/bookshelf_settings.lua:4622
+#: lib/bookshelf_settings.lua:4643
 msgid "Currently reading"
 msgstr "正在阅读"
 
-#: lib/bookshelf_settings.lua:4657
+#: lib/bookshelf_settings.lua:4678
 msgid "Top panel starts with"
 msgstr "顶部面板启动时显示"
 
-#: lib/bookshelf_settings.lua:4659
+#: lib/bookshelf_settings.lua:4680
 msgid "What the top panel above the shelf shows when it opens: the book you're currently reading, or a grid of modules (clock, quote, random book, reading goals…). You can also switch between them from the shelf menu."
 msgstr "书架上方的顶部面板打开时显示的内容：你正在阅读的书，或一组模块 (时钟、摘录、随机书籍、阅读目标…)。也可以在书架菜单中切换。"
 
-#: lib/bookshelf_settings.lua:4678
+#: lib/bookshelf_settings.lua:4699
 msgid "Show the book's details"
 msgstr "显示书籍详情"
 
-#: lib/bookshelf_settings.lua:4679
+#: lib/bookshelf_settings.lua:4700
 msgid "Open with a single tap"
 msgstr "单击打开"
 
-#: lib/bookshelf_settings.lua:4680
+#: lib/bookshelf_settings.lua:4701
 msgid "Open with a double tap"
 msgstr "双击打开"
 
-#: lib/bookshelf_settings.lua:4702
+#: lib/bookshelf_settings.lua:4723
 msgid "Tap a book in full screen shelves"
 msgstr "在全屏书架中点击书籍"
 
-#: lib/bookshelf_settings.lua:4705
+#: lib/bookshelf_settings.lua:4726
 msgid "What tapping a book does in full screen shelves: show that book's detail in the top panel, open it with a single tap, or open it with a double tap (first tap selects). The top panel's own double-tap-to-open is the next row."
 msgstr "在全屏书架中点击书籍的行为：在顶部面板显示该书详情、单击打开，或双击打开 (第一次点击为选中)。顶部面板自身的双击打开在下一行设置。"
 
-#: lib/bookshelf_settings.lua:4723
+#: lib/bookshelf_settings.lua:4744
 msgid "Bookshelf gestures"
 msgstr "Bookshelf 手势"
 
-#: lib/bookshelf_settings.lua:4724
+#: lib/bookshelf_settings.lua:4745
 msgid "Switch off any of Bookshelf's own gestures. A gesture switched off does nothing on the shelf. Tapping a book and swiping between pages always work."
 msgstr "关闭任意一个 Bookshelf 自带的手势。关闭后的手势在书架上不会有任何效果。点击书籍与翻页滑动始终有效。"
 
-#: lib/bookshelf_settings.lua:4732
+#: lib/bookshelf_settings.lua:4753
 msgid "Double tap to open books"
 msgstr "通过双击打开书籍"
 
-#: lib/bookshelf_settings.lua:4733
+#: lib/bookshelf_settings.lua:4754
 msgid "When enabled, opening a book from the top panel card or from a shelf cover in full screen shelves requires two taps -- the first selects the cover (focus ring), the second commits. Useful if you tend to open books accidentally while browsing. Regular shelf covers (with the top panel visible) already work this way -- tap stages the book in the top panel, tapping that opens it -- and are unaffected by this setting."
 msgstr "开启后，从顶部面板卡片或全屏书架中的书架封面打开书籍需要点击两次：第一次选中封面 (显示选中框)，第二次才会打开。如果你在浏览时容易误开书籍，此项会很有用。普通书架封面 (顶部面板可见时) 本来就是这样工作的，点击会把书籍放进顶部面板，再点击它才会打开，因此不受此设置影响。"
 
-#: lib/bookshelf_settings.lua:4761
+#: lib/bookshelf_settings.lua:4782
 msgid "Invisible buttons"
 msgstr "隐形按钮"
 
-#: lib/bookshelf_settings.lua:4784
+#: lib/bookshelf_settings.lua:4805
 msgid "Footer bar"
 msgstr "底部栏"
 
-#: lib/bookshelf_settings.lua:4786
+#: lib/bookshelf_settings.lua:4807
 msgid "The bar along the bottom of the shelf, with the menu button and the page arrows."
 msgstr "书架底部的栏，包含菜单按钮和翻页箭头。"
 
-#: lib/bookshelf_settings.lua:4789
+#: lib/bookshelf_settings.lua:4810
 msgid "The bar with the menu button and the page arrows."
 msgstr "包含菜单按钮和翻页箭头的栏。"
 
-#: lib/bookshelf_settings.lua:4790
+#: lib/bookshelf_settings.lua:4811
 msgid "No bar: the shelf uses its space. Swipe to turn pages; open the menu from KOReader's menu or a gesture. The bar comes back while you select books."
 msgstr "不显示栏：书架会占用这块空间。滑动翻页；可通过 KOReader 菜单或手势打开菜单。选择书籍时，栏会重新出现。"
 
-#: lib/bookshelf_settings.lua:4791
+#: lib/bookshelf_settings.lua:4812
 msgid "The bar is not drawn, but its buttons still work where they were: the menu in its corner and the arrows to turn pages. Moving into it with the keys shows it."
 msgstr "栏不会绘制出来，但其中的按钮仍在原位生效：角落里的菜单和用于翻页的箭头。用按键移入该区域时，栏会显示出来。"
 
-#: lib/bookshelf_settings.lua:4796
+#: lib/bookshelf_settings.lua:4817
 msgid "Page turn animation"
 msgstr "翻页动画"
 
-#: lib/bookshelf_settings.lua:4797
+#: lib/bookshelf_settings.lua:4818
 msgid "Animate shelf page turns and shelf-menu paging with a wipe effect. E-ink only (the effect relies on the panel's refresh, so it does nothing on LCD screens). Fast / Normal / Smooth trade snappiness for smoothness. Smooth takes longer on older panels."
 msgstr "以擦除效果为书架翻页与书架菜单翻页添加动画。仅限墨水屏 (该效果依赖屏幕刷新，因此在液晶屏上无任何效果)。快 / 正常 / 平滑 在灵敏度与流畅度之间权衡。平滑档在老旧屏幕上耗时更长。"
 
-#: lib/bookshelf_settings.lua:4802
+#: lib/bookshelf_settings.lua:4823
 msgid "Start menu animation"
 msgstr "快捷菜单动画"
 
-#: lib/bookshelf_settings.lua:4803
+#: lib/bookshelf_settings.lua:4824
 msgid "Animate the start menu opening and closing. Separate from the page-turn wipe, so you can keep one and turn off the other - the menu reveal repaints a taller area and can look choppy on some screens, particularly while reading. E-ink only."
 msgstr "为快捷菜单的打开与关闭添加动画。此选项与翻页擦除动画相互独立，可以只保留其中一项。菜单展开时需要重绘更大的区域，在部分屏幕上可能显得卡顿，尤其是在阅读时。仅限墨水屏。"
 
-#: lib/bookshelf_settings.lua:4808
+#: lib/bookshelf_settings.lua:4829
 msgid "Full screen animation"
 msgstr "全屏动画"
 
-#: lib/bookshelf_settings.lua:4809
+#: lib/bookshelf_settings.lua:4830
 msgid "Animate full screen shelves coming on and off: the shelf wipes up over the top panel's space, and the panel wipes back down over it. E-ink only."
 msgstr "为全屏书架的进入与退出添加动画：书架向上擦除，覆盖顶部面板的位置；顶部面板再向下擦除，盖回其上。仅限墨水屏。"
 
-#: lib/bookshelf_settings.lua:4818
+#: lib/bookshelf_settings.lua:4839
 msgid "Use the screen's own sweep"
 msgstr "使用屏幕自带的扫动"
 
-#: lib/bookshelf_settings.lua:4819
+#: lib/bookshelf_settings.lua:4840
 msgid "A patch on this device lets the screen sweep pages across by itself, and the animations above use it. Turn this off to see the software wipe that devices without the patch use. Night mode keeps the software wipe."
 msgstr "此设备上的补丁可让屏幕自行扫动翻页，上述动画会使用它。关闭后将看到无补丁设备所用的软件擦除效果。夜间模式仍使用软件擦除。"
 
-#: lib/bookshelf_settings.lua:4831
+#: lib/bookshelf_settings.lua:4852
 msgid "Closing book notification"
 msgstr "退出书籍提醒"
 
-#: lib/bookshelf_settings.lua:4832
+#: lib/bookshelf_settings.lua:4853
 msgid "Show a 'Closing book…' message in the center of the screen while a book is being closed back to Bookshelf. The book-close work takes a moment, so the message confirms your gesture landed during the wait. Some users on color e-ink panels see a brief flash from the message appearing. Turn it off here if you prefer no message and no flash."
 msgstr "显示「正在关闭书本…」提示，在关闭书籍并退回 Bookshelf 时，会出现在屏幕中央。关闭进程需要短暂耗时，这个提示用于反馈操作已生效。部分彩色墨水屏设备会因弹窗闪现短暂屏闪，如需消除提示与闪屏可在此关闭。"
 
-#: lib/bookshelf_settings.lua:4914
+#: lib/bookshelf_settings.lua:4935
 msgid "Scan all library metadata"
 msgstr "扫描全库元数据"
 
-#: lib/bookshelf_settings.lua:4924
+#: lib/bookshelf_settings.lua:4945
 msgid "Find page counts for your books, so spines, page count badges and tokens reflect their length. Publisher page numbers and Hardcover editions are used where a book has them; the rest are rendered in the background at your reading settings, which can take a while on a large library."
 msgstr "为你的书籍获取页数，使书脊、页数徽章和占位符反映书籍篇幅。书籍带有出版社页码或 Hardcover 版本信息时直接使用；其余书籍会在后台按你的阅读设置排版计算，书库较大时可能需要一些时间。"
 
-#: lib/bookshelf_settings.lua:4949
+#: lib/bookshelf_settings.lua:4970
 msgid "Manage collections…"
 msgstr "管理书单…"
 
-#: lib/bookshelf_settings.lua:4950
+#: lib/bookshelf_settings.lua:4971
 msgid "Create, rename, reorder and delete collections. Also reachable from collection shelves and stacks."
 msgstr "创建、重命名、排序和删除书单。也可从书单的书架和堆叠进入。"
 
-#: lib/bookshelf_settings.lua:4974 lib/bookshelf_settings.lua:4976
+#: lib/bookshelf_settings.lua:4995 lib/bookshelf_settings.lua:4997
 msgid "Bulk selection mode"
 msgstr "多选模式"
 
-#: lib/bookshelf_settings.lua:4978
+#: lib/bookshelf_settings.lua:4999
 msgid "Select several books at once to move or delete them or add them to a collection. Also available from a book's Edit tab (Select), the stack menus (Select N), or as a gesture. Not available in remote catalog views."
 msgstr "一次选择多本书籍，以便移动、删除或加入书单。也可从书籍的编辑标签页 (选择)、堆叠菜单 (选择 N 本) 或手势进入。在远程目录视图中不可用。"
 
-#: lib/bookshelf_settings.lua:5000 lib/bookshelf_settings.lua:5035
+#: lib/bookshelf_settings.lua:5021 lib/bookshelf_settings.lua:5056
 msgid "First Last"
 msgstr "名称 姓氏"
 
-#: lib/bookshelf_settings.lua:5001 lib/bookshelf_settings.lua:5036
+#: lib/bookshelf_settings.lua:5022 lib/bookshelf_settings.lua:5057
 msgid "Last, First"
 msgstr "姓氏, 名称"
 
-#: lib/bookshelf_settings.lua:5003
+#: lib/bookshelf_settings.lua:5024
 msgid "Author name formatting"
 msgstr "作者姓名格式"
 
-#: lib/bookshelf_settings.lua:5005
+#: lib/bookshelf_settings.lua:5026
 msgid "How author names are displayed on the Authors shelf. Auto keeps whichever form was first found (\"Richard Osman\" or \"Osman, Richard\"). First Last and Last, First force every author card into the same shape regardless of how each book stored the name."
 msgstr "设置作者卡片的姓名显示格式：自动模式沿用首次抓取的姓名格式 (如 Richard Osman 或 Osman, Richard)；「名称 姓氏」「姓氏， 名称」会强制统一所有作者排版，不受书籍原始存储格式影响。"
 
-#: lib/bookshelf_settings.lua:5044
+#: lib/bookshelf_settings.lua:5065
 msgid "Spine text direction"
 msgstr "书脊文字方向"
 
-#: lib/bookshelf_settings.lua:5045
+#: lib/bookshelf_settings.lua:5066
 msgid "Which way a title runs down a spine. British and American books are printed to read downwards; Continental European printing runs the other way. Spines only."
 msgstr "书名在书脊上的排列方向。英美书籍印刷时自上而下阅读；欧洲大陆的印刷方向相反。仅对书脊有效。"
 
-#: lib/bookshelf_settings.lua:5051
+#: lib/bookshelf_settings.lua:5072
 msgid "Top to bottom"
 msgstr "从上到下"
 
-#: lib/bookshelf_settings.lua:5052
+#: lib/bookshelf_settings.lua:5073
 msgid "Bottom to top"
 msgstr "从下到上"
 
-#: lib/bookshelf_settings.lua:5066
+#: lib/bookshelf_settings.lua:5087
 msgid "Hide single-book series and genres"
 msgstr "隐藏仅一本的系列和类型"
 
-#: lib/bookshelf_settings.lua:5067
+#: lib/bookshelf_settings.lua:5088
 msgid "When a series or genre contains only one book, hide it from the Series and Genres tabs. Useful when a book carries a one-off series name, or its own title as the series. Off by default."
 msgstr "当某个系列或类型只包含一本书时，将其从「系列」和「类型」标签中隐藏。适用于书籍带有一次性系列名，或以自身标题作为系列名的情况。默认关闭。"
 
-#: lib/bookshelf_settings.lua:5097
+#: lib/bookshelf_settings.lua:5118
 msgid "Nested series"
 msgstr "嵌套系列"
 
-#: lib/bookshelf_settings.lua:5098
+#: lib/bookshelf_settings.lua:5119
 msgid "Series named the way Calibre names a series inside a series, such as \"Realm of the Elderlings.Farseer\", are gathered under the series before the dot when two or more share it. The Series tab shows that series, and opening it shows a box for each series inside it. Off by default."
 msgstr "按 Calibre 命名嵌套系列的方式命名的系列，例如「Realm of the Elderlings.Farseer」，当有两个或更多系列共用点号前的名称时，会归入该系列下。「系列」标签页会显示该系列，打开后可看到其中每个系列的书盒。默认关闭。"
 
-#: lib/bookshelf_settings.lua:5132
+#: lib/bookshelf_settings.lua:5153
 msgid "Image library"
 msgstr "图片库"
 
-#: lib/bookshelf_settings.lua:5135
+#: lib/bookshelf_settings.lua:5156
 msgid "Where Bookshelf looks for custom cover images. For stacks, place files like authors/author-name.jpg into the matching subfolder (authors, series, genres, collections). For folders, drop a cover.jpg into the folder itself. See the README for more matching options."
 msgstr "设置书架自定义封面图片的查找目录。合集封面需将图片 (如 authors / 作者名.jpg)放入对应子目录 (作者、丛书、分类、合集文件夹)；文件夹封面直接在目录内放入 cover.jpg 即可，更多匹配规则参阅说明文档。"
 
-#: lib/bookshelf_settings.lua:5144
+#: lib/bookshelf_settings.lua:5165
 msgid "Include folder names in search results"
 msgstr "搜索结果中包含文件夹名称"
 
-#: lib/bookshelf_settings.lua:5145
+#: lib/bookshelf_settings.lua:5166
 msgid "When searching, also match the names of folders in your library and list them as folder results. Off by default: most libraries file books into author, series or genre folders, so a matching folder just duplicates the author / series / genre result of the same name. Turn on if you navigate by folder and want folders in search."
 msgstr "开启后，搜索时会同时匹配书库中文件夹的名称，并将其作为文件夹结果列出。默认关闭：大多数书库按作者、丛书或类型分类到文件夹中，匹配到的文件夹往往只是与作者/丛书/类型同名结果的重复。如果你习惯按文件夹浏览，并希望搜索结果中包含文件夹，可开启此项。"
 
-#: lib/bookshelf_settings.lua:5163
+#: lib/bookshelf_settings.lua:5184
 msgid "Include genres and tags in search results"
 msgstr "搜索结果中包含类型和标签"
 
-#: lib/bookshelf_settings.lua:5164
+#: lib/bookshelf_settings.lua:5185
 msgid "When searching, also match books by their genres and tags, and list matching genres as results. Turn off if you search by title, author or series and the genre matches get in the way."
 msgstr "搜索时同时按类型和标签匹配书籍，并将匹配的类型列为结果。如果你按书名、作者或系列搜索，而类型匹配结果造成干扰，可关闭此项。"
 
-#: lib/bookshelf_settings.lua:5182
+#: lib/bookshelf_settings.lua:5203
 msgid "Show each book in one group only"
 msgstr "每本书只显示在一个分组中"
 
-#: lib/bookshelf_settings.lua:5183
+#: lib/bookshelf_settings.lua:5204
 msgid "On Authors, Genres and Collections shelves, a book with several authors, genres or collections appears under its first one only: the first listed in the book, or the collection highest in KOReader's collection list. Search and filters still find it under all of them."
 msgstr "在作者、类型和书单书架上，有多位作者、多个类型或书单的书只显示在第一个之下：即书中列出的第一个，或在 KOReader 书单列表中位置最靠前的书单。搜索和筛选仍能在所有这些之下找到它。"
 
-#: lib/bookshelf_settings.lua:5206
+#: lib/bookshelf_settings.lua:5227
 msgid "Ignore The, A, An when sorting"
 msgstr "排序时忽略 The、A、An"
 
-#: lib/bookshelf_settings.lua:5207
+#: lib/bookshelf_settings.lua:5228
 msgid "Sorts titles and series names by the word after a leading The, A or An, and uses Calibre's title sort where a book has one. Turn off to sort them exactly as written."
 msgstr "按开头的 The、A 或 An 之后的单词对书名和系列名排序，书籍带有 Calibre 的排序书名时则使用它。关闭后按原样排序。"
 
-#: lib/bookshelf_settings.lua:5227
+#: lib/bookshelf_settings.lua:5248
 msgid "Sort Chinese text by pinyin"
 msgstr "中文按拼音排序"
 
-#: lib/bookshelf_settings.lua:5228
+#: lib/bookshelf_settings.lua:5249
 msgid "Sorts Chinese characters by their Mandarin pinyin reading, so Chinese titles and authors file alphabetically alongside Latin names. When off, Chinese text sorts in Unicode order (roughly by radical and stroke count), after Latin names. Japanese kanji are also affected, so leave this off for Japanese-language libraries."
 msgstr "按汉字的普通话拼音读音排序，使中文书名与作者可与拉丁字母名称按字母顺序混合排列。关闭时，中文按 Unicode 顺序（大致依部首与笔画数）排序，排在拉丁字母名称之后。日文汉字同样会受影响，日文书库建议保持关闭。"
 
-#: lib/bookshelf_settings.lua:5278
+#: lib/bookshelf_settings.lua:5299
 msgid "Show status line"
 msgstr "显示状态条"
 
-#: lib/bookshelf_settings.lua:5279
+#: lib/bookshelf_settings.lua:5300
 msgid "Puts Bookshelf's status line across the top of the reader, drawn by the same code that draws it on the shelf, so it reads the same in both. Edit the line itself under Settings > Status line. If you also use Bookends, its top row and any top-anchored progress bar move down to make space."
 msgstr "在阅读界面顶部显示 Bookshelf 的状态条，与书架上使用同一段代码绘制，因此两处显示完全一致。状态条本身在 设置 > 状态条 中编辑。如果你同时使用 Bookends，它的顶行以及任何固定在顶部的进度条会下移以留出空间。"
 
-#: lib/bookshelf_settings.lua:5301
+#: lib/bookshelf_settings.lua:5322
 msgid "Show menu button"
 msgstr "显示菜单按钮"
 
-#: lib/bookshelf_settings.lua:5302
+#: lib/bookshelf_settings.lua:5323
 msgid "Adds the Bookshelf menu button to the reader. Takes effect the next time you open a book."
 msgstr "在阅读器中添加 Bookshelf 菜单按钮。该设置将在你下次打开书籍时生效。"
 
-#: lib/bookshelf_settings.lua:5311
+#: lib/bookshelf_settings.lua:5332
 msgid "Show modules button"
 msgstr "显示模块按钮"
 
-#: lib/bookshelf_settings.lua:5312
+#: lib/bookshelf_settings.lua:5333
 msgid "Adds the modules button to the reader, in the corner opposite the menu button. Takes effect the next time you open a book."
 msgstr "在阅读界面中添加模块按钮，位于菜单按钮的对角。下次打开书籍时生效。"
 
-#: lib/bookshelf_settings.lua:5322
+#: lib/bookshelf_settings.lua:5343
 msgid "Launcher button position and size"
 msgstr "快捷按钮的位置与大小"
 
-#: lib/bookshelf_settings.lua:5323
+#: lib/bookshelf_settings.lua:5344
 msgid "Position, size, side and which edge the in-reader launcher buttons sit on. Opens a blank screen showing just the buttons, so you can see them move as you adjust."
 msgstr "设置阅读器内快捷按钮的位置、大小、所在侧边以及贴靠的边缘。打开一个只显示这些按钮的空白画面，方便你在调整时看到它们的移动。"
 
-#: lib/bookshelf_settings.lua:5341
+#: lib/bookshelf_settings.lua:5362
 msgid "Performance tweaks"
 msgstr "性能调整"
 
-#: lib/bookshelf_settings.lua:5347
+#: lib/bookshelf_settings.lua:5368
 msgid "While reading"
 msgstr "阅读时"
 
-#: lib/bookshelf_settings.lua:5355
+#: lib/bookshelf_settings.lua:5376
 msgid "Reset shelf menu to defaults"
 msgstr "将书架菜单重置为默认值"
 
-#: lib/bookshelf_settings.lua:5356
+#: lib/bookshelf_settings.lua:5377
 msgid "Clears your custom shelf menu (which shelves are shown, their order, their labels and icons, their sources and filters and sorts) and restores the fresh-install set: Home / Recent / Series / Favorites enabled, the rest available to toggle on. Also returns the active shelf to Home and the page indicator to 1. Other settings (top-panel text, fonts, colors) are unaffected."
 msgstr "清除你自定义的书架菜单 (显示哪些书架、它们的顺序、标签与图标、来源、筛选和排序)，恢复为全新安装时的组合：启用「首页 / 在读 / 系列 / 收藏夹」，其余可自行开启。同时把当前书架切回首页，页码指示重置为 1。其他设置 (顶部面板文字、字体、颜色) 不受影响。"
 
-#: lib/bookshelf_settings.lua:5367
+#: lib/bookshelf_settings.lua:5388
 msgid ""
 "Reset the shelf menu to default settings?\n"
 "\n"
@@ -6932,15 +6942,15 @@ msgstr ""
 "\n"
 "所有自行新增、修改的自定义书架将会被清除；Bookshelf 其余配置 (顶部面板文本、字体、配色)保持不变。"
 
-#: lib/bookshelf_settings.lua:5403
+#: lib/bookshelf_settings.lua:5424
 msgid "Reset top panel content to defaults"
 msgstr "将顶部面板内容重置为默认值"
 
-#: lib/bookshelf_settings.lua:5404
+#: lib/bookshelf_settings.lua:5425
 msgid "Clears your top-panel customizations and restores the fresh-install detail layout, including the bundled title (Inter ExtraBold) and author (Caveat) fonts. The Bookshelf UI font and shelf menu are unaffected."
 msgstr "清除你对顶部面板的自定义，恢复为全新安装时的详情布局，包括内置的标题字体 (Inter ExtraBold) 和作者字体 (Caveat)。Bookshelf 界面字体和书架菜单不受影响。"
 
-#: lib/bookshelf_settings.lua:5411
+#: lib/bookshelf_settings.lua:5432
 msgid ""
 "Reset the top panel's content to default settings?\n"
 "\n"
@@ -6950,179 +6960,179 @@ msgstr ""
 "\n"
 "顶部面板的所有文字与字体自定义都将丢失。Bookshelf 界面字体和书架菜单不受影响。"
 
-#: lib/bookshelf_settings.lua:5431
+#: lib/bookshelf_settings.lua:5452
 msgid "Read calibre metadata.calibre"
 msgstr "读取 calibre 的 metadata.calibre"
 
-#: lib/bookshelf_settings.lua:5436
+#: lib/bookshelf_settings.lua:5457
 msgid "For users with a Calibre-managed library. Reads the metadata.calibre file in your home folder, or the folder above it, to fill in title, authors, series, tags, language and description for every book at once, with no per-book extraction. Calibre's values take priority over the metadata KOReader extracted from the book file itself. Anything you have edited in Book information still wins over both. Covers and page counts always come from KOReader."
 msgstr "面向使用 Calibre 管理书库的用户：读取主目录（或其上一级目录）下的 metadata.calibre 文件，一次性批量补全全库书籍的书名、作者、系列、标签、语种与简介，无需逐本解析电子书。Calibre 的数据优先于 KOReader 从电子书文件本身解析出的元数据；你在「书籍信息」中修改过的内容仍优先于两者。封面与页数始终来自 KOReader。"
 
-#: lib/bookshelf_settings.lua:5464
+#: lib/bookshelf_settings.lua:5485
 msgid "Genres from calibre only"
 msgstr "仅从 calibre 获取类型"
 
-#: lib/bookshelf_settings.lua:5465
+#: lib/bookshelf_settings.lua:5486
 msgid "For a book that is in your calibre library, use only calibre's tags as its genres, even when calibre has none for it, never the tags stored in the book file. Useful after retagging in calibre, so the file's old tags don't come back as genres of their own. A book set to Embedded in its own Tags section still uses those."
 msgstr "对于 calibre 书库中的书籍，只将 calibre 的标签用作其类型，即使 calibre 中没有为它设置标签，也不使用书籍文件中存储的标签。适用于在 calibre 中重新打标签之后，避免文件中的旧标签再次作为单独的类型出现。在其自身「标签」部分设为「内嵌」的书籍仍使用那些标签。"
 
-#: lib/bookshelf_settings.lua:5493
+#: lib/bookshelf_settings.lua:5514
 msgid "Detect manga"
 msgstr "检测漫画"
 
-#: lib/bookshelf_settings.lua:5494
+#: lib/bookshelf_settings.lua:5515
 msgid "Read each comic and EPUB's own metadata, in the background, for whether it reads right to left. Manga found this way are mirrored: paperbacks with the spine on the right, facing out the other way and opening from the right. Off: the files are not read for it, and every book opens from the left."
 msgstr "在后台读取每本漫画和 EPUB 自身的元数据，判断其是否从右向左阅读。以此识别出的漫画会镜像显示：平装书的书脊在右侧，封面朝外时朝向相反，并从右侧翻开。关闭：不读取文件进行判断，所有书籍都从左侧翻开。"
 
-#: lib/bookshelf_settings.lua:5671
+#: lib/bookshelf_settings.lua:5692
 msgid "Rows and columns set how much of the screen the shelf takes; the top panel above fills whatever is left. List and spine shelves use that same space with their own row counts, so covers are shown here while you adjust it."
 msgstr "行数和列数决定书架占据屏幕的多少；上方的顶部面板填满剩下的空间。列表书架和书脊书架使用同一块区域，但各有自己的行数设置，因此在调整时这里以封面显示。"
 
-#: lib/bookshelf_settings.lua:5679 main.lua:871
+#: lib/bookshelf_settings.lua:5700 main.lua:871
 msgid "Adjust shelf/top panel size"
 msgstr "调整书架/顶部面板尺寸"
 
-#: lib/bookshelf_settings.lua:5693
+#: lib/bookshelf_settings.lua:5714
 msgid "Columns: "
 msgstr "列数："
 
-#: lib/bookshelf_settings.lua:5701
+#: lib/bookshelf_settings.lua:5722
 msgid "Rows: "
 msgstr "行数："
 
-#: lib/bookshelf_settings.lua:5708
+#: lib/bookshelf_settings.lua:5729
 msgid "Accept"
 msgstr "接受"
 
-#: lib/bookshelf_settings.lua:5731
+#: lib/bookshelf_settings.lua:5752
 msgid "Top panel font scale"
 msgstr "顶部面板字体比例"
 
-#: lib/bookshelf_settings.lua:5742
+#: lib/bookshelf_settings.lua:5763
 msgid "Module font scale"
 msgstr "模块字体比例"
 
-#: lib/bookshelf_settings.lua:5750
+#: lib/bookshelf_settings.lua:5771
 msgid "Shelf menu font scale"
 msgstr "书架菜单字体比例"
 
-#: lib/bookshelf_settings.lua:5791
+#: lib/bookshelf_settings.lua:5812
 msgid "Stack & folder label scale"
 msgstr "堆叠&文件夹标签比例"
 
-#: lib/bookshelf_settings.lua:5800
+#: lib/bookshelf_settings.lua:5821
 msgid "Spine text size"
 msgstr "书脊文字大小"
 
-#: lib/bookshelf_settings.lua:5835
+#: lib/bookshelf_settings.lua:5856
 msgid "Start menu font scale"
 msgstr "快捷菜单字体比例"
 
-#: lib/bookshelf_settings.lua:5882
+#: lib/bookshelf_settings.lua:5903
 msgid "Where the start-menu button sits in the footer. Right moves the button and its menu to the bottom-right corner; Off hides the button entirely."
 msgstr "快捷菜单按钮在底栏的位置。「右」将按钮及其菜单移到右下角；「关」则完全隐藏按钮。"
 
-#: lib/bookshelf_settings.lua:5900
+#: lib/bookshelf_settings.lua:5921
 msgid "Minimum start menu width: default"
 msgstr "快捷菜单最小宽度：默认"
 
-#: lib/bookshelf_settings.lua:5901
+#: lib/bookshelf_settings.lua:5922
 msgid "Minimum start menu width: %1 dp"
 msgstr "快捷菜单最小宽度：%1 dp"
 
-#: lib/bookshelf_settings.lua:5903
+#: lib/bookshelf_settings.lua:5924
 msgid "The start menu is normally only as wide as its longest label, so short menu text also narrows the module cards. Raise this to widen the panel without lengthening the text."
 msgstr "快捷菜单通常只与其最长的标签一样宽，因此菜单文字较短时模块卡片也会变窄。调高此项可在不加长文字的情况下加宽面板。"
 
-#: lib/bookshelf_settings.lua:5990
+#: lib/bookshelf_settings.lua:6011
 msgid "Launcher buttons"
 msgstr "快捷按钮"
 
-#: lib/bookshelf_settings.lua:5996
+#: lib/bookshelf_settings.lua:6017
 msgid "edge %1 dp"
 msgstr "距边缘 %1 dp"
 
-#: lib/bookshelf_settings.lua:6005
+#: lib/bookshelf_settings.lua:6026
 msgid "side %1 dp"
 msgstr "距侧边 %1 dp"
 
-#: lib/bookshelf_settings.lua:6014
+#: lib/bookshelf_settings.lua:6035
 msgid "size %1%"
 msgstr "大小 %1%"
 
-#: lib/bookshelf_settings.lua:6022
+#: lib/bookshelf_settings.lua:6043
 msgid "Side: left"
 msgstr "侧边：左"
 
-#: lib/bookshelf_settings.lua:6022
+#: lib/bookshelf_settings.lua:6043
 msgid "Side: right"
 msgstr "侧边：右"
 
-#: lib/bookshelf_settings.lua:6027
+#: lib/bookshelf_settings.lua:6048
 msgid "Edge: bottom"
 msgstr "边缘：下"
 
-#: lib/bookshelf_settings.lua:6027
+#: lib/bookshelf_settings.lua:6048
 msgid "Edge: top"
 msgstr "边缘：上"
 
-#: lib/bookshelf_settings.lua:6064
+#: lib/bookshelf_settings.lua:6085
 msgid "Minimum start menu width"
 msgstr "快捷菜单最小宽度"
 
-#: lib/bookshelf_settings.lua:6077
+#: lib/bookshelf_settings.lua:6098
 msgid "Modal tab label font scale"
 msgstr "弹窗选项卡标签字体比例"
 
-#: lib/bookshelf_settings.lua:6150
+#: lib/bookshelf_settings.lua:6171
 msgid "Cover badges"
 msgstr "封面徽章"
 
-#: lib/bookshelf_settings.lua:6151
+#: lib/bookshelf_settings.lua:6172
 msgid "Stack & folder labels"
 msgstr "堆叠 &文件夹 标签"
 
-#: lib/bookshelf_settings.lua:6152
+#: lib/bookshelf_settings.lua:6173
 msgid "Spine text"
 msgstr "书脊文字"
 
-#: lib/bookshelf_settings.lua:6164
+#: lib/bookshelf_settings.lua:6185
 msgid "List text"
 msgstr "列表文字"
 
-#: lib/bookshelf_settings.lua:6169
+#: lib/bookshelf_settings.lua:6190
 msgid "Top panel"
 msgstr "顶部面板"
 
-#: lib/bookshelf_settings.lua:6177
+#: lib/bookshelf_settings.lua:6198
 msgid "Modal tabs"
 msgstr "弹窗选项卡"
 
-#: lib/bookshelf_settings.lua:6194
+#: lib/bookshelf_settings.lua:6215
 msgid "Choose image library folder"
 msgstr "选择图片库文件夹"
 
-#: lib/bookshelf_settings.lua:6220
+#: lib/bookshelf_settings.lua:6241
 msgid "\"Latest\" folder walk depth"
 msgstr "「最新」文件夹遍历深度"
 
-#: lib/bookshelf_settings.lua:6221
+#: lib/bookshelf_settings.lua:6242
 msgid "How deep to scan your library folder for newly-added books. Higher values take longer on a cold start."
 msgstr "设置检索新书时，书库目录的递归扫描层级。层级数值越大，首次启动全库检索耗时越长。"
 
-#: lib/bookshelf_settings.lua:6239
+#: lib/bookshelf_settings.lua:6260
 msgid "MB"
 msgstr "MB"
 
-#: lib/bookshelf_settings.lua:6240
+#: lib/bookshelf_settings.lua:6261
 msgid "Cover cache budget"
 msgstr "封面缓存配额"
 
-#: lib/bookshelf_settings.lua:6241
+#: lib/bookshelf_settings.lua:6262
 msgid "Memory budget for ready-scaled book covers (MB). Higher = smoother paging and preloading, more RAM. Default %1 MB on this device."
 msgstr "用于存放已缩放好的书籍封面的内存预算 (MB)。数值越高，翻页和预加载越流畅，占用的内存也越多。本设备默认为 %1 MB。"
 
-#: lib/bookshelf_settings.lua:6356
+#: lib/bookshelf_settings.lua:6377
 msgid ""
 "Another copy of Bookshelf is installed and is also being loaded:\n"
 "%1\n"
@@ -7134,92 +7144,92 @@ msgstr ""
 "\n"
 "请删除它并重启，否则更新可能看起来毫无效果。"
 
-#: lib/bookshelf_settings.lua:6415 main.lua:954
+#: lib/bookshelf_settings.lua:6436 main.lua:954
 msgid "Update available"
 msgstr "更新可用"
 
-#: lib/bookshelf_settings.lua:6418 lib/bookshelf_settings.lua:6475
+#: lib/bookshelf_settings.lua:6439 lib/bookshelf_settings.lua:6496
 msgid "Check for updates"
 msgstr "检查更新"
 
-#: lib/bookshelf_settings.lua:6420
+#: lib/bookshelf_settings.lua:6441
 msgid "Checks GitHub for a newer Bookshelf release and offers to install it, with the release notes shown first. The version in brackets is what's installed."
 msgstr "检查 GitHub 上是否有更新的 Bookshelf 版本并提示安装，安装前会先显示版本说明。括号中为当前已安装的版本。"
 
-#: lib/bookshelf_settings.lua:6427
+#: lib/bookshelf_settings.lua:6448
 msgid "View changelog"
 msgstr "查看更新日志"
 
-#: lib/bookshelf_settings.lua:6428
+#: lib/bookshelf_settings.lua:6449
 msgid "Browse this and past releases' notes, newest first. Notes are cached, so anything fetched once stays readable offline; Refresh pulls the latest."
 msgstr "浏览当前及历史版本的说明，最新的在前。说明会缓存，获取过的内容离线也能阅读；点击「刷新」可拉取最新内容。"
 
-#: lib/bookshelf_settings.lua:6438
+#: lib/bookshelf_settings.lua:6459
 msgid "Notify on wake when update available"
 msgstr "通知可用更新"
 
-#: lib/bookshelf_settings.lua:6449 lib/bookshelf_settings.lua:6453
+#: lib/bookshelf_settings.lua:6470 lib/bookshelf_settings.lua:6474
 msgid "Developer updates"
 msgstr "开发版更新"
 
-#: lib/bookshelf_settings.lua:6459 lib/bookshelf_settings.lua:6460
+#: lib/bookshelf_settings.lua:6480 lib/bookshelf_settings.lua:6481
 #: main.lua:2678
 msgid "Development branch"
 msgstr "开发分支"
 
-#: lib/bookshelf_settings.lua:6476
+#: lib/bookshelf_settings.lua:6497
 msgid "Install branch"
 msgstr "安装分支版本"
 
-#: lib/bookshelf_settings.lua:6482
+#: lib/bookshelf_settings.lua:6503
 msgid "Reset to latest stable release"
 msgstr "重置到最新的稳定版本"
 
-#: lib/bookshelf_settings.lua:6493 lib/bookshelf_settings.lua:6496
+#: lib/bookshelf_settings.lua:6514 lib/bookshelf_settings.lua:6517
 msgid "Installed: v"
 msgstr "已安装：v"
 
-#: lib/bookshelf_settings.lua:6505
+#: lib/bookshelf_settings.lua:6526
 msgid "Pack editor…"
 msgstr "摆件包编辑器…"
 
-#: lib/bookshelf_settings.lua:6550
+#: lib/bookshelf_settings.lua:6571
 msgid "Flexible shelf widths"
 msgstr "自适应书架宽度"
 
-#: lib/bookshelf_settings.lua:6551
+#: lib/bookshelf_settings.lua:6572
 msgid "Off: every shelf gets the same width. On: each shelf is sized to its label, so single-icon shelves stay narrow and longer text labels get more room. Falls back to equal widths when natural sizes don't fit."
 msgstr "关闭：所有书架按钮宽度统一固定。开启：各书架按文字内容自适应尺寸，仅图标无文字的书架保持窄幅，文字较长的书架自动拓宽。若自适应后整体超出栏宽，自动变回等宽布局。"
 
-#: lib/bookshelf_settings.lua:6566
+#: lib/bookshelf_settings.lua:6587
 msgid "Uppercase labels"
 msgstr "标签大写"
 
-#: lib/bookshelf_settings.lua:6567
+#: lib/bookshelf_settings.lua:6588
 msgid "On: shelf names and the drill breadcrumb are shown in capitals, the default look. Off: each label reads exactly as you typed it, so \"Sci-Fi\" stays \"Sci-Fi\"."
 msgstr "开启：书架名称和逐层浏览时的路径导航均以大写显示，这是默认外观。关闭：每个标签完全按你输入的样子显示，「Sci-Fi」就保持为「Sci-Fi」。"
 
-#: lib/bookshelf_settings.lua:6584 micromodules/shelf.lua:333
+#: lib/bookshelf_settings.lua:6605 micromodules/shelf.lua:333
 msgid "Rows: %1"
 msgstr "行数：%1"
 
-#: lib/bookshelf_settings.lua:6586
+#: lib/bookshelf_settings.lua:6607
 msgid "One row turns pages when the shelves do not fit. Two or three rows spread the shelves over them; the menu only pages if they still do not fit."
 msgstr "一行：书架放不下时翻页。两行或三行：将书架分布在多行中；仍放不下时菜单才会翻页。"
 
-#: lib/bookshelf_settings.lua:6609
+#: lib/bookshelf_settings.lua:6630
 msgid "Rounded corners"
 msgstr "圆角"
 
-#: lib/bookshelf_settings.lua:6610
+#: lib/bookshelf_settings.lua:6631
 msgid "Rounds the shelf menu's corners. A selected currently reading or micro modules button keeps its top corner square. Drilled into a shelf, the left end of the breadcrumb is rounded."
 msgstr "将书架菜单的边角变为圆角。选中的「正在阅读」或微模块按钮保持顶部直角。进入某个书架后，导航路径的左端为圆角。"
 
-#: lib/bookshelf_settings.lua:6690
+#: lib/bookshelf_settings.lua:6711
 msgid "Tap a shelf to edit it. Long-press to show or hide it."
 msgstr "点击书架可编辑，长按可显示或隐藏。"
 
-#: lib/bookshelf_settings.lua:6695
+#: lib/bookshelf_settings.lua:6716
 msgid "+ Add new shelf"
 msgstr "+ 添加新书架"
 
@@ -7489,10 +7499,10 @@ msgid "Fun & info"
 msgstr "趣味与信息"
 
 #: lib/bookshelf_start_menu_modules.lua:537
-#: lib/bookshelf_widget_book_popup.lua:2960
-#: lib/bookshelf_widget_book_popup.lua:3918
-#: lib/bookshelf_widget_book_popup.lua:4070
-#: lib/bookshelf_widget_book_popup.lua:4908
+#: lib/bookshelf_widget_book_popup.lua:2964
+#: lib/bookshelf_widget_book_popup.lua:3922
+#: lib/bookshelf_widget_book_popup.lua:4074
+#: lib/bookshelf_widget_book_popup.lua:4912
 msgid "Actions"
 msgstr "操作"
 
@@ -8238,7 +8248,7 @@ msgstr "设置主页文件夹"
 msgid "Current home folder:"
 msgstr "当前主页文件夹："
 
-#: lib/bookshelf_widget.lua:5261 lib/bookshelf_widget_book_popup.lua:2133
+#: lib/bookshelf_widget.lua:5261 lib/bookshelf_widget_book_popup.lua:2137
 msgid "File no longer exists. The bookshelf entry is stale."
 msgstr "文件已不存在，书架条目失效。"
 
@@ -8312,225 +8322,225 @@ msgstr "结果"
 msgid "Catalog books can't be selected."
 msgstr "目录中的书籍无法选中。"
 
-#: lib/bookshelf_widget.lua:7576
+#: lib/bookshelf_widget.lua:7577
 msgid "Modules can only go on shelves shown as covers or spines"
 msgstr "模块只能放在以封面或书脊显示的书架上"
 
-#: lib/bookshelf_widget.lua:7890 lib/bookshelf_widget.lua:7906
-#: lib/bookshelf_widget_curated.lua:1271 micromodules/ornament.lua:28
+#: lib/bookshelf_widget.lua:7910 lib/bookshelf_widget.lua:7926
+#: lib/bookshelf_widget_curated.lua:1285 micromodules/ornament.lua:28
 #: micromodules/ornament.lua:88
 msgid "Choose an ornament"
 msgstr "选择摆件"
 
-#: lib/bookshelf_widget.lua:7935
+#: lib/bookshelf_widget.lua:7956
 msgid "Swap ornament"
 msgstr "替换摆件"
 
-#: lib/bookshelf_widget.lua:7936
+#: lib/bookshelf_widget.lua:7957
 msgid "Remove ornament"
 msgstr "移除摆件"
 
-#: lib/bookshelf_widget.lua:7937 lib/bookshelf_widget_curated.lua:1390
+#: lib/bookshelf_widget.lua:7958 lib/bookshelf_widget_curated.lua:1404
 msgid "Add ornament"
 msgstr "添加摆件"
 
-#: lib/bookshelf_widget.lua:7974
+#: lib/bookshelf_widget.lua:7995
 msgid "This shelf uses the %1 collection."
 msgstr "此书架使用书单「%1」。"
 
-#: lib/bookshelf_widget.lua:7976
+#: lib/bookshelf_widget.lua:7997
 msgid "Ornament module, positioned manually"
 msgstr "摆件模块，手动定位"
 
-#: lib/bookshelf_widget.lua:8001 lib/bookshelf_widget_curated.lua:1303
+#: lib/bookshelf_widget.lua:8022 lib/bookshelf_widget_curated.lua:1318
 msgid "End"
 msgstr "末尾"
 
-#: lib/bookshelf_widget.lua:8005
+#: lib/bookshelf_widget.lua:8026
 msgid "Long-press a book or another ornament to swap their places."
 msgstr "长按一本书或另一个摆件即可互换位置。"
 
-#: lib/bookshelf_widget.lua:8006
+#: lib/bookshelf_widget.lua:8027
 msgid "Long-press another ornament to swap their places."
 msgstr "长按另一个摆件即可互换位置。"
 
-#: lib/bookshelf_widget.lua:8022 lib/bookshelf_widget_curated.lua:1197
+#: lib/bookshelf_widget.lua:8043 lib/bookshelf_widget_curated.lua:1197
 msgid "Arrange: %1"
 msgstr "排列：%1"
 
-#: lib/bookshelf_widget.lua:9995
+#: lib/bookshelf_widget.lua:10025
 msgid "%1 - %2 of %3+"
 msgstr "%1 - %2，共 %3+"
 
-#: lib/bookshelf_widget.lua:9996
+#: lib/bookshelf_widget.lua:10026
 msgid "%1 - %2 of %3"
 msgstr "%1 - %2，共 %3"
 
-#: lib/bookshelf_widget.lua:10685 lib/bookshelf_widget.lua:16554
+#: lib/bookshelf_widget.lua:10715 lib/bookshelf_widget.lua:16625
 msgid "Selection cleared"
 msgstr "已取消选中"
 
-#: lib/bookshelf_widget.lua:11033
+#: lib/bookshelf_widget.lua:11063
 #, lua-format
 msgid "No items start with %q"
 msgstr "没有以 %q 开头的项目"
 
-#: lib/bookshelf_widget.lua:11078
+#: lib/bookshelf_widget.lua:11108
 msgid "Go to letter"
 msgstr "跳转到首字母"
 
-#: lib/bookshelf_widget.lua:11089
+#: lib/bookshelf_widget.lua:11119
 msgid "Enter text, letter or book number"
 msgstr "输入文本、字母或书籍编号"
 
-#: lib/bookshelf_widget.lua:11090
+#: lib/bookshelf_widget.lua:11120
 msgid "Enter text, letter or page number"
 msgstr "输入文本、字母或页码"
 
-#: lib/bookshelf_widget.lua:11097
+#: lib/bookshelf_widget.lua:11127
 #, lua-format
 msgid "(a - z) or (1 - %d)"
 msgstr "(a - z) 或 (1 - %d)"
 
-#: lib/bookshelf_widget.lua:11107
+#: lib/bookshelf_widget.lua:11137
 msgid "Go to book"
 msgstr "跳转书籍"
 
-#: lib/bookshelf_widget.lua:11107
+#: lib/bookshelf_widget.lua:11137
 msgid "Go to page"
 msgstr "跳转页码"
 
-#: lib/bookshelf_widget.lua:11114
+#: lib/bookshelf_widget.lua:11144
 #, lua-format
 msgid "Book must be between 1 and %d"
 msgstr "书籍编号需在 1～%d 区间内"
 
-#: lib/bookshelf_widget.lua:11115
+#: lib/bookshelf_widget.lua:11145
 #, lua-format
 msgid "Page must be between 1 and %d"
 msgstr "页码需在 1～%d 区间内"
 
-#: lib/bookshelf_widget.lua:19837
+#: lib/bookshelf_widget.lua:19915
 msgid "Reset to default"
 msgstr "恢复默认"
 
-#: lib/bookshelf_widget.lua:19838
+#: lib/bookshelf_widget.lua:19916
 msgid "Puts back the modules the top panel starts with."
 msgstr "恢复顶部面板初始的模块。"
 
-#: lib/bookshelf_widget.lua:19849
+#: lib/bookshelf_widget.lua:19927
 msgid "Remove from the top panel"
 msgstr "从顶部面板移除"
 
-#: lib/bookshelf_widget.lua:19850
+#: lib/bookshelf_widget.lua:19928
 msgid "Settings > Modules > In the top panel brings them back."
 msgstr "可在「设置 > 模块 > 在顶部面板中」重新开启。"
 
-#: lib/bookshelf_widget.lua:20060
+#: lib/bookshelf_widget.lua:20138
 msgid "This shelf doesn't face books out at random."
 msgstr "此书架并非随机选择封面朝外的书籍。"
 
-#: lib/bookshelf_widget.lua:20091 lib/bookshelf_widget.lua:21762
+#: lib/bookshelf_widget.lua:20169 lib/bookshelf_widget.lua:21840
 msgid "Bulk selection isn't available in remote catalog views."
 msgstr "远程目录视图中无法使用多选模式。"
 
-#: lib/bookshelf_widget.lua:20753
+#: lib/bookshelf_widget.lua:20831
 msgid "Refreshing library…"
 msgstr "正在刷新书库…"
 
-#: lib/bookshelf_widget.lua:21265
+#: lib/bookshelf_widget.lua:21343
 msgid "Hardcover metadata refreshed"
 msgstr "Hardcover 元数据已刷新"
 
-#: lib/bookshelf_widget.lua:21267
+#: lib/bookshelf_widget.lua:21345
 msgid "Hardcover refresh failed"
 msgstr "Hardcover 刷新失败"
 
-#: lib/bookshelf_widget.lua:21272
+#: lib/bookshelf_widget.lua:21350
 msgid "Linking to Hardcover…"
 msgstr "正在关联到 Hardcover…"
 
-#: lib/bookshelf_widget.lua:21285
+#: lib/bookshelf_widget.lua:21363
 msgid "Auto link"
 msgstr "自动关联"
 
-#: lib/bookshelf_widget.lua:21285
+#: lib/bookshelf_widget.lua:21363
 msgid "Auto link (best guess)"
 msgstr "自动关联（智能匹配）"
 
-#: lib/bookshelf_widget.lua:21293
+#: lib/bookshelf_widget.lua:21371
 msgid "No embedded Hardcover identifier found"
 msgstr "未检测到内嵌的 Hardcover 标识"
 
-#: lib/bookshelf_widget.lua:21296 lib/bookshelf_widget.lua:21342
+#: lib/bookshelf_widget.lua:21374 lib/bookshelf_widget.lua:21420
 msgid "Hardcover book linked"
 msgstr "已关联 Hardcover 书籍"
 
-#: lib/bookshelf_widget.lua:21304
+#: lib/bookshelf_widget.lua:21382
 msgid "No confident Hardcover match -- try Manual link"
 msgstr "未找到高匹配度的 Hardcover 书籍，请尝试手动关联"
 
-#: lib/bookshelf_widget.lua:21305 lib/bookshelf_widget.lua:21347
+#: lib/bookshelf_widget.lua:21383 lib/bookshelf_widget.lua:21425
 msgid "Hardcover search failed"
 msgstr "Hardcover 搜索失败"
 
-#: lib/bookshelf_widget.lua:21309
+#: lib/bookshelf_widget.lua:21387
 msgid "Hardcover book linked (best guess)"
 msgstr "已关联 Hardcover 书籍（智能匹配）"
 
-#: lib/bookshelf_widget.lua:21324
+#: lib/bookshelf_widget.lua:21402
 msgid "Hardcover link failed"
 msgstr "Hardcover 关联失败"
 
-#: lib/bookshelf_widget.lua:21339 lib/bookshelf_widget.lua:21342
+#: lib/bookshelf_widget.lua:21417 lib/bookshelf_widget.lua:21420
 msgid "Manual link"
 msgstr "手动关联"
 
-#: lib/bookshelf_widget.lua:21343
+#: lib/bookshelf_widget.lua:21421
 msgid "Book linked, but metadata refresh failed: %1"
 msgstr "书籍已关联，但元数据刷新失败：%1"
 
-#: lib/bookshelf_widget.lua:21353 lib/bookshelf_widget.lua:21362
+#: lib/bookshelf_widget.lua:21431 lib/bookshelf_widget.lua:21440
 msgid "Select edition"
 msgstr "选择版本"
 
-#: lib/bookshelf_widget.lua:21358
+#: lib/bookshelf_widget.lua:21436
 msgid "Link a Hardcover book first"
 msgstr "请先关联 Hardcover 书籍"
 
-#: lib/bookshelf_widget.lua:21362
+#: lib/bookshelf_widget.lua:21440
 msgid "Hardcover edition linked"
 msgstr "已关联 Hardcover 版本"
 
-#: lib/bookshelf_widget.lua:21363
+#: lib/bookshelf_widget.lua:21441
 msgid "Edition linked, but metadata refresh failed: %1"
 msgstr "版本已关联，但元数据刷新失败：%1"
 
-#: lib/bookshelf_widget.lua:21367
+#: lib/bookshelf_widget.lua:21445
 msgid "Hardcover edition search failed"
 msgstr "Hardcover 版本搜索失败"
 
-#: lib/bookshelf_widget.lua:21374
+#: lib/bookshelf_widget.lua:21452
 msgid "Clear link"
 msgstr "清除关联"
 
-#: lib/bookshelf_widget.lua:21381
+#: lib/bookshelf_widget.lua:21459
 msgid "Hardcover link cleared"
 msgstr "Hardcover 关联已清除"
 
-#: lib/bookshelf_widget.lua:21383
+#: lib/bookshelf_widget.lua:21461
 msgid "Could not clear Hardcover link"
 msgstr "无法清除 Hardcover  关联"
 
-#: lib/bookshelf_widget.lua:21402
+#: lib/bookshelf_widget.lua:21480
 msgid "Could not update"
 msgstr "无法更新"
 
-#: lib/bookshelf_widget.lua:21417
+#: lib/bookshelf_widget.lua:21495
 msgid "Not connected to Hardcover."
 msgstr "未连接到 Hardcover。"
 
-#: lib/bookshelf_widget.lua:21419
+#: lib/bookshelf_widget.lua:21497
 msgid ""
 "Hardcover (hardcover.app) is a free site for tracking what you read. A book linked to it gets Hardcover's ratings, reviews, description and genres.\n"
 "\n"
@@ -8540,174 +8550,174 @@ msgstr ""
 "\n"
 "要连接，请安装 Hardcover 同步插件并在其中登录，然后重启 KOReader。或者为 Bookshelf 提供 Hardcover API 密钥：可在 hardcover.app/account/api 获取。"
 
-#: lib/bookshelf_widget.lua:21439
+#: lib/bookshelf_widget.lua:21517
 msgid "Use Hardcover's"
 msgstr "使用 Hardcover 的"
 
-#: lib/bookshelf_widget.lua:21447
+#: lib/bookshelf_widget.lua:21525
 msgid "No Hardcover cover has been downloaded for this book."
 msgstr "尚未为此书下载 Hardcover 封面。"
 
-#: lib/bookshelf_widget.lua:21452
+#: lib/bookshelf_widget.lua:21530
 msgid "Change link"
 msgstr "更改关联"
 
-#: lib/bookshelf_widget.lua:21452
+#: lib/bookshelf_widget.lua:21530
 msgid "Link to Hardcover"
 msgstr "关联到 Hardcover"
 
-#: lib/bookshelf_widget.lua:21463
+#: lib/bookshelf_widget.lua:21541
 msgid "Linked to %1."
 msgstr "已关联到 %1。"
 
-#: lib/bookshelf_widget.lua:21464
+#: lib/bookshelf_widget.lua:21542
 msgid "Not linked to Hardcover."
 msgstr "未关联到 Hardcover。"
 
-#: lib/bookshelf_widget.lua:21768
+#: lib/bookshelf_widget.lua:21846
 msgid "No books to select here."
 msgstr "此处没有可选中的书籍。"
 
-#: lib/bookshelf_widget.lua:21780
+#: lib/bookshelf_widget.lua:21858
 msgid "Selected the first %1 books (the most one selection holds)."
 msgstr "已选中前 %1 本书 (单次选择的上限)。"
 
-#: lib/bookshelf_widget.lua:21785
+#: lib/bookshelf_widget.lua:21863
 msgid "Selected %1 books."
 msgstr "已选中 %1 本书。"
 
-#: lib/bookshelf_widget.lua:21853
+#: lib/bookshelf_widget.lua:21931
 msgid "%1, %2 selected"
 msgstr "%1，已选 %2"
 
-#: lib/bookshelf_widget.lua:21932
+#: lib/bookshelf_widget.lua:22010
 msgid "Pin to the shelf menu"
 msgstr "固定到书架菜单"
 
-#: lib/bookshelf_widget.lua:21933
+#: lib/bookshelf_widget.lua:22011
 msgid "A shelf of its own in the shelf menu, next to this one."
 msgstr "在书架菜单中成为独立书架，位于此书架旁边。"
 
-#: lib/bookshelf_widget.lua:21947
+#: lib/bookshelf_widget.lua:22025
 #, lua-format
 msgid "Add %d more"
 msgstr "再添加 %d 本"
 
-#: lib/bookshelf_widget.lua:21948
+#: lib/bookshelf_widget.lua:22026
 msgid "Adds the rest of its books to your selection."
 msgstr "将其余书籍加入所选。"
 
-#: lib/bookshelf_widget.lua:21951
+#: lib/bookshelf_widget.lua:22029
 #, lua-format
 msgid "Select %d"
 msgstr "选择 %d 本"
 
-#: lib/bookshelf_widget.lua:21952
+#: lib/bookshelf_widget.lua:22030
 msgid "Selects its books, to change their status, rating or collections together."
 msgstr "选中其中的书籍，以便一起更改状态、评分或书单。"
 
-#: lib/bookshelf_widget.lua:21957
+#: lib/bookshelf_widget.lua:22035
 #, lua-format
 msgid "Remove %d"
 msgstr "删除 %d 个"
 
-#: lib/bookshelf_widget.lua:21958
+#: lib/bookshelf_widget.lua:22036
 msgid "Takes its books out of your selection."
 msgstr "将其中的书籍移出所选。"
 
-#: lib/bookshelf_widget.lua:21965
+#: lib/bookshelf_widget.lua:22043
 msgid "Finds page counts for just these books."
 msgstr "仅为这些书籍查找页数。"
 
-#: lib/bookshelf_widget.lua:21980
+#: lib/bookshelf_widget.lua:22058
 msgid "How this series' books are drawn, on every shelf."
 msgstr "此系列书籍在所有书架上的绘制方式。"
 
-#: lib/bookshelf_widget.lua:21983 lib/bookshelf_widget.lua:22003
+#: lib/bookshelf_widget.lua:22061 lib/bookshelf_widget.lua:22081
 msgid "Same as shelf"
 msgstr "与书架相同"
 
-#: lib/bookshelf_widget.lua:22009
+#: lib/bookshelf_widget.lua:22087
 msgid "Box style"
 msgstr "书盒样式"
 
-#: lib/bookshelf_widget.lua:22024
+#: lib/bookshelf_widget.lua:22102
 msgid "Box colors…"
 msgstr "书盒颜色…"
 
-#: lib/bookshelf_widget.lua:22025
+#: lib/bookshelf_widget.lua:22103
 msgid "The box's background and the color of its name."
 msgstr "书盒的背景色及其名称的颜色。"
 
-#: lib/bookshelf_widget.lua:22045
+#: lib/bookshelf_widget.lua:22123
 msgid "Box colors"
 msgstr "书盒颜色"
 
-#: lib/bookshelf_widget.lua:22059
+#: lib/bookshelf_widget.lua:22137
 msgid "Shown on the stack in place of its covers."
 msgstr "显示在堆叠上，取代其封面。"
 
-#: lib/bookshelf_widget.lua:22065
+#: lib/bookshelf_widget.lua:22143
 msgid "Set folder image…"
 msgstr "设置文件夹图片…"
 
-#: lib/bookshelf_widget.lua:22069
+#: lib/bookshelf_widget.lua:22147
 msgid "Clear folder image"
 msgstr "清除文件夹图片"
 
-#: lib/bookshelf_widget.lua:22070
+#: lib/bookshelf_widget.lua:22148
 msgid "Back to the folder's covers."
 msgstr "恢复显示文件夹的封面。"
 
-#: lib/bookshelf_widget.lua:22077 lib/bookshelf_widget.lua:22175
+#: lib/bookshelf_widget.lua:22155 lib/bookshelf_widget.lua:22253
 msgid "Image"
 msgstr "图片"
 
-#: lib/bookshelf_widget.lua:22082 lib/bookshelf_widget_book_popup.lua:2327
+#: lib/bookshelf_widget.lua:22160 lib/bookshelf_widget_book_popup.lua:2331
 msgid "Move…"
 msgstr "移动…"
 
-#: lib/bookshelf_widget.lua:22084
+#: lib/bookshelf_widget.lua:22162
 msgid "Rename…"
 msgstr "重命名…"
 
-#: lib/bookshelf_widget.lua:22097 lib/bookshelf_widget.lua:22108
+#: lib/bookshelf_widget.lua:22175 lib/bookshelf_widget.lua:22186
 msgid "Set author image…"
 msgstr "设置作者图片…"
 
-#: lib/bookshelf_widget.lua:22098 lib/bookshelf_widget.lua:22109
+#: lib/bookshelf_widget.lua:22176 lib/bookshelf_widget.lua:22187
 msgid "Set series image…"
 msgstr "设置系列图片…"
 
-#: lib/bookshelf_widget.lua:22099 lib/bookshelf_widget.lua:22110
+#: lib/bookshelf_widget.lua:22177 lib/bookshelf_widget.lua:22188
 msgid "Set genre image…"
 msgstr "设定题材图片…"
 
-#: lib/bookshelf_widget.lua:22100 lib/bookshelf_widget.lua:22111
+#: lib/bookshelf_widget.lua:22178 lib/bookshelf_widget.lua:22189
 msgid "Set collection image…"
 msgstr "设置书单图片…"
 
-#: lib/bookshelf_widget.lua:22101 lib/bookshelf_widget.lua:22114
+#: lib/bookshelf_widget.lua:22179 lib/bookshelf_widget.lua:22192
 msgid "Clear author image"
 msgstr "清除作者图片"
 
-#: lib/bookshelf_widget.lua:22102 lib/bookshelf_widget.lua:22115
+#: lib/bookshelf_widget.lua:22180 lib/bookshelf_widget.lua:22193
 msgid "Clear series image"
 msgstr "清除系列图片"
 
-#: lib/bookshelf_widget.lua:22103 lib/bookshelf_widget.lua:22116
+#: lib/bookshelf_widget.lua:22181 lib/bookshelf_widget.lua:22194
 msgid "Clear genre image"
 msgstr "清除题材图片"
 
-#: lib/bookshelf_widget.lua:22104 lib/bookshelf_widget.lua:22117
+#: lib/bookshelf_widget.lua:22182 lib/bookshelf_widget.lua:22195
 msgid "Clear collection image"
 msgstr "清除书单图片"
 
-#: lib/bookshelf_widget.lua:22127
+#: lib/bookshelf_widget.lua:22205
 msgid "Back to the stack's covers."
 msgstr "恢复显示堆叠的封面。"
 
-#: lib/bookshelf_widget.lua:22148
+#: lib/bookshelf_widget.lua:22226
 msgid ""
 "Delete this image from the image library?\n"
 "\n"
@@ -8717,43 +8727,43 @@ msgstr ""
 "\n"
 "%1"
 
-#: lib/bookshelf_widget.lua:22163
+#: lib/bookshelf_widget.lua:22241
 msgid "Find author image online"
 msgstr "在线查找作者图片"
 
-#: lib/bookshelf_widget.lua:22164
+#: lib/bookshelf_widget.lua:22242
 msgid "Looks for a photo on Open Library and Wikipedia."
 msgstr "在 Open Library 和维基百科上查找照片。"
 
-#: lib/bookshelf_widget.lua:22202
+#: lib/bookshelf_widget.lua:22280
 msgid "Choose folder image"
 msgstr "选择文件夹图片"
 
-#: lib/bookshelf_widget.lua:22234
+#: lib/bookshelf_widget.lua:22312
 msgid "Choose image"
 msgstr "选择图像"
 
-#: lib/bookshelf_widget.lua:22535
+#: lib/bookshelf_widget.lua:22613
 msgid "Starts a shelf inside this one: pick what it shows first."
 msgstr "在此书架内新建书架：先选择它显示的内容。"
 
-#: lib/bookshelf_widget.lua:22537
+#: lib/bookshelf_widget.lua:22615
 msgid "Move a shelf here"
 msgstr "将书架移到此处"
 
-#: lib/bookshelf_widget.lua:22542
+#: lib/bookshelf_widget.lua:22620
 msgid "In %1"
 msgstr "位于%1"
 
-#: lib/bookshelf_widget.lua:22542
+#: lib/bookshelf_widget.lua:22620
 msgid "In the shelf menu"
 msgstr "位于书架菜单"
 
-#: lib/bookshelf_widget.lua:23087
+#: lib/bookshelf_widget.lua:23165
 msgid "title, author, series, genre…"
 msgstr "标题，作者，系列，题材…"
 
-#: lib/bookshelf_widget.lua:23087
+#: lib/bookshelf_widget.lua:23165
 msgid "title, author, series…"
 msgstr "书名、作者、系列…"
 
@@ -8787,299 +8797,299 @@ msgstr "未开始"
 msgid "Last read %1"
 msgstr "上次阅读：%1"
 
-#: lib/bookshelf_widget_book_popup.lua:1492
-#: lib/bookshelf_widget_book_popup.lua:4855
-#: lib/bookshelf_widget_book_popup.lua:4860
+#: lib/bookshelf_widget_book_popup.lua:1496
+#: lib/bookshelf_widget_book_popup.lua:4859
+#: lib/bookshelf_widget_book_popup.lua:4864
 msgid "My review"
 msgstr "我的评论"
 
-#: lib/bookshelf_widget_book_popup.lua:1646
+#: lib/bookshelf_widget_book_popup.lua:1650
 msgid "(from Hardcover)"
 msgstr "(来自 Hardcover)"
 
-#: lib/bookshelf_widget_book_popup.lua:1686
+#: lib/bookshelf_widget_book_popup.lua:1690
 msgid "%1: %2, %3"
 msgstr "%1：%2，%3"
 
-#: lib/bookshelf_widget_book_popup.lua:1708
+#: lib/bookshelf_widget_book_popup.lua:1712
 msgid "This book has no description. Search online to find one."
 msgstr "这本书没有描述。可通过在线搜索查找。"
 
-#: lib/bookshelf_widget_book_popup.lua:1709
+#: lib/bookshelf_widget_book_popup.lua:1713
 msgid "This book has no description."
 msgstr "这本书没有描述。"
 
-#: lib/bookshelf_widget_book_popup.lua:1715
+#: lib/bookshelf_widget_book_popup.lua:1719
 msgid "Online"
 msgstr "在线"
 
-#: lib/bookshelf_widget_book_popup.lua:1715
+#: lib/bookshelf_widget_book_popup.lua:1719
 msgid "Online %1/%2"
 msgstr "在线 %1/%2"
 
-#: lib/bookshelf_widget_book_popup.lua:1744
+#: lib/bookshelf_widget_book_popup.lua:1748
 msgid "No descriptions found"
 msgstr "未找到描述"
 
-#: lib/bookshelf_widget_book_popup.lua:1753
+#: lib/bookshelf_widget_book_popup.lua:1757
 msgid "Description search failed"
 msgstr "描述搜索失败"
 
-#: lib/bookshelf_widget_book_popup.lua:1776
+#: lib/bookshelf_widget_book_popup.lua:1780
 msgid "Description saved"
 msgstr "描述已保存"
 
-#: lib/bookshelf_widget_book_popup.lua:1780
+#: lib/bookshelf_widget_book_popup.lua:1784
 msgid "Replace the description set for this book in Book information?"
 msgstr "要替换在「书籍信息」中为这本书设置的描述吗？"
 
-#: lib/bookshelf_widget_book_popup.lua:1781
+#: lib/bookshelf_widget_book_popup.lua:1785
 msgid "Replace"
 msgstr "替换"
 
-#: lib/bookshelf_widget_book_popup.lua:1793
-#: lib/bookshelf_widget_book_popup.lua:3479
+#: lib/bookshelf_widget_book_popup.lua:1797
+#: lib/bookshelf_widget_book_popup.lua:3483
 msgid "Search online…"
 msgstr "在线搜索…"
 
-#: lib/bookshelf_widget_book_popup.lua:1807
+#: lib/bookshelf_widget_book_popup.lua:1811
 msgid "Use this"
 msgstr "使用此描述"
 
-#: lib/bookshelf_widget_book_popup.lua:2129
+#: lib/bookshelf_widget_book_popup.lua:2133
 msgid "Show info"
 msgstr "显示信息"
 
-#: lib/bookshelf_widget_book_popup.lua:2169
+#: lib/bookshelf_widget_book_popup.lua:2173
 msgid "Removed from history"
 msgstr "已从历史记录中移除"
 
-#: lib/bookshelf_widget_book_popup.lua:2217
+#: lib/bookshelf_widget_book_popup.lua:2221
 msgid "Delete file permanently?"
 msgstr "永久删除文件？"
 
-#: lib/bookshelf_widget_book_popup.lua:2226
+#: lib/bookshelf_widget_book_popup.lua:2230
 msgid "Failed to delete file."
 msgstr "删除文件失败。"
 
-#: lib/bookshelf_widget_book_popup.lua:2254
+#: lib/bookshelf_widget_book_popup.lua:2258
 msgid "Metadata refresh queued"
 msgstr "元数据刷新队列"
 
-#: lib/bookshelf_widget_book_popup.lua:2287
+#: lib/bookshelf_widget_book_popup.lua:2291
 msgid "Use the book's date (%1)"
 msgstr "使用书籍日期（%1）"
 
-#: lib/bookshelf_widget_book_popup.lua:2288
+#: lib/bookshelf_widget_book_popup.lua:2292
 msgid "Use the book's date (none)"
 msgstr "使用书籍日期（无）"
 
-#: lib/bookshelf_widget_book_popup.lua:2298
-#: lib/bookshelf_widget_book_popup.lua:2819
-#: lib/bookshelf_widget_book_popup.lua:2995
+#: lib/bookshelf_widget_book_popup.lua:2302
+#: lib/bookshelf_widget_book_popup.lua:2823
+#: lib/bookshelf_widget_book_popup.lua:2999
 msgid "Publish date"
 msgstr "出版日期"
 
-#: lib/bookshelf_widget_book_popup.lua:2299
-#: lib/bookshelf_widget_book_popup.lua:2780 micromodules/countdown.lua:156
+#: lib/bookshelf_widget_book_popup.lua:2303
+#: lib/bookshelf_widget_book_popup.lua:2784 micromodules/countdown.lua:156
 msgid "Set date"
 msgstr "设置日期"
 
-#: lib/bookshelf_widget_book_popup.lua:2314
+#: lib/bookshelf_widget_book_popup.lua:2318
 msgid "Select"
 msgstr "选择"
 
-#: lib/bookshelf_widget_book_popup.lua:2362
+#: lib/bookshelf_widget_book_popup.lua:2366
 msgid "Favorite on/off"
 msgstr "收藏开/关"
 
-#: lib/bookshelf_widget_book_popup.lua:2377
+#: lib/bookshelf_widget_book_popup.lua:2381
 msgid "Add to a shelf"
 msgstr "添加到书架"
 
-#: lib/bookshelf_widget_book_popup.lua:2391
+#: lib/bookshelf_widget_book_popup.lua:2395
 msgid "Show book info"
 msgstr "显示书籍信息"
 
-#: lib/bookshelf_widget_book_popup.lua:2395
+#: lib/bookshelf_widget_book_popup.lua:2399
 msgid "Reload metadata"
 msgstr "重新加载元数据"
 
-#: lib/bookshelf_widget_book_popup.lua:2397
+#: lib/bookshelf_widget_book_popup.lua:2401
 msgid "Select multiple"
 msgstr "多选"
 
-#: lib/bookshelf_widget_book_popup.lua:2405
+#: lib/bookshelf_widget_book_popup.lua:2409
 msgid "Hardcover link"
 msgstr "Hardcover 关联"
 
-#: lib/bookshelf_widget_book_popup.lua:2421
+#: lib/bookshelf_widget_book_popup.lua:2425
 msgid "Move book files…"
 msgstr "移动书籍文件…"
 
-#: lib/bookshelf_widget_book_popup.lua:2430
+#: lib/bookshelf_widget_book_popup.lua:2434
 msgid "Delete book files…"
 msgstr "删除书籍文件…"
 
-#: lib/bookshelf_widget_book_popup.lua:2514
+#: lib/bookshelf_widget_book_popup.lua:2518
 msgid "Checking the file…"
 msgstr "正在检查文件…"
 
-#: lib/bookshelf_widget_book_popup.lua:2515
+#: lib/bookshelf_widget_book_popup.lua:2519
 msgid "None in the file"
 msgstr "文件中没有"
 
-#: lib/bookshelf_widget_book_popup.lua:2519
+#: lib/bookshelf_widget_book_popup.lua:2523
 msgid "set by you"
 msgstr "由你设定"
 
-#: lib/bookshelf_widget_book_popup.lua:2520
+#: lib/bookshelf_widget_book_popup.lua:2524
 msgid "from Hardcover"
 msgstr "来自 Hardcover"
 
-#: lib/bookshelf_widget_book_popup.lua:2521
+#: lib/bookshelf_widget_book_popup.lua:2525
 msgid "from calibre"
 msgstr "来自 calibre"
 
-#: lib/bookshelf_widget_book_popup.lua:2522
+#: lib/bookshelf_widget_book_popup.lua:2526
 msgid "from the catalog"
 msgstr "来自目录"
 
-#: lib/bookshelf_widget_book_popup.lua:2523
+#: lib/bookshelf_widget_book_popup.lua:2527
 msgid "from the file"
 msgstr "来自文件"
 
-#: lib/bookshelf_widget_book_popup.lua:2645
-#: lib/bookshelf_widget_book_popup.lua:2654
-#: lib/bookshelf_widget_book_popup.lua:2872
-#: lib/bookshelf_widget_book_popup.lua:2890
+#: lib/bookshelf_widget_book_popup.lua:2649
+#: lib/bookshelf_widget_book_popup.lua:2658
+#: lib/bookshelf_widget_book_popup.lua:2876
+#: lib/bookshelf_widget_book_popup.lua:2894
 msgid "Your rating"
 msgstr "你的评分"
 
-#: lib/bookshelf_widget_book_popup.lua:2670
+#: lib/bookshelf_widget_book_popup.lua:2674
 msgid "Clear your rating?"
 msgstr "清除你的评分？"
 
-#: lib/bookshelf_widget_book_popup.lua:3004
+#: lib/bookshelf_widget_book_popup.lua:3008
 msgid "Hardcover linked to: %1"
 msgstr "Hardcover 已关联到：%1"
 
-#: lib/bookshelf_widget_book_popup.lua:3188
+#: lib/bookshelf_widget_book_popup.lua:3192
 #, lua-format
 msgid "%d rating"
 msgid_plural "%d ratings"
 msgstr[0] "%d 个评分"
 
-#: lib/bookshelf_widget_book_popup.lua:3193
+#: lib/bookshelf_widget_book_popup.lua:3197
 #, lua-format
 msgid "%d review"
 msgid_plural "%d reviews"
 msgstr[0] "%d 条评论"
 
-#: lib/bookshelf_widget_book_popup.lua:3219
+#: lib/bookshelf_widget_book_popup.lua:3223
 msgid "Include spoilers"
 msgstr "包含剧透"
 
-#: lib/bookshelf_widget_book_popup.lua:3370
+#: lib/bookshelf_widget_book_popup.lua:3374
 msgid "Write a review"
 msgstr "写评论"
 
-#: lib/bookshelf_widget_book_popup.lua:3385
+#: lib/bookshelf_widget_book_popup.lua:3389
 msgid "No review yet."
 msgstr "暂无评论。"
 
-#: lib/bookshelf_widget_book_popup.lua:3474
+#: lib/bookshelf_widget_book_popup.lua:3478
 msgid "Choose from device"
 msgstr "从设备选择"
 
-#: lib/bookshelf_widget_book_popup.lua:3540
+#: lib/bookshelf_widget_book_popup.lua:3544
 msgid "No covers stored yet. Use Search online or Choose from device."
 msgstr "尚未存储封面。请使用在线搜索或从设备选择。"
 
-#: lib/bookshelf_widget_book_popup.lua:3541
+#: lib/bookshelf_widget_book_popup.lua:3545
 msgid "No covers stored yet. Use Choose from device."
 msgstr "尚未存储封面。请使用「从设备选择」。"
 
-#: lib/bookshelf_widget_book_popup.lua:3694
+#: lib/bookshelf_widget_book_popup.lua:3698
 msgid "That cover is unavailable"
 msgstr "该封面不可用"
 
-#: lib/bookshelf_widget_book_popup.lua:3701
+#: lib/bookshelf_widget_book_popup.lua:3705
 msgid "Couldn't set the cover"
 msgstr "无法设置封面"
 
-#: lib/bookshelf_widget_book_popup.lua:3756
+#: lib/bookshelf_widget_book_popup.lua:3760
 msgid "Cover updated"
 msgstr "封面已更新"
 
-#: lib/bookshelf_widget_book_popup.lua:3756
+#: lib/bookshelf_widget_book_popup.lua:3760
 msgid "Reverted to embedded cover"
 msgstr "已还原为内嵌封面"
 
-#: lib/bookshelf_widget_book_popup.lua:3767
+#: lib/bookshelf_widget_book_popup.lua:3771
 msgid "Choose cover image"
 msgstr "选择封面图片"
 
-#: lib/bookshelf_widget_book_popup.lua:3796
+#: lib/bookshelf_widget_book_popup.lua:3800
 msgid "No cover matches found"
 msgstr "未找到匹配的封面"
 
-#: lib/bookshelf_widget_book_popup.lua:3805
+#: lib/bookshelf_widget_book_popup.lua:3809
 msgid "Cover search failed"
 msgstr "封面搜索失败"
 
-#: lib/bookshelf_widget_book_popup.lua:4082
+#: lib/bookshelf_widget_book_popup.lua:4086
 msgid "Author(s)"
 msgstr "作者"
 
-#: lib/bookshelf_widget_book_popup.lua:4282
+#: lib/bookshelf_widget_book_popup.lua:4286
 msgid "Calibre"
 msgstr "Calibre"
 
-#: lib/bookshelf_widget_book_popup.lua:4333
-#: lib/bookshelf_widget_book_popup.lua:4413
-#: lib/bookshelf_widget_book_popup.lua:4459
+#: lib/bookshelf_widget_book_popup.lua:4337
+#: lib/bookshelf_widget_book_popup.lua:4417
+#: lib/bookshelf_widget_book_popup.lua:4463
 msgid "New tag"
 msgstr "新建标签"
 
-#: lib/bookshelf_widget_book_popup.lua:4434
+#: lib/bookshelf_widget_book_popup.lua:4438
 msgid "Edit tags"
 msgstr "编辑标签"
 
-#: lib/bookshelf_widget_book_popup.lua:4527
+#: lib/bookshelf_widget_book_popup.lua:4531
 msgid "Rename tag"
 msgstr "重命名标签"
 
-#: lib/bookshelf_widget_book_popup.lua:4565
+#: lib/bookshelf_widget_book_popup.lua:4569
 msgid "Remove the tag \"%1\" from this book?"
 msgstr "要将标签“%1”从这本书中移除吗？"
 
-#: lib/bookshelf_widget_book_popup.lua:4588
+#: lib/bookshelf_widget_book_popup.lua:4592
 msgid "Edit tag: "
 msgstr "编辑标签："
 
-#: lib/bookshelf_widget_book_popup.lua:4687
+#: lib/bookshelf_widget_book_popup.lua:4691
 msgid "Not in any collection."
 msgstr "未加入任何书单。"
 
-#: lib/bookshelf_widget_book_popup.lua:4783
+#: lib/bookshelf_widget_book_popup.lua:4787
 msgid "Hardcover does not show other readers' reviews to this kind of sign-in. Add a Hardcover API key to see them: Online tools > Hardcover > Hardcover API key. You stay signed in."
 msgstr "Hardcover 不会向这类登录方式显示其他读者的评论。添加 Hardcover API 密钥即可查看：在线工具 > Hardcover > Hardcover API 密钥。你仍会保持登录。"
 
-#: lib/bookshelf_widget_book_popup.lua:4816
+#: lib/bookshelf_widget_book_popup.lua:4820
 msgid "Reviews couldn't be fetched."
 msgstr "无法获取评论。"
 
-#: lib/bookshelf_widget_book_popup.lua:4832
+#: lib/bookshelf_widget_book_popup.lua:4836
 msgid "Tap Refresh to load reviews."
 msgstr "点击「刷新」以加载评论。"
 
-#: lib/bookshelf_widget_book_popup.lua:4854
-#: lib/bookshelf_widget_book_popup.lua:4860
+#: lib/bookshelf_widget_book_popup.lua:4858
+#: lib/bookshelf_widget_book_popup.lua:4864
 msgid "Reviews"
 msgstr "评论"
 
-#: lib/bookshelf_widget_book_popup.lua:4882
+#: lib/bookshelf_widget_book_popup.lua:4886
 msgid "Highlights"
 msgstr "标注"
 
@@ -9087,43 +9097,43 @@ msgstr "标注"
 msgid "Spine"
 msgstr "书脊"
 
-#: lib/bookshelf_widget_curated.lua:1233
+#: lib/bookshelf_widget_curated.lua:1247
 msgid "Removed from the %1 collection"
 msgstr "已从书单「%1」移除"
 
-#: lib/bookshelf_widget_curated.lua:1248 lib/bookshelf_widget_curated.lua:1249
+#: lib/bookshelf_widget_curated.lua:1262 lib/bookshelf_widget_curated.lua:1263
 msgid "Edit %1 shelf"
 msgstr "编辑 %1 书架"
 
-#: lib/bookshelf_widget_curated.lua:1254
+#: lib/bookshelf_widget_curated.lua:1268
 msgid "Book details"
 msgstr "书籍详情"
 
-#: lib/bookshelf_widget_curated.lua:1323
+#: lib/bookshelf_widget_curated.lua:1340
 msgid "Long-press another book or ornament to swap their places."
 msgstr "长按另一本书或摆件即可互换位置。"
 
-#: lib/bookshelf_widget_curated.lua:1330
+#: lib/bookshelf_widget_curated.lua:1347
 msgid "This shelf boxes each series together, so its books cannot be placed one by one. Turn series boxes off in the shelf editor to move books by hand."
 msgstr "此书架将每个系列装入同一书盒，因此其中的书籍无法逐本摆放。在书架编辑器中关闭系列书盒，即可手动移动书籍。"
 
-#: lib/bookshelf_widget_curated.lua:1332
+#: lib/bookshelf_widget_curated.lua:1349
 msgid "This collection is not in an order of your own yet: KOReader may be sorting it. Placing books by hand starts from the order on screen, and turns KOReader's own sorting of this collection off."
 msgstr "此书单尚无你自定的顺序：KOReader 可能正在对其排序。手动摆放书籍将以屏幕上的当前顺序为起点，并关闭 KOReader 对此书单的排序。"
 
-#: lib/bookshelf_widget_curated.lua:1334
+#: lib/bookshelf_widget_curated.lua:1351
 msgid "This shelf is sorted another way, so its books cannot be moved by hand."
 msgstr "此书架使用其他方式排序，因此其中的书籍无法手动移动。"
 
-#: lib/bookshelf_widget_curated.lua:1339
+#: lib/bookshelf_widget_curated.lua:1356
 msgid "Place by hand"
 msgstr "手动摆放"
 
-#: lib/bookshelf_widget_curated.lua:1347
+#: lib/bookshelf_widget_curated.lua:1364
 msgid "Sort by collection order"
 msgstr "按书单顺序排序"
 
-#: lib/bookshelf_widget_curated.lua:1378
+#: lib/bookshelf_widget_curated.lua:1392
 msgid "Remove from collection"
 msgstr "从书单中移除"
 

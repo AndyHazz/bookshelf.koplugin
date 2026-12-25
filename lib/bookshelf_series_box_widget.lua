@@ -131,18 +131,20 @@ end
 Box.fitName = fitName
 
 -- countText(book, done, total) -> the count printed on a box: "read / all",
--- or nothing for a source's series whose count is not known yet
--- (count_unknown: a MangaDex title not opened, whose volumes are not all
--- known). done and total are boxCounts' when the caller has them already.
+-- or nothing with the count switched off (Boxes.showCount), or for a source's
+-- series whose count is not known yet (count_unknown: a MangaDex title not
+-- opened, whose volumes are not all known). done and total are boxCounts'
+-- when the caller has them already.
 function Box.countText(book, done, total)
+    if not Boxes.showCount() then return "" end
     if book.source_series and book.count_unknown then return "" end
     if not total then done, total = boxCounts(book) end
     return string.format(COUNT_FORMAT, done, total)
 end
 
--- allRead(book, done, total) -> is every book in the box read: the count
--- printed on it reads n / n. Never a source's series with no count printed,
--- nor a box with nothing in it. done and total as for countText.
+-- allRead(book, done, total) -> is every book in the box read: its count is
+-- n / n, printed or switched off. Never a source's series whose count is not
+-- known, nor a box with nothing in it. done and total as for countText.
 function Box.allRead(book, done, total)
     if book.source_series and book.count_unknown then return false end
     if not total then done, total = boxCounts(book) end

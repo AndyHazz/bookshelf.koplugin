@@ -1116,4 +1116,44 @@ H.test("a faded box copies what is behind it before it paints and mixes it back 
     assert(ok,err)
 end)
 
+-- Cover display > Show count on series boxes: on unless switched off.
+H.test("the switch hides the count on a box and beside a flat series' name", function()
+    local box=Boxes.box(members(3,"Count"),"Count")
+    local g=Boxes.geometry(box,BASE,SLIP)
+    local function made() return BoxWidget:new{entry={book=box,series_box=g},width=g.w,height=300} end
+    readAll(box,1)
+    H.eq(Boxes.showCount(),true,"the count is off with the switch never touched")
+    H.eq(made().count.text,"1\xE2\x80\x8A/\xE2\x80\x8A3")
+    H.eq(Boxes.flatSuffix(box)," \xC2\xB7 3")
+    settings.series_box_count=false
+    local ok,err=pcall(function()
+        H.eq(made().count.text,"","the box still prints its count")
+        H.eq(Boxes.flatSuffix(box),nil,"the flat series still gives its count")
+        -- Read through, it fades all the same.
+        readAll(box); fadeSwitch(nil,true)
+        H.eq(made()._faded,true,"hiding the count stopped the fade")
+        readAll(box,2)
+        H.eq(made()._faded,false,"faded with a book unread")
+    end)
+    settings.series_box_count=nil; fadeSwitch(nil,nil); readAll(box,0)
+    assert(ok,err)
+end)
+
+H.test("a flat series on a source gives the source's own count", function()
+    H.eq(Boxes.flatSuffix({book_count=12,books={{},{}}})," \xC2\xB7 12")
+    H.eq(Boxes.flatSuffix({books={{},{}}})," \xC2\xB7 2")
+end)
+
+H.test("the switch sits with the stack count rows, and the shelf edge uses it", function()
+    local body=source("bookshelf_settings"):match("function Settings:_coverDisplaySubItems%(%)(.-)\nfunction Settings:")
+    local fmt=body:find('_("Stack count format") .. ": "',1,true)
+    local row=body:find('_("Show count on series boxes")',1,true)
+    local open=body:find('_("Cover opening effect")',1,true)
+    assert(fmt and row and open and fmt<row and row<open,"the row is not after Stack count format")
+    assert(body:sub(row,open):find('save("series_box_count"',1,true),"the row does not save the switch")
+    assert(shelf_source:find("SeriesBoxes.flatSuffix(it)",1,true)
+        or shelf_source:find('require("lib/bookshelf_series_boxes").flatSuffix(it)',1,true),
+        "a flat series' label does not ask the switch")
+end)
+
 H.finish()

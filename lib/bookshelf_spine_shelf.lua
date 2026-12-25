@@ -7097,11 +7097,11 @@ function SpineShelf.rowWidget(opts)
                     -- A series laid flat (its books are this run): how many
                     -- it holds, as a box's front would say, since a long one
                     -- stands as several stacks and may run onto the next row.
+                    -- No suffix with the count switched off.
                     local name, suffix
                     if it._series_box and label and not e.section_label then
-                        local n = tonumber(it.book_count) or #(it.books or {})
-                        name, suffix = label, " \xC2\xB7 " .. tostring(n)
-                        label = label .. suffix
+                        suffix = require("lib/bookshelf_series_boxes").flatSuffix(it)
+                        if suffix then name, label = label, label .. suffix end
                     end
                     badge_spans[#badge_spans + 1] = {
                         item  = e.item,

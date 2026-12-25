@@ -191,6 +191,19 @@ function M.prepare(items, light_meta, opts)
     return out
 end
 
+-- showCount() -> do series boxes print how many books they hold (Cover display >
+-- Show count on series boxes)? On unless switched off.
+function M.showCount()
+    return require("lib/bookshelf_settings_store").read("series_box_count") ~= false
+end
+
+-- flatSuffix(item) -> what follows the name of a series laid flat: how many
+-- books it holds, or nil with the count switched off.
+function M.flatSuffix(item)
+    if not M.showCount() then return nil end
+    return " \xC2\xB7 " .. tostring(tonumber(item.book_count) or #(item.books or {}))
+end
+
 function M.displayCount(item)
     if M.isBox(item) then return 1 end
     local books = item._series_display_books or item.books

@@ -1552,9 +1552,30 @@ function Settings:_coverDisplaySubItems()
                         optionRow("finished_total", labels.finished_total),
                     }
                 end,
-                separator = true,  -- end the stacks band
             }
         end)(),
+        -- The count a series box prints on a spines shelf ("2/8"), and the
+        -- one beside the name of a series laid flat. The two rows above are
+        -- the tiles' badge and do not reach these.
+        {
+            text = _("Show count on series boxes"),
+            help_text = _("How many of its books you have finished, like 2/8,"
+                .. " on each series box on a spines shelf. A series laid flat"
+                .. " shows how many books it holds after its name."),
+            checked_func = function()
+                return require("lib/bookshelf_series_boxes").showCount()
+            end,
+            keep_menu_open = true,
+            callback = function(touchmenu_instance)
+                BookshelfSettings.save("series_box_count",
+                    not require("lib/bookshelf_series_boxes").showCount())
+                markDirty()
+                if touchmenu_instance and touchmenu_instance.updateItems then
+                    touchmenu_instance:updateItems()
+                end
+            end,
+            separator = true,  -- end the stacks band
+        },
         -- ── opening ──
         -- Moved here from Advanced (4.0): it is a property of covers, so it
         -- belongs with the rest of the cover rows.

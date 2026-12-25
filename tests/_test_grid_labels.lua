@@ -275,7 +275,7 @@ t.test("_rebuild asks before sizing, for a collapsed list or spine shelf", funct
     local prep = src:match("\nfunction BookshelfWidget:_rebuildPrepare%(%)\n(.-)\nend\n")
     local body = src:match("\nfunction BookshelfWidget:_rebuild%(%)\n(.-)\nend\n")
     assert(prep and body, "no _rebuild")
-    assert(body:match("^    local switching = self:_rebuildPrepare%(%)\n"), "_rebuild does not prepare first")
+    assert(body:match("^    if self%._closed then return end\n    local switching = self:_rebuildPrepare%(%)\n"), "_rebuild does not prepare first")
     body = (prep .. "\n" .. body):gsub("%-%-[^\n]*", "")
     local at = body:find("self:_ensureGridLabels()", 1, true)
     assert(at, "_rebuild never asks for the cover grid's label note")

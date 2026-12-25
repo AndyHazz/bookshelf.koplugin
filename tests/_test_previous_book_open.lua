@@ -37,6 +37,16 @@ t.test("a non-fullscreen popup over the shelf is ignored", function()
     assert(shelfIsFront(stack(fm, shelf, { name = "toast" }))(fm, shelf))
 end)
 
+t.test("our own full-screen window hides the shelf, unless asked to look past it", function()
+    local modules = { covers_fullscreen = true, name = "micro_modules_fullscreen" }
+    package.loaded["lib/bookshelf_own_windows"] = { isOurs = function(w) return w == modules end }
+    assert(not shelfIsFront(stack(fm, shelf, modules))(fm, shelf))
+    assert(shelfIsFront(stack(fm, shelf, modules))(fm, shelf, true))
+    assert(not shelfIsFront(stack(fm, shelf, { covers_fullscreen = true }))(fm, shelf, true),
+        "another home screen is not ours")
+    package.loaded["lib/bookshelf_own_windows"] = nil
+end)
+
 t.test("buried under another full-screen layer is not front", function()
     assert(not shelfIsFront(stack(fm, shelf, { covers_fullscreen = true, name = "homescreen" }))(fm, shelf))
 end)

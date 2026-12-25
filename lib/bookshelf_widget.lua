@@ -1200,7 +1200,9 @@ function BookshelfWidget:_ornScanWindow()
     UIManager:nextTick(function() Orn.allowRecent(false) end)
 end
 
+-- Not once closed: a window closing with the shelf (onCloseWidget) often asks.
 function BookshelfWidget:_rebuild()
+    if self._closed then return end
     local switching = self:_rebuildPrepare()
     local _perf_t0   = _gettime()
     local _perf_chip = self.chip
@@ -14926,6 +14928,9 @@ function BookshelfWidget:onCloseWidget()
         if type(MF) == "table" and MF._live == mf then MF._live = nil end
         UIManager:close(mf)
     end
+    -- And every other window we opened over it: an editor, a book popup, a
+    -- picker. Before the underlay forgets the shelf (below).
+    require("lib/bookshelf_own_windows").closeAll(self)
     if Repo.onDataGeneration then Repo.onDataGeneration(self, nil) end
     self:_heroKeptClear()
     self:_stopStatusTimer()

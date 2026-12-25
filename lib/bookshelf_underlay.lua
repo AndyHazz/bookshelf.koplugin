@@ -295,11 +295,21 @@ function M.install(bw)
     M._installed = true
     local UIManager = require("ui/uimanager")
     local show, close = UIManager.show, UIManager.close
+    local Own = require("lib/bookshelf_own_windows")
     UIManager.show = function(um, window, ...)
+        -- Whose window it is, asked here: the caller is one frame up from this wrap.
+        local ours = false
+        if _bw and (not _bw._closed or Own.closing()) then ours = Own.calledByUs(um, 1) end
+        local shelf = _bw
         local res = table.pack and table.pack(show(um, window, ...)) or { show(um, window, ...) }
         pcall(function()
             if _bw and not _bw._closed and um:isWidgetShown(_bw) then M.shown(window) end
         end)
+        if ours then
+            pcall(function()
+                if um:isWidgetShown(shelf) then Own.shown(um, window, shelf) end
+            end)
+        end
         return (table.unpack or unpack)(res, 1, res.n or #res)
     end
     UIManager.close = function(um, window, ...)

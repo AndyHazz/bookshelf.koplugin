@@ -1886,15 +1886,20 @@ end
 -- True when the shelf is the full-screen layer on top: the topmost
 -- covers_fullscreen widget, not counting the file browser's own menu (its
 -- "Previous" item runs before the menu closes). False when the shelf is
--- buried under another home screen or a reader.
-function Bookshelf._shelfIsFront(fm, shelf)
+-- buried under another home screen or a reader. past_ours: look past a
+-- full-screen window of our own over it too (the full-screen modules), which
+-- closes with the shelf (lib/bookshelf_own_windows).
+function Bookshelf._shelfIsFront(fm, shelf, past_ours)
     local stack = UIManager._window_stack
     if not (stack and shelf) then return false end
     local menu_container = fm and fm.menu and fm.menu.menu_container
     for i = #stack, 1, -1 do
         local w = stack[i].widget
         if w == shelf then return true end
-        if w and w.covers_fullscreen and w ~= menu_container then return false end
+        if w and w.covers_fullscreen and w ~= menu_container
+                and not (past_ours and require("lib/bookshelf_own_windows").isOurs(w)) then
+            return false
+        end
     end
     return false
 end
@@ -1977,7 +1982,7 @@ function Bookshelf:onToggleBookshelf()
         self:_safeShow()
         return true
     end
-    if self:_isShowing() and Bookshelf._shelfIsFront(self.ui, _live_widget) then
+    if self:_isShowing() and Bookshelf._shelfIsFront(self.ui, _live_widget, true) then
         UIManager:close(_live_widget)
     elseif self:_isShowing() then
         -- On the stack but out of sight (under the file browser a book's close

@@ -1,6 +1,7 @@
 -- A shelf of shelves asked every shelf inside it for its books on every
 -- build. _subShelfMemo keeps each answer while the repository has dropped no
--- cache (Repo.cacheEpoch) and no shelf has been saved (TabModel.generation).
+-- cache (Repo.cacheEpoch), no shelf has been saved (TabModel.generation)
+-- and the sources behind the tile have not changed (Sources.revision).
 local H = dofile("tests/_helpers.lua")
 local t, eq = H.runner(), H.eq
 
@@ -11,11 +12,19 @@ local function method(sig)
 end
 
 local epoch, tabgen = 1, 1
+local Sources = dofile("lib/bookshelf_sources.lua")
+local tabs = {}
 local env = setmetatable({
     Repo = { cacheEpoch = function() return epoch end },
     require = function(name)
+        if name == "lib/bookshelf_sources" then return Sources end
         assert(name == "lib/bookshelf_tab_model", "unexpected require " .. name)
-        return { generation = function() return tabgen end }
+        return {
+            generation = function() return tabgen end,
+            isShelves = function(tab) return tab.source and tab.source.kind == "shelves" end,
+            load = function() return tabs end,
+            descendantIds = function(id) assert(id == "parent"); return { leaf = true } end,
+        }
     end,
 }, { __index = _G })
 local function compile(args, body, name)
@@ -89,6 +98,30 @@ end)
 t.test("the tile's count and its covers both go through it", function()
     assert(method("_subShelfMemberFps%(tab%)"):find('self:_subShelfMemo("members", tab', 1, true))
     assert(method("_subShelfCoverFps%(tab, n, depth%)"):find('self:_subShelfMemo("covers" .. tostring(n), tab', 1, true))
+end)
+
+t.test("a source change refreshes its covers and parent count but leaves other tiles alone", function()
+    local w = widget()
+    local spec = { available = function() return true end, label = function() return "Demo" end,
+                   list = function() return {} end }
+    assert(Sources.register("demo", spec))
+    assert(Sources.register("other", spec))
+    local leaf = { id = "leaf", source = { kind = "demo" } }
+    local parent = { id = "parent", source = { kind = "shelves" } }
+    local native = { id = "genres", source = { kind = "genres" } }
+    local other = { id = "other", source = { kind = "other" } }
+    tabs = { parent, leaf, native, other }
+    local function read(tab, slot)
+        return w:_subShelfMemo(slot, tab, counted(w, {}))
+    end
+    local covers, members = read(leaf, "covers4"), read(parent, "members")
+    local genres, unrelated = read(native, "members"), read(other, "covers4")
+    Sources.changed("demo")
+    assert(read(leaf, "covers4") ~= covers and read(parent, "members") ~= members)
+    assert(read(native, "members") == genres and read(other, "covers4") == unrelated)
+    eq(w.calls, 6)
+    Sources.changed(nil)
+    assert(read(other, "covers4") ~= unrelated and read(native, "members") == genres)
 end)
 
 t.done()

@@ -22483,7 +22483,8 @@ end
 -- Kept until the repository drops any cache (Repo.cacheEpoch: a book closed,
 -- a favourite, a refresh, new files) or any shelf is saved
 -- (TabModel.generation: a source, a filter, a sort, a shelf moved in or out).
--- Both are wider than this needs; a miss costs what every build used to.
+-- A registered source can also publish new records between those changes.
+-- Only tiles drawing on that source need to ask again.
 -- The answer is shared between callers and must be read, not changed.
 function BookshelfWidget:_subShelfMemo(slot, tab, compute)
     local TabModel = require("lib/bookshelf_tab_model")
@@ -22494,16 +22495,38 @@ function BookshelfWidget:_subShelfMemo(slot, tab, compute)
         memo = { epoch = epoch, tabs = tabs, kept = {} }
         self._subshelf_memo = memo
     end
+    local Sources = require("lib/bookshelf_sources")
     local key = slot .. "|" .. tostring(tab.id)
     local hit = memo.kept[key]
-    if hit == nil then
-        hit = compute()
-        -- compute can itself move the epoch (the walk finding new files):
-        -- then this answer belongs to the newer one, and is not kept under
-        -- the old.
-        if (Repo.cacheEpoch and Repo.cacheEpoch()) == epoch then memo.kept[key] = hit end
+    if hit then
+        local current = true
+        for kind, revision in pairs(hit.sources) do
+            if Sources.revision(kind) ~= revision then current = false; break end
+        end
+        if current then return hit.value end
     end
-    return hit
+
+    -- A parent tile counts and borrows covers from its descendants. Record
+    -- their sources before the fetch, which can itself publish new records.
+    local revisions = {}
+    local function remember(t)
+        local kind = type(t.source) == "table" and t.source.kind
+        if kind and Sources.get(kind) then revisions[kind] = Sources.revision(kind) end
+    end
+    if TabModel.isShelves(tab) then
+        local all = TabModel.load()
+        local inside = TabModel.descendantIds(tab.id, all)
+        for _i, child in ipairs(all) do
+            if inside[child.id] then remember(child) end
+        end
+    else
+        remember(tab)
+    end
+    local value = compute()
+    if (Repo.cacheEpoch and Repo.cacheEpoch()) == epoch and value ~= nil then
+        memo.kept[key] = { value = value, sources = revisions }
+    end
+    return value
 end
 
 function BookshelfWidget:_subShelfMemberWalk(tab)

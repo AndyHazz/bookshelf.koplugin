@@ -6306,41 +6306,51 @@ end
 -- hide_single (#127) interaction: in the mixed "both" view a one-book series
 -- isn't noise, it's just a book -- so instead of being dropped it DEGRADES to
 -- a plain single. Elsewhere the drop behaviour is unchanged.
--- Repo.nestedSeriesSplit(name) -> parent, child: a series named the way
--- Calibre writes a series inside a series, "Realm of the Elderlings.Farseer"
+-- Repo.nestedSeriesSplit(name, colons) -> parent, child: a series named the
+-- way Calibre writes a series inside a series, "Realm of the Elderlings.Farseer"
 -- (issue 638), split at its first dot with no space either side and no
--- digit after ("Mr. Monk", "Book 1.5" are names, not nesting). nil when the
--- name is not one.
-function Repo.nestedSeriesSplit(name)
+-- digit after ("Mr. Monk", "Book 1.5" are names, not nesting). With colons,
+-- at a colon with a space after it too ("Series: Sub series", not "Re:Zero"),
+-- whichever comes first. nil when the name is not one.
+function Repo.nestedSeriesSplit(name, colons)
     if type(name) ~= "string" then return nil end
     local parent, child = name:match("^(.-%S)%.([^%s%d%.].*)$")
+    if colons then
+        local p, c = name:match("^(.-[^%s:])%s*:%s+(%S.*)$")
+        if p and (not parent or #p < #parent) then parent, child = p, c end
+    end
     if not parent or #parent < 2 then return nil end
     return parent, child
 end
 
--- Repo._nestSeriesShapes(shapes): issue 638, with "Nested series" on. Every
+-- Repo._nestSeriesShapes(shapes, colons): issue 638, with "Nested series" on. Every
 -- parent named by two or more series' dotted names (and by a series of its
 -- own name, if there is one) becomes a series of its own: their books, a
 -- sub-series at a time (the parent's own books first, then by the sub-series'
--- names), each by its number. The series inside it are marked nested_in and
+-- names), each by its number. colons: names split at a colon as well (the
+-- setting's "colon"). The series inside it are marked nested_in and
 -- left off the Series shelf (_seriesReadout), but stay in the shapes so a
 -- book's series still opens it. Two levels: "A.B.C" is B.C inside A.
-function Repo._nestSeriesShapes(shapes)
+function Repo._nestSeriesShapes(shapes, colons)
     local parents, order, exact = {}, {}, {}
     for _i, sh in ipairs(shapes) do
         local name = sh.series_name or ""
-        local p, c = Repo.nestedSeriesSplit(name)
+        local p, c = Repo.nestedSeriesSplit(name, colons)
         if p then
             local k = p:lower()
             local e = parents[k]
             if not e then
-                e = { name = p, kids = {}, seen = {} }
+                e = { name = p, kids = {}, seen = {}, distinct = 0 }
                 parents[k] = e
                 order[#order + 1] = k
             end
-            if not e.seen[c:lower()] then
-                e.seen[c:lower()] = true
+            -- One series spelt both ways ("A.B", "A: B") counts once towards
+            -- the two a parent needs, but both spellings go inside it.
+            if not e.seen[name:lower()] then
+                e.seen[name:lower()] = true
                 e.kids[#e.kids + 1] = { child = c, shape = sh }
+                local ck = "\0" .. c:lower()
+                if not e.seen[ck] then e.seen[ck] = true; e.distinct = e.distinct + 1 end
             end
         else
             exact[name:lower()] = sh
@@ -6349,8 +6359,12 @@ function Repo._nestSeriesShapes(shapes)
     for _i, k in ipairs(order) do
         local e = parents[k]
         local own = exact[k]
-        if #e.kids >= 2 then
-            table.sort(e.kids, function(a, b) return a.child:lower() < b.child:lower() end)
+        if e.distinct >= 2 then
+            table.sort(e.kids, function(a, b)
+                local x, y = a.child:lower(), b.child:lower()
+                if x ~= y then return x < y end
+                return (a.shape.series_name or "") < (b.shape.series_name or "")
+            end)
             local members = {}
             if own then members[1] = own end
             for _j, kid in ipairs(e.kids) do members[#members + 1] = kid.shape end
@@ -6710,8 +6724,10 @@ function Repo.getSeriesGroups(limit, offset, sort_priority_override, filter, opt
             latest_added = group.latest_added or 0,
         }
     end
-    -- Nested series (issue 638): parents made from Calibre's dotted names.
-    if BookshelfSettings.isTrue("nested_series") then Repo._nestSeriesShapes(shapes) end
+    -- Nested series (issue 638): parents made from Calibre's dotted names
+    -- (true), or from names with a colon as well ("colon").
+    local nested = BookshelfSettings.read("nested_series")
+    if nested then Repo._nestSeriesShapes(shapes, nested == "colon") end
     _series_cache[key] = { groups = shapes, standalones = standalones,
                            expires_at = now + SERIES_CACHE_TTL }
 

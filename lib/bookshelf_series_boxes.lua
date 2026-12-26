@@ -45,16 +45,18 @@ function M.shownName(book)
 end
 
 -- nestedNames(items, parent) -> items: inside a nested parent (issue 638) a
--- box of one of its series, "Realm of the Elderlings.Farseer", shows just
--- "Farseer". Its series_name stays whole: looks, restores and the series'
+-- box of one of its series, "Realm of the Elderlings.Farseer" (or "Realm of
+-- the Elderlings: Farseer"), shows just "Farseer". Its series_name stays whole: looks, restores and the series'
 -- own pages go by it.
 function M.nestedNames(items, parent)
     if type(parent) ~= "string" or parent == "" then return items end
-    local prefix = (parent .. "."):lower()
+    local prefix = parent:lower()
     for _, item in ipairs(items or {}) do
         local sname = M.isBox(item) and item.series_name
-        if type(sname) == "string" and sname:lower():sub(1, #prefix) == prefix then
-            local short = sname:sub(#prefix + 1)
+        local rest = type(sname) == "string" and sname:lower():sub(1, #prefix) == prefix
+            and sname:sub(#prefix + 1)
+        local short = rest and (rest:match("^%.(.+)$") or rest:match("^%s*:%s+(.+)$"))
+        if short then
             item.shown_name, item.label, item.name = short, short, short
             item.title, item.display_title = short, short
         end

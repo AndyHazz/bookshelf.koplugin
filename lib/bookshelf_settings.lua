@@ -4878,7 +4878,9 @@ end
 -- own label so the menu answers "what is this set to" without being opened,
 -- and the pick applies immediately rather than on a Done.
 --   opts.key / opts.default   the setting, and what an untouched library has
---   opts.options              { { value = ..., label = function() end }, ... }
+--   opts.options              { { value = ..., label = function() end }, ... };
+--                             an option's example = function() end follows its
+--                             label in the list
 --   opts.on_change            called after the save, for anything that has to
 --                             be rebuilt or repainted
 function Settings:_choiceRow(opts)
@@ -4907,7 +4909,7 @@ function Settings:_choiceRow(opts)
             for _i, o in ipairs(opts.options) do
                 local value = o.value
                 rows[#rows + 1] = {
-                    text         = o.label(),
+                    text         = o.example and (o.label() .. " (" .. o.example() .. ")") or o.label(),
                     radio        = true,
                     checked_func = function() return current() == value end,
                     keep_menu_open = true,
@@ -5114,26 +5116,29 @@ function Settings:_librarySubItems()
                 end
             end,
         },
-        {
-            text = _("Nested series"),
-            help_text = _("Series named the way Calibre names a series inside a"
-                .. " series, such as \"Realm of the Elderlings.Farseer\", are"
-                .. " gathered under the series before the dot when two or more"
-                .. " share it. The Series tab shows that series, and opening it"
-                .. " shows a box for each series inside it. Off by default."),
-            checked_func = function()
-                return BookshelfSettings.isTrue("nested_series")
-            end,
-            keep_menu_open = true,
-            callback = function(touchmenu_instance)
-                BookshelfSettings.save("nested_series", not BookshelfSettings.isTrue("nested_series") or nil)
-                BookshelfSettings.flush()
+        -- Stored as nil / false off, true a dot (what the switch this was in
+        -- 7.0.0 stored), "colon" a dot or a colon.
+        self:_choiceRow{
+            label   = _("Nested series"),
+            help    = _("Gathers series that share the first part of their name, "
+                .. "when two or more do, such as \"Series.Sub series 1\" and "
+                .. "\"Series.Sub series 2\". The Series tab shows them as one, and "
+                .. "opening it shows a box for each series inside it. A dot is how "
+                .. "Calibre nests series. A colon works for names like "
+                .. "\"Series: Sub series 1\". Off by default."),
+            key     = "nested_series",
+            default = false,
+            options = {
+                { value = false,   label = function() return _("Off") end },
+                { value = true,    label = function() return _("Split at a dot") end,
+                  example = function() return _("Series.Sub series") end },
+                { value = "colon", label = function() return _("Split at a dot or colon") end,
+                  example = function() return _("Series: Sub series") end },
+            },
+            on_change = function()
                 -- The parents are made with the series' cached shapes.
                 local Repo = require("lib/bookshelf_book_repository")
                 if Repo.invalidateSeriesCache then Repo.invalidateSeriesCache() end
-                if touchmenu_instance and touchmenu_instance.updateItems then
-                    touchmenu_instance:updateItems()
-                end
                 if self._bw and self._bw._rebuild then
                     self._bw:_rebuild()
                     UIManager:setDirty(self._bw, "ui")

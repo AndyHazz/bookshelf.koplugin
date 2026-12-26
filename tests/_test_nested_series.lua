@@ -20,8 +20,8 @@ local function grab(pat, label)
 end
 local Repo = {}
 assert(load("local Repo = ...\n"
-    .. grab("(function Repo%.nestedSeriesSplit%(name%).-\nend\n)", "nestedSeriesSplit")
-    .. grab("(function Repo%._nestSeriesShapes%(shapes%).-\nend\n)", "_nestSeriesShapes"),
+    .. grab("(function Repo%.nestedSeriesSplit%(name, colons%).-\nend\n)", "nestedSeriesSplit")
+    .. grab("(function Repo%._nestSeriesShapes%(shapes, colons%).-\nend\n)", "_nestSeriesShapes"),
     "=nest", "t", setmetatable({}, { __index = _G })))(Repo)
 
 t.test("a dotted name splits at its first dot; prose and numbers do not", function()
@@ -34,6 +34,28 @@ t.test("a dotted name splits at its first dot; prose and numbers do not", functi
     eq(Repo.nestedSeriesSplit("Discworld"), nil)
     eq(Repo.nestedSeriesSplit("Ends with a dot."), nil)
     eq(Repo.nestedSeriesSplit("J.R.R. Tolkien"), nil)
+end)
+
+t.test("with colons on, a name splits at its first dot or colon", function()
+    local function split(name) return Repo.nestedSeriesSplit(name, true) end
+    local p, c = split("Discworld: Unseen University")
+    eq(p, "Discworld"); eq(c, "Unseen University")
+    p, c = split("Discworld : Witches")                    -- French spacing
+    eq(p, "Discworld"); eq(c, "Witches")
+    p, c = split("Star Wars.Legends: X-Wing")              -- whichever comes first
+    eq(p, "Star Wars"); eq(c, "Legends: X-Wing")
+    p, c = split("Star Wars: Dr.Aphra")
+    eq(p, "Star Wars"); eq(c, "Dr.Aphra")
+    p, c = split("Mr. Monk: Early Cases")
+    eq(p, "Mr. Monk"); eq(c, "Early Cases")
+    p, c = split("Realm of the Elderlings.Farseer")
+    eq(p, "Realm of the Elderlings"); eq(c, "Farseer")
+    eq(split("Re:Zero"), nil)
+    eq(split("Ends with a colon:"), nil)
+    eq(split(": Starts with one"), nil)
+    eq(split("Discworld"), nil)
+    -- Off: a colon is part of the name.
+    eq(Repo.nestedSeriesSplit("Discworld: Witches"), nil)
 end)
 
 local function shape(name, fps, latest)
@@ -80,6 +102,36 @@ t.test("a series of the parent's own name goes in first; a shared book once", fu
     eq(shapes[1].nested_in, "cosmere")
 end)
 
+t.test("colon names nest only when asked, and sit with dotted ones", function()
+    local function names()
+        return {
+            shape("Discworld: Witches", { "/w1" }), shape("Discworld.City Watch", { "/g1" }),
+            shape("Discworld: Unseen University", { "/u1" }), shape("Black vs. White: Hieda", { "/b1" }),
+        }
+    end
+    local dots = names()
+    Repo._nestSeriesShapes(dots)
+    eq(#dots, 4, "colons split with the dot setting")
+    local both = names()
+    Repo._nestSeriesShapes(both, true)
+    eq(#both, 5)
+    eq(both[5].series_name, "Discworld")
+    eq(table.concat(both[5].filepaths, ","), "/g1,/u1,/w1")
+    eq(both[4].nested_in, nil)
+end)
+
+t.test("one series spelt both ways is no parent, but both go inside one", function()
+    local two = { shape("Discworld: Witches", { "/w1" }), shape("Discworld.Witches", { "/w2" }) }
+    Repo._nestSeriesShapes(two, true)
+    eq(#two, 2)
+    local three = { shape("Discworld: Witches", { "/w1" }), shape("Discworld.Witches", { "/w2" }),
+                    shape("Discworld: Death", { "/d1" }) }
+    Repo._nestSeriesShapes(three, true)
+    eq(#three, 4)
+    eq(#three[4].filepaths, 3)
+    eq(three[1].nested_in and three[2].nested_in, "discworld", "one spelling was left outside")
+end)
+
 -- ── boxes inside a parent ─────────────────────────────────────────────────
 package.loaded["lib/bookshelf_sort_engine"] = package.loaded["lib/bookshelf_sort_engine"]
 local ok_sb, SeriesBoxes = pcall(require, "lib/bookshelf_series_boxes")
@@ -95,13 +147,24 @@ t.test("a box inside a parent shows its own part; its series_name stays whole", 
     eq(items[1].series_name, "Realm of the Elderlings.Farseer")
     eq(SeriesBoxes.shownName(items[1]), "Farseer")
     eq(items[2].label, "Discworld")
+    local colons = { { _series_box = true, series_name = "Discworld: Witches" },
+                     { _series_box = true, series_name = "Discworld : Death" },
+                     { _series_box = true, series_name = "Discworld.City Watch" },
+                     { _series_box = true, series_name = "Discworld Companion" } }
+    SeriesBoxes.nestedNames(colons, "Discworld")
+    eq(SeriesBoxes.shownName(colons[1]), "Witches")
+    eq(SeriesBoxes.shownName(colons[2]), "Death")
+    eq(SeriesBoxes.shownName(colons[3]), "City Watch")
+    eq(SeriesBoxes.shownName(colons[4]), "Discworld Companion")
     eq(SeriesBoxes.shownName(items[2]), "Discworld")
     eq(items[3].label, nil)
 end)
 
 -- ── the wiring ────────────────────────────────────────────────────────────
 t.test("off by default; the shelf leaves the series inside a parent out", function()
-    assert(repo_src:find('if BookshelfSettings.isTrue("nested_series") then Repo._nestSeriesShapes(shapes) end', 1, true))
+    -- nil off, true a dot (what the 7.0.0 switch stored), "colon" both.
+    assert(repo_src:find('local nested = BookshelfSettings.read("nested_series")', 1, true))
+    assert(repo_src:find('if nested then Repo._nestSeriesShapes(shapes, nested == "colon") end', 1, true))
     assert(repo_src:find("if not s.nested_in and not (degrade and s.filepaths and #s.filepaths == 1)", 1, true))
     assert(repo_src:find("if s.filepaths and #s.filepaths == 1 and not s.nested_in then", 1, true),
         "a one-book series inside a parent came back as a single")
@@ -127,7 +190,10 @@ t.test("opening a parent boxes its series in every view mode, with short names",
     assert(w:find("Repo.findGroup(e.kind, e.series_box_name or e.label, true)", 1, true),
         "a box with a short name is not found again on restore")
     local s = io.open("lib/bookshelf_settings.lua"):read("a")
-    assert(s:find('text = _("Nested series")', 1, true))
+    local row = s:match('label%s*=%s*_%("Nested series"%).-on_change.-\n        },')
+    assert(row, "no Nested series row")
+    assert(row:find("value = true", 1, true) and row:find('value = "colon"', 1, true), "its choices")
+    assert(row:find("invalidateSeriesCache", 1, true), "the parents are cached with the series")
 end)
 
 t.done()

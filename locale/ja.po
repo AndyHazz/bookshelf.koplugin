@@ -2,14 +2,14 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 09:04+0000\n"
+"POT-Creation-Date: 2026-12-26 11:36+0000\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: _meta.lua:19 lib/bookshelf_action_exec.lua:77 main.lua:804
+#: _meta.lua:19 lib/bookshelf_action_exec.lua:77 main.lua:815
 msgid "Bookshelf"
 msgstr "Bookshelf"
 
@@ -155,13 +155,13 @@ msgstr "本で表示"
 msgid "Close"
 msgstr "閉じる"
 
-#: lib/bookshelf_book_repository.lua:7214
-#: lib/bookshelf_book_repository.lua:8316
-#: lib/bookshelf_book_repository.lua:9953 micromodules/weather.lua:62
+#: lib/bookshelf_book_repository.lua:7230
+#: lib/bookshelf_book_repository.lua:8332
+#: lib/bookshelf_book_repository.lua:9969 micromodules/weather.lua:62
 msgid "Unknown"
 msgstr "不明"
 
-#: lib/bookshelf_book_repository.lua:8438 lib/bookshelf_chip_editor.lua:3718
+#: lib/bookshelf_book_repository.lua:8454 lib/bookshelf_chip_editor.lua:3718
 #: lib/bookshelf_filter.lua:343
 msgid "Unrated"
 msgstr "未評価"
@@ -210,9 +210,9 @@ msgstr "%d冊の本をリセットしますか？"
 
 #: lib/bookshelf_bulk_actions.lua:115 lib/bookshelf_chip_editor.lua:3191
 #: lib/bookshelf_module_card_menu.lua:146 lib/bookshelf_ornament_menu.lua:404
-#: lib/bookshelf_settings.lua:5392 lib/bookshelf_settings.lua:5435
+#: lib/bookshelf_settings.lua:5397 lib/bookshelf_settings.lua:5440
 #: lib/bookshelf_theme_pack.lua:1451 lib/bookshelf_widget_book_popup.lua:3071
-#: main.lua:3417
+#: main.lua:3433
 msgid "Reset"
 msgstr "リセット"
 
@@ -233,7 +233,7 @@ msgstr "保留中の変更は破棄されました"
 #: lib/bookshelf_opds_catalog_editor.lua:104
 #: lib/bookshelf_ornament_browser.lua:293
 #: lib/bookshelf_page_count_dialog.lua:72 lib/bookshelf_settings.lua:1817
-#: lib/bookshelf_start_menu_edit.lua:382 lib/bookshelf_widget.lua:22228
+#: lib/bookshelf_start_menu_edit.lua:382 lib/bookshelf_widget.lua:22266
 #: lib/bookshelf_widget_book_popup.lua:2203
 #: lib/bookshelf_widget_book_popup.lua:2222
 #: lib/bookshelf_widget_book_popup.lua:4581
@@ -271,16 +271,16 @@ msgstr "フォルダへ移動..."
 #: lib/bookshelf_ornament_browser.lua:390
 #: lib/bookshelf_page_count_dialog.lua:192 lib/bookshelf_settings.lua:1825
 #: lib/bookshelf_settings.lua:3602 lib/bookshelf_settings.lua:4001
-#: lib/bookshelf_settings.lua:5728 lib/bookshelf_settings.lua:6051
-#: lib/bookshelf_start_menu_edit.lua:57 lib/bookshelf_widget.lua:11132
-#: lib/bookshelf_widget.lua:23149 lib/bookshelf_widget_book_popup.lua:1502
+#: lib/bookshelf_settings.lua:5733 lib/bookshelf_settings.lua:6056
+#: lib/bookshelf_start_menu_edit.lua:57 lib/bookshelf_widget.lua:11168
+#: lib/bookshelf_widget.lua:23217 lib/bookshelf_widget_book_popup.lua:1502
 #: lib/bookshelf_widget_book_popup.lua:4339
 #: lib/bookshelf_widget_book_popup.lua:4419
 #: lib/bookshelf_widget_book_popup.lua:4466
 #: lib/bookshelf_widget_book_popup.lua:4534
 #: lib/bookshelf_widget_book_popup.lua:4582
 #: lib/bookshelf_widget_book_popup.lua:4588 lib/bookshelf_widget_opds.lua:2178
-#: main.lua:2683 micromodules/action.lua:240 micromodules/countdown.lua:74
+#: main.lua:2699 micromodules/action.lua:240 micromodules/countdown.lua:74
 #: micromodules/reading_goal.lua:486 micromodules/reading_goal.lua:531
 #: micromodules/shelf.lua:396 micromodules/weather.lua:254
 msgid "Cancel"
@@ -288,7 +288,7 @@ msgstr "キャンセル"
 
 #: lib/bookshelf_bulk_actions.lua:290 lib/bookshelf_chip_editor.lua:4263
 #: lib/bookshelf_color_palette.lua:723 lib/bookshelf_pack_page.lua:144
-#: lib/bookshelf_settings.lua:6065
+#: lib/bookshelf_settings.lua:6070
 msgid "Apply"
 msgstr "適用"
 
@@ -451,7 +451,7 @@ msgid "Add"
 msgstr "追加"
 
 #: lib/bookshelf_bulk_actions.lua:616 lib/bookshelf_module_grid_editor.lua:288
-#: lib/bookshelf_module_grid_session.lua:385 lib/bookshelf_widget.lua:7981
+#: lib/bookshelf_module_grid_session.lua:385 lib/bookshelf_widget.lua:7983
 #: lib/bookshelf_widget_book_popup.lua:4570
 msgid "Remove"
 msgstr "削除"
@@ -469,7 +469,7 @@ msgid "Add to shelf"
 msgstr "シェルフに追加"
 
 #: lib/bookshelf_bulk_actions.lua:650 lib/bookshelf_ornament_browser.lua:316
-#: lib/bookshelf_widget.lua:22164
+#: lib/bookshelf_widget.lua:22202
 msgid "Delete…"
 msgstr "削除…"
 
@@ -504,15 +504,15 @@ msgstr "変更履歴を取得できませんでした。"
 
 #: lib/bookshelf_chip_editor.lua:97 lib/bookshelf_chip_editor.lua:3016
 #: lib/bookshelf_chip_editor.lua:3059 lib/bookshelf_chip_editor.lua:3079
-#: lib/bookshelf_widget.lua:6435 lib/bookshelf_widget.lua:6445
+#: lib/bookshelf_widget.lua:6437 lib/bookshelf_widget.lua:6447
 msgid "List"
 msgstr "リスト"
 
 #: lib/bookshelf_chip_editor.lua:98 lib/bookshelf_chip_editor.lua:1698
 #: lib/bookshelf_chip_editor.lua:1793 lib/bookshelf_chip_editor.lua:1811
 #: lib/bookshelf_chip_editor.lua:3015 lib/bookshelf_chip_editor.lua:3058
-#: lib/bookshelf_chip_editor.lua:3080 lib/bookshelf_widget.lua:6434
-#: lib/bookshelf_widget.lua:6444
+#: lib/bookshelf_chip_editor.lua:3080 lib/bookshelf_widget.lua:6436
+#: lib/bookshelf_widget.lua:6446
 msgid "Covers"
 msgstr "カバー"
 
@@ -520,24 +520,24 @@ msgstr "カバー"
 #: lib/bookshelf_chip_editor.lua:2684 lib/bookshelf_chip_editor.lua:3014
 #: lib/bookshelf_module_card_menu.lua:52 lib/bookshelf_settings.lua:2327
 #: lib/bookshelf_settings.lua:2815 lib/bookshelf_settings.lua:4415
-#: lib/bookshelf_settings.lua:5020 lib/bookshelf_settings.lua:5023
-#: lib/bookshelf_settings.lua:5055 lib/bookshelf_start_menu_edit.lua:318
-#: lib/bookshelf_widget.lua:6443 lib/bookshelf_widget.lua:6458
+#: lib/bookshelf_settings.lua:5022 lib/bookshelf_settings.lua:5025
+#: lib/bookshelf_settings.lua:5057 lib/bookshelf_start_menu_edit.lua:318
+#: lib/bookshelf_widget.lua:6445 lib/bookshelf_widget.lua:6460
 msgid "Auto"
 msgstr "自動"
 
 #: lib/bookshelf_chip_editor.lua:100 lib/bookshelf_chip_editor.lua:2787
 #: lib/bookshelf_chip_editor.lua:2893 lib/bookshelf_chip_editor.lua:3020
 #: lib/bookshelf_chip_editor.lua:3061 lib/bookshelf_chip_editor.lua:3078
-#: lib/bookshelf_widget.lua:6436 lib/bookshelf_widget.lua:6446
-#: lib/bookshelf_widget.lua:22056 lib/bookshelf_widget.lua:22084
+#: lib/bookshelf_widget.lua:6438 lib/bookshelf_widget.lua:6448
+#: lib/bookshelf_widget.lua:22094 lib/bookshelf_widget.lua:22122
 msgid "Spines"
 msgstr "背表紙"
 
 #: lib/bookshelf_chip_editor.lua:311 lib/bookshelf_chip_editor.lua:2022
 #: lib/bookshelf_chip_editor.lua:2051 lib/bookshelf_curated_ui.lua:180
-#: lib/bookshelf_mangadex_ui.lua:133 lib/bookshelf_settings.lua:6721
-#: lib/bookshelf_widget.lua:22560 lib/bookshelf_widget.lua:22612
+#: lib/bookshelf_mangadex_ui.lua:133 lib/bookshelf_settings.lua:6726
+#: lib/bookshelf_widget.lua:22601 lib/bookshelf_widget.lua:22653
 msgid "New shelf"
 msgstr "新しいシェルフ"
 
@@ -593,7 +593,7 @@ msgstr "最新追加"
 #: lib/bookshelf_chip_editor.lua:4589 lib/bookshelf_filter.lua:37
 #: lib/bookshelf_settings.lua:666 lib/bookshelf_settings.lua:963
 #: lib/bookshelf_sort_engine.lua:636 lib/bookshelf_tab_model.lua:82
-#: lib/bookshelf_widget.lua:1786 lib/bookshelf_widget_book_popup.lua:3965
+#: lib/bookshelf_widget.lua:1788 lib/bookshelf_widget_book_popup.lua:3965
 #: lib/bookshelf_widget_book_popup.lua:4087
 #: lib/bookshelf_widget_book_popup.lua:4696
 msgid "Series"
@@ -601,14 +601,14 @@ msgstr "シリーズ"
 
 #: lib/bookshelf_chip_editor.lua:430 lib/bookshelf_chip_editor.lua:3987
 #: lib/bookshelf_settings.lua:156 lib/bookshelf_tab_model.lua:86
-#: lib/bookshelf_tokens.lua:31 lib/bookshelf_widget.lua:1785
+#: lib/bookshelf_tokens.lua:31 lib/bookshelf_widget.lua:1787
 #: lib/bookshelf_widget_book_popup.lua:3965
 msgid "Authors"
 msgstr "著者"
 
 #: lib/bookshelf_chip_editor.lua:431 lib/bookshelf_chip_editor.lua:3988
 #: lib/bookshelf_mangadex_ui.lua:375 lib/bookshelf_settings.lua:668
-#: lib/bookshelf_tab_model.lua:94 lib/bookshelf_widget.lua:1787
+#: lib/bookshelf_tab_model.lua:94 lib/bookshelf_widget.lua:1789
 #: lib/bookshelf_widget_book_popup.lua:4089
 msgid "Genres"
 msgstr "ジャンル"
@@ -618,7 +618,7 @@ msgid "Formats"
 msgstr "フォーマット"
 
 #: lib/bookshelf_chip_editor.lua:434 lib/bookshelf_chip_editor.lua:3991
-#: lib/bookshelf_widget.lua:1790 lib/bookshelf_widget_book_popup.lua:2900
+#: lib/bookshelf_widget.lua:1792 lib/bookshelf_widget_book_popup.lua:2900
 #: lib/bookshelf_widget_book_popup.lua:2906
 msgid "Ratings"
 msgstr "評価"
@@ -642,7 +642,7 @@ msgstr "お気に入り"
 
 #: lib/bookshelf_chip_editor.lua:439 lib/bookshelf_chip_editor.lua:3624
 #: lib/bookshelf_chip_editor.lua:3999 lib/bookshelf_settings.lua:669
-#: lib/bookshelf_settings.lua:3417 lib/bookshelf_widget.lua:1789
+#: lib/bookshelf_settings.lua:3417 lib/bookshelf_widget.lua:1791
 #: lib/bookshelf_widget_book_popup.lua:3966
 #: lib/bookshelf_widget_book_popup.lua:4090
 msgid "Folder"
@@ -706,7 +706,7 @@ msgid "Shelf of shelves"
 msgstr "シェルフのシェルフ"
 
 #: lib/bookshelf_chip_editor.lua:458 lib/bookshelf_chip_editor.lua:473
-#: lib/bookshelf_settings.lua:5153
+#: lib/bookshelf_settings.lua:5158
 msgid "(none)"
 msgstr "(なし)"
 
@@ -725,7 +725,7 @@ msgstr "シェルフの並べ替え：%1"
 #: lib/bookshelf_chip_editor.lua:574 lib/bookshelf_chip_editor.lua:1289
 #: lib/bookshelf_guide_viewer.lua:187 lib/bookshelf_library_modal.lua:664
 #: lib/bookshelf_menu_host.lua:135 lib/bookshelf_popup_kit.lua:1137
-#: lib/bookshelf_widget.lua:1809 micromodules/quote_of_day.lua:95
+#: lib/bookshelf_widget.lua:1811 micromodules/quote_of_day.lua:95
 msgid "Back"
 msgstr "戻る"
 
@@ -737,8 +737,8 @@ msgstr "%1（コピー）"
 msgid "Move to"
 msgstr "移動先"
 
-#: lib/bookshelf_chip_editor.lua:856 lib/bookshelf_settings.lua:6174
-#: lib/bookshelf_widget.lua:22010
+#: lib/bookshelf_chip_editor.lua:856 lib/bookshelf_settings.lua:6179
+#: lib/bookshelf_widget.lua:22048
 msgid "Shelf menu"
 msgstr "シェルフメニュー"
 
@@ -781,7 +781,7 @@ msgstr "アイコンを挿入…"
 #: lib/bookshelf_font_picker.lua:197 lib/bookshelf_font_picker.lua:291
 #: lib/bookshelf_line_editor.lua:168 lib/bookshelf_line_editor.lua:568
 #: lib/bookshelf_settings.lua:2463 lib/bookshelf_settings.lua:2469
-#: lib/bookshelf_settings.lua:3604 lib/bookshelf_settings.lua:6059
+#: lib/bookshelf_settings.lua:3604 lib/bookshelf_settings.lua:6064
 #: lib/bookshelf_slider.lua:192 lib/bookshelf_stack_display.lua:194
 msgid "Default"
 msgstr "デフォルト"
@@ -831,12 +831,13 @@ msgstr "シェルフタイルを追加：%1"
 #: lib/bookshelf_settings.lua:1482 lib/bookshelf_settings.lua:3755
 #: lib/bookshelf_settings.lua:4415 lib/bookshelf_settings.lua:4429
 #: lib/bookshelf_settings.lua:4596 lib/bookshelf_settings.lua:4621
-#: lib/bookshelf_settings.lua:5878 lib/bookshelf_widget.lua:21473
+#: lib/bookshelf_settings.lua:5132 lib/bookshelf_settings.lua:5883
+#: lib/bookshelf_widget.lua:21511
 msgid "Off"
 msgstr "オフ"
 
 #: lib/bookshelf_chip_editor.lua:1631 lib/bookshelf_chip_editor.lua:2645
-#: lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_widget.lua:21473
+#: lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_widget.lua:21511
 msgid "On"
 msgstr "オン"
 
@@ -903,7 +904,7 @@ msgstr "モジュール：このシェルフに追加…"
 #: lib/bookshelf_chip_editor.lua:1853 lib/bookshelf_chip_editor.lua:1862
 #: lib/bookshelf_module_picker.lua:292 lib/bookshelf_settings.lua:3755
 #: lib/bookshelf_settings.lua:3757 lib/bookshelf_settings.lua:4644
-#: lib/bookshelf_settings.lua:6192 lib/bookshelf_widget.lua:19943
+#: lib/bookshelf_settings.lua:6197 lib/bookshelf_widget.lua:19981
 msgid "Modules"
 msgstr "モジュール"
 
@@ -943,12 +944,12 @@ msgstr "移動先…"
 msgid "There is no shelf of shelves to move this shelf into yet. Make one with New shelf > Shelf of shelves."
 msgstr "このシェルフを移動できるシェルフのシェルフがまだありません。「新しいシェルフ > シェルフのシェルフ」で作成してください。"
 
-#: lib/bookshelf_chip_editor.lua:2088 lib/bookshelf_widget.lua:3022
+#: lib/bookshelf_chip_editor.lua:2088 lib/bookshelf_widget.lua:3024
 msgid "Choose a source to keep this new shelf."
 msgstr "この新しいシェルフを残すには、ソースを選択してください。"
 
-#: lib/bookshelf_chip_editor.lua:2208 lib/bookshelf_widget.lua:7999
-#: lib/bookshelf_widget_curated.lua:1260
+#: lib/bookshelf_chip_editor.lua:2208 lib/bookshelf_widget.lua:8001
+#: lib/bookshelf_widget_curated.lua:1261
 msgid "Edit shelf"
 msgstr "シェルフを編集"
 
@@ -1087,7 +1088,7 @@ msgstr "スタック"
 msgid "Both"
 msgstr "両方"
 
-#: lib/bookshelf_chip_editor.lua:2792 lib/bookshelf_widget.lua:22059
+#: lib/bookshelf_chip_editor.lua:2792 lib/bookshelf_widget.lua:22097
 msgid "Book binding"
 msgstr "製本"
 
@@ -1096,7 +1097,7 @@ msgid "Spine colors"
 msgstr "背表紙の色"
 
 #: lib/bookshelf_chip_editor.lua:2803 lib/bookshelf_chip_editor.lua:2891
-#: lib/bookshelf_widget.lua:21521 lib/bookshelf_widget.lua:22082
+#: lib/bookshelf_widget.lua:21559 lib/bookshelf_widget.lua:22120
 #: lib/bookshelf_widget_book_popup.lua:4926
 msgid "Cover"
 msgstr "カバー"
@@ -1183,11 +1184,11 @@ msgid "Book looks"
 msgstr "本の見た目"
 
 #: lib/bookshelf_chip_editor.lua:2892 lib/bookshelf_theme_pack.lua:399
-#: lib/bookshelf_widget.lua:22083
+#: lib/bookshelf_widget.lua:22121
 msgid "Plain"
 msgstr "無地"
 
-#: lib/bookshelf_chip_editor.lua:2894 lib/bookshelf_widget.lua:22085
+#: lib/bookshelf_chip_editor.lua:2894 lib/bookshelf_widget.lua:22123
 #: lib/bookshelf_widget_curated.lua:746
 msgid "Lay flat"
 msgstr "平置き"
@@ -1231,7 +1232,7 @@ msgstr "フォルダータイル"
 
 #: lib/bookshelf_chip_editor.lua:2962 lib/bookshelf_chip_editor.lua:3531
 #: lib/bookshelf_cover_label_editor.lua:60 lib/bookshelf_settings.lua:1022
-#: lib/bookshelf_settings.lua:6170
+#: lib/bookshelf_settings.lua:6175
 msgid "Cover captions"
 msgstr "カバーキャプション"
 
@@ -1247,12 +1248,12 @@ msgstr "キャプション：%1"
 msgid "View mode"
 msgstr "表示モード"
 
-#: lib/bookshelf_chip_editor.lua:3024 lib/bookshelf_widget.lua:6441
+#: lib/bookshelf_chip_editor.lua:3024 lib/bookshelf_widget.lua:6443
 msgid "Show as"
 msgstr "表示"
 
 #: lib/bookshelf_chip_editor.lua:3065 lib/bookshelf_chip_editor.lua:3089
-#: lib/bookshelf_widget.lua:6459
+#: lib/bookshelf_widget.lua:6461
 msgid "Inside folders and stacks"
 msgstr "フォルダーとスタックの中"
 
@@ -1261,8 +1262,8 @@ msgid "Top level"
 msgstr "トップレベル"
 
 #: lib/bookshelf_chip_editor.lua:3083 lib/bookshelf_module_grid_editor.lua:281
-#: lib/bookshelf_module_grid_session.lua:383 lib/bookshelf_widget.lua:7961
-#: main.lua:936
+#: lib/bookshelf_module_grid_session.lua:383 lib/bookshelf_widget.lua:7963
+#: main.lua:947
 msgid "Settings"
 msgstr "設定"
 
@@ -1448,7 +1449,7 @@ msgstr "書籍の詳細から、表示する内容を選んでください。"
 
 #: lib/bookshelf_chip_editor.lua:3572 lib/bookshelf_collection_manager.lua:574
 #: lib/bookshelf_folder_picker.lua:142 lib/bookshelf_library_modal.lua:783
-#: lib/bookshelf_widget.lua:11097 lib/bookshelf_widget_book_popup.lua:4439
+#: lib/bookshelf_widget.lua:11133 lib/bookshelf_widget_book_popup.lua:4439
 msgid "Search…"
 msgstr "検索…"
 
@@ -1475,7 +1476,7 @@ msgid "Add catalog…"
 msgstr "カタログを追加…"
 
 #: lib/bookshelf_chip_editor.lua:3810 lib/bookshelf_line_editor.lua:586
-#: lib/bookshelf_widget.lua:8000 lib/bookshelf_widget_book_popup.lua:3000
+#: lib/bookshelf_widget.lua:8002 lib/bookshelf_widget_book_popup.lua:3000
 #: lib/bookshelf_widget_book_popup.lua:3374
 #: lib/bookshelf_widget_book_popup.lua:4066
 #: lib/bookshelf_widget_book_popup.lua:4151
@@ -1507,7 +1508,7 @@ msgid "Pick one"
 msgstr "1つ選択"
 
 #: lib/bookshelf_chip_editor.lua:3934 lib/bookshelf_sort_engine.lua:749
-#: lib/bookshelf_widget.lua:22049 micromodules/shelf_size.lua:254
+#: lib/bookshelf_widget.lua:22087 micromodules/shelf_size.lua:254
 #: micromodules/trivia.lua:44
 msgid "Books"
 msgstr "書籍"
@@ -1752,7 +1753,7 @@ msgid "Edit collection order"
 msgstr "コレクションの順序を編集"
 
 #: lib/bookshelf_chip_editor.lua:4587 lib/bookshelf_settings.lua:155
-#: lib/bookshelf_tokens.lua:32 lib/bookshelf_widget_curated.lua:1191
+#: lib/bookshelf_tokens.lua:32 lib/bookshelf_widget_curated.lua:1192
 msgid "Book"
 msgstr "ブック"
 
@@ -1841,7 +1842,7 @@ msgstr "すべてに含まれる"
 #: lib/bookshelf_hardcover_key_ui.lua:77 lib/bookshelf_line_editor.lua:572
 #: lib/bookshelf_opds_catalog_editor.lua:50
 #: lib/bookshelf_widget_book_popup.lua:1504
-#: lib/bookshelf_widget_book_popup.lua:4468 main.lua:2688
+#: lib/bookshelf_widget_book_popup.lua:4468 main.lua:2704
 #: micromodules/action.lua:243 micromodules/countdown.lua:160
 #: micromodules/reading_goal.lua:493 micromodules/reading_goal.lua:538
 #: micromodules/shelf.lua:397 micromodules/weather.lua:261
@@ -1928,7 +1929,7 @@ msgstr "前のカバー"
 
 #: lib/bookshelf_cover_apply.lua:231 lib/bookshelf_cover_sources.lua:304
 #: lib/bookshelf_online_menu.lua:16 lib/bookshelf_search_sources.lua:27
-#: lib/bookshelf_widget.lua:21552 lib/bookshelf_widget_book_popup.lua:1629
+#: lib/bookshelf_widget.lua:21590 lib/bookshelf_widget_book_popup.lua:1629
 #: lib/bookshelf_widget_book_popup.lua:1705
 #: lib/bookshelf_widget_book_popup.lua:2650
 #: lib/bookshelf_widget_book_popup.lua:2733
@@ -2438,7 +2439,7 @@ msgstr "ガイドを検索"
 #: lib/bookshelf_guide_viewer.lua:615 lib/bookshelf_guide_viewer.lua:662
 #: lib/bookshelf_library_modal.lua:819 lib/bookshelf_library_modal.lua:901
 #: lib/bookshelf_mangadex_ui.lua:275 lib/bookshelf_mangadex_ui.lua:1163
-#: lib/bookshelf_widget.lua:23154 lib/bookshelf_widget.lua:23162
+#: lib/bookshelf_widget.lua:23222 lib/bookshelf_widget.lua:23230
 #: lib/bookshelf_widget_opds.lua:2173
 msgid "Search"
 msgstr "検索"
@@ -2504,7 +2505,7 @@ msgid "Restart KOReader to see the Hardcover menu."
 msgstr "Hardcoverメニューを表示するには、KOReaderを再起動してください。"
 
 #: lib/bookshelf_hardcover_key_ui.lua:72 lib/bookshelf_hardcover_key_ui.lua:168
-#: lib/bookshelf_widget.lua:21499
+#: lib/bookshelf_widget.lua:21537
 msgid "Hardcover API key"
 msgstr "Hardcover APIキー"
 
@@ -3285,8 +3286,8 @@ msgid "Add a shelf of %1?"
 msgstr "%1のシェルフを追加しますか？"
 
 #: lib/bookshelf_mangadex_modules.lua:170 lib/bookshelf_mangadex_ui.lua:1822
-#: lib/bookshelf_widget.lua:22630 lib/bookshelf_widget.lua:22833
-#: lib/bookshelf_widget.lua:22886
+#: lib/bookshelf_widget.lua:22671 lib/bookshelf_widget.lua:22901
+#: lib/bookshelf_widget.lua:22954
 msgid "Add shelf"
 msgstr "シェルフを追加"
 
@@ -3584,7 +3585,7 @@ msgstr "%1（%2以外）"
 
 #: lib/bookshelf_mangadex_ui.lua:76 lib/bookshelf_mangadex_ui.lua:400
 #: lib/bookshelf_mangadex_ui.lua:552 lib/bookshelf_tab_model.lua:97
-#: lib/bookshelf_widget.lua:1788 lib/bookshelf_widget_book_popup.lua:3966
+#: lib/bookshelf_widget.lua:1790 lib/bookshelf_widget_book_popup.lua:3966
 #: lib/bookshelf_widget_book_popup.lua:4096
 #: lib/bookshelf_widget_book_popup.lua:4238
 msgid "Tags"
@@ -3976,12 +3977,12 @@ msgstr "MangaDex検索"
 msgid "manga title"
 msgstr "マンガのタイトル"
 
-#: lib/bookshelf_mangadex_ui.lua:1169 lib/bookshelf_widget.lua:23154
+#: lib/bookshelf_mangadex_ui.lua:1169 lib/bookshelf_widget.lua:23222
 #: lib/bookshelf_widget_opds.lua:2183
 msgid "Search my library"
 msgstr "自分のライブラリを検索"
 
-#: lib/bookshelf_mangadex_ui.lua:1321 lib/bookshelf_widget.lua:23162
+#: lib/bookshelf_mangadex_ui.lua:1321 lib/bookshelf_widget.lua:23230
 msgid "Search library"
 msgstr "ライブラリを検索"
 
@@ -4422,7 +4423,7 @@ msgstr "ライト"
 
 #: lib/bookshelf_module_grid_editor.lua:256
 #: lib/bookshelf_module_grid_session.lua:369
-#: lib/bookshelf_module_grid_session.lua:370 lib/bookshelf_widget.lua:8030
+#: lib/bookshelf_module_grid_session.lua:370 lib/bookshelf_widget.lua:8032
 msgid "Width"
 msgstr "幅"
 
@@ -4435,13 +4436,13 @@ msgstr "高さ"
 
 #: lib/bookshelf_module_grid_editor.lua:285
 #: lib/bookshelf_module_grid_session.lua:384 lib/bookshelf_settings.lua:161
-#: lib/bookshelf_tokens.lua:36 lib/bookshelf_widget.lua:7971
+#: lib/bookshelf_tokens.lua:36 lib/bookshelf_widget.lua:7973
 msgid "Style"
 msgstr "スタイル"
 
-#: lib/bookshelf_module_grid_editor.lua:326 lib/bookshelf_widget.lua:8014
-#: lib/bookshelf_widget.lua:8020 lib/bookshelf_widget_curated.lua:1317
-#: lib/bookshelf_widget_curated.lua:1318
+#: lib/bookshelf_module_grid_editor.lua:326 lib/bookshelf_widget.lua:8016
+#: lib/bookshelf_widget.lua:8022 lib/bookshelf_widget_curated.lua:1318
+#: lib/bookshelf_widget_curated.lua:1319
 msgid "Page"
 msgstr "ページ"
 
@@ -4622,7 +4623,7 @@ msgstr "このフォルダーは削除できません：中の本が現在開い
 msgid "Failed to delete folder."
 msgstr "フォルダーの削除に失敗しました。"
 
-#: lib/bookshelf_move_flow.lua:421 lib/bookshelf_widget.lua:21929
+#: lib/bookshelf_move_flow.lua:421 lib/bookshelf_widget.lua:21967
 msgid "%1 book"
 msgid_plural "%1 books"
 msgstr[0] "%1冊"
@@ -4890,7 +4891,7 @@ msgstr "位置に固定"
 msgid "%1 of %2"
 msgstr "%1/%2"
 
-#: lib/bookshelf_ornament_menu.lua:472 main.lua:1199
+#: lib/bookshelf_ornament_menu.lua:472 main.lua:1210
 msgid "off"
 msgstr "オフ"
 
@@ -5321,8 +5322,8 @@ msgstr "%1件のページ数を削除しました。"
 msgid "Delete scanned page counts…"
 msgstr "スキャン済みのページ数を削除…"
 
-#: lib/bookshelf_page_count_dialog.lua:194 lib/bookshelf_widget.lua:8012
-#: lib/bookshelf_widget_curated.lua:1317
+#: lib/bookshelf_page_count_dialog.lua:194 lib/bookshelf_widget.lua:8014
+#: lib/bookshelf_widget_curated.lua:1318
 msgid "Start"
 msgstr "開始"
 
@@ -5418,11 +5419,11 @@ msgstr "ページ数を抽出"
 msgid "No books to count here."
 msgstr "ここに数えられる本はありません。"
 
-#: lib/bookshelf_pagination.lua:85 lib/bookshelf_widget.lua:10022
+#: lib/bookshelf_pagination.lua:85 lib/bookshelf_widget.lua:10060
 msgid "Page %1 of %2+"
 msgstr "%2+ ページ中 %1 ページ"
 
-#: lib/bookshelf_pagination.lua:86 lib/bookshelf_widget.lua:10023
+#: lib/bookshelf_pagination.lua:86 lib/bookshelf_widget.lua:10061
 msgid "Page %1 of %2"
 msgstr "%2 ページ中 %1 ページ"
 
@@ -5448,8 +5449,8 @@ msgstr "さらに棚板を追加するには、オーナメントコレクショ
 msgid "Built-in"
 msgstr "内蔵"
 
-#: lib/bookshelf_reader_park.lua:509 lib/bookshelf_widget.lua:23404
-#: main.lua:1500
+#: lib/bookshelf_reader_park.lua:509 lib/bookshelf_widget.lua:23472
+#: main.lua:1511
 msgid "Closing book…"
 msgstr "書籍を閉じ中…"
 
@@ -5529,7 +5530,7 @@ msgstr "評価（インタラクティブ）"
 msgid "Metadata"
 msgstr "メタデータ"
 
-#: lib/bookshelf_settings.lua:463 lib/bookshelf_widget.lua:21527
+#: lib/bookshelf_settings.lua:463 lib/bookshelf_widget.lua:21565
 #: lib/bookshelf_widget_book_popup.lua:1618
 #: lib/bookshelf_widget_book_popup.lua:1677
 #: lib/bookshelf_widget_book_popup.lua:4742
@@ -5574,14 +5575,14 @@ msgid "Center"
 msgstr "中央"
 
 #: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:703
-#: lib/bookshelf_settings.lua:5876 lib/bookshelf_widget.lua:8016
-#: lib/bookshelf_widget_curated.lua:1317
+#: lib/bookshelf_settings.lua:5881 lib/bookshelf_widget.lua:8018
+#: lib/bookshelf_widget_curated.lua:1318
 msgid "Left"
 msgstr "左"
 
 #: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:705
-#: lib/bookshelf_settings.lua:5877 lib/bookshelf_widget.lua:8019
-#: lib/bookshelf_widget_curated.lua:1318
+#: lib/bookshelf_settings.lua:5882 lib/bookshelf_widget.lua:8021
+#: lib/bookshelf_widget_curated.lua:1319
 msgid "Right"
 msgstr "右"
 
@@ -5647,8 +5648,8 @@ msgstr "数字のみ"
 msgid "Show \"220\" rather than \"220 p\"."
 msgstr "「220 頁」ではなく「220」と表示します。"
 
-#: lib/bookshelf_settings.lua:874 lib/bookshelf_settings.lua:4944
-#: lib/bookshelf_widget.lua:22042
+#: lib/bookshelf_settings.lua:874 lib/bookshelf_settings.lua:4946
+#: lib/bookshelf_widget.lua:22080
 msgid "Extract page counts…"
 msgstr "ページ数を抽出…"
 
@@ -6242,7 +6243,7 @@ msgstr "カバー表示"
 msgid "List view"
 msgstr "リスト表示"
 
-#: lib/bookshelf_settings.lua:3701 lib/bookshelf_settings.lua:5801
+#: lib/bookshelf_settings.lua:3701 lib/bookshelf_settings.lua:5806
 msgid "Text size"
 msgstr "テキストサイズ"
 
@@ -6286,8 +6287,8 @@ msgstr "全画面ボタン"
 msgid "On the shelf"
 msgstr "シェルフ上"
 
-#: lib/bookshelf_settings.lua:3834 lib/bookshelf_settings.lua:5901
-#: lib/bookshelf_settings.lua:6197
+#: lib/bookshelf_settings.lua:3834 lib/bookshelf_settings.lua:5906
+#: lib/bookshelf_settings.lua:6202
 msgid "Start menu"
 msgstr "スタートメニュー"
 
@@ -6308,7 +6309,7 @@ msgid "never"
 msgstr "なし"
 
 #: lib/bookshelf_settings.lua:3906 lib/bookshelf_settings.lua:4018
-#: main.lua:3338
+#: main.lua:3354
 msgid "Not connected to Hardcover"
 msgstr "Hardcoverに接続されていません"
 
@@ -6439,7 +6440,7 @@ msgstr "評価のみを更新"
 msgid "Fetch up-to-date public ratings and review counts for every linked book in one quick batched request -- seconds, even for a large library. Ratings drift daily; for the rarely-changing details (author, genres, series, description, pages) use Refresh linked book details instead."
 msgstr "リンクされたすべての書籍の最新の公開評価とレビュー数を、1回のまとめたリクエストで素早く取得します。大きなライブラリでも数秒で完了します。評価は日々変動しますが、めったに変わらない詳細（著者、ジャンル、シリーズ、説明、ページ数）については、代わりに「リンク済み書籍の詳細を更新」をお使いください。"
 
-#: lib/bookshelf_settings.lua:4185 lib/bookshelf_widget.lua:21294
+#: lib/bookshelf_settings.lua:4185 lib/bookshelf_widget.lua:21332
 msgid "Hardcover integration could not be loaded"
 msgstr "Hardcover統合をロードできませんでした"
 
@@ -6751,175 +6752,191 @@ msgstr "書籍を閉じる通知"
 msgid "Show a 'Closing book…' message in the center of the screen while a book is being closed back to Bookshelf. The book-close work takes a moment, so the message confirms your gesture landed during the wait. Some users on color e-ink panels see a brief flash from the message appearing. Turn it off here if you prefer no message and no flash."
 msgstr "Bookshelfに戻るために書籍を閉じている間、画面中央に「書籍を閉じています…」というメッセージを表示します。書籍を閉じる作業には時間がかかるため、このメッセージは待機中にジェスチャーが受け付けられたことを確認します。カラーEインクパネルの一部のユーザーは、メッセージが表示される際に短いフラッシュが見える場合があります。メッセージやフラッシュが不要な場合は、ここでオフにしてください。"
 
-#: lib/bookshelf_settings.lua:4935
+#: lib/bookshelf_settings.lua:4937
 msgid "Scan all library metadata"
 msgstr "すべてのライブラリメタデータをスキャン"
 
-#: lib/bookshelf_settings.lua:4945
+#: lib/bookshelf_settings.lua:4947
 msgid "Find page counts for your books, so spines, page count badges and tokens reflect their length. Publisher page numbers and Hardcover editions are used where a book has them; the rest are rendered in the background at your reading settings, which can take a while on a large library."
 msgstr "書籍のページ数を調べ、背表紙、ページ数バッジ、トークンに長さを反映させます。出版社のページ番号やHardcoverの版がある書籍ではそれを使い、残りは読書設定に従ってバックグラウンドでレンダリングします。大きなライブラリでは時間がかかることがあります。"
 
-#: lib/bookshelf_settings.lua:4970
+#: lib/bookshelf_settings.lua:4972
 msgid "Manage collections…"
 msgstr "コレクションを管理…"
 
-#: lib/bookshelf_settings.lua:4971
+#: lib/bookshelf_settings.lua:4973
 msgid "Create, rename, reorder and delete collections. Also reachable from collection shelves and stacks."
 msgstr "コレクションの作成、名前の変更、並べ替え、削除を行います。コレクションのシェルフやスタックからもアクセスできます。"
 
-#: lib/bookshelf_settings.lua:4995 lib/bookshelf_settings.lua:4997
+#: lib/bookshelf_settings.lua:4997 lib/bookshelf_settings.lua:4999
 msgid "Bulk selection mode"
 msgstr "一括選択モード"
 
-#: lib/bookshelf_settings.lua:4999
+#: lib/bookshelf_settings.lua:5001
 msgid "Select several books at once to move or delete them or add them to a collection. Also available from a book's Edit tab (Select), the stack menus (Select N), or as a gesture. Not available in remote catalog views."
 msgstr "複数の本を一度に選択して、移動、削除、またはコレクションへの追加を行います。書籍の編集タブ（選択）、スタックメニュー（N冊を選択）、またはジェスチャーからも利用できます。リモートカタログ表示では利用できません。"
 
-#: lib/bookshelf_settings.lua:5021 lib/bookshelf_settings.lua:5056
+#: lib/bookshelf_settings.lua:5023 lib/bookshelf_settings.lua:5058
 msgid "First Last"
 msgstr "名 姓"
 
-#: lib/bookshelf_settings.lua:5022 lib/bookshelf_settings.lua:5057
+#: lib/bookshelf_settings.lua:5024 lib/bookshelf_settings.lua:5059
 msgid "Last, First"
 msgstr "姓, 名"
 
-#: lib/bookshelf_settings.lua:5024
+#: lib/bookshelf_settings.lua:5026
 msgid "Author name formatting"
 msgstr "著者名の表示形式"
 
-#: lib/bookshelf_settings.lua:5026
+#: lib/bookshelf_settings.lua:5028
 msgid "How author names are displayed on the Authors shelf. Auto keeps whichever form was first found (\"Richard Osman\" or \"Osman, Richard\"). First Last and Last, First force every author card into the same shape regardless of how each book stored the name."
 msgstr "著者シェルフで著者名が表示される方法です。自動は最初に検出された形式（「Richard Osman」または「Osman, Richard」）を保持します。「名 姓」と「姓, 名」は、各書籍で名前がどのように保存されているかに関わらず、すべての著者カードを同じ形式に強制します。"
 
-#: lib/bookshelf_settings.lua:5065
+#: lib/bookshelf_settings.lua:5067
 msgid "Spine text direction"
 msgstr "背表紙の文字の向き"
 
-#: lib/bookshelf_settings.lua:5066
+#: lib/bookshelf_settings.lua:5068
 msgid "Which way a title runs down a spine. British and American books are printed to read downwards; Continental European printing runs the other way. Spines only."
 msgstr "タイトルが背表紙をどちら向きに流れるかを指定します。イギリスやアメリカの本は上から下へ読めるように印刷されており、ヨーロッパ大陸の印刷は逆向きです。背表紙のみに適用されます。"
 
-#: lib/bookshelf_settings.lua:5072
+#: lib/bookshelf_settings.lua:5074
 msgid "Top to bottom"
 msgstr "上から下"
 
-#: lib/bookshelf_settings.lua:5073
+#: lib/bookshelf_settings.lua:5075
 msgid "Bottom to top"
 msgstr "下から上"
 
-#: lib/bookshelf_settings.lua:5087
+#: lib/bookshelf_settings.lua:5089
 msgid "Hide single-book series and genres"
 msgstr "単一書籍のシリーズとジャンルを非表示"
 
-#: lib/bookshelf_settings.lua:5088
+#: lib/bookshelf_settings.lua:5090
 msgid "When a series or genre contains only one book, hide it from the Series and Genres tabs. Useful when a book carries a one-off series name, or its own title as the series. Off by default."
 msgstr "シリーズまたはジャンルに1冊の書籍のみが含まれる場合、シリーズタブとジャンルタブから非表示にします。書籍に一時的なシリーズ名や、書籍自身のタイトルがシリーズとして設定されている場合に便利です。デフォルトではオフです。"
 
-#: lib/bookshelf_settings.lua:5118
+#: lib/bookshelf_settings.lua:5122
 msgid "Nested series"
 msgstr "入れ子のシリーズ"
 
-#: lib/bookshelf_settings.lua:5119
-msgid "Series named the way Calibre names a series inside a series, such as \"Realm of the Elderlings.Farseer\", are gathered under the series before the dot when two or more share it. The Series tab shows that series, and opening it shows a box for each series inside it. Off by default."
-msgstr "「Realm of the Elderlings.Farseer」のように、Calibreでシリーズの中のシリーズを表す名前の付け方をしたシリーズは、2つ以上が同じ名前を共有していると、ドットより前のシリーズにまとめられます。シリーズタブにはそのシリーズが表示され、開くと中のシリーズごとにボックスが表示されます。既定ではオフです。"
+#: lib/bookshelf_settings.lua:5123
+msgid "Gathers series that share the first part of their name, when two or more do, such as \"Series.Sub series 1\" and \"Series.Sub series 2\". The Series tab shows them as one, and opening it shows a box for each series inside it. A dot is how Calibre nests series. A colon works for names like \"Series: Sub series 1\". Off by default."
+msgstr "「シリーズ.サブシリーズ 1」と「シリーズ.サブシリーズ 2」のように、名前の最初の部分が同じシリーズが2つ以上あるときにまとめます。シリーズタブには1つのシリーズとして表示され、開くと中のシリーズごとにボックスが表示されます。ドットはCalibreでシリーズを入れ子にする書き方です。コロンは「シリーズ: サブシリーズ 1」のような名前に使えます。既定ではオフです。"
 
-#: lib/bookshelf_settings.lua:5153
+#: lib/bookshelf_settings.lua:5133
+msgid "Split at a dot"
+msgstr "ドットで分ける"
+
+#: lib/bookshelf_settings.lua:5134
+msgid "Series.Sub series"
+msgstr "シリーズ.サブシリーズ"
+
+#: lib/bookshelf_settings.lua:5135
+msgid "Split at a dot or colon"
+msgstr "ドットまたはコロンで分ける"
+
+#: lib/bookshelf_settings.lua:5136
+msgid "Series: Sub series"
+msgstr "シリーズ: サブシリーズ"
+
+#: lib/bookshelf_settings.lua:5158
 msgid "Image library"
 msgstr "画像ライブラリ"
 
-#: lib/bookshelf_settings.lua:5156
+#: lib/bookshelf_settings.lua:5161
 msgid "Where Bookshelf looks for custom cover images. For stacks, place files like authors/author-name.jpg into the matching subfolder (authors, series, genres, collections). For folders, drop a cover.jpg into the folder itself. See the README for more matching options."
 msgstr "Bookshelfがカスタムカバー画像を検索する場所です。スタックの場合、authors/author-name.jpgのようなファイルを一致するサブフォルダ（authors, series, genres, collections）に配置します。フォルダの場合、cover.jpgをフォルダ自体にドロップします。その他のマッチングオプションについてはREADMEを参照してください。"
 
-#: lib/bookshelf_settings.lua:5165
+#: lib/bookshelf_settings.lua:5170
 msgid "Include folder names in search results"
 msgstr "検索結果にフォルダ名を含める"
 
-#: lib/bookshelf_settings.lua:5166
+#: lib/bookshelf_settings.lua:5171
 msgid "When searching, also match the names of folders in your library and list them as folder results. Off by default: most libraries file books into author, series or genre folders, so a matching folder just duplicates the author / series / genre result of the same name. Turn on if you navigate by folder and want folders in search."
 msgstr "検索時に、ライブラリ内のフォルダ名も照合し、フォルダ結果として表示します。デフォルトではオフです。ほとんどのライブラリは書籍を著者、シリーズ、またはジャンルフォルダに分類するため、一致するフォルダは同名の著者/シリーズ/ジャンル結果を重複させるだけです。フォルダでナビゲートし、検索でフォルダを表示したい場合はオンにしてください。"
 
-#: lib/bookshelf_settings.lua:5184
+#: lib/bookshelf_settings.lua:5189
 msgid "Include genres and tags in search results"
 msgstr "検索結果にジャンルとタグを含める"
 
-#: lib/bookshelf_settings.lua:5185
+#: lib/bookshelf_settings.lua:5190
 msgid "When searching, also match books by their genres and tags, and list matching genres as results. Turn off if you search by title, author or series and the genre matches get in the way."
 msgstr "検索時に、ジャンルとタグでも書籍を照合し、一致したジャンルを結果に表示します。タイトル、著者、シリーズで検索していてジャンルの一致が邪魔になる場合はオフにしてください。"
 
-#: lib/bookshelf_settings.lua:5203
+#: lib/bookshelf_settings.lua:5208
 msgid "Show each book in one group only"
 msgstr "各本を1つのグループにだけ表示"
 
-#: lib/bookshelf_settings.lua:5204
+#: lib/bookshelf_settings.lua:5209
 msgid "On Authors, Genres and Collections shelves, a book with several authors, genres or collections appears under its first one only: the first listed in the book, or the collection highest in KOReader's collection list. Search and filters still find it under all of them."
 msgstr "著者・ジャンル・コレクションのシェルフでは、複数の著者、ジャンル、コレクションを持つ本は最初の1つの下にだけ表示されます。最初とは、本に記載された最初のもの、またはKOReaderのコレクション一覧で最も上にあるコレクションです。検索とフィルターでは、引き続きすべての下で見つかります。"
 
-#: lib/bookshelf_settings.lua:5227
+#: lib/bookshelf_settings.lua:5232
 msgid "Ignore The, A, An when sorting"
 msgstr "並べ替えで The, A, An を無視"
 
-#: lib/bookshelf_settings.lua:5228
+#: lib/bookshelf_settings.lua:5233
 msgid "Sorts titles and series names by the word after a leading The, A or An, and uses Calibre's title sort where a book has one. Turn off to sort them exactly as written."
 msgstr "タイトルとシリーズ名を、先頭の The, A, An の次の単語で並べ替えます。書籍にCalibreのタイトルソートがある場合はそれを使います。オフにすると、書かれたとおりに並べ替えます。"
 
-#: lib/bookshelf_settings.lua:5248
+#: lib/bookshelf_settings.lua:5253
 msgid "Sort Chinese text by pinyin"
 msgstr "中国語テキストをピンインで並べ替える"
 
-#: lib/bookshelf_settings.lua:5249
+#: lib/bookshelf_settings.lua:5254
 msgid "Sorts Chinese characters by their Mandarin pinyin reading, so Chinese titles and authors file alphabetically alongside Latin names. When off, Chinese text sorts in Unicode order (roughly by radical and stroke count), after Latin names. Japanese kanji are also affected, so leave this off for Japanese-language libraries."
 msgstr "中国語の文字を北京語のピンイン読みで並べ替えるため、中国語のタイトルや著者がラテン語の名前とアルファベット順に並びます。オフの場合、中国語のテキストはUnicode順（おおよそ部首と画数順）で、ラテン語名の後に並べられます。日本語の漢字にも影響があるため、日本語ライブラリではオフのままにしてください。"
 
-#: lib/bookshelf_settings.lua:5299
+#: lib/bookshelf_settings.lua:5304
 msgid "Show status line"
 msgstr "ステータス行を表示"
 
-#: lib/bookshelf_settings.lua:5300
+#: lib/bookshelf_settings.lua:5305
 msgid "Puts Bookshelf's status line across the top of the reader, drawn by the same code that draws it on the shelf, so it reads the same in both. Edit the line itself under Settings > Status line. If you also use Bookends, its top row and any top-anchored progress bar move down to make space."
 msgstr "Bookshelf のステータス行をリーダーの上部に表示します。棚と同じコードで描画されるため、どちらでも同じ表示になります。行そのものは 設定 > ステータス行 で編集します。Bookends も使用している場合、その最上段と上部に固定された進捗バーは場所を空けるために下に移動します。"
 
-#: lib/bookshelf_settings.lua:5322
+#: lib/bookshelf_settings.lua:5327
 msgid "Show menu button"
 msgstr "メニューボタンを表示"
 
-#: lib/bookshelf_settings.lua:5323
+#: lib/bookshelf_settings.lua:5328
 msgid "Adds the Bookshelf menu button to the reader. Takes effect the next time you open a book."
 msgstr "読書画面にBookshelfのメニューボタンを追加します。次に本を開いたときに有効になります。"
 
-#: lib/bookshelf_settings.lua:5332
+#: lib/bookshelf_settings.lua:5337
 msgid "Show modules button"
 msgstr "モジュールボタンを表示"
 
-#: lib/bookshelf_settings.lua:5333
+#: lib/bookshelf_settings.lua:5338
 msgid "Adds the modules button to the reader, in the corner opposite the menu button. Takes effect the next time you open a book."
 msgstr "読書画面のメニューボタンとは反対側の隅に、モジュールボタンを追加します。次に本を開いたときに有効になります。"
 
-#: lib/bookshelf_settings.lua:5343
+#: lib/bookshelf_settings.lua:5348
 msgid "Launcher button position and size"
 msgstr "ランチャーボタンの位置とサイズ"
 
-#: lib/bookshelf_settings.lua:5344
+#: lib/bookshelf_settings.lua:5349
 msgid "Position, size, side and which edge the in-reader launcher buttons sit on. Opens a blank screen showing just the buttons, so you can see them move as you adjust."
 msgstr "読書画面のランチャーボタンの位置、サイズ、左右どちら側か、上下どちらの端に固定するかを設定します。ボタンだけを表示した空白の画面が開くので、調整しながらボタンが動くのを確認できます。"
 
-#: lib/bookshelf_settings.lua:5362
+#: lib/bookshelf_settings.lua:5367
 msgid "Performance tweaks"
 msgstr "パフォーマンス調整"
 
-#: lib/bookshelf_settings.lua:5368
+#: lib/bookshelf_settings.lua:5373
 msgid "While reading"
 msgstr "読書中"
 
-#: lib/bookshelf_settings.lua:5376
+#: lib/bookshelf_settings.lua:5381
 msgid "Reset shelf menu to defaults"
 msgstr "シェルフメニューをデフォルトにリセット"
 
-#: lib/bookshelf_settings.lua:5377
+#: lib/bookshelf_settings.lua:5382
 msgid "Clears your custom shelf menu (which shelves are shown, their order, their labels and icons, their sources and filters and sorts) and restores the fresh-install set: Home / Recent / Series / Favorites enabled, the rest available to toggle on. Also returns the active shelf to Home and the page indicator to 1. Other settings (top-panel text, fonts, colors) are unaffected."
 msgstr "カスタムのシェルフメニュー（表示されるシェルフ、順序、ラベルとアイコン、ソースとフィルター、並べ替え）をクリアし、初期インストール時のセット（ホーム/最近開いた項目/シリーズ/お気に入りが有効、残りは切り替え可能）を復元します。また、アクティブなシェルフをホームに戻し、ページインジケーターを1に戻します。その他の設定（上部パネルのテキスト、フォント、色）は影響を受けません。"
 
-#: lib/bookshelf_settings.lua:5388
+#: lib/bookshelf_settings.lua:5393
 msgid ""
 "Reset the shelf menu to default settings?\n"
 "\n"
@@ -6929,15 +6946,15 @@ msgstr ""
 "\n"
 "作成または編集したすべてのカスタムシェルフは失われます。その他のBookshelf設定（上部パネルのテキスト、フォント、色）は影響を受けません。"
 
-#: lib/bookshelf_settings.lua:5424
+#: lib/bookshelf_settings.lua:5429
 msgid "Reset top panel content to defaults"
 msgstr "上部パネルの内容をデフォルトにリセット"
 
-#: lib/bookshelf_settings.lua:5425
+#: lib/bookshelf_settings.lua:5430
 msgid "Clears your top-panel customizations and restores the fresh-install detail layout, including the bundled title (Inter ExtraBold) and author (Caveat) fonts. The Bookshelf UI font and shelf menu are unaffected."
 msgstr "上部パネルのカスタマイズをクリアし、バンドルされたタイトル（Inter ExtraBold）と著者（Caveat）のフォントを含む、初期インストール時の詳細レイアウトを復元します。Bookshelf UIフォントとシェルフメニューは影響を受けません。"
 
-#: lib/bookshelf_settings.lua:5432
+#: lib/bookshelf_settings.lua:5437
 msgid ""
 "Reset the top panel's content to default settings?\n"
 "\n"
@@ -6947,179 +6964,179 @@ msgstr ""
 "\n"
 "上部パネルのテキストとフォントのカスタマイズはすべて失われます。Bookshelf UIフォントとシェルフメニューは影響を受けません。"
 
-#: lib/bookshelf_settings.lua:5452
+#: lib/bookshelf_settings.lua:5457
 msgid "Read calibre metadata.calibre"
 msgstr "calibreの metadata.calibre を読み込む"
 
-#: lib/bookshelf_settings.lua:5457
+#: lib/bookshelf_settings.lua:5462
 msgid "For users with a Calibre-managed library. Reads the metadata.calibre file in your home folder, or the folder above it, to fill in title, authors, series, tags, language and description for every book at once, with no per-book extraction. Calibre's values take priority over the metadata KOReader extracted from the book file itself. Anything you have edited in Book information still wins over both. Covers and page counts always come from KOReader."
 msgstr "Calibreで管理されたライブラリを使う方向けです。ホームフォルダーまたはその上のフォルダーにあるmetadata.calibreファイルを読み込み、書籍ごとの抽出を行わずに、すべての書籍のタイトル、著者、シリーズ、タグ、言語、説明を一度に入力します。Calibreの値は、KOReaderが書籍ファイル自体から抽出したメタデータより優先されます。ただし「本の情報」で編集した内容は、そのどちらよりも優先されます。カバーとページ数は常にKOReaderから取得します。"
 
-#: lib/bookshelf_settings.lua:5485
+#: lib/bookshelf_settings.lua:5490
 msgid "Genres from calibre only"
 msgstr "ジャンルはcalibreからのみ"
 
-#: lib/bookshelf_settings.lua:5486
+#: lib/bookshelf_settings.lua:5491
 msgid "For a book that is in your calibre library, use only calibre's tags as its genres, even when calibre has none for it, never the tags stored in the book file. Useful after retagging in calibre, so the file's old tags don't come back as genres of their own. A book set to Embedded in its own Tags section still uses those."
 msgstr "calibreライブラリにある本では、calibreにタグがない場合でも、calibreのタグだけをジャンルとして使い、本のファイルに保存されたタグは使いません。calibreでタグを付け直した後、ファイルの古いタグが別のジャンルとして戻ってこないようにするのに便利です。その本の「タグ」セクションで「埋め込み」に設定されている場合は、引き続きそれらを使います。"
 
-#: lib/bookshelf_settings.lua:5514
+#: lib/bookshelf_settings.lua:5519
 msgid "Detect manga"
 msgstr "マンガを検出"
 
-#: lib/bookshelf_settings.lua:5515
+#: lib/bookshelf_settings.lua:5520
 msgid "Read each comic and EPUB's own metadata, in the background, for whether it reads right to left. Manga found this way are mirrored: paperbacks with the spine on the right, facing out the other way and opening from the right. Off: the files are not read for it, and every book opens from the left."
 msgstr "各コミックとEPUBのメタデータをバックグラウンドで読み取り、右から左に読むかどうかを調べます。こうして見つかったマンガは左右反転して表示されます。ペーパーバックは背表紙が右側になり、表紙は逆向きに正面を向き、右から開きます。オフ：ファイルを調べず、すべての本が左から開きます。"
 
-#: lib/bookshelf_settings.lua:5692
+#: lib/bookshelf_settings.lua:5697
 msgid "Rows and columns set how much of the screen the shelf takes; the top panel above fills whatever is left. List and spine shelves use that same space with their own row counts, so covers are shown here while you adjust it."
 msgstr "行数と列数は、シェルフが画面のどれだけを占めるかを決めます。その上の上部パネルは残りのスペースを埋めます。リストと背表紙のシェルフも同じスペースを使いますが、それぞれ独自の行数を持つため、調整中のここではカバー表示でプレビューされます。"
 
-#: lib/bookshelf_settings.lua:5700 main.lua:871
+#: lib/bookshelf_settings.lua:5705 main.lua:882
 msgid "Adjust shelf/top panel size"
 msgstr "シェルフ／上部パネルのサイズを調整"
 
-#: lib/bookshelf_settings.lua:5714
+#: lib/bookshelf_settings.lua:5719
 msgid "Columns: "
 msgstr "列: "
 
-#: lib/bookshelf_settings.lua:5722
+#: lib/bookshelf_settings.lua:5727
 msgid "Rows: "
 msgstr "行: "
 
-#: lib/bookshelf_settings.lua:5729
+#: lib/bookshelf_settings.lua:5734
 msgid "Accept"
 msgstr "承認"
 
-#: lib/bookshelf_settings.lua:5752
+#: lib/bookshelf_settings.lua:5757
 msgid "Top panel font scale"
 msgstr "上部パネルのフォントスケール"
 
-#: lib/bookshelf_settings.lua:5763
+#: lib/bookshelf_settings.lua:5768
 msgid "Module font scale"
 msgstr "モジュールのフォントスケール"
 
-#: lib/bookshelf_settings.lua:5771
+#: lib/bookshelf_settings.lua:5776
 msgid "Shelf menu font scale"
 msgstr "シェルフメニューのフォントスケール"
 
-#: lib/bookshelf_settings.lua:5812
+#: lib/bookshelf_settings.lua:5817
 msgid "Stack & folder label scale"
 msgstr "スタックとフォルダのラベルスケール"
 
-#: lib/bookshelf_settings.lua:5821
+#: lib/bookshelf_settings.lua:5826
 msgid "Spine text size"
 msgstr "背表紙のテキストサイズ"
 
-#: lib/bookshelf_settings.lua:5856
+#: lib/bookshelf_settings.lua:5861
 msgid "Start menu font scale"
 msgstr "スタートメニューのフォントスケール"
 
-#: lib/bookshelf_settings.lua:5903
+#: lib/bookshelf_settings.lua:5908
 msgid "Where the start-menu button sits in the footer. Right moves the button and its menu to the bottom-right corner; Off hides the button entirely."
 msgstr "スタートメニューボタンがフッターのどこに配置されるか。右にすると、ボタンとメニューが右下隅に移動します。オフにすると、ボタンが完全に非表示になります。"
 
-#: lib/bookshelf_settings.lua:5921
+#: lib/bookshelf_settings.lua:5926
 msgid "Minimum start menu width: default"
 msgstr "スタートメニューの最小幅：デフォルト"
 
-#: lib/bookshelf_settings.lua:5922
+#: lib/bookshelf_settings.lua:5927
 msgid "Minimum start menu width: %1 dp"
 msgstr "スタートメニューの最小幅：%1 dp"
 
-#: lib/bookshelf_settings.lua:5924
+#: lib/bookshelf_settings.lua:5929
 msgid "The start menu is normally only as wide as its longest label, so short menu text also narrows the module cards. Raise this to widen the panel without lengthening the text."
 msgstr "スタートメニューの幅は通常、最も長いラベルに合わせられるため、メニューの文字が短いとモジュールのカードも狭くなります。この値を上げると、文字を長くせずにパネルを広げられます。"
 
-#: lib/bookshelf_settings.lua:6011
+#: lib/bookshelf_settings.lua:6016
 msgid "Launcher buttons"
 msgstr "ランチャーボタン"
 
-#: lib/bookshelf_settings.lua:6017
+#: lib/bookshelf_settings.lua:6022
 msgid "edge %1 dp"
 msgstr "縦 %1 dp"
 
-#: lib/bookshelf_settings.lua:6026
+#: lib/bookshelf_settings.lua:6031
 msgid "side %1 dp"
 msgstr "横 %1 dp"
 
-#: lib/bookshelf_settings.lua:6035
+#: lib/bookshelf_settings.lua:6040
 msgid "size %1%"
 msgstr "サイズ %1%"
 
-#: lib/bookshelf_settings.lua:6043
+#: lib/bookshelf_settings.lua:6048
 msgid "Side: left"
 msgstr "横位置：左"
 
-#: lib/bookshelf_settings.lua:6043
+#: lib/bookshelf_settings.lua:6048
 msgid "Side: right"
 msgstr "横位置：右"
 
-#: lib/bookshelf_settings.lua:6048
+#: lib/bookshelf_settings.lua:6053
 msgid "Edge: bottom"
 msgstr "縦位置：下"
 
-#: lib/bookshelf_settings.lua:6048
+#: lib/bookshelf_settings.lua:6053
 msgid "Edge: top"
 msgstr "縦位置：上"
 
-#: lib/bookshelf_settings.lua:6085
+#: lib/bookshelf_settings.lua:6090
 msgid "Minimum start menu width"
 msgstr "スタートメニューの最小幅"
 
-#: lib/bookshelf_settings.lua:6098
+#: lib/bookshelf_settings.lua:6103
 msgid "Modal tab label font scale"
 msgstr "書籍詳細タブラベルのフォントスケール"
 
-#: lib/bookshelf_settings.lua:6171
+#: lib/bookshelf_settings.lua:6176
 msgid "Cover badges"
 msgstr "カバーバッジ"
 
-#: lib/bookshelf_settings.lua:6172
+#: lib/bookshelf_settings.lua:6177
 msgid "Stack & folder labels"
 msgstr "スタックとフォルダのラベル"
 
-#: lib/bookshelf_settings.lua:6173
+#: lib/bookshelf_settings.lua:6178
 msgid "Spine text"
 msgstr "背表紙のテキスト"
 
-#: lib/bookshelf_settings.lua:6185
+#: lib/bookshelf_settings.lua:6190
 msgid "List text"
 msgstr "リストテキスト"
 
-#: lib/bookshelf_settings.lua:6190
+#: lib/bookshelf_settings.lua:6195
 msgid "Top panel"
 msgstr "上部パネル"
 
-#: lib/bookshelf_settings.lua:6198
+#: lib/bookshelf_settings.lua:6203
 msgid "Modal tabs"
 msgstr "書籍詳細のタブ"
 
-#: lib/bookshelf_settings.lua:6215
+#: lib/bookshelf_settings.lua:6220
 msgid "Choose image library folder"
 msgstr "画像ライブラリフォルダを選択"
 
-#: lib/bookshelf_settings.lua:6241
+#: lib/bookshelf_settings.lua:6246
 msgid "\"Latest\" folder walk depth"
 msgstr "「最新」フォルダウォーク深度"
 
-#: lib/bookshelf_settings.lua:6242
+#: lib/bookshelf_settings.lua:6247
 msgid "How deep to scan your library folder for newly-added books. Higher values take longer on a cold start."
 msgstr "新しく追加された書籍を検索するために、ライブラリフォルダをどの深さまでスキャンするか。値が高いほど、コールドスタート時の時間が長くなります。"
 
-#: lib/bookshelf_settings.lua:6260
+#: lib/bookshelf_settings.lua:6265
 msgid "MB"
 msgstr "MB"
 
-#: lib/bookshelf_settings.lua:6261
+#: lib/bookshelf_settings.lua:6266
 msgid "Cover cache budget"
 msgstr "カバーキャッシュ予算"
 
-#: lib/bookshelf_settings.lua:6262
+#: lib/bookshelf_settings.lua:6267
 msgid "Memory budget for ready-scaled book covers (MB). Higher = smoother paging and preloading, more RAM. Default %1 MB on this device."
 msgstr "準備済みのスケーリングされた書籍カバーのメモリ予算（MB）。大きいほど、スムーズなページングとプリロード、より多くのRAM。このデバイスでのデフォルトは%1 MBです。"
 
-#: lib/bookshelf_settings.lua:6377
+#: lib/bookshelf_settings.lua:6382
 msgid ""
 "Another copy of Bookshelf is installed and is also being loaded:\n"
 "%1\n"
@@ -7131,92 +7148,92 @@ msgstr ""
 "\n"
 "削除して再起動してください。そのままでは、更新しても何も変わらないように見えることがあります。"
 
-#: lib/bookshelf_settings.lua:6436 main.lua:954
+#: lib/bookshelf_settings.lua:6441 main.lua:965
 msgid "Update available"
 msgstr "更新が利用可能です"
 
-#: lib/bookshelf_settings.lua:6439 lib/bookshelf_settings.lua:6496
+#: lib/bookshelf_settings.lua:6444 lib/bookshelf_settings.lua:6501
 msgid "Check for updates"
 msgstr "更新を確認"
 
-#: lib/bookshelf_settings.lua:6441
+#: lib/bookshelf_settings.lua:6446
 msgid "Checks GitHub for a newer Bookshelf release and offers to install it, with the release notes shown first. The version in brackets is what's installed."
 msgstr "GitHubで新しいBookshelfリリース版を確認し、リリースノートを先に表示してからインストールを提案します。括弧内のバージョンは現在インストールされているものです。"
 
-#: lib/bookshelf_settings.lua:6448
+#: lib/bookshelf_settings.lua:6453
 msgid "View changelog"
 msgstr "変更履歴を表示"
 
-#: lib/bookshelf_settings.lua:6449
+#: lib/bookshelf_settings.lua:6454
 msgid "Browse this and past releases' notes, newest first. Notes are cached, so anything fetched once stays readable offline; Refresh pulls the latest."
 msgstr "今回および過去のリリース版のノートを新しい順に閲覧します。ノートはキャッシュされるため、一度取得したものはオフラインでも読めます。「更新」で最新を取得します。"
 
-#: lib/bookshelf_settings.lua:6459
+#: lib/bookshelf_settings.lua:6464
 msgid "Notify on wake when update available"
 msgstr "更新が利用可能な場合にスリープ解除時に通知"
 
-#: lib/bookshelf_settings.lua:6470 lib/bookshelf_settings.lua:6474
+#: lib/bookshelf_settings.lua:6475 lib/bookshelf_settings.lua:6479
 msgid "Developer updates"
 msgstr "開発者向けアップデート"
 
-#: lib/bookshelf_settings.lua:6480 lib/bookshelf_settings.lua:6481
-#: main.lua:2678
+#: lib/bookshelf_settings.lua:6485 lib/bookshelf_settings.lua:6486
+#: main.lua:2694
 msgid "Development branch"
 msgstr "開発ブランチ"
 
-#: lib/bookshelf_settings.lua:6497
+#: lib/bookshelf_settings.lua:6502
 msgid "Install branch"
 msgstr "ブランチをインストール"
 
-#: lib/bookshelf_settings.lua:6503
+#: lib/bookshelf_settings.lua:6508
 msgid "Reset to latest stable release"
 msgstr "最新の安定版にリセット"
 
-#: lib/bookshelf_settings.lua:6514 lib/bookshelf_settings.lua:6517
+#: lib/bookshelf_settings.lua:6519 lib/bookshelf_settings.lua:6522
 msgid "Installed: v"
 msgstr "インストール済み: v"
 
-#: lib/bookshelf_settings.lua:6526
+#: lib/bookshelf_settings.lua:6531
 msgid "Pack editor…"
 msgstr "パックエディタ…"
 
-#: lib/bookshelf_settings.lua:6571
+#: lib/bookshelf_settings.lua:6576
 msgid "Flexible shelf widths"
 msgstr "柔軟なシェルフ幅"
 
-#: lib/bookshelf_settings.lua:6572
+#: lib/bookshelf_settings.lua:6577
 msgid "Off: every shelf gets the same width. On: each shelf is sized to its label, so single-icon shelves stay narrow and longer text labels get more room. Falls back to equal widths when natural sizes don't fit."
 msgstr "オフ：すべてのシェルフが同じ幅になります。オン：各シェルフはラベルに合わせてサイズ調整され、アイコンが1つだけのシェルフは狭く、長いテキストラベルにはより広いスペースが与えられます。自然なサイズが収まらない場合は、等幅にフォールバックします。"
 
-#: lib/bookshelf_settings.lua:6587
+#: lib/bookshelf_settings.lua:6592
 msgid "Uppercase labels"
 msgstr "ラベルを大文字にする"
 
-#: lib/bookshelf_settings.lua:6588
+#: lib/bookshelf_settings.lua:6593
 msgid "On: shelf names and the drill breadcrumb are shown in capitals, the default look. Off: each label reads exactly as you typed it, so \"Sci-Fi\" stays \"Sci-Fi\"."
 msgstr "オン：シェルフ名とドリルダウンのパンくずが大文字で表示されます（デフォルトの外観）。オフ：各ラベルは入力したとおりに表示されるため、「Sci-Fi」は「Sci-Fi」のままになります。"
 
-#: lib/bookshelf_settings.lua:6605 micromodules/shelf.lua:333
+#: lib/bookshelf_settings.lua:6610 micromodules/shelf.lua:333
 msgid "Rows: %1"
 msgstr "行: %1"
 
-#: lib/bookshelf_settings.lua:6607
+#: lib/bookshelf_settings.lua:6612
 msgid "One row turns pages when the shelves do not fit. Two or three rows spread the shelves over them; the menu only pages if they still do not fit."
 msgstr "1行の場合、シェルフが収まらないとページをめくります。2行または3行にするとシェルフを複数行に分けて並べ、それでも収まらない場合のみメニューのページをめくります。"
 
-#: lib/bookshelf_settings.lua:6630
+#: lib/bookshelf_settings.lua:6635
 msgid "Rounded corners"
 msgstr "角丸"
 
-#: lib/bookshelf_settings.lua:6631
+#: lib/bookshelf_settings.lua:6636
 msgid "Rounds the shelf menu's corners. A selected currently reading or micro modules button keeps its top corner square. Drilled into a shelf, the left end of the breadcrumb is rounded."
 msgstr "シェルフメニューの角を丸くします。選択中の「読書中」またはマイクロモジュールのボタンは上側の角が直角のままです。シェルフの中に入ったときは、パンくずリストの左端が丸くなります。"
 
-#: lib/bookshelf_settings.lua:6711
+#: lib/bookshelf_settings.lua:6716
 msgid "Tap a shelf to edit it. Long-press to show or hide it."
 msgstr "シェルフをタップすると編集できます。長押しで表示/非表示を切り替えます。"
 
-#: lib/bookshelf_settings.lua:6716
+#: lib/bookshelf_settings.lua:6721
 msgid "+ Add new shelf"
 msgstr "+ 新しいシェルフを追加"
 
@@ -8140,110 +8157,110 @@ msgstr "壁紙"
 msgid "No images in %1"
 msgstr "%1に画像がありません"
 
-#: lib/bookshelf_widget.lua:1752 lib/bookshelf_widget.lua:1754
-#: lib/bookshelf_widget.lua:6474
+#: lib/bookshelf_widget.lua:1754 lib/bookshelf_widget.lua:1756
+#: lib/bookshelf_widget.lua:6476
 msgid "Search results"
 msgstr "検索結果"
 
-#: lib/bookshelf_widget.lua:2939
+#: lib/bookshelf_widget.lua:2941
 #, lua-format
 msgid "No matches for \"%s\""
 msgstr "「%s」に一致するものはありません"
 
-#: lib/bookshelf_widget.lua:2941
+#: lib/bookshelf_widget.lua:2943
 msgid "Nothing in Series yet · Add series metadata to your books and they will appear here"
 msgstr "シリーズはまだありません · 書籍にシリーズのメタデータを追加すると、ここに表示されます"
 
-#: lib/bookshelf_widget.lua:2943
+#: lib/bookshelf_widget.lua:2945
 msgid "No authors yet · Add author metadata to your books and they will appear here"
 msgstr "著者情報がまだありません · 書籍に著者メタデータを追加すると、ここに表示されます"
 
-#: lib/bookshelf_widget.lua:2945
+#: lib/bookshelf_widget.lua:2947
 msgid "No genres yet · Add keywords or subject metadata to your books and they will appear here"
 msgstr "ジャンルはまだありません · 書籍にキーワードまたは主題のメタデータを追加すると、ここに表示されます"
 
-#: lib/bookshelf_widget.lua:2947
+#: lib/bookshelf_widget.lua:2949
 msgid "No collections yet · Long-press a book and tap 'Collections…' to create one"
 msgstr "コレクションはまだありません · 書籍を長押しして「コレクション…」をタップすると作成できます"
 
-#: lib/bookshelf_widget.lua:2949
+#: lib/bookshelf_widget.lua:2951
 msgid "No favorites yet · Long-press a book and tap 'Add to favorites'"
 msgstr "お気に入りはまだありません · 書籍を長押しして「お気に入りに追加」をタップします"
 
-#: lib/bookshelf_widget.lua:2951
+#: lib/bookshelf_widget.lua:2953
 msgid "No books found · Set your library folder in Settings then tap Latest"
 msgstr "書籍が見つかりません · 設定でライブラリフォルダを設定してから最新をタップしてください"
 
-#: lib/bookshelf_widget.lua:2953
+#: lib/bookshelf_widget.lua:2955
 msgid "No recent reads yet · Open a book and it will appear here"
 msgstr "最近読んだ本はまだありません · 書籍を開くとここに表示されます"
 
-#: lib/bookshelf_widget.lua:2960
+#: lib/bookshelf_widget.lua:2962
 #, lua-format
 msgid "%s is empty · Long-press a book on any shelf and tap 'Add to a shelf' to put it here. Long-press it here to change its place."
 msgstr "%sは空です · いずれかのシェルフで本を長押しし、「シェルフに追加」をタップするとここに入ります。ここで長押しすると位置を変更できます。"
 
-#: lib/bookshelf_widget.lua:2967
+#: lib/bookshelf_widget.lua:2969
 msgid "No books here yet · Pick a folder to use as your KOReader library and books in it will appear here."
 msgstr "まだここに書籍はありません · KOReaderライブラリとして使用するフォルダを選択すると、その中の書籍がここに表示されます。"
 
-#: lib/bookshelf_widget.lua:2993
+#: lib/bookshelf_widget.lua:2995
 #, lua-format
 msgid "Couldn't load %s · Pull down to try again"
 msgstr "%sをロードできませんでした · 下に引っ張って再試行"
 
-#: lib/bookshelf_widget.lua:2997
+#: lib/bookshelf_widget.lua:2999
 #, lua-format
 msgid "Nothing in \"%s\" · Pull down to refresh, or clear the start folder in Catalog settings"
 msgstr "「%s」に何もありません · 下に引っ張って更新するか、カタログ設定で開始フォルダーをクリアしてください"
 
-#: lib/bookshelf_widget.lua:3001
+#: lib/bookshelf_widget.lua:3003
 #, lua-format
 msgid "Nothing in %s · Pull down to refresh"
 msgstr "%sに何もありません · 下に引っ張って更新"
 
-#: lib/bookshelf_widget.lua:3028
+#: lib/bookshelf_widget.lua:3030
 #, lua-format
 msgid "No books in %s yet · Go back and long-press its tile to edit its source or filter"
 msgstr "%sに書籍はまだありません · 戻ってタイルを長押ししてソースまたはフィルターを編集"
 
-#: lib/bookshelf_widget.lua:3035
+#: lib/bookshelf_widget.lua:3037
 #, lua-format
 msgid "No books in %s yet · Long-press it in the shelf menu above to edit its source or filter"
 msgstr "%sに書籍はまだありません · 上のシェルフメニューでシェルフ名を長押ししてソースまたはフィルターを編集"
 
-#: lib/bookshelf_widget.lua:3038
+#: lib/bookshelf_widget.lua:3040
 #, lua-format
 msgid "No books in %s yet"
 msgstr "%sに書籍はまだありません"
 
-#: lib/bookshelf_widget.lua:3052
+#: lib/bookshelf_widget.lua:3054
 #, lua-format
 msgid "Nothing in %s yet · Go back and long-press its tile to edit its filter"
 msgstr "%sにまだ何もありません · 戻ってタイルを長押ししてフィルターを編集"
 
-#: lib/bookshelf_widget.lua:3056
+#: lib/bookshelf_widget.lua:3058
 #, lua-format
 msgid "Nothing in %s yet · Long-press it in the shelf menu above to edit its filter"
 msgstr "%sにまだ何もありません · 上のシェルフメニューでシェルフ名を長押ししてフィルターを編集"
 
-#: lib/bookshelf_widget.lua:3180
+#: lib/bookshelf_widget.lua:3182
 msgid "Set home folder"
 msgstr "ホームフォルダを設定"
 
-#: lib/bookshelf_widget.lua:3189
+#: lib/bookshelf_widget.lua:3191
 msgid "Current home folder:"
 msgstr "現在のホームフォルダ："
 
-#: lib/bookshelf_widget.lua:5261 lib/bookshelf_widget_book_popup.lua:2137
+#: lib/bookshelf_widget.lua:5263 lib/bookshelf_widget_book_popup.lua:2137
 msgid "File no longer exists. The bookshelf entry is stale."
 msgstr "ファイルが存在しません。Bookshelfのエントリが古くなっています。"
 
-#: lib/bookshelf_widget.lua:5289
+#: lib/bookshelf_widget.lua:5291
 msgid "Couldn't open this Kobo book."
 msgstr "このKobo書籍を開けませんでした。"
 
-#: lib/bookshelf_widget.lua:5336
+#: lib/bookshelf_widget.lua:5338
 msgid ""
 "This Kindle book has to be converted before KOReader can read it.\n"
 "\n"
@@ -8257,11 +8274,11 @@ msgstr ""
 "\n"
 "これは本を初めて開くときだけ行われます。"
 
-#: lib/bookshelf_widget.lua:5341
+#: lib/bookshelf_widget.lua:5343
 msgid "Convert"
 msgstr "変換"
 
-#: lib/bookshelf_widget.lua:5384
+#: lib/bookshelf_widget.lua:5386
 msgid ""
 "This is a protected %1 file, which can't be opened.\n"
 "\n"
@@ -8275,7 +8292,7 @@ msgstr ""
 "\n"
 "KFX 本は通常どおり開けるはずです。"
 
-#: lib/bookshelf_widget.lua:5394
+#: lib/bookshelf_widget.lua:5396
 msgid ""
 "KOReader can't read %1 files.\n"
 "\n"
@@ -8289,245 +8306,245 @@ msgstr ""
 "\n"
 "その他の Kindle 本は通常どおり開けるはずです。"
 
-#: lib/bookshelf_widget.lua:5399
+#: lib/bookshelf_widget.lua:5401
 msgid "The Kindle library isn't available right now."
 msgstr "Kindle ライブラリは現在利用できません。"
 
-#: lib/bookshelf_widget.lua:5517
+#: lib/bookshelf_widget.lua:5519
 msgid "Preparing this book…"
 msgstr "この書籍を準備中…"
 
-#: lib/bookshelf_widget.lua:5531
+#: lib/bookshelf_widget.lua:5533
 msgid "This book is still being prepared. Please try again in a moment."
 msgstr "この書籍はまだ準備中です。しばらくしてから再度お試しください。"
 
-#: lib/bookshelf_widget.lua:6459
+#: lib/bookshelf_widget.lua:6461
 msgid "Results"
 msgstr "検索結果"
 
-#: lib/bookshelf_widget.lua:6964
+#: lib/bookshelf_widget.lua:6966
 msgid "Catalog books can't be selected."
 msgstr "カタログの書籍は選択できません。"
 
-#: lib/bookshelf_widget.lua:7577
+#: lib/bookshelf_widget.lua:7579
 msgid "Modules can only go on shelves shown as covers or spines"
 msgstr "モジュールはカバーまたは背表紙で表示されるシェルフにのみ置けます"
 
-#: lib/bookshelf_widget.lua:7910 lib/bookshelf_widget.lua:7926
-#: lib/bookshelf_widget_curated.lua:1285 micromodules/ornament.lua:28
+#: lib/bookshelf_widget.lua:7912 lib/bookshelf_widget.lua:7928
+#: lib/bookshelf_widget_curated.lua:1286 micromodules/ornament.lua:28
 #: micromodules/ornament.lua:88
 msgid "Choose an ornament"
 msgstr "オーナメントを選択"
 
-#: lib/bookshelf_widget.lua:7956
+#: lib/bookshelf_widget.lua:7958
 msgid "Swap ornament"
 msgstr "オーナメントを交換"
 
-#: lib/bookshelf_widget.lua:7957
+#: lib/bookshelf_widget.lua:7959
 msgid "Remove ornament"
 msgstr "オーナメントを削除"
 
-#: lib/bookshelf_widget.lua:7958 lib/bookshelf_widget_curated.lua:1404
+#: lib/bookshelf_widget.lua:7960 lib/bookshelf_widget_curated.lua:1405
 msgid "Add ornament"
 msgstr "オーナメントを追加"
 
-#: lib/bookshelf_widget.lua:7995
+#: lib/bookshelf_widget.lua:7997
 msgid "This shelf uses the %1 collection."
 msgstr "このシェルフは%1コレクションを使用しています。"
 
-#: lib/bookshelf_widget.lua:7997
+#: lib/bookshelf_widget.lua:7999
 msgid "Ornament module, positioned manually"
 msgstr "オーナメントモジュール（手動配置）"
 
-#: lib/bookshelf_widget.lua:8022 lib/bookshelf_widget_curated.lua:1318
+#: lib/bookshelf_widget.lua:8024 lib/bookshelf_widget_curated.lua:1319
 msgid "End"
 msgstr "末尾"
 
-#: lib/bookshelf_widget.lua:8026
+#: lib/bookshelf_widget.lua:8028
 msgid "Long-press a book or another ornament to swap their places."
 msgstr "本または別のオーナメントを長押しすると、位置を入れ替えます。"
 
-#: lib/bookshelf_widget.lua:8027
+#: lib/bookshelf_widget.lua:8029
 msgid "Long-press another ornament to swap their places."
 msgstr "別のオーナメントを長押しすると、位置を入れ替えます。"
 
-#: lib/bookshelf_widget.lua:8043 lib/bookshelf_widget_curated.lua:1197
+#: lib/bookshelf_widget.lua:8045 lib/bookshelf_widget_curated.lua:1198
 msgid "Arrange: %1"
 msgstr "配置：%1"
 
-#: lib/bookshelf_widget.lua:10025
+#: lib/bookshelf_widget.lua:10063
 msgid "%1 - %2 of %3+"
 msgstr "%1 - %2 / %3+"
 
-#: lib/bookshelf_widget.lua:10026
+#: lib/bookshelf_widget.lua:10064
 msgid "%1 - %2 of %3"
 msgstr "%1 - %2 / %3"
 
-#: lib/bookshelf_widget.lua:10715 lib/bookshelf_widget.lua:16625
+#: lib/bookshelf_widget.lua:10752 lib/bookshelf_widget.lua:16664
 msgid "Selection cleared"
 msgstr "選択をクリアしました"
 
-#: lib/bookshelf_widget.lua:11063
+#: lib/bookshelf_widget.lua:11099
 #, lua-format
 msgid "No items start with %q"
 msgstr "%qで始まる項目はありません"
 
-#: lib/bookshelf_widget.lua:11108
+#: lib/bookshelf_widget.lua:11144
 msgid "Go to letter"
 msgstr "文字へ移動"
 
-#: lib/bookshelf_widget.lua:11119
+#: lib/bookshelf_widget.lua:11155
 msgid "Enter text, letter or book number"
 msgstr "テキスト、文字、または書籍番号を入力"
 
-#: lib/bookshelf_widget.lua:11120
+#: lib/bookshelf_widget.lua:11156
 msgid "Enter text, letter or page number"
 msgstr "テキスト、文字、またはページ番号を入力"
 
-#: lib/bookshelf_widget.lua:11127
+#: lib/bookshelf_widget.lua:11163
 #, lua-format
 msgid "(a - z) or (1 - %d)"
 msgstr "（a - z）または（1 - %d）"
 
-#: lib/bookshelf_widget.lua:11137
+#: lib/bookshelf_widget.lua:11173
 msgid "Go to book"
 msgstr "書籍へ移動"
 
-#: lib/bookshelf_widget.lua:11137
+#: lib/bookshelf_widget.lua:11173
 msgid "Go to page"
 msgstr "ページへ移動"
 
-#: lib/bookshelf_widget.lua:11144
+#: lib/bookshelf_widget.lua:11180
 #, lua-format
 msgid "Book must be between 1 and %d"
 msgstr "書籍は1から%dの間である必要があります"
 
-#: lib/bookshelf_widget.lua:11145
+#: lib/bookshelf_widget.lua:11181
 #, lua-format
 msgid "Page must be between 1 and %d"
 msgstr "ページは1から%dの間である必要があります"
 
-#: lib/bookshelf_widget.lua:19915
+#: lib/bookshelf_widget.lua:19953
 msgid "Reset to default"
 msgstr "デフォルトにリセット"
 
-#: lib/bookshelf_widget.lua:19916
+#: lib/bookshelf_widget.lua:19954
 msgid "Puts back the modules the top panel starts with."
 msgstr "上部パネルの初期モジュールに戻します。"
 
-#: lib/bookshelf_widget.lua:19927
+#: lib/bookshelf_widget.lua:19965
 msgid "Remove from the top panel"
 msgstr "上部パネルから削除"
 
-#: lib/bookshelf_widget.lua:19928
+#: lib/bookshelf_widget.lua:19966
 msgid "Settings > Modules > In the top panel brings them back."
 msgstr "「設定 > モジュール > 上部パネル内」で元に戻せます。"
 
-#: lib/bookshelf_widget.lua:20138
+#: lib/bookshelf_widget.lua:20176
 msgid "This shelf doesn't face books out at random."
 msgstr "このシェルフでは、表紙を正面に向ける本はランダムに選ばれません。"
 
-#: lib/bookshelf_widget.lua:20169 lib/bookshelf_widget.lua:21840
+#: lib/bookshelf_widget.lua:20207 lib/bookshelf_widget.lua:21878
 msgid "Bulk selection isn't available in remote catalog views."
 msgstr "リモートカタログ表示では一括選択は利用できません。"
 
-#: lib/bookshelf_widget.lua:20831
+#: lib/bookshelf_widget.lua:20869
 msgid "Refreshing library…"
 msgstr "ライブラリを更新中…"
 
-#: lib/bookshelf_widget.lua:21343
+#: lib/bookshelf_widget.lua:21381
 msgid "Hardcover metadata refreshed"
 msgstr "Hardcoverのメタデータを更新しました"
 
-#: lib/bookshelf_widget.lua:21345
+#: lib/bookshelf_widget.lua:21383
 msgid "Hardcover refresh failed"
 msgstr "Hardcoverの更新に失敗しました"
 
-#: lib/bookshelf_widget.lua:21350
+#: lib/bookshelf_widget.lua:21388
 msgid "Linking to Hardcover…"
 msgstr "Hardcoverにリンク中…"
 
-#: lib/bookshelf_widget.lua:21363
+#: lib/bookshelf_widget.lua:21401
 msgid "Auto link"
 msgstr "自動リンク"
 
-#: lib/bookshelf_widget.lua:21363
+#: lib/bookshelf_widget.lua:21401
 msgid "Auto link (best guess)"
 msgstr "自動リンク（最良の推測）"
 
-#: lib/bookshelf_widget.lua:21371
+#: lib/bookshelf_widget.lua:21409
 msgid "No embedded Hardcover identifier found"
 msgstr "埋め込みのHardcover識別子が見つかりません"
 
-#: lib/bookshelf_widget.lua:21374 lib/bookshelf_widget.lua:21420
+#: lib/bookshelf_widget.lua:21412 lib/bookshelf_widget.lua:21458
 msgid "Hardcover book linked"
 msgstr "Hardcoverの書籍がリンクされました"
 
-#: lib/bookshelf_widget.lua:21382
+#: lib/bookshelf_widget.lua:21420
 msgid "No confident Hardcover match -- try Manual link"
 msgstr "Hardcoverに確実な一致はありません — 手動リンクを試してください"
 
-#: lib/bookshelf_widget.lua:21383 lib/bookshelf_widget.lua:21425
+#: lib/bookshelf_widget.lua:21421 lib/bookshelf_widget.lua:21463
 msgid "Hardcover search failed"
 msgstr "Hardcoverの検索に失敗しました"
 
-#: lib/bookshelf_widget.lua:21387
+#: lib/bookshelf_widget.lua:21425
 msgid "Hardcover book linked (best guess)"
 msgstr "Hardcoverの書籍がリンクされました（最良の推測）"
 
-#: lib/bookshelf_widget.lua:21402
+#: lib/bookshelf_widget.lua:21440
 msgid "Hardcover link failed"
 msgstr "Hardcoverのリンクに失敗しました"
 
-#: lib/bookshelf_widget.lua:21417 lib/bookshelf_widget.lua:21420
+#: lib/bookshelf_widget.lua:21455 lib/bookshelf_widget.lua:21458
 msgid "Manual link"
 msgstr "手動リンク"
 
-#: lib/bookshelf_widget.lua:21421
+#: lib/bookshelf_widget.lua:21459
 msgid "Book linked, but metadata refresh failed: %1"
 msgstr "書籍はリンクされましたが、メタデータの更新に失敗しました：%1"
 
-#: lib/bookshelf_widget.lua:21431 lib/bookshelf_widget.lua:21440
+#: lib/bookshelf_widget.lua:21469 lib/bookshelf_widget.lua:21478
 msgid "Select edition"
 msgstr "版を選択"
 
-#: lib/bookshelf_widget.lua:21436
+#: lib/bookshelf_widget.lua:21474
 msgid "Link a Hardcover book first"
 msgstr "最初にHardcoverの書籍をリンクしてください"
 
-#: lib/bookshelf_widget.lua:21440
+#: lib/bookshelf_widget.lua:21478
 msgid "Hardcover edition linked"
 msgstr "Hardcoverの版がリンクされました"
 
-#: lib/bookshelf_widget.lua:21441
+#: lib/bookshelf_widget.lua:21479
 msgid "Edition linked, but metadata refresh failed: %1"
 msgstr "版はリンクされましたが、メタデータの更新に失敗しました：%1"
 
-#: lib/bookshelf_widget.lua:21445
+#: lib/bookshelf_widget.lua:21483
 msgid "Hardcover edition search failed"
 msgstr "Hardcoverの版の検索に失敗しました"
 
-#: lib/bookshelf_widget.lua:21452
+#: lib/bookshelf_widget.lua:21490
 msgid "Clear link"
 msgstr "リンクをクリア"
 
-#: lib/bookshelf_widget.lua:21459
+#: lib/bookshelf_widget.lua:21497
 msgid "Hardcover link cleared"
 msgstr "Hardcoverのリンクをクリアしました"
 
-#: lib/bookshelf_widget.lua:21461
+#: lib/bookshelf_widget.lua:21499
 msgid "Could not clear Hardcover link"
 msgstr "Hardcoverのリンクをクリアできませんでした"
 
-#: lib/bookshelf_widget.lua:21480
+#: lib/bookshelf_widget.lua:21518
 msgid "Could not update"
 msgstr "更新できませんでした"
 
-#: lib/bookshelf_widget.lua:21495
+#: lib/bookshelf_widget.lua:21533
 msgid "Not connected to Hardcover."
 msgstr "Hardcoverに接続されていません。"
 
-#: lib/bookshelf_widget.lua:21497
+#: lib/bookshelf_widget.lua:21535
 msgid ""
 "Hardcover (hardcover.app) is a free site for tracking what you read. A book linked to it gets Hardcover's ratings, reviews, description and genres.\n"
 "\n"
@@ -8537,174 +8554,174 @@ msgstr ""
 "\n"
 "接続するには、Hardcover同期プラグインをインストールしてサインインし、KOReaderを再起動してください。または、BookshelfにHardcover APIキーを設定してください。キーは hardcover.app/account/api で取得できます。"
 
-#: lib/bookshelf_widget.lua:21517
+#: lib/bookshelf_widget.lua:21555
 msgid "Use Hardcover's"
 msgstr "Hardcoverのものを使用"
 
-#: lib/bookshelf_widget.lua:21525
+#: lib/bookshelf_widget.lua:21563
 msgid "No Hardcover cover has been downloaded for this book."
 msgstr "この本のHardcoverのカバーはダウンロードされていません。"
 
-#: lib/bookshelf_widget.lua:21530
+#: lib/bookshelf_widget.lua:21568
 msgid "Change link"
 msgstr "リンクを変更"
 
-#: lib/bookshelf_widget.lua:21530
+#: lib/bookshelf_widget.lua:21568
 msgid "Link to Hardcover"
 msgstr "Hardcoverにリンク"
 
-#: lib/bookshelf_widget.lua:21541
+#: lib/bookshelf_widget.lua:21579
 msgid "Linked to %1."
 msgstr "%1にリンクされています。"
 
-#: lib/bookshelf_widget.lua:21542
+#: lib/bookshelf_widget.lua:21580
 msgid "Not linked to Hardcover."
 msgstr "Hardcoverにリンクされていません。"
 
-#: lib/bookshelf_widget.lua:21846
+#: lib/bookshelf_widget.lua:21884
 msgid "No books to select here."
 msgstr "ここに選択できる本はありません。"
 
-#: lib/bookshelf_widget.lua:21858
+#: lib/bookshelf_widget.lua:21896
 msgid "Selected the first %1 books (the most one selection holds)."
 msgstr "最初の%1冊の本を選択しました（1回の選択で保持できる上限です）。"
 
-#: lib/bookshelf_widget.lua:21863
+#: lib/bookshelf_widget.lua:21901
 msgid "Selected %1 books."
 msgstr "%1冊の本を選択しました。"
 
-#: lib/bookshelf_widget.lua:21931
+#: lib/bookshelf_widget.lua:21969
 msgid "%1, %2 selected"
 msgstr "%1、%2冊を選択中"
 
-#: lib/bookshelf_widget.lua:22010
+#: lib/bookshelf_widget.lua:22048
 msgid "Pin to the shelf menu"
 msgstr "シェルフメニューにピン留め"
 
-#: lib/bookshelf_widget.lua:22011
+#: lib/bookshelf_widget.lua:22049
 msgid "A shelf of its own in the shelf menu, next to this one."
 msgstr "シェルフメニューのこのシェルフの隣に、専用のシェルフを追加します。"
 
-#: lib/bookshelf_widget.lua:22025
+#: lib/bookshelf_widget.lua:22063
 #, lua-format
 msgid "Add %d more"
 msgstr "さらに%d冊を追加"
 
-#: lib/bookshelf_widget.lua:22026
+#: lib/bookshelf_widget.lua:22064
 msgid "Adds the rest of its books to your selection."
 msgstr "残りの本を選択に追加します。"
 
-#: lib/bookshelf_widget.lua:22029
+#: lib/bookshelf_widget.lua:22067
 #, lua-format
 msgid "Select %d"
 msgstr "%d冊を選択"
 
-#: lib/bookshelf_widget.lua:22030
+#: lib/bookshelf_widget.lua:22068
 msgid "Selects its books, to change their status, rating or collections together."
 msgstr "その本を選択し、ステータス・評価・コレクションをまとめて変更できるようにします。"
 
-#: lib/bookshelf_widget.lua:22035
+#: lib/bookshelf_widget.lua:22073
 #, lua-format
 msgid "Remove %d"
 msgstr "%dを削除"
 
-#: lib/bookshelf_widget.lua:22036
+#: lib/bookshelf_widget.lua:22074
 msgid "Takes its books out of your selection."
 msgstr "その本を選択から外します。"
 
-#: lib/bookshelf_widget.lua:22043
+#: lib/bookshelf_widget.lua:22081
 msgid "Finds page counts for just these books."
 msgstr "これらの本だけのページ数を調べます。"
 
-#: lib/bookshelf_widget.lua:22058
+#: lib/bookshelf_widget.lua:22096
 msgid "How this series' books are drawn, on every shelf."
 msgstr "このシリーズの本の描画方法（すべてのシェルフ共通）。"
 
-#: lib/bookshelf_widget.lua:22061 lib/bookshelf_widget.lua:22081
+#: lib/bookshelf_widget.lua:22099 lib/bookshelf_widget.lua:22119
 msgid "Same as shelf"
 msgstr "シェルフと同じ"
 
-#: lib/bookshelf_widget.lua:22087
+#: lib/bookshelf_widget.lua:22125
 msgid "Box style"
 msgstr "ボックスのスタイル"
 
-#: lib/bookshelf_widget.lua:22102
+#: lib/bookshelf_widget.lua:22140
 msgid "Box colors…"
 msgstr "ボックスの色…"
 
-#: lib/bookshelf_widget.lua:22103
+#: lib/bookshelf_widget.lua:22141
 msgid "The box's background and the color of its name."
 msgstr "ボックスの背景と名前の色です。"
 
-#: lib/bookshelf_widget.lua:22123
+#: lib/bookshelf_widget.lua:22161
 msgid "Box colors"
 msgstr "ボックスの色"
 
-#: lib/bookshelf_widget.lua:22137
+#: lib/bookshelf_widget.lua:22175
 msgid "Shown on the stack in place of its covers."
 msgstr "カバーの代わりにスタックに表示されます。"
 
-#: lib/bookshelf_widget.lua:22143
+#: lib/bookshelf_widget.lua:22181
 msgid "Set folder image…"
 msgstr "フォルダ画像を設定…"
 
-#: lib/bookshelf_widget.lua:22147
+#: lib/bookshelf_widget.lua:22185
 msgid "Clear folder image"
 msgstr "フォルダ画像をクリア"
 
-#: lib/bookshelf_widget.lua:22148
+#: lib/bookshelf_widget.lua:22186
 msgid "Back to the folder's covers."
 msgstr "フォルダーのカバーに戻します。"
 
-#: lib/bookshelf_widget.lua:22155 lib/bookshelf_widget.lua:22253
+#: lib/bookshelf_widget.lua:22193 lib/bookshelf_widget.lua:22291
 msgid "Image"
 msgstr "画像"
 
-#: lib/bookshelf_widget.lua:22160 lib/bookshelf_widget_book_popup.lua:2331
+#: lib/bookshelf_widget.lua:22198 lib/bookshelf_widget_book_popup.lua:2331
 msgid "Move…"
 msgstr "移動…"
 
-#: lib/bookshelf_widget.lua:22162
+#: lib/bookshelf_widget.lua:22200
 msgid "Rename…"
 msgstr "名前を変更…"
 
-#: lib/bookshelf_widget.lua:22175 lib/bookshelf_widget.lua:22186
+#: lib/bookshelf_widget.lua:22213 lib/bookshelf_widget.lua:22224
 msgid "Set author image…"
 msgstr "著者画像を設定…"
 
-#: lib/bookshelf_widget.lua:22176 lib/bookshelf_widget.lua:22187
+#: lib/bookshelf_widget.lua:22214 lib/bookshelf_widget.lua:22225
 msgid "Set series image…"
 msgstr "シリーズ画像を設定…"
 
-#: lib/bookshelf_widget.lua:22177 lib/bookshelf_widget.lua:22188
+#: lib/bookshelf_widget.lua:22215 lib/bookshelf_widget.lua:22226
 msgid "Set genre image…"
 msgstr "ジャンル画像を設定…"
 
-#: lib/bookshelf_widget.lua:22178 lib/bookshelf_widget.lua:22189
+#: lib/bookshelf_widget.lua:22216 lib/bookshelf_widget.lua:22227
 msgid "Set collection image…"
 msgstr "コレクション画像を設定…"
 
-#: lib/bookshelf_widget.lua:22179 lib/bookshelf_widget.lua:22192
+#: lib/bookshelf_widget.lua:22217 lib/bookshelf_widget.lua:22230
 msgid "Clear author image"
 msgstr "著者画像をクリア"
 
-#: lib/bookshelf_widget.lua:22180 lib/bookshelf_widget.lua:22193
+#: lib/bookshelf_widget.lua:22218 lib/bookshelf_widget.lua:22231
 msgid "Clear series image"
 msgstr "シリーズ画像をクリア"
 
-#: lib/bookshelf_widget.lua:22181 lib/bookshelf_widget.lua:22194
+#: lib/bookshelf_widget.lua:22219 lib/bookshelf_widget.lua:22232
 msgid "Clear genre image"
 msgstr "ジャンル画像をクリア"
 
-#: lib/bookshelf_widget.lua:22182 lib/bookshelf_widget.lua:22195
+#: lib/bookshelf_widget.lua:22220 lib/bookshelf_widget.lua:22233
 msgid "Clear collection image"
 msgstr "コレクション画像をクリア"
 
-#: lib/bookshelf_widget.lua:22205
+#: lib/bookshelf_widget.lua:22243
 msgid "Back to the stack's covers."
 msgstr "スタックのカバーに戻します。"
 
-#: lib/bookshelf_widget.lua:22226
+#: lib/bookshelf_widget.lua:22264
 msgid ""
 "Delete this image from the image library?\n"
 "\n"
@@ -8714,43 +8731,43 @@ msgstr ""
 "\n"
 "%1"
 
-#: lib/bookshelf_widget.lua:22241
+#: lib/bookshelf_widget.lua:22279
 msgid "Find author image online"
 msgstr "著者画像をオンラインで検索"
 
-#: lib/bookshelf_widget.lua:22242
+#: lib/bookshelf_widget.lua:22280
 msgid "Looks for a photo on Open Library and Wikipedia."
 msgstr "Open LibraryとWikipediaで写真を探します。"
 
-#: lib/bookshelf_widget.lua:22280
+#: lib/bookshelf_widget.lua:22318
 msgid "Choose folder image"
 msgstr "フォルダ画像を選択"
 
-#: lib/bookshelf_widget.lua:22312
+#: lib/bookshelf_widget.lua:22350
 msgid "Choose image"
 msgstr "画像を選択"
 
-#: lib/bookshelf_widget.lua:22613
+#: lib/bookshelf_widget.lua:22654
 msgid "Starts a shelf inside this one: pick what it shows first."
 msgstr "このシェルフの中にシェルフを作成します。まず表示する内容を選んでください。"
 
-#: lib/bookshelf_widget.lua:22615
+#: lib/bookshelf_widget.lua:22656
 msgid "Move a shelf here"
 msgstr "ここにシェルフを移動"
 
-#: lib/bookshelf_widget.lua:22620
+#: lib/bookshelf_widget.lua:22661
 msgid "In %1"
 msgstr "%1内"
 
-#: lib/bookshelf_widget.lua:22620
+#: lib/bookshelf_widget.lua:22661
 msgid "In the shelf menu"
 msgstr "シェルフメニュー内"
 
-#: lib/bookshelf_widget.lua:23165
+#: lib/bookshelf_widget.lua:23233
 msgid "title, author, series, genre…"
 msgstr "タイトル、著者、シリーズ、ジャンル…"
 
-#: lib/bookshelf_widget.lua:23165
+#: lib/bookshelf_widget.lua:23233
 msgid "title, author, series…"
 msgstr "タイトル、著者、シリーズ…"
 
@@ -9084,43 +9101,43 @@ msgstr "ハイライト"
 msgid "Spine"
 msgstr "背表紙"
 
-#: lib/bookshelf_widget_curated.lua:1247
+#: lib/bookshelf_widget_curated.lua:1248
 msgid "Removed from the %1 collection"
 msgstr "%1コレクションから削除しました"
 
-#: lib/bookshelf_widget_curated.lua:1262 lib/bookshelf_widget_curated.lua:1263
+#: lib/bookshelf_widget_curated.lua:1263 lib/bookshelf_widget_curated.lua:1264
 msgid "Edit %1 shelf"
 msgstr "%1シェルフを編集"
 
-#: lib/bookshelf_widget_curated.lua:1268
+#: lib/bookshelf_widget_curated.lua:1269
 msgid "Book details"
 msgstr "本の詳細"
 
-#: lib/bookshelf_widget_curated.lua:1340
+#: lib/bookshelf_widget_curated.lua:1341
 msgid "Long-press another book or ornament to swap their places."
 msgstr "別の本またはオーナメントを長押しすると、位置を入れ替えます。"
 
-#: lib/bookshelf_widget_curated.lua:1347
+#: lib/bookshelf_widget_curated.lua:1348
 msgid "This shelf boxes each series together, so its books cannot be placed one by one. Turn series boxes off in the shelf editor to move books by hand."
 msgstr "このシェルフはシリーズごとにボックスにまとめているため、本を1冊ずつ配置することはできません。手動で本を移動するには、シェルフエディターでシリーズボックスをオフにしてください。"
 
-#: lib/bookshelf_widget_curated.lua:1349
+#: lib/bookshelf_widget_curated.lua:1350
 msgid "This collection is not in an order of your own yet: KOReader may be sorting it. Placing books by hand starts from the order on screen, and turns KOReader's own sorting of this collection off."
 msgstr "このコレクションにはまだ自分の順序がありません。KOReaderが並べ替えている可能性があります。手動で配置すると画面上の順序から始まり、このコレクションに対するKOReader自体の並べ替えはオフになります。"
 
-#: lib/bookshelf_widget_curated.lua:1351
+#: lib/bookshelf_widget_curated.lua:1352
 msgid "This shelf is sorted another way, so its books cannot be moved by hand."
 msgstr "このシェルフは別の方法で並べ替えられているため、本を手動で移動することはできません。"
 
-#: lib/bookshelf_widget_curated.lua:1356
+#: lib/bookshelf_widget_curated.lua:1357
 msgid "Place by hand"
 msgstr "手動で配置"
 
-#: lib/bookshelf_widget_curated.lua:1364
+#: lib/bookshelf_widget_curated.lua:1365
 msgid "Sort by collection order"
 msgstr "コレクション順で並べ替え"
 
-#: lib/bookshelf_widget_curated.lua:1392
+#: lib/bookshelf_widget_curated.lua:1393
 msgid "Remove from collection"
 msgstr "コレクションから削除"
 
@@ -9314,11 +9331,11 @@ msgstr "カタログのトップではなく、このフォルダーで開きま
 msgid "Opens at the top of the catalog again."
 msgstr "再びカタログのトップで開きます。"
 
-#: main.lua:294
+#: main.lua:297
 msgid "Importing calibre metadata…"
 msgstr "calibre のメタデータを読み込み中…"
 
-#: main.lua:432
+#: main.lua:435
 msgid ""
 "Bookshelf update: cached Hardcover book details from earlier versions can list audiobook narrators and translators as authors, which shows extra author cards.\n"
 "\n"
@@ -9328,143 +9345,143 @@ msgstr ""
 "\n"
 "今すぐリンク済みの書籍の詳細を更新しますか？（Hardcoverに接続します。レート制限あり、キャンセル可能。後から Hardcover > Hardcoverデータを管理 でも実行できます。）"
 
-#: main.lua:433
+#: main.lua:436
 msgid "Refresh now"
 msgstr "今すぐ更新"
 
-#: main.lua:434
+#: main.lua:437
 msgid "Later"
 msgstr "後で"
 
-#: main.lua:538
+#: main.lua:549
 msgid "Bookshelf had trouble starting twice in a short time, so it no longer keeps a compiled copy of its code. Starting may take a little longer. To turn it back on: Settings > Advanced > Performance tweaks > Compiled code cache."
 msgstr "Bookshelfが短時間に2回起動に失敗したため、コードのコンパイル済みコピーを保持しないようにしました。起動に少し時間がかかる場合があります。再びオンにするには：設定 > 詳細設定 > パフォーマンス調整 > コンパイル済みコードのキャッシュ。"
 
-#: main.lua:567
+#: main.lua:578
 msgid "Bookshelf requires the CoverBrowser plugin. Enable it under Settings > More plugins."
 msgstr "BookshelfにはCoverBrowserプラグインが必要です。設定 > その他のプラグインで有効にしてください。"
 
-#: main.lua:645 main.lua:649 main.lua:680
+#: main.lua:656 main.lua:660 main.lua:691
 msgid "bookshelf"
 msgstr "ブックシェルフ"
 
-#: main.lua:680
+#: main.lua:691
 msgid "Start with: %1"
 msgstr "開始： %1"
 
-#: main.lua:812
+#: main.lua:823
 msgid "Close Bookshelf"
 msgstr "Bookshelfを閉じる"
 
-#: main.lua:812
+#: main.lua:823
 msgid "Open Bookshelf"
 msgstr "Bookshelfを開く"
 
-#: main.lua:872
+#: main.lua:883
 msgid "Open a small overlay that lets you set the number of columns and rows of books on the shelf, with the bookshelf visible behind it. Cover size follows the column count and the top panel fills the space left over. Changes preview in realtime; Accept keeps them, Cancel reverts."
 msgstr "ブックシェルフを背景に見ながら、シェルフ上の本の列数と行数を設定できる小さなオーバーレイを開きます。カバーサイズは列数に依存し、上部パネルは残りのスペースを埋めます。変更はリアルタイムでプレビューされ、承諾すると保存され、キャンセルすると元に戻ります。"
 
-#: main.lua:887
+#: main.lua:898
 msgid "Edit shelf menu…"
 msgstr "シェルフメニューを編集…"
 
-#: main.lua:928
+#: main.lua:939
 msgid "Online tools"
 msgstr "オンラインツール"
 
-#: main.lua:956
+#: main.lua:967
 msgid "Updates"
 msgstr "アップデート"
 
-#: main.lua:963
+#: main.lua:974
 msgid "About"
 msgstr "情報"
 
-#: main.lua:1116
+#: main.lua:1127
 msgid "Bookshelf couldn't open. Some of its files may be missing or corrupted after an update. Try reinstalling the plugin."
 msgstr "Bookshelfを開けませんでした。アップデート後に一部のファイルが失われたり破損したりしている可能性があります。プラグインを再インストールしてみてください。"
 
-#: main.lua:1190
+#: main.lua:1201
 msgid "Bookshelf: open or close"
 msgstr "Bookshelf：開く/閉じる"
 
-#: main.lua:1196
+#: main.lua:1207
 msgid "Bookshelf: open"
 msgstr "Bookshelf：開く"
 
-#: main.lua:1199
+#: main.lua:1210
 msgid "on"
 msgstr "オン"
 
-#: main.lua:1205
+#: main.lua:1216
 msgid "Bookshelf: next shelf"
 msgstr "Bookshelf：次のシェルフ"
 
-#: main.lua:1211
+#: main.lua:1222
 msgid "Bookshelf: previous shelf"
 msgstr "Bookshelf：前のシェルフ"
 
-#: main.lua:1217
+#: main.lua:1228
 msgid "Bookshelf: next page of shelves"
 msgstr "Bookshelf：シェルフの次のページ"
 
-#: main.lua:1223
+#: main.lua:1234
 msgid "Bookshelf: previous page of shelves"
 msgstr "Bookshelf：シェルフの前のページ"
 
-#: main.lua:1229
+#: main.lua:1240
 msgid "Bookshelf: full screen shelves on or off"
 msgstr "Bookshelf：全画面シェルフのオン/オフ"
 
-#: main.lua:1239
+#: main.lua:1250
 msgid "Bookshelf: refresh the library"
 msgstr "Bookshelf：ライブラリを更新"
 
-#: main.lua:1245
+#: main.lua:1256
 msgid "Bookshelf: toggle bulk selection mode"
 msgstr "Bookshelf：一括選択モードを切り替える"
 
-#: main.lua:1252
+#: main.lua:1263
 msgid "Bookshelf: toggle selection on focused book"
 msgstr "Bookshelf：フォーカス中の書籍の選択を切り替える"
 
-#: main.lua:1261
+#: main.lua:1272
 msgid "Bookshelf: select all books in this shelf"
 msgstr "Bookshelf：このシェルフの本をすべて選択"
 
-#: main.lua:1267
+#: main.lua:1278
 msgid "Bookshelf: add focused stack to selection"
 msgstr "Bookshelf：フォーカス中のスタックを選択に追加"
 
-#: main.lua:1273
+#: main.lua:1284
 msgid "Bookshelf: open bulk action menu"
 msgstr "Bookshelf：一括操作メニューを開く"
 
-#: main.lua:1284
+#: main.lua:1295
 msgid "Bookshelf: open start menu"
 msgstr "Bookshelf：スタートメニューを開く"
 
-#: main.lua:1290
+#: main.lua:1301
 msgid "Bookshelf: open modules"
 msgstr "Bookshelf：モジュールを開く"
 
-#: main.lua:1304
+#: main.lua:1315
 msgid "Bookshelf: shuffle ornaments"
 msgstr "Bookshelf：オーナメントをシャッフル"
 
-#: main.lua:1312
+#: main.lua:1323
 msgid "Bookshelf: shuffle face-out books"
 msgstr "Bookshelf：表紙を正面に向けた本をシャッフル"
 
-#: main.lua:1318
+#: main.lua:1329
 msgid "Bookshelf: go to home screen"
 msgstr "Bookshelf：ホーム画面に移動"
 
-#: main.lua:2680
+#: main.lua:2696
 msgid "Branch name (leave empty for stable)"
 msgstr "ブランチ名（安定版の場合は空欄）"
 
-#: main.lua:2717
+#: main.lua:2733
 msgid ""
 "Book metadata scanner not available.\n"
 "Install the CoverBrowser plugin to enable it."
@@ -9472,43 +9489,43 @@ msgstr ""
 "書籍メタデータスキャナーは利用できません。\n"
 "これを有効にするにはCoverBrowserプラグインをインストールしてください。"
 
-#: main.lua:2867
+#: main.lua:2883
 msgid "Page count report"
 msgstr "ページ数レポート"
 
-#: main.lua:2880
+#: main.lua:2896
 msgid "Page counts are already being extracted."
 msgstr "ページ数は既に抽出中です。"
 
-#: main.lua:2908
+#: main.lua:2924
 msgid "Counting pages in book %1 of %2"
 msgstr "書籍のページ数をカウント中（%1/%2）"
 
-#: main.lua:2918
+#: main.lua:2934
 msgid "Looking up page numbers…"
 msgstr "ページ番号を検索中…"
 
-#: main.lua:2998
+#: main.lua:3014
 msgid "Every book already has a page count."
 msgstr "すべての書籍にページ数が設定済みです。"
 
-#: main.lua:3344
+#: main.lua:3360
 msgid "No linked books to refresh"
 msgstr "更新するリンク済みの書籍がありません"
 
-#: main.lua:3361
+#: main.lua:3377
 msgid "Refreshing Hardcover details… %1 of %2"
 msgstr "Hardcoverの詳細を更新中… %1 / %2"
 
-#: main.lua:3394
+#: main.lua:3410
 msgid "Hardcover details refreshed for %1 of %2 linked books."
 msgstr "リンクされた書籍%2冊中%1冊のHardcover詳細を更新しました。"
 
-#: main.lua:3416
+#: main.lua:3432
 msgid "This will clear the development branch setting and install the latest stable release of Bookshelf, then restart KOReader. Continue?"
 msgstr "これにより、開発ブランチ設定がクリアされ、Bookshelfの最新の安定版がインストールされ、KOReaderが再起動されます。続行しますか？"
 
-#: main.lua:3438
+#: main.lua:3454
 msgid "Bookshelf update available: v"
 msgstr "Bookshelfのアップデートが利用可能です：v"
 
@@ -10855,6 +10872,9 @@ msgstr "%1分前更新"
 #: micromodules/weather.lua:462 micromodules/weather.lua:548
 msgid "Updated %1h ago"
 msgstr "%1時間前更新"
+
+#~ msgid "Series named the way Calibre names a series inside a series, such as \"Realm of the Elderlings.Farseer\", are gathered under the series before the dot when two or more share it. The Series tab shows that series, and opening it shows a box for each series inside it. Off by default."
+#~ msgstr "「Realm of the Elderlings.Farseer」のように、Calibreでシリーズの中のシリーズを表す名前の付け方をしたシリーズは、2つ以上が同じ名前を共有していると、ドットより前のシリーズにまとめられます。シリーズタブにはそのシリーズが表示され、開くと中のシリーズごとにボックスが表示されます。既定ではオフです。"
 
 #~ msgid "series boxes laid flat"
 #~ msgstr "平置きのシリーズボックス"

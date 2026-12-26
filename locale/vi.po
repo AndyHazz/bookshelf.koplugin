@@ -2,14 +2,14 @@
 msgid ""
 msgstr ""
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 09:04+0000\n"
+"POT-Creation-Date: 2026-12-26 11:36+0000\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: _meta.lua:19 lib/bookshelf_action_exec.lua:77 main.lua:804
+#: _meta.lua:19 lib/bookshelf_action_exec.lua:77 main.lua:815
 msgid "Bookshelf"
 msgstr "Bookshelf"
 
@@ -155,13 +155,13 @@ msgstr "Xem trong sách"
 msgid "Close"
 msgstr "Đóng"
 
-#: lib/bookshelf_book_repository.lua:7214
-#: lib/bookshelf_book_repository.lua:8316
-#: lib/bookshelf_book_repository.lua:9953 micromodules/weather.lua:62
+#: lib/bookshelf_book_repository.lua:7230
+#: lib/bookshelf_book_repository.lua:8332
+#: lib/bookshelf_book_repository.lua:9969 micromodules/weather.lua:62
 msgid "Unknown"
 msgstr "Không xác định"
 
-#: lib/bookshelf_book_repository.lua:8438 lib/bookshelf_chip_editor.lua:3718
+#: lib/bookshelf_book_repository.lua:8454 lib/bookshelf_chip_editor.lua:3718
 #: lib/bookshelf_filter.lua:343
 msgid "Unrated"
 msgstr "Chưa xếp hạng"
@@ -210,9 +210,9 @@ msgstr "Đặt lại %d sách?"
 
 #: lib/bookshelf_bulk_actions.lua:115 lib/bookshelf_chip_editor.lua:3191
 #: lib/bookshelf_module_card_menu.lua:146 lib/bookshelf_ornament_menu.lua:404
-#: lib/bookshelf_settings.lua:5392 lib/bookshelf_settings.lua:5435
+#: lib/bookshelf_settings.lua:5397 lib/bookshelf_settings.lua:5440
 #: lib/bookshelf_theme_pack.lua:1451 lib/bookshelf_widget_book_popup.lua:3071
-#: main.lua:3417
+#: main.lua:3433
 msgid "Reset"
 msgstr "Khởi tạo lại"
 
@@ -233,7 +233,7 @@ msgstr "Thay đổi đang chờ, đã bị bỏ qua"
 #: lib/bookshelf_opds_catalog_editor.lua:104
 #: lib/bookshelf_ornament_browser.lua:293
 #: lib/bookshelf_page_count_dialog.lua:72 lib/bookshelf_settings.lua:1817
-#: lib/bookshelf_start_menu_edit.lua:382 lib/bookshelf_widget.lua:22228
+#: lib/bookshelf_start_menu_edit.lua:382 lib/bookshelf_widget.lua:22266
 #: lib/bookshelf_widget_book_popup.lua:2203
 #: lib/bookshelf_widget_book_popup.lua:2222
 #: lib/bookshelf_widget_book_popup.lua:4581
@@ -271,16 +271,16 @@ msgstr "Di chuyển đến thư mục…"
 #: lib/bookshelf_ornament_browser.lua:390
 #: lib/bookshelf_page_count_dialog.lua:192 lib/bookshelf_settings.lua:1825
 #: lib/bookshelf_settings.lua:3602 lib/bookshelf_settings.lua:4001
-#: lib/bookshelf_settings.lua:5728 lib/bookshelf_settings.lua:6051
-#: lib/bookshelf_start_menu_edit.lua:57 lib/bookshelf_widget.lua:11132
-#: lib/bookshelf_widget.lua:23149 lib/bookshelf_widget_book_popup.lua:1502
+#: lib/bookshelf_settings.lua:5733 lib/bookshelf_settings.lua:6056
+#: lib/bookshelf_start_menu_edit.lua:57 lib/bookshelf_widget.lua:11168
+#: lib/bookshelf_widget.lua:23217 lib/bookshelf_widget_book_popup.lua:1502
 #: lib/bookshelf_widget_book_popup.lua:4339
 #: lib/bookshelf_widget_book_popup.lua:4419
 #: lib/bookshelf_widget_book_popup.lua:4466
 #: lib/bookshelf_widget_book_popup.lua:4534
 #: lib/bookshelf_widget_book_popup.lua:4582
 #: lib/bookshelf_widget_book_popup.lua:4588 lib/bookshelf_widget_opds.lua:2178
-#: main.lua:2683 micromodules/action.lua:240 micromodules/countdown.lua:74
+#: main.lua:2699 micromodules/action.lua:240 micromodules/countdown.lua:74
 #: micromodules/reading_goal.lua:486 micromodules/reading_goal.lua:531
 #: micromodules/shelf.lua:396 micromodules/weather.lua:254
 msgid "Cancel"
@@ -288,7 +288,7 @@ msgstr "Hủy"
 
 #: lib/bookshelf_bulk_actions.lua:290 lib/bookshelf_chip_editor.lua:4263
 #: lib/bookshelf_color_palette.lua:723 lib/bookshelf_pack_page.lua:144
-#: lib/bookshelf_settings.lua:6065
+#: lib/bookshelf_settings.lua:6070
 msgid "Apply"
 msgstr "Áp dụng"
 
@@ -451,7 +451,7 @@ msgid "Add"
 msgstr "Thêm"
 
 #: lib/bookshelf_bulk_actions.lua:616 lib/bookshelf_module_grid_editor.lua:288
-#: lib/bookshelf_module_grid_session.lua:385 lib/bookshelf_widget.lua:7981
+#: lib/bookshelf_module_grid_session.lua:385 lib/bookshelf_widget.lua:7983
 #: lib/bookshelf_widget_book_popup.lua:4570
 msgid "Remove"
 msgstr "Xóa"
@@ -469,7 +469,7 @@ msgid "Add to shelf"
 msgstr "Thêm vào kệ"
 
 #: lib/bookshelf_bulk_actions.lua:650 lib/bookshelf_ornament_browser.lua:316
-#: lib/bookshelf_widget.lua:22164
+#: lib/bookshelf_widget.lua:22202
 msgid "Delete…"
 msgstr "Xóa…"
 
@@ -504,15 +504,15 @@ msgstr "Không thể lấy nhật ký thay đổi."
 
 #: lib/bookshelf_chip_editor.lua:97 lib/bookshelf_chip_editor.lua:3016
 #: lib/bookshelf_chip_editor.lua:3059 lib/bookshelf_chip_editor.lua:3079
-#: lib/bookshelf_widget.lua:6435 lib/bookshelf_widget.lua:6445
+#: lib/bookshelf_widget.lua:6437 lib/bookshelf_widget.lua:6447
 msgid "List"
 msgstr "Danh sách"
 
 #: lib/bookshelf_chip_editor.lua:98 lib/bookshelf_chip_editor.lua:1698
 #: lib/bookshelf_chip_editor.lua:1793 lib/bookshelf_chip_editor.lua:1811
 #: lib/bookshelf_chip_editor.lua:3015 lib/bookshelf_chip_editor.lua:3058
-#: lib/bookshelf_chip_editor.lua:3080 lib/bookshelf_widget.lua:6434
-#: lib/bookshelf_widget.lua:6444
+#: lib/bookshelf_chip_editor.lua:3080 lib/bookshelf_widget.lua:6436
+#: lib/bookshelf_widget.lua:6446
 msgid "Covers"
 msgstr "Bìa"
 
@@ -520,24 +520,24 @@ msgstr "Bìa"
 #: lib/bookshelf_chip_editor.lua:2684 lib/bookshelf_chip_editor.lua:3014
 #: lib/bookshelf_module_card_menu.lua:52 lib/bookshelf_settings.lua:2327
 #: lib/bookshelf_settings.lua:2815 lib/bookshelf_settings.lua:4415
-#: lib/bookshelf_settings.lua:5020 lib/bookshelf_settings.lua:5023
-#: lib/bookshelf_settings.lua:5055 lib/bookshelf_start_menu_edit.lua:318
-#: lib/bookshelf_widget.lua:6443 lib/bookshelf_widget.lua:6458
+#: lib/bookshelf_settings.lua:5022 lib/bookshelf_settings.lua:5025
+#: lib/bookshelf_settings.lua:5057 lib/bookshelf_start_menu_edit.lua:318
+#: lib/bookshelf_widget.lua:6445 lib/bookshelf_widget.lua:6460
 msgid "Auto"
 msgstr "Tự động"
 
 #: lib/bookshelf_chip_editor.lua:100 lib/bookshelf_chip_editor.lua:2787
 #: lib/bookshelf_chip_editor.lua:2893 lib/bookshelf_chip_editor.lua:3020
 #: lib/bookshelf_chip_editor.lua:3061 lib/bookshelf_chip_editor.lua:3078
-#: lib/bookshelf_widget.lua:6436 lib/bookshelf_widget.lua:6446
-#: lib/bookshelf_widget.lua:22056 lib/bookshelf_widget.lua:22084
+#: lib/bookshelf_widget.lua:6438 lib/bookshelf_widget.lua:6448
+#: lib/bookshelf_widget.lua:22094 lib/bookshelf_widget.lua:22122
 msgid "Spines"
 msgstr "Gáy sách"
 
 #: lib/bookshelf_chip_editor.lua:311 lib/bookshelf_chip_editor.lua:2022
 #: lib/bookshelf_chip_editor.lua:2051 lib/bookshelf_curated_ui.lua:180
-#: lib/bookshelf_mangadex_ui.lua:133 lib/bookshelf_settings.lua:6721
-#: lib/bookshelf_widget.lua:22560 lib/bookshelf_widget.lua:22612
+#: lib/bookshelf_mangadex_ui.lua:133 lib/bookshelf_settings.lua:6726
+#: lib/bookshelf_widget.lua:22601 lib/bookshelf_widget.lua:22653
 msgid "New shelf"
 msgstr "Kệ mới"
 
@@ -593,7 +593,7 @@ msgstr "Thêm mới"
 #: lib/bookshelf_chip_editor.lua:4589 lib/bookshelf_filter.lua:37
 #: lib/bookshelf_settings.lua:666 lib/bookshelf_settings.lua:963
 #: lib/bookshelf_sort_engine.lua:636 lib/bookshelf_tab_model.lua:82
-#: lib/bookshelf_widget.lua:1786 lib/bookshelf_widget_book_popup.lua:3965
+#: lib/bookshelf_widget.lua:1788 lib/bookshelf_widget_book_popup.lua:3965
 #: lib/bookshelf_widget_book_popup.lua:4087
 #: lib/bookshelf_widget_book_popup.lua:4696
 msgid "Series"
@@ -601,14 +601,14 @@ msgstr "Series"
 
 #: lib/bookshelf_chip_editor.lua:430 lib/bookshelf_chip_editor.lua:3987
 #: lib/bookshelf_settings.lua:156 lib/bookshelf_tab_model.lua:86
-#: lib/bookshelf_tokens.lua:31 lib/bookshelf_widget.lua:1785
+#: lib/bookshelf_tokens.lua:31 lib/bookshelf_widget.lua:1787
 #: lib/bookshelf_widget_book_popup.lua:3965
 msgid "Authors"
 msgstr "Tácgiả"
 
 #: lib/bookshelf_chip_editor.lua:431 lib/bookshelf_chip_editor.lua:3988
 #: lib/bookshelf_mangadex_ui.lua:375 lib/bookshelf_settings.lua:668
-#: lib/bookshelf_tab_model.lua:94 lib/bookshelf_widget.lua:1787
+#: lib/bookshelf_tab_model.lua:94 lib/bookshelf_widget.lua:1789
 #: lib/bookshelf_widget_book_popup.lua:4089
 msgid "Genres"
 msgstr "Thể loại"
@@ -618,7 +618,7 @@ msgid "Formats"
 msgstr "Định dạng"
 
 #: lib/bookshelf_chip_editor.lua:434 lib/bookshelf_chip_editor.lua:3991
-#: lib/bookshelf_widget.lua:1790 lib/bookshelf_widget_book_popup.lua:2900
+#: lib/bookshelf_widget.lua:1792 lib/bookshelf_widget_book_popup.lua:2900
 #: lib/bookshelf_widget_book_popup.lua:2906
 msgid "Ratings"
 msgstr "Đánh giá"
@@ -642,7 +642,7 @@ msgstr "Sách yêu thích"
 
 #: lib/bookshelf_chip_editor.lua:439 lib/bookshelf_chip_editor.lua:3624
 #: lib/bookshelf_chip_editor.lua:3999 lib/bookshelf_settings.lua:669
-#: lib/bookshelf_settings.lua:3417 lib/bookshelf_widget.lua:1789
+#: lib/bookshelf_settings.lua:3417 lib/bookshelf_widget.lua:1791
 #: lib/bookshelf_widget_book_popup.lua:3966
 #: lib/bookshelf_widget_book_popup.lua:4090
 msgid "Folder"
@@ -706,7 +706,7 @@ msgid "Shelf of shelves"
 msgstr "Kệ chứa các kệ"
 
 #: lib/bookshelf_chip_editor.lua:458 lib/bookshelf_chip_editor.lua:473
-#: lib/bookshelf_settings.lua:5153
+#: lib/bookshelf_settings.lua:5158
 msgid "(none)"
 msgstr "(không có)"
 
@@ -725,7 +725,7 @@ msgstr "Kệ sắp xếp theo: %1"
 #: lib/bookshelf_chip_editor.lua:574 lib/bookshelf_chip_editor.lua:1289
 #: lib/bookshelf_guide_viewer.lua:187 lib/bookshelf_library_modal.lua:664
 #: lib/bookshelf_menu_host.lua:135 lib/bookshelf_popup_kit.lua:1137
-#: lib/bookshelf_widget.lua:1809 micromodules/quote_of_day.lua:95
+#: lib/bookshelf_widget.lua:1811 micromodules/quote_of_day.lua:95
 msgid "Back"
 msgstr "Lùi"
 
@@ -737,8 +737,8 @@ msgstr "%1 (bản sao)"
 msgid "Move to"
 msgstr "Di chuyển đến"
 
-#: lib/bookshelf_chip_editor.lua:856 lib/bookshelf_settings.lua:6174
-#: lib/bookshelf_widget.lua:22010
+#: lib/bookshelf_chip_editor.lua:856 lib/bookshelf_settings.lua:6179
+#: lib/bookshelf_widget.lua:22048
 msgid "Shelf menu"
 msgstr "Menu kệ"
 
@@ -781,7 +781,7 @@ msgstr "Chèn biểu tượng…"
 #: lib/bookshelf_font_picker.lua:197 lib/bookshelf_font_picker.lua:291
 #: lib/bookshelf_line_editor.lua:168 lib/bookshelf_line_editor.lua:568
 #: lib/bookshelf_settings.lua:2463 lib/bookshelf_settings.lua:2469
-#: lib/bookshelf_settings.lua:3604 lib/bookshelf_settings.lua:6059
+#: lib/bookshelf_settings.lua:3604 lib/bookshelf_settings.lua:6064
 #: lib/bookshelf_slider.lua:192 lib/bookshelf_stack_display.lua:194
 msgid "Default"
 msgstr "Mặc định"
@@ -831,12 +831,13 @@ msgstr "Thêm ô kệ: %1"
 #: lib/bookshelf_settings.lua:1482 lib/bookshelf_settings.lua:3755
 #: lib/bookshelf_settings.lua:4415 lib/bookshelf_settings.lua:4429
 #: lib/bookshelf_settings.lua:4596 lib/bookshelf_settings.lua:4621
-#: lib/bookshelf_settings.lua:5878 lib/bookshelf_widget.lua:21473
+#: lib/bookshelf_settings.lua:5132 lib/bookshelf_settings.lua:5883
+#: lib/bookshelf_widget.lua:21511
 msgid "Off"
 msgstr "Tắt"
 
 #: lib/bookshelf_chip_editor.lua:1631 lib/bookshelf_chip_editor.lua:2645
-#: lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_widget.lua:21473
+#: lib/bookshelf_module_card_menu.lua:62 lib/bookshelf_widget.lua:21511
 msgid "On"
 msgstr "Bật"
 
@@ -903,7 +904,7 @@ msgstr "Mô-đun: Thêm vào kệ này…"
 #: lib/bookshelf_chip_editor.lua:1853 lib/bookshelf_chip_editor.lua:1862
 #: lib/bookshelf_module_picker.lua:292 lib/bookshelf_settings.lua:3755
 #: lib/bookshelf_settings.lua:3757 lib/bookshelf_settings.lua:4644
-#: lib/bookshelf_settings.lua:6192 lib/bookshelf_widget.lua:19943
+#: lib/bookshelf_settings.lua:6197 lib/bookshelf_widget.lua:19981
 msgid "Modules"
 msgstr "Mô-đun"
 
@@ -943,12 +944,12 @@ msgstr "Di chuyển đến…"
 msgid "There is no shelf of shelves to move this shelf into yet. Make one with New shelf > Shelf of shelves."
 msgstr "Chưa có kệ chứa các kệ nào để chuyển kệ này vào. Hãy tạo một kệ bằng Kệ mới > Kệ chứa các kệ."
 
-#: lib/bookshelf_chip_editor.lua:2088 lib/bookshelf_widget.lua:3022
+#: lib/bookshelf_chip_editor.lua:2088 lib/bookshelf_widget.lua:3024
 msgid "Choose a source to keep this new shelf."
 msgstr "Chọn một nguồn để giữ kệ mới này."
 
-#: lib/bookshelf_chip_editor.lua:2208 lib/bookshelf_widget.lua:7999
-#: lib/bookshelf_widget_curated.lua:1260
+#: lib/bookshelf_chip_editor.lua:2208 lib/bookshelf_widget.lua:8001
+#: lib/bookshelf_widget_curated.lua:1261
 msgid "Edit shelf"
 msgstr "Chỉnh sửa kệ"
 
@@ -1087,7 +1088,7 @@ msgstr "Chồng sách"
 msgid "Both"
 msgstr "Cả hai"
 
-#: lib/bookshelf_chip_editor.lua:2792 lib/bookshelf_widget.lua:22059
+#: lib/bookshelf_chip_editor.lua:2792 lib/bookshelf_widget.lua:22097
 msgid "Book binding"
 msgstr "Kiểu đóng sách"
 
@@ -1096,7 +1097,7 @@ msgid "Spine colors"
 msgstr "Màu gáy sách"
 
 #: lib/bookshelf_chip_editor.lua:2803 lib/bookshelf_chip_editor.lua:2891
-#: lib/bookshelf_widget.lua:21521 lib/bookshelf_widget.lua:22082
+#: lib/bookshelf_widget.lua:21559 lib/bookshelf_widget.lua:22120
 #: lib/bookshelf_widget_book_popup.lua:4926
 msgid "Cover"
 msgstr "Bìa"
@@ -1183,11 +1184,11 @@ msgid "Book looks"
 msgstr "Dáng sách"
 
 #: lib/bookshelf_chip_editor.lua:2892 lib/bookshelf_theme_pack.lua:399
-#: lib/bookshelf_widget.lua:22083
+#: lib/bookshelf_widget.lua:22121
 msgid "Plain"
 msgstr "Trơn"
 
-#: lib/bookshelf_chip_editor.lua:2894 lib/bookshelf_widget.lua:22085
+#: lib/bookshelf_chip_editor.lua:2894 lib/bookshelf_widget.lua:22123
 #: lib/bookshelf_widget_curated.lua:746
 msgid "Lay flat"
 msgstr "Đặt nằm"
@@ -1231,7 +1232,7 @@ msgstr "Kiểu thư mục"
 
 #: lib/bookshelf_chip_editor.lua:2962 lib/bookshelf_chip_editor.lua:3531
 #: lib/bookshelf_cover_label_editor.lua:60 lib/bookshelf_settings.lua:1022
-#: lib/bookshelf_settings.lua:6170
+#: lib/bookshelf_settings.lua:6175
 msgid "Cover captions"
 msgstr "Chú thích bìa"
 
@@ -1247,12 +1248,12 @@ msgstr "chú thích: %1"
 msgid "View mode"
 msgstr "Chế độ xem"
 
-#: lib/bookshelf_chip_editor.lua:3024 lib/bookshelf_widget.lua:6441
+#: lib/bookshelf_chip_editor.lua:3024 lib/bookshelf_widget.lua:6443
 msgid "Show as"
 msgstr "Hiển thị dưới dạng"
 
 #: lib/bookshelf_chip_editor.lua:3065 lib/bookshelf_chip_editor.lua:3089
-#: lib/bookshelf_widget.lua:6459
+#: lib/bookshelf_widget.lua:6461
 msgid "Inside folders and stacks"
 msgstr "Bên trong thư mục và chồng sách"
 
@@ -1261,8 +1262,8 @@ msgid "Top level"
 msgstr "Cấp cao nhất"
 
 #: lib/bookshelf_chip_editor.lua:3083 lib/bookshelf_module_grid_editor.lua:281
-#: lib/bookshelf_module_grid_session.lua:383 lib/bookshelf_widget.lua:7961
-#: main.lua:936
+#: lib/bookshelf_module_grid_session.lua:383 lib/bookshelf_widget.lua:7963
+#: main.lua:947
 msgid "Settings"
 msgstr "Cài đặt"
 
@@ -1448,7 +1449,7 @@ msgstr "Chọn nội dung hiển thị, từ thông tin của sách."
 
 #: lib/bookshelf_chip_editor.lua:3572 lib/bookshelf_collection_manager.lua:574
 #: lib/bookshelf_folder_picker.lua:142 lib/bookshelf_library_modal.lua:783
-#: lib/bookshelf_widget.lua:11097 lib/bookshelf_widget_book_popup.lua:4439
+#: lib/bookshelf_widget.lua:11133 lib/bookshelf_widget_book_popup.lua:4439
 msgid "Search…"
 msgstr "Tìm kiếm…"
 
@@ -1475,7 +1476,7 @@ msgid "Add catalog…"
 msgstr "Thêm danh mục…"
 
 #: lib/bookshelf_chip_editor.lua:3810 lib/bookshelf_line_editor.lua:586
-#: lib/bookshelf_widget.lua:8000 lib/bookshelf_widget_book_popup.lua:3000
+#: lib/bookshelf_widget.lua:8002 lib/bookshelf_widget_book_popup.lua:3000
 #: lib/bookshelf_widget_book_popup.lua:3374
 #: lib/bookshelf_widget_book_popup.lua:4066
 #: lib/bookshelf_widget_book_popup.lua:4151
@@ -1507,7 +1508,7 @@ msgid "Pick one"
 msgstr "Chọn một"
 
 #: lib/bookshelf_chip_editor.lua:3934 lib/bookshelf_sort_engine.lua:749
-#: lib/bookshelf_widget.lua:22049 micromodules/shelf_size.lua:254
+#: lib/bookshelf_widget.lua:22087 micromodules/shelf_size.lua:254
 #: micromodules/trivia.lua:44
 msgid "Books"
 msgstr "Sách"
@@ -1752,7 +1753,7 @@ msgid "Edit collection order"
 msgstr "Chỉnh sửa thứ tự bộ sưu tập"
 
 #: lib/bookshelf_chip_editor.lua:4587 lib/bookshelf_settings.lua:155
-#: lib/bookshelf_tokens.lua:32 lib/bookshelf_widget_curated.lua:1191
+#: lib/bookshelf_tokens.lua:32 lib/bookshelf_widget_curated.lua:1192
 msgid "Book"
 msgstr "Sách"
 
@@ -1841,7 +1842,7 @@ msgstr "Trong tất cả"
 #: lib/bookshelf_hardcover_key_ui.lua:77 lib/bookshelf_line_editor.lua:572
 #: lib/bookshelf_opds_catalog_editor.lua:50
 #: lib/bookshelf_widget_book_popup.lua:1504
-#: lib/bookshelf_widget_book_popup.lua:4468 main.lua:2688
+#: lib/bookshelf_widget_book_popup.lua:4468 main.lua:2704
 #: micromodules/action.lua:243 micromodules/countdown.lua:160
 #: micromodules/reading_goal.lua:493 micromodules/reading_goal.lua:538
 #: micromodules/shelf.lua:397 micromodules/weather.lua:261
@@ -1928,7 +1929,7 @@ msgstr "Bìa trước đó"
 
 #: lib/bookshelf_cover_apply.lua:231 lib/bookshelf_cover_sources.lua:304
 #: lib/bookshelf_online_menu.lua:16 lib/bookshelf_search_sources.lua:27
-#: lib/bookshelf_widget.lua:21552 lib/bookshelf_widget_book_popup.lua:1629
+#: lib/bookshelf_widget.lua:21590 lib/bookshelf_widget_book_popup.lua:1629
 #: lib/bookshelf_widget_book_popup.lua:1705
 #: lib/bookshelf_widget_book_popup.lua:2650
 #: lib/bookshelf_widget_book_popup.lua:2733
@@ -2438,7 +2439,7 @@ msgstr "Tìm trong hướng dẫn"
 #: lib/bookshelf_guide_viewer.lua:615 lib/bookshelf_guide_viewer.lua:662
 #: lib/bookshelf_library_modal.lua:819 lib/bookshelf_library_modal.lua:901
 #: lib/bookshelf_mangadex_ui.lua:275 lib/bookshelf_mangadex_ui.lua:1163
-#: lib/bookshelf_widget.lua:23154 lib/bookshelf_widget.lua:23162
+#: lib/bookshelf_widget.lua:23222 lib/bookshelf_widget.lua:23230
 #: lib/bookshelf_widget_opds.lua:2173
 msgid "Search"
 msgstr "Tìm kiếm"
@@ -2504,7 +2505,7 @@ msgid "Restart KOReader to see the Hardcover menu."
 msgstr "Khởi động lại KOReader để thấy menu Hardcover."
 
 #: lib/bookshelf_hardcover_key_ui.lua:72 lib/bookshelf_hardcover_key_ui.lua:168
-#: lib/bookshelf_widget.lua:21499
+#: lib/bookshelf_widget.lua:21537
 msgid "Hardcover API key"
 msgstr "Khóa API Hardcover"
 
@@ -3285,8 +3286,8 @@ msgid "Add a shelf of %1?"
 msgstr "Thêm một kệ %1?"
 
 #: lib/bookshelf_mangadex_modules.lua:170 lib/bookshelf_mangadex_ui.lua:1822
-#: lib/bookshelf_widget.lua:22630 lib/bookshelf_widget.lua:22833
-#: lib/bookshelf_widget.lua:22886
+#: lib/bookshelf_widget.lua:22671 lib/bookshelf_widget.lua:22901
+#: lib/bookshelf_widget.lua:22954
 msgid "Add shelf"
 msgstr "Thêm kệ"
 
@@ -3584,7 +3585,7 @@ msgstr "%1, không %2"
 
 #: lib/bookshelf_mangadex_ui.lua:76 lib/bookshelf_mangadex_ui.lua:400
 #: lib/bookshelf_mangadex_ui.lua:552 lib/bookshelf_tab_model.lua:97
-#: lib/bookshelf_widget.lua:1788 lib/bookshelf_widget_book_popup.lua:3966
+#: lib/bookshelf_widget.lua:1790 lib/bookshelf_widget_book_popup.lua:3966
 #: lib/bookshelf_widget_book_popup.lua:4096
 #: lib/bookshelf_widget_book_popup.lua:4238
 msgid "Tags"
@@ -3976,12 +3977,12 @@ msgstr "Tìm trên MangaDex"
 msgid "manga title"
 msgstr "tên manga"
 
-#: lib/bookshelf_mangadex_ui.lua:1169 lib/bookshelf_widget.lua:23154
+#: lib/bookshelf_mangadex_ui.lua:1169 lib/bookshelf_widget.lua:23222
 #: lib/bookshelf_widget_opds.lua:2183
 msgid "Search my library"
 msgstr "Tìm trong thư viện của tôi"
 
-#: lib/bookshelf_mangadex_ui.lua:1321 lib/bookshelf_widget.lua:23162
+#: lib/bookshelf_mangadex_ui.lua:1321 lib/bookshelf_widget.lua:23230
 msgid "Search library"
 msgstr "Tìm kiếm thư viện"
 
@@ -4422,7 +4423,7 @@ msgstr "Nhạt"
 
 #: lib/bookshelf_module_grid_editor.lua:256
 #: lib/bookshelf_module_grid_session.lua:369
-#: lib/bookshelf_module_grid_session.lua:370 lib/bookshelf_widget.lua:8030
+#: lib/bookshelf_module_grid_session.lua:370 lib/bookshelf_widget.lua:8032
 msgid "Width"
 msgstr "Chiều rộng"
 
@@ -4435,13 +4436,13 @@ msgstr "Chiều cao"
 
 #: lib/bookshelf_module_grid_editor.lua:285
 #: lib/bookshelf_module_grid_session.lua:384 lib/bookshelf_settings.lua:161
-#: lib/bookshelf_tokens.lua:36 lib/bookshelf_widget.lua:7971
+#: lib/bookshelf_tokens.lua:36 lib/bookshelf_widget.lua:7973
 msgid "Style"
 msgstr "Kiểu"
 
-#: lib/bookshelf_module_grid_editor.lua:326 lib/bookshelf_widget.lua:8014
-#: lib/bookshelf_widget.lua:8020 lib/bookshelf_widget_curated.lua:1317
-#: lib/bookshelf_widget_curated.lua:1318
+#: lib/bookshelf_module_grid_editor.lua:326 lib/bookshelf_widget.lua:8016
+#: lib/bookshelf_widget.lua:8022 lib/bookshelf_widget_curated.lua:1318
+#: lib/bookshelf_widget_curated.lua:1319
 msgid "Page"
 msgstr "Trang"
 
@@ -4622,7 +4623,7 @@ msgstr "Không thể xóa thư mục này: một cuốn sách bên trong đang �
 msgid "Failed to delete folder."
 msgstr "Không thể xóa thư mục."
 
-#: lib/bookshelf_move_flow.lua:421 lib/bookshelf_widget.lua:21929
+#: lib/bookshelf_move_flow.lua:421 lib/bookshelf_widget.lua:21967
 msgid "%1 book"
 msgid_plural "%1 books"
 msgstr[0] "%1 cuốn sách"
@@ -4889,7 +4890,7 @@ msgstr "Ghim vào một chỗ"
 msgid "%1 of %2"
 msgstr "%1 / %2"
 
-#: lib/bookshelf_ornament_menu.lua:472 main.lua:1199
+#: lib/bookshelf_ornament_menu.lua:472 main.lua:1210
 msgid "off"
 msgstr "tắt"
 
@@ -5320,8 +5321,8 @@ msgstr "Đã xóa %1 số trang."
 msgid "Delete scanned page counts…"
 msgstr "Xóa số trang đã quét…"
 
-#: lib/bookshelf_page_count_dialog.lua:194 lib/bookshelf_widget.lua:8012
-#: lib/bookshelf_widget_curated.lua:1317
+#: lib/bookshelf_page_count_dialog.lua:194 lib/bookshelf_widget.lua:8014
+#: lib/bookshelf_widget_curated.lua:1318
 msgid "Start"
 msgstr "Bắt đầu"
 
@@ -5417,11 +5418,11 @@ msgstr "Trích xuất số trang"
 msgid "No books to count here."
 msgstr "Không có sách nào để đếm ở đây."
 
-#: lib/bookshelf_pagination.lua:85 lib/bookshelf_widget.lua:10022
+#: lib/bookshelf_pagination.lua:85 lib/bookshelf_widget.lua:10060
 msgid "Page %1 of %2+"
 msgstr "Trang %1 của %2+"
 
-#: lib/bookshelf_pagination.lua:86 lib/bookshelf_widget.lua:10023
+#: lib/bookshelf_pagination.lua:86 lib/bookshelf_widget.lua:10061
 msgid "Page %1 of %2"
 msgstr "Trang %1 của%2"
 
@@ -5447,8 +5448,8 @@ msgstr "Có thêm ván kệ trong các gói: xem Thêm vật trang trí trong B�
 msgid "Built-in"
 msgstr "Tích hợp sẵn"
 
-#: lib/bookshelf_reader_park.lua:509 lib/bookshelf_widget.lua:23404
-#: main.lua:1500
+#: lib/bookshelf_reader_park.lua:509 lib/bookshelf_widget.lua:23472
+#: main.lua:1511
 msgid "Closing book…"
 msgstr "Đang đóng sách…"
 
@@ -5528,7 +5529,7 @@ msgstr "Đánh giá (giao tương tác)"
 msgid "Metadata"
 msgstr "Meta dữ liệu"
 
-#: lib/bookshelf_settings.lua:463 lib/bookshelf_widget.lua:21527
+#: lib/bookshelf_settings.lua:463 lib/bookshelf_widget.lua:21565
 #: lib/bookshelf_widget_book_popup.lua:1618
 #: lib/bookshelf_widget_book_popup.lua:1677
 #: lib/bookshelf_widget_book_popup.lua:4742
@@ -5573,14 +5574,14 @@ msgid "Center"
 msgstr "Trung tâm"
 
 #: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:703
-#: lib/bookshelf_settings.lua:5876 lib/bookshelf_widget.lua:8016
-#: lib/bookshelf_widget_curated.lua:1317
+#: lib/bookshelf_settings.lua:5881 lib/bookshelf_widget.lua:8018
+#: lib/bookshelf_widget_curated.lua:1318
 msgid "Left"
 msgstr "Trái"
 
 #: lib/bookshelf_settings.lua:698 lib/bookshelf_settings.lua:705
-#: lib/bookshelf_settings.lua:5877 lib/bookshelf_widget.lua:8019
-#: lib/bookshelf_widget_curated.lua:1318
+#: lib/bookshelf_settings.lua:5882 lib/bookshelf_widget.lua:8021
+#: lib/bookshelf_widget_curated.lua:1319
 msgid "Right"
 msgstr "Phải"
 
@@ -5646,8 +5647,8 @@ msgstr "Chỉ số"
 msgid "Show \"220\" rather than \"220 p\"."
 msgstr "Hiện \"220\" thay vì \"220 tr\"."
 
-#: lib/bookshelf_settings.lua:874 lib/bookshelf_settings.lua:4944
-#: lib/bookshelf_widget.lua:22042
+#: lib/bookshelf_settings.lua:874 lib/bookshelf_settings.lua:4946
+#: lib/bookshelf_widget.lua:22080
 msgid "Extract page counts…"
 msgstr "Lấy số trang…"
 
@@ -6241,7 +6242,7 @@ msgstr "Màn hình bìa"
 msgid "List view"
 msgstr "Màn hình danh sách"
 
-#: lib/bookshelf_settings.lua:3701 lib/bookshelf_settings.lua:5801
+#: lib/bookshelf_settings.lua:3701 lib/bookshelf_settings.lua:5806
 msgid "Text size"
 msgstr "Kích thước văn bản"
 
@@ -6285,8 +6286,8 @@ msgstr "Nút full-screen"
 msgid "On the shelf"
 msgstr "Trên kệ"
 
-#: lib/bookshelf_settings.lua:3834 lib/bookshelf_settings.lua:5901
-#: lib/bookshelf_settings.lua:6197
+#: lib/bookshelf_settings.lua:3834 lib/bookshelf_settings.lua:5906
+#: lib/bookshelf_settings.lua:6202
 msgid "Start menu"
 msgstr "Màn hình bắt đầu"
 
@@ -6307,7 +6308,7 @@ msgid "never"
 msgstr "không bao giờ"
 
 #: lib/bookshelf_settings.lua:3906 lib/bookshelf_settings.lua:4018
-#: main.lua:3338
+#: main.lua:3354
 msgid "Not connected to Hardcover"
 msgstr "Chưa kết nối với Hardcover"
 
@@ -6438,7 +6439,7 @@ msgstr "Làm mới chỉ đánh giá"
 msgid "Fetch up-to-date public ratings and review counts for every linked book in one quick batched request -- seconds, even for a large library. Ratings drift daily; for the rarely-changing details (author, genres, series, description, pages) use Refresh linked book details instead."
 msgstr "Tải về đánh giá công khai và số lượng nhận xét mới nhất cho mọi cuốn sách đã liên kết trong một lượt yêu cầu gộp nhanh gọn -- chỉ vài giây, kể cả với thư viện lớn. Đánh giá thay đổi hằng ngày; với những thông tin chi tiết ít thay đổi (tác giả, thể loại, series, mô tả, số trang) hãy dùng Làm mới chi tiết sách đã liên kết."
 
-#: lib/bookshelf_settings.lua:4185 lib/bookshelf_widget.lua:21294
+#: lib/bookshelf_settings.lua:4185 lib/bookshelf_widget.lua:21332
 msgid "Hardcover integration could not be loaded"
 msgstr "Không thể tải tích hợp Hardcover"
 
@@ -6750,175 +6751,191 @@ msgstr "Thông báo đóng cuốnsách"
 msgid "Show a 'Closing book…' message in the center of the screen while a book is being closed back to Bookshelf. The book-close work takes a moment, so the message confirms your gesture landed during the wait. Some users on color e-ink panels see a brief flash from the message appearing. Turn it off here if you prefer no message and no flash."
 msgstr "Hiển thị thông báo 'Đang đóng sách…' ở giữa màn hình trong khi sách đang được đóng để quay lại Bookshelf. Việc đóng sách mất một chút thời gian, nên thông báo này xác nhận rằng thao tác của bạn đã được ghi nhận trong lúc chờ. Một số người dùng màn hình e-ink màu có thể thấy nhấp nháy nhẹ khi thông báo xuất hiện. Tắt tùy chọn này nếu bạn không muốn có thông báo và không muốn nhấp nháy."
 
-#: lib/bookshelf_settings.lua:4935
+#: lib/bookshelf_settings.lua:4937
 msgid "Scan all library metadata"
 msgstr "Quét toàn bộ métadữ liệu thư viện"
 
-#: lib/bookshelf_settings.lua:4945
+#: lib/bookshelf_settings.lua:4947
 msgid "Find page counts for your books, so spines, page count badges and tokens reflect their length. Publisher page numbers and Hardcover editions are used where a book has them; the rest are rendered in the background at your reading settings, which can take a while on a large library."
 msgstr "Tìm số trang cho sách của bạn, để gáy sách, huy hiệu số trang và token phản ánh đúng độ dài. Số trang của nhà xuất bản và ấn bản trên Hardcover được dùng khi sách có chúng; phần còn lại được dàn trang trong nền theo thiết lập đọc của bạn, việc này có thể mất khá lâu với thư viện lớn."
 
-#: lib/bookshelf_settings.lua:4970
+#: lib/bookshelf_settings.lua:4972
 msgid "Manage collections…"
 msgstr "Quản lý bộ sưu tập…"
 
-#: lib/bookshelf_settings.lua:4971
+#: lib/bookshelf_settings.lua:4973
 msgid "Create, rename, reorder and delete collections. Also reachable from collection shelves and stacks."
 msgstr "Tạo, đổi tên, sắp xếp lại và xóa các bộ sưu tập. Cũng có thể truy cập từ các kệ và stack bộ sưu tập."
 
-#: lib/bookshelf_settings.lua:4995 lib/bookshelf_settings.lua:4997
+#: lib/bookshelf_settings.lua:4997 lib/bookshelf_settings.lua:4999
 msgid "Bulk selection mode"
 msgstr "Chế độ chọn hàng loạt"
 
-#: lib/bookshelf_settings.lua:4999
+#: lib/bookshelf_settings.lua:5001
 msgid "Select several books at once to move or delete them or add them to a collection. Also available from a book's Edit tab (Select), the stack menus (Select N), or as a gesture. Not available in remote catalog views."
 msgstr "Chọn nhiều cuốn sách cùng lúc để di chuyển, xóa hoặc thêm vào bộ sưu tập. Cũng có thể dùng từ tab Chỉnh sửa của sách (Chọn), menu của stack (Chọn N), hoặc qua cử chỉ. Không khả dụng trong chế độ xem danh mục từ xa."
 
-#: lib/bookshelf_settings.lua:5021 lib/bookshelf_settings.lua:5056
+#: lib/bookshelf_settings.lua:5023 lib/bookshelf_settings.lua:5058
 msgid "First Last"
 msgstr "Tên Đầu Tiên"
 
-#: lib/bookshelf_settings.lua:5022 lib/bookshelf_settings.lua:5057
+#: lib/bookshelf_settings.lua:5024 lib/bookshelf_settings.lua:5059
 msgid "Last, First"
 msgstr "Họ, Tên"
 
-#: lib/bookshelf_settings.lua:5024
+#: lib/bookshelf_settings.lua:5026
 msgid "Author name formatting"
 msgstr "Cách định dạng tên tác giả"
 
-#: lib/bookshelf_settings.lua:5026
+#: lib/bookshelf_settings.lua:5028
 msgid "How author names are displayed on the Authors shelf. Auto keeps whichever form was first found (\"Richard Osman\" or \"Osman, Richard\"). First Last and Last, First force every author card into the same shape regardless of how each book stored the name."
 msgstr "Cách hiển thị tên tác giả trên kệ Tác giả. Tự động giữ nguyên dạng được tìm thấy đầu tiên (\"Richard Osman\" hoặc \"Osman, Richard\"). Tên Đầu Tiên và Họ, Tên buộc mọi thẻ tác giả theo cùng một khuôn dạng bất kể mỗi sách lưu tên theo cách nào."
 
-#: lib/bookshelf_settings.lua:5065
+#: lib/bookshelf_settings.lua:5067
 msgid "Spine text direction"
 msgstr "Hướng chữ trên gáy sách"
 
-#: lib/bookshelf_settings.lua:5066
+#: lib/bookshelf_settings.lua:5068
 msgid "Which way a title runs down a spine. British and American books are printed to read downwards; Continental European printing runs the other way. Spines only."
 msgstr "Tiêu đề chạy theo chiều nào trên gáy sách. Sách Anh và Mỹ được in để đọc từ trên xuống; cách in ở lục địa châu Âu thì ngược lại. Chỉ áp dụng cho gáy sách."
 
-#: lib/bookshelf_settings.lua:5072
+#: lib/bookshelf_settings.lua:5074
 msgid "Top to bottom"
 msgstr "Từ trên xuống dưới"
 
-#: lib/bookshelf_settings.lua:5073
+#: lib/bookshelf_settings.lua:5075
 msgid "Bottom to top"
 msgstr "Từ dưới lên trên"
 
-#: lib/bookshelf_settings.lua:5087
+#: lib/bookshelf_settings.lua:5089
 msgid "Hide single-book series and genres"
 msgstr "Ẩn bỏ series và thể loại sách đơn lẻ"
 
-#: lib/bookshelf_settings.lua:5088
+#: lib/bookshelf_settings.lua:5090
 msgid "When a series or genre contains only one book, hide it from the Series and Genres tabs. Useful when a book carries a one-off series name, or its own title as the series. Off by default."
 msgstr "Khi một series hoặc thể loại chỉ có một cuốn sách duy nhất, ẩn nó khỏi các thẻ Series và Thể loại. Hữu ích khi một cuốn sách mang tên series chỉ dùng một lần, hoặc lấy chính tiêu đề của nó làm tên series. Mặc định tắt."
 
-#: lib/bookshelf_settings.lua:5118
+#: lib/bookshelf_settings.lua:5122
 msgid "Nested series"
 msgstr "Series lồng nhau"
 
-#: lib/bookshelf_settings.lua:5119
-msgid "Series named the way Calibre names a series inside a series, such as \"Realm of the Elderlings.Farseer\", are gathered under the series before the dot when two or more share it. The Series tab shows that series, and opening it shows a box for each series inside it. Off by default."
-msgstr "Các series được đặt tên theo cách Calibre đặt tên cho series nằm trong series, chẳng hạn \"Realm of the Elderlings.Farseer\", sẽ được gom dưới series trước dấu chấm khi có từ hai series trở lên cùng chung nó. Thẻ Series hiện series đó, và mở nó ra sẽ thấy một hộp cho mỗi series bên trong. Mặc định tắt."
+#: lib/bookshelf_settings.lua:5123
+msgid "Gathers series that share the first part of their name, when two or more do, such as \"Series.Sub series 1\" and \"Series.Sub series 2\". The Series tab shows them as one, and opening it shows a box for each series inside it. A dot is how Calibre nests series. A colon works for names like \"Series: Sub series 1\". Off by default."
+msgstr "Gom các series có phần đầu tên giống nhau khi có từ hai series trở lên, chẳng hạn \"Series.Series con 1\" và \"Series.Series con 2\". Thẻ Series hiện chúng thành một, và mở nó ra sẽ thấy một hộp cho mỗi series bên trong. Dấu chấm là cách Calibre lồng series. Dấu hai chấm dùng được với tên như \"Series: Series con 1\". Mặc định tắt."
 
-#: lib/bookshelf_settings.lua:5153
+#: lib/bookshelf_settings.lua:5133
+msgid "Split at a dot"
+msgstr "Tách ở dấu chấm"
+
+#: lib/bookshelf_settings.lua:5134
+msgid "Series.Sub series"
+msgstr "Series.Series con"
+
+#: lib/bookshelf_settings.lua:5135
+msgid "Split at a dot or colon"
+msgstr "Tách ở dấu chấm hoặc dấu hai chấm"
+
+#: lib/bookshelf_settings.lua:5136
+msgid "Series: Sub series"
+msgstr "Series: Series con"
+
+#: lib/bookshelf_settings.lua:5158
 msgid "Image library"
 msgstr "Thư viện ảnh"
 
-#: lib/bookshelf_settings.lua:5156
+#: lib/bookshelf_settings.lua:5161
 msgid "Where Bookshelf looks for custom cover images. For stacks, place files like authors/author-name.jpg into the matching subfolder (authors, series, genres, collections). For folders, drop a cover.jpg into the folder itself. See the README for more matching options."
 msgstr "Nơi Bookshelf tìm ảnh bìa tùy chỉnh. Với các chồng sách, đặt tệp như authors/author-name.jpg vào đúng thư mục con tương ứng (authors, series, genres, collections). Với thư mục, đặt một tệp cover.jpg ngay trong thư mục đó. Xem README để biết thêm các tùy chọn đối chiếu khác."
 
-#: lib/bookshelf_settings.lua:5165
+#: lib/bookshelf_settings.lua:5170
 msgid "Include folder names in search results"
 msgstr "Bao gồm tên thư mục trong kết quả tìm kiếm"
 
-#: lib/bookshelf_settings.lua:5166
+#: lib/bookshelf_settings.lua:5171
 msgid "When searching, also match the names of folders in your library and list them as folder results. Off by default: most libraries file books into author, series or genre folders, so a matching folder just duplicates the author / series / genre result of the same name. Turn on if you navigate by folder and want folders in search."
 msgstr "Khi tìm kiếm, cũng đối chiếu với tên các thư mục trong thư viện của bạn và liệt kê chúng như kết quả thư mục. Mặc định tắt: hầu hết thư viện sắp xếp sách vào thư mục theo tác giả, series hoặc thể loại, nên một thư mục khớp chỉ trùng lặp với kết quả tác giả / series / thể loại cùng tên. Bật lên nếu bạn điều hướng theo thư mục và muốn thư mục xuất hiện trong tìm kiếm."
 
-#: lib/bookshelf_settings.lua:5184
+#: lib/bookshelf_settings.lua:5189
 msgid "Include genres and tags in search results"
 msgstr "Bao gồm thể loại và thẻ trong kết quả tìm kiếm"
 
-#: lib/bookshelf_settings.lua:5185
+#: lib/bookshelf_settings.lua:5190
 msgid "When searching, also match books by their genres and tags, and list matching genres as results. Turn off if you search by title, author or series and the genre matches get in the way."
 msgstr "Khi tìm kiếm, cũng khớp sách theo thể loại và thẻ, và liệt kê các thể loại khớp trong kết quả. Tắt nếu bạn tìm theo tiêu đề, tác giả hoặc series và các kết quả khớp thể loại gây vướng."
 
-#: lib/bookshelf_settings.lua:5203
+#: lib/bookshelf_settings.lua:5208
 msgid "Show each book in one group only"
 msgstr "Chỉ hiện mỗi sách trong một nhóm"
 
-#: lib/bookshelf_settings.lua:5204
+#: lib/bookshelf_settings.lua:5209
 msgid "On Authors, Genres and Collections shelves, a book with several authors, genres or collections appears under its first one only: the first listed in the book, or the collection highest in KOReader's collection list. Search and filters still find it under all of them."
 msgstr "Trên các kệ Tác giả, Thể loại và Tập hợp, sách có nhiều tác giả, thể loại hoặc tập hợp chỉ xuất hiện dưới mục đầu tiên: mục được ghi đầu tiên trong sách, hoặc tập hợp ở vị trí cao nhất trong danh sách tập hợp của KOReader. Tìm kiếm và bộ lọc vẫn tìm thấy sách dưới tất cả các mục."
 
-#: lib/bookshelf_settings.lua:5227
+#: lib/bookshelf_settings.lua:5232
 msgid "Ignore The, A, An when sorting"
 msgstr "Bỏ qua The, A, An khi sắp xếp"
 
-#: lib/bookshelf_settings.lua:5228
+#: lib/bookshelf_settings.lua:5233
 msgid "Sorts titles and series names by the word after a leading The, A or An, and uses Calibre's title sort where a book has one. Turn off to sort them exactly as written."
 msgstr "Sắp xếp tiêu đề và tên series theo từ đứng sau The, A hoặc An ở đầu, và dùng title sort của Calibre nếu sách có. Tắt đi để sắp xếp đúng như cách viết."
 
-#: lib/bookshelf_settings.lua:5248
+#: lib/bookshelf_settings.lua:5253
 msgid "Sort Chinese text by pinyin"
 msgstr "Sắp xếpvăn bản Trung Quốc theo pinyin"
 
-#: lib/bookshelf_settings.lua:5249
+#: lib/bookshelf_settings.lua:5254
 msgid "Sorts Chinese characters by their Mandarin pinyin reading, so Chinese titles and authors file alphabetically alongside Latin names. When off, Chinese text sorts in Unicode order (roughly by radical and stroke count), after Latin names. Japanese kanji are also affected, so leave this off for Japanese-language libraries."
 msgstr "Sắp xếp các ký tự Trung Quốc theo cách đọc pinyin tiếng Quan Thoại, để tiêu đề và tác giả tiếng Trung được sắp xếp theo thứ tự chữ cái cùng với tên Latin. Khi tắt, văn bản tiếng Trung sắp xếp theo thứ tự Unicode (đại khái theo bộ thủ và số nét), sau các tên Latin. Chữ Hán trong tiếng Nhật cũng bị ảnh hưởng, nên hãy tắt tùy chọn này với thư viện tiếng Nhật."
 
-#: lib/bookshelf_settings.lua:5299
+#: lib/bookshelf_settings.lua:5304
 msgid "Show status line"
 msgstr "Hiện hàng trạng thái"
 
-#: lib/bookshelf_settings.lua:5300
+#: lib/bookshelf_settings.lua:5305
 msgid "Puts Bookshelf's status line across the top of the reader, drawn by the same code that draws it on the shelf, so it reads the same in both. Edit the line itself under Settings > Status line. If you also use Bookends, its top row and any top-anchored progress bar move down to make space."
 msgstr "Hiển thị hàng trạng thái của Bookshelf ở phía trên trình đọc, được vẽ bằng cùng đoạn mã vẽ nó trên giá sách, nên hai nơi trông giống nhau. Bản thân hàng này được chỉnh trong Cài đặt > Hàng trạng thái. Nếu bạn cũng dùng Bookends, hàng trên cùng của nó và mọi thanh tiến trình neo ở trên sẽ dịch xuống để nhường chỗ."
 
-#: lib/bookshelf_settings.lua:5322
+#: lib/bookshelf_settings.lua:5327
 msgid "Show menu button"
 msgstr "Hiển thị nút menu"
 
-#: lib/bookshelf_settings.lua:5323
+#: lib/bookshelf_settings.lua:5328
 msgid "Adds the Bookshelf menu button to the reader. Takes effect the next time you open a book."
 msgstr "Thêm nút menu Bookshelf vào trình đọc. Có hiệu lực từ lần mở sách tiếp theo."
 
-#: lib/bookshelf_settings.lua:5332
+#: lib/bookshelf_settings.lua:5337
 msgid "Show modules button"
 msgstr "Hiện nút mô-đun"
 
-#: lib/bookshelf_settings.lua:5333
+#: lib/bookshelf_settings.lua:5338
 msgid "Adds the modules button to the reader, in the corner opposite the menu button. Takes effect the next time you open a book."
 msgstr "Thêm nút mô-đun vào trình đọc, ở góc đối diện nút menu. Có hiệu lực từ lần mở sách tiếp theo."
 
-#: lib/bookshelf_settings.lua:5343
+#: lib/bookshelf_settings.lua:5348
 msgid "Launcher button position and size"
 msgstr "Vị trí và kích thước nút khởi chạy"
 
-#: lib/bookshelf_settings.lua:5344
+#: lib/bookshelf_settings.lua:5349
 msgid "Position, size, side and which edge the in-reader launcher buttons sit on. Opens a blank screen showing just the buttons, so you can see them move as you adjust."
 msgstr "Vị trí, kích thước, bên và cạnh màn hình mà các nút khởi chạy trong trình đọc nằm ở đó. Mở một màn hình trống chỉ hiển thị các nút, để bạn thấy chúng di chuyển khi bạn điều chỉnh."
 
-#: lib/bookshelf_settings.lua:5362
+#: lib/bookshelf_settings.lua:5367
 msgid "Performance tweaks"
 msgstr "Cải tiến hiệu suất"
 
-#: lib/bookshelf_settings.lua:5368
+#: lib/bookshelf_settings.lua:5373
 msgid "While reading"
 msgstr "Khi đang đọc"
 
-#: lib/bookshelf_settings.lua:5376
+#: lib/bookshelf_settings.lua:5381
 msgid "Reset shelf menu to defaults"
 msgstr "Đặt menu kệ về mặc định"
 
-#: lib/bookshelf_settings.lua:5377
+#: lib/bookshelf_settings.lua:5382
 msgid "Clears your custom shelf menu (which shelves are shown, their order, their labels and icons, their sources and filters and sorts) and restores the fresh-install set: Home / Recent / Series / Favorites enabled, the rest available to toggle on. Also returns the active shelf to Home and the page indicator to 1. Other settings (top-panel text, fonts, colors) are unaffected."
 msgstr "Xóa menu kệ tùy chỉnh của bạn (những kệ nào được hiển thị, thứ tự của chúng, nhãn và biểu tượng, nguồn, bộ lọc và cách sắp xếp của chúng) và khôi phục bộ mặc định như khi mới cài: bật Trang chủ / Gần đây / Series / Sách yêu thích, phần còn lại có thể bật lên. Đồng thời đưa kệ đang hoạt động về Trang chủ và số trang về 1. Các thiết lập khác (văn bản bảng trên, phông chữ, màu sắc) không bị ảnh hưởng."
 
-#: lib/bookshelf_settings.lua:5388
+#: lib/bookshelf_settings.lua:5393
 msgid ""
 "Reset the shelf menu to default settings?\n"
 "\n"
@@ -6928,15 +6945,15 @@ msgstr ""
 "\n"
 "Mọi kệ tùy chỉnh bạn đã tạo hoặc chỉnh sửa sẽ bị mất. Các cài đặt khác của Bookshelf (văn bản bảng trên, font, màu sắc) không bị ảnh hưởng."
 
-#: lib/bookshelf_settings.lua:5424
+#: lib/bookshelf_settings.lua:5429
 msgid "Reset top panel content to defaults"
 msgstr "Đặt nội dung bảng trên về mặc định"
 
-#: lib/bookshelf_settings.lua:5425
+#: lib/bookshelf_settings.lua:5430
 msgid "Clears your top-panel customizations and restores the fresh-install detail layout, including the bundled title (Inter ExtraBold) and author (Caveat) fonts. The Bookshelf UI font and shelf menu are unaffected."
 msgstr "Xóa các tùy chỉnh bảng trên của bạn và khôi phục bố cục chi tiết như khi mới cài, bao gồm cả phông tiêu đề (Inter ExtraBold) và phông tác giả (Caveat) đi kèm. Phông giao diện Bookshelf và menu kệ không bị ảnh hưởng."
 
-#: lib/bookshelf_settings.lua:5432
+#: lib/bookshelf_settings.lua:5437
 msgid ""
 "Reset the top panel's content to default settings?\n"
 "\n"
@@ -6946,179 +6963,179 @@ msgstr ""
 "\n"
 "Toàn bộ văn bản và tùy chỉnh phông của bảng trên sẽ bị mất. Phông giao diện Bookshelf và menu kệ không bị ảnh hưởng."
 
-#: lib/bookshelf_settings.lua:5452
+#: lib/bookshelf_settings.lua:5457
 msgid "Read calibre metadata.calibre"
 msgstr "Đọc metadata.calibre của calibre"
 
-#: lib/bookshelf_settings.lua:5457
+#: lib/bookshelf_settings.lua:5462
 msgid "For users with a Calibre-managed library. Reads the metadata.calibre file in your home folder, or the folder above it, to fill in title, authors, series, tags, language and description for every book at once, with no per-book extraction. Calibre's values take priority over the metadata KOReader extracted from the book file itself. Anything you have edited in Book information still wins over both. Covers and page counts always come from KOReader."
 msgstr "Dành cho người dùng có thư viện quản lý bằng Calibre. Đọc tệp metadata.calibre trong thư mục home của bạn, hoặc thư mục cha của nó, để điền tiêu đề, tác giả, series, thẻ, ngôn ngữ và mô tả cho mọi sách cùng lúc, không cần trích xuất từng cuốn. Giá trị của Calibre được ưu tiên hơn metadata mà KOReader trích xuất từ chính tệp sách. Bất cứ điều gì bạn đã chỉnh sửa trong Thông tin sách vẫn thắng cả hai. Bìa và số trang luôn lấy từ KOReader."
 
-#: lib/bookshelf_settings.lua:5485
+#: lib/bookshelf_settings.lua:5490
 msgid "Genres from calibre only"
 msgstr "Thể loại chỉ từ calibre"
 
-#: lib/bookshelf_settings.lua:5486
+#: lib/bookshelf_settings.lua:5491
 msgid "For a book that is in your calibre library, use only calibre's tags as its genres, even when calibre has none for it, never the tags stored in the book file. Useful after retagging in calibre, so the file's old tags don't come back as genres of their own. A book set to Embedded in its own Tags section still uses those."
 msgstr "Với sách có trong thư viện calibre của bạn, chỉ dùng thẻ của calibre làm thể loại, kể cả khi calibre không có thẻ nào cho sách đó, không bao giờ dùng thẻ lưu trong tệp sách. Hữu ích sau khi gắn lại thẻ trong calibre, để thẻ cũ trong tệp không quay lại thành thể loại riêng. Sách được đặt là Nhúng trong mục Thẻ của chính nó vẫn dùng các thẻ đó."
 
-#: lib/bookshelf_settings.lua:5514
+#: lib/bookshelf_settings.lua:5519
 msgid "Detect manga"
 msgstr "Nhận diện manga"
 
-#: lib/bookshelf_settings.lua:5515
+#: lib/bookshelf_settings.lua:5520
 msgid "Read each comic and EPUB's own metadata, in the background, for whether it reads right to left. Manga found this way are mirrored: paperbacks with the spine on the right, facing out the other way and opening from the right. Off: the files are not read for it, and every book opens from the left."
 msgstr "Đọc metadata riêng của mỗi truyện tranh và EPUB, trong nền, để biết sách có đọc từ phải sang trái không. Manga được nhận diện theo cách này sẽ được lật ngược: bìa mềm có gáy bên phải, quay bìa ra ngoài theo chiều ngược lại và mở từ bên phải. Tắt: các tệp không được đọc cho việc này, và mọi sách đều mở từ bên trái."
 
-#: lib/bookshelf_settings.lua:5692
+#: lib/bookshelf_settings.lua:5697
 msgid "Rows and columns set how much of the screen the shelf takes; the top panel above fills whatever is left. List and spine shelves use that same space with their own row counts, so covers are shown here while you adjust it."
 msgstr "Số hàng và số cột quyết định kệ chiếm bao nhiêu phần màn hình; bảng trên phía trên sẽ lấp đầy phần còn lại. Kệ danh sách và kệ gáy sách dùng đúng khoảng đó với số hàng riêng của chúng, nên ở đây hiển thị dạng bìa trong lúc bạn điều chỉnh."
 
-#: lib/bookshelf_settings.lua:5700 main.lua:871
+#: lib/bookshelf_settings.lua:5705 main.lua:882
 msgid "Adjust shelf/top panel size"
 msgstr "Điều chỉnh kích thước kệ/bảng trên"
 
-#: lib/bookshelf_settings.lua:5714
+#: lib/bookshelf_settings.lua:5719
 msgid "Columns: "
 msgstr "Cột: "
 
-#: lib/bookshelf_settings.lua:5722
+#: lib/bookshelf_settings.lua:5727
 msgid "Rows: "
 msgstr "Hàng: "
 
-#: lib/bookshelf_settings.lua:5729
+#: lib/bookshelf_settings.lua:5734
 msgid "Accept"
 msgstr "Chấp nhận"
 
-#: lib/bookshelf_settings.lua:5752
+#: lib/bookshelf_settings.lua:5757
 msgid "Top panel font scale"
 msgstr "Kích thước phông bảng trên"
 
-#: lib/bookshelf_settings.lua:5763
+#: lib/bookshelf_settings.lua:5768
 msgid "Module font scale"
 msgstr "Kích thước phông mô-đun"
 
-#: lib/bookshelf_settings.lua:5771
+#: lib/bookshelf_settings.lua:5776
 msgid "Shelf menu font scale"
 msgstr "Kích thước phông menu kệ"
 
-#: lib/bookshelf_settings.lua:5812
+#: lib/bookshelf_settings.lua:5817
 msgid "Stack & folder label scale"
 msgstr "Kích thước nhãn Stack & folder"
 
-#: lib/bookshelf_settings.lua:5821
+#: lib/bookshelf_settings.lua:5826
 msgid "Spine text size"
 msgstr "Kích thước chữ trên gáy sách"
 
-#: lib/bookshelf_settings.lua:5856
+#: lib/bookshelf_settings.lua:5861
 msgid "Start menu font scale"
 msgstr "Kích thước phông Start menu"
 
-#: lib/bookshelf_settings.lua:5903
+#: lib/bookshelf_settings.lua:5908
 msgid "Where the start-menu button sits in the footer. Right moves the button and its menu to the bottom-right corner; Off hides the button entirely."
 msgstr "Vị trí nút màn hình bắt đầu trong chân trang. Phải sẽ chuyển nút này và menu của nó sang góc dưới bên phải; Tắt sẽ ẩn hoàn toàn nút này."
 
-#: lib/bookshelf_settings.lua:5921
+#: lib/bookshelf_settings.lua:5926
 msgid "Minimum start menu width: default"
 msgstr "Chiều rộng tối thiểu của menu bắt đầu: mặc định"
 
-#: lib/bookshelf_settings.lua:5922
+#: lib/bookshelf_settings.lua:5927
 msgid "Minimum start menu width: %1 dp"
 msgstr "Chiều rộng tối thiểu của menu bắt đầu: %1 dp"
 
-#: lib/bookshelf_settings.lua:5924
+#: lib/bookshelf_settings.lua:5929
 msgid "The start menu is normally only as wide as its longest label, so short menu text also narrows the module cards. Raise this to widen the panel without lengthening the text."
 msgstr "Menu bắt đầu thường chỉ rộng bằng nhãn dài nhất, nên chữ menu ngắn cũng làm hẹp các thẻ mô-đun. Tăng giá trị này để mở rộng bảng mà không cần kéo dài chữ."
 
-#: lib/bookshelf_settings.lua:6011
+#: lib/bookshelf_settings.lua:6016
 msgid "Launcher buttons"
 msgstr "Các nút khởi chạy"
 
-#: lib/bookshelf_settings.lua:6017
+#: lib/bookshelf_settings.lua:6022
 msgid "edge %1 dp"
 msgstr "cạnh %1 dp"
 
-#: lib/bookshelf_settings.lua:6026
+#: lib/bookshelf_settings.lua:6031
 msgid "side %1 dp"
 msgstr "bên %1 dp"
 
-#: lib/bookshelf_settings.lua:6035
+#: lib/bookshelf_settings.lua:6040
 msgid "size %1%"
 msgstr "cỡ %1%"
 
-#: lib/bookshelf_settings.lua:6043
+#: lib/bookshelf_settings.lua:6048
 msgid "Side: left"
 msgstr "Bên: trái"
 
-#: lib/bookshelf_settings.lua:6043
+#: lib/bookshelf_settings.lua:6048
 msgid "Side: right"
 msgstr "Bên: phải"
 
-#: lib/bookshelf_settings.lua:6048
+#: lib/bookshelf_settings.lua:6053
 msgid "Edge: bottom"
 msgstr "Cạnh: dưới"
 
-#: lib/bookshelf_settings.lua:6048
+#: lib/bookshelf_settings.lua:6053
 msgid "Edge: top"
 msgstr "Cạnh: trên"
 
-#: lib/bookshelf_settings.lua:6085
+#: lib/bookshelf_settings.lua:6090
 msgid "Minimum start menu width"
 msgstr "Chiều rộng tối thiểu của menu bắt đầu"
 
-#: lib/bookshelf_settings.lua:6098
+#: lib/bookshelf_settings.lua:6103
 msgid "Modal tab label font scale"
 msgstr "Kích thước phông nhãn tab hộp thoại"
 
-#: lib/bookshelf_settings.lua:6171
+#: lib/bookshelf_settings.lua:6176
 msgid "Cover badges"
 msgstr "Thẻ bìa"
 
-#: lib/bookshelf_settings.lua:6172
+#: lib/bookshelf_settings.lua:6177
 msgid "Stack & folder labels"
 msgstr "nhãn thùng & nhãn thư mục"
 
-#: lib/bookshelf_settings.lua:6173
+#: lib/bookshelf_settings.lua:6178
 msgid "Spine text"
 msgstr "Chữ trên gáy sách"
 
-#: lib/bookshelf_settings.lua:6185
+#: lib/bookshelf_settings.lua:6190
 msgid "List text"
 msgstr "Văn bản danh sách"
 
-#: lib/bookshelf_settings.lua:6190
+#: lib/bookshelf_settings.lua:6195
 msgid "Top panel"
 msgstr "Bảng trên"
 
-#: lib/bookshelf_settings.lua:6198
+#: lib/bookshelf_settings.lua:6203
 msgid "Modal tabs"
 msgstr "Tab hộp thoại"
 
-#: lib/bookshelf_settings.lua:6215
+#: lib/bookshelf_settings.lua:6220
 msgid "Choose image library folder"
 msgstr "Chọn thư mục thư viện ảnh"
 
-#: lib/bookshelf_settings.lua:6241
+#: lib/bookshelf_settings.lua:6246
 msgid "\"Latest\" folder walk depth"
 msgstr "Độ sâu quét thư mục \"Mới nhất\""
 
-#: lib/bookshelf_settings.lua:6242
+#: lib/bookshelf_settings.lua:6247
 msgid "How deep to scan your library folder for newly-added books. Higher values take longer on a cold start."
 msgstr "Độ sâu quét thư mục thư viện của bạn để tìm sách mới thêm vào. Giá trị càng cao thì khởi động nguội càng mất nhiều thời gian."
 
-#: lib/bookshelf_settings.lua:6260
+#: lib/bookshelf_settings.lua:6265
 msgid "MB"
 msgstr "MB"
 
-#: lib/bookshelf_settings.lua:6261
+#: lib/bookshelf_settings.lua:6266
 msgid "Cover cache budget"
 msgstr "Ngân sách bộnhớ cache"
 
-#: lib/bookshelf_settings.lua:6262
+#: lib/bookshelf_settings.lua:6267
 msgid "Memory budget for ready-scaled book covers (MB). Higher = smoother paging and preloading, more RAM. Default %1 MB on this device."
 msgstr "Ngân sách bộ nhớ cho các bìa sách đã thu phóng sẵn (MB). Cao hơn = lật trang và tải trước mượt hơn, tốn RAM hơn. Mặc định %1 MB trên thiết bị này."
 
-#: lib/bookshelf_settings.lua:6377
+#: lib/bookshelf_settings.lua:6382
 msgid ""
 "Another copy of Bookshelf is installed and is also being loaded:\n"
 "%1\n"
@@ -7130,92 +7147,92 @@ msgstr ""
 "\n"
 "Hãy xóa nó rồi khởi động lại, nếu không các bản cập nhật có thể trông như chẳng có tác dụng gì."
 
-#: lib/bookshelf_settings.lua:6436 main.lua:954
+#: lib/bookshelf_settings.lua:6441 main.lua:965
 msgid "Update available"
 msgstr "Cập nhật sẵn có"
 
-#: lib/bookshelf_settings.lua:6439 lib/bookshelf_settings.lua:6496
+#: lib/bookshelf_settings.lua:6444 lib/bookshelf_settings.lua:6501
 msgid "Check for updates"
 msgstr "Kiểm tra có cập nhật"
 
-#: lib/bookshelf_settings.lua:6441
+#: lib/bookshelf_settings.lua:6446
 msgid "Checks GitHub for a newer Bookshelf release and offers to install it, with the release notes shown first. The version in brackets is what's installed."
 msgstr "Kiểm tra trên GitHub xem có bản phát hành Bookshelf mới hơn không và đề nghị cài đặt, hiển thị ghi chú phát hành trước. Phiên bản trong ngoặc là phiên bản đang cài."
 
-#: lib/bookshelf_settings.lua:6448
+#: lib/bookshelf_settings.lua:6453
 msgid "View changelog"
 msgstr "Xem nhật ký thay đổi"
 
-#: lib/bookshelf_settings.lua:6449
+#: lib/bookshelf_settings.lua:6454
 msgid "Browse this and past releases' notes, newest first. Notes are cached, so anything fetched once stays readable offline; Refresh pulls the latest."
 msgstr "Duyệt ghi chú của bản phát hành này và các bản trước, mới nhất trước. Ghi chú được lưu tạm, nên những gì đã tải một lần vẫn đọc được khi ngoại tuyến; Làm mới sẽ lấy bản mới nhất."
 
-#: lib/bookshelf_settings.lua:6459
+#: lib/bookshelf_settings.lua:6464
 msgid "Notify on wake when update available"
 msgstr "Thông báo khi bật khi có cập nhật sẵn sàng"
 
-#: lib/bookshelf_settings.lua:6470 lib/bookshelf_settings.lua:6474
+#: lib/bookshelf_settings.lua:6475 lib/bookshelf_settings.lua:6479
 msgid "Developer updates"
 msgstr "Cập nhật của nhà phát triển"
 
-#: lib/bookshelf_settings.lua:6480 lib/bookshelf_settings.lua:6481
-#: main.lua:2678
+#: lib/bookshelf_settings.lua:6485 lib/bookshelf_settings.lua:6486
+#: main.lua:2694
 msgid "Development branch"
 msgstr "Nhánh phát triển"
 
-#: lib/bookshelf_settings.lua:6497
+#: lib/bookshelf_settings.lua:6502
 msgid "Install branch"
 msgstr "Cài đặt nhánh"
 
-#: lib/bookshelf_settings.lua:6503
+#: lib/bookshelf_settings.lua:6508
 msgid "Reset to latest stable release"
 msgstr "Khởi động lại về phiên bản ổn định mới nhất"
 
-#: lib/bookshelf_settings.lua:6514 lib/bookshelf_settings.lua:6517
+#: lib/bookshelf_settings.lua:6519 lib/bookshelf_settings.lua:6522
 msgid "Installed: v"
 msgstr "Đã cài đặt: v"
 
-#: lib/bookshelf_settings.lua:6526
+#: lib/bookshelf_settings.lua:6531
 msgid "Pack editor…"
 msgstr "Trình chỉnh sửa gói…"
 
-#: lib/bookshelf_settings.lua:6571
+#: lib/bookshelf_settings.lua:6576
 msgid "Flexible shelf widths"
 msgstr "Độ rộng kệ linh hoạt"
 
-#: lib/bookshelf_settings.lua:6572
+#: lib/bookshelf_settings.lua:6577
 msgid "Off: every shelf gets the same width. On: each shelf is sized to its label, so single-icon shelves stay narrow and longer text labels get more room. Falls back to equal widths when natural sizes don't fit."
 msgstr "Tắt: mọi kệ có cùng độ rộng. Bật: mỗi kệ được co giãn theo nhãn của nó, nên kệ chỉ có biểu tượng sẽ hẹp còn nhãn văn bản dài sẽ có nhiều không gian hơn. Tự động chuyển về độ rộng bằng nhau khi kích thước tự nhiên không vừa."
 
-#: lib/bookshelf_settings.lua:6587
+#: lib/bookshelf_settings.lua:6592
 msgid "Uppercase labels"
 msgstr "Nhãn chữ in hoa"
 
-#: lib/bookshelf_settings.lua:6588
+#: lib/bookshelf_settings.lua:6593
 msgid "On: shelf names and the drill breadcrumb are shown in capitals, the default look. Off: each label reads exactly as you typed it, so \"Sci-Fi\" stays \"Sci-Fi\"."
 msgstr "Bật: tên kệ và đường dẫn phân cấp khi đi sâu được hiển thị bằng chữ in hoa, đây là kiểu mặc định. Tắt: mỗi nhãn hiển thị đúng như bạn đã nhập, nên \"Sci-Fi\" vẫn là \"Sci-Fi\"."
 
-#: lib/bookshelf_settings.lua:6605 micromodules/shelf.lua:333
+#: lib/bookshelf_settings.lua:6610 micromodules/shelf.lua:333
 msgid "Rows: %1"
 msgstr "Hàng: %1"
 
-#: lib/bookshelf_settings.lua:6607
+#: lib/bookshelf_settings.lua:6612
 msgid "One row turns pages when the shelves do not fit. Two or three rows spread the shelves over them; the menu only pages if they still do not fit."
 msgstr "Một hàng sẽ chuyển trang khi các kệ không vừa. Hai hoặc ba hàng sẽ trải các kệ ra; menu chỉ chuyển trang nếu vẫn không vừa."
 
-#: lib/bookshelf_settings.lua:6630
+#: lib/bookshelf_settings.lua:6635
 msgid "Rounded corners"
 msgstr "Bo góc"
 
-#: lib/bookshelf_settings.lua:6631
+#: lib/bookshelf_settings.lua:6636
 msgid "Rounds the shelf menu's corners. A selected currently reading or micro modules button keeps its top corner square. Drilled into a shelf, the left end of the breadcrumb is rounded."
 msgstr "Bo tròn các góc của menu kệ. Nút đang đọc hoặc nút mô-đun nhỏ khi được chọn vẫn giữ góc trên vuông. Khi đi sâu vào một kệ, đầu bên trái của đường dẫn phân cấp được bo tròn."
 
-#: lib/bookshelf_settings.lua:6711
+#: lib/bookshelf_settings.lua:6716
 msgid "Tap a shelf to edit it. Long-press to show or hide it."
 msgstr "Chạm vào một kệ để chỉnh sửa. Nhấn giữ để hiện hoặc ẩn kệ đó."
 
-#: lib/bookshelf_settings.lua:6716
+#: lib/bookshelf_settings.lua:6721
 msgid "+ Add new shelf"
 msgstr "+ Thêm kệ mới"
 
@@ -8139,110 +8156,110 @@ msgstr "Ảnh nền"
 msgid "No images in %1"
 msgstr "Không có ảnh nào trong %1"
 
-#: lib/bookshelf_widget.lua:1752 lib/bookshelf_widget.lua:1754
-#: lib/bookshelf_widget.lua:6474
+#: lib/bookshelf_widget.lua:1754 lib/bookshelf_widget.lua:1756
+#: lib/bookshelf_widget.lua:6476
 msgid "Search results"
 msgstr "Kết quả tìm kiếm"
 
-#: lib/bookshelf_widget.lua:2939
+#: lib/bookshelf_widget.lua:2941
 #, lua-format
 msgid "No matches for \"%s\""
 msgstr "Không có kết quả nào cho \"%s\""
 
-#: lib/bookshelf_widget.lua:2941
+#: lib/bookshelf_widget.lua:2943
 msgid "Nothing in Series yet · Add series metadata to your books and they will appear here"
 msgstr "Chưa có gì trong Series · Thêm siêu dữ liệu series vào sách của bạn và chúng sẽ xuất hiện ở đây"
 
-#: lib/bookshelf_widget.lua:2943
+#: lib/bookshelf_widget.lua:2945
 msgid "No authors yet · Add author metadata to your books and they will appear here"
 msgstr "Chưa có tác giả nào · Thêm siêu dữ liệu tác giả vào sách của bạn và chúng sẽ xuất hiện ở đây"
 
-#: lib/bookshelf_widget.lua:2945
+#: lib/bookshelf_widget.lua:2947
 msgid "No genres yet · Add keywords or subject metadata to your books and they will appear here"
 msgstr "Chưa có thể loại nào · Thêm từ khóa hoặc siêu dữ liệu chủ đề vào sách của bạn và chúng sẽ xuất hiện ở đây"
 
-#: lib/bookshelf_widget.lua:2947
+#: lib/bookshelf_widget.lua:2949
 msgid "No collections yet · Long-press a book and tap 'Collections…' to create one"
 msgstr "Chưa có bộ sưu tập nào · Giữ ngón tay trên một cuốn sách và chọn 'Bộ sưu tập…' để tạo mới"
 
-#: lib/bookshelf_widget.lua:2949
+#: lib/bookshelf_widget.lua:2951
 msgid "No favorites yet · Long-press a book and tap 'Add to favorites'"
 msgstr "Chưa có yêu thích nào · Giữ ngón tay trên sách một thời gian và chọn 'Thêm vào yêu thích'"
 
-#: lib/bookshelf_widget.lua:2951
+#: lib/bookshelf_widget.lua:2953
 msgid "No books found · Set your library folder in Settings then tap Latest"
 msgstr "Không tìm thấy sách nào · Thiết lập thư mục thư viện của bạn trong Settings rồi chọn Latest"
 
-#: lib/bookshelf_widget.lua:2953
+#: lib/bookshelf_widget.lua:2955
 msgid "No recent reads yet · Open a book and it will appear here"
 msgstr "Chưa có đọc gần đây nào · Mở một cuốn sách và nó sẽ xuất hiện ở đây"
 
-#: lib/bookshelf_widget.lua:2960
+#: lib/bookshelf_widget.lua:2962
 #, lua-format
 msgid "%s is empty · Long-press a book on any shelf and tap 'Add to a shelf' to put it here. Long-press it here to change its place."
 msgstr "%s đang trống · Nhấn giữ một cuốn sách trên bất kỳ kệ nào và chạm 'Thêm vào một kệ' để đặt nó ở đây. Nhấn giữ nó ở đây để đổi vị trí."
 
-#: lib/bookshelf_widget.lua:2967
+#: lib/bookshelf_widget.lua:2969
 msgid "No books here yet · Pick a folder to use as your KOReader library and books in it will appear here."
 msgstr "Chưa có sách nào ở đây · Chọn một thư mục để dùng làm thư viện KOReader của bạn và sách trong đó sẽ xuất hiện ở đây."
 
-#: lib/bookshelf_widget.lua:2993
+#: lib/bookshelf_widget.lua:2995
 #, lua-format
 msgid "Couldn't load %s · Pull down to try again"
 msgstr "Không thể tải %s · Kéo xuống để thử lại"
 
-#: lib/bookshelf_widget.lua:2997
+#: lib/bookshelf_widget.lua:2999
 #, lua-format
 msgid "Nothing in \"%s\" · Pull down to refresh, or clear the start folder in Catalog settings"
 msgstr "Chưa có gì trong \"%s\" · Kéo xuống để làm mới, hoặc xóa thư mục bắt đầu trong Cài đặt danh mục"
 
-#: lib/bookshelf_widget.lua:3001
+#: lib/bookshelf_widget.lua:3003
 #, lua-format
 msgid "Nothing in %s · Pull down to refresh"
 msgstr "Chưa có gì trong %s · Kéo xuống để làm mới"
 
-#: lib/bookshelf_widget.lua:3028
+#: lib/bookshelf_widget.lua:3030
 #, lua-format
 msgid "No books in %s yet · Go back and long-press its tile to edit its source or filter"
 msgstr "Chưa có sách nào trong %s · Quay lại và nhấn giữ ô của kệ để chỉnh sửa nguồn hoặc bộ lọc"
 
-#: lib/bookshelf_widget.lua:3035
+#: lib/bookshelf_widget.lua:3037
 #, lua-format
 msgid "No books in %s yet · Long-press it in the shelf menu above to edit its source or filter"
 msgstr "Chưa có sách nào trong %s · Nhấn giữ tên kệ trong menu kệ phía trên để chỉnh sửa nguồn hoặc bộ lọc"
 
-#: lib/bookshelf_widget.lua:3038
+#: lib/bookshelf_widget.lua:3040
 #, lua-format
 msgid "No books in %s yet"
 msgstr "Chưa có sách nào trong %s"
 
-#: lib/bookshelf_widget.lua:3052
+#: lib/bookshelf_widget.lua:3054
 #, lua-format
 msgid "Nothing in %s yet · Go back and long-press its tile to edit its filter"
 msgstr "Chưa có gì trong %s · Quay lại và nhấn giữ ô của kệ để chỉnh sửa bộ lọc"
 
-#: lib/bookshelf_widget.lua:3056
+#: lib/bookshelf_widget.lua:3058
 #, lua-format
 msgid "Nothing in %s yet · Long-press it in the shelf menu above to edit its filter"
 msgstr "Chưa có gì trong %s · Nhấn giữ tên kệ trong menu kệ phía trên để chỉnh sửa bộ lọc"
 
-#: lib/bookshelf_widget.lua:3180
+#: lib/bookshelf_widget.lua:3182
 msgid "Set home folder"
 msgstr "Đặt thư mục gốc"
 
-#: lib/bookshelf_widget.lua:3189
+#: lib/bookshelf_widget.lua:3191
 msgid "Current home folder:"
 msgstr "Thư mục gốc hiện tại:"
 
-#: lib/bookshelf_widget.lua:5261 lib/bookshelf_widget_book_popup.lua:2137
+#: lib/bookshelf_widget.lua:5263 lib/bookshelf_widget_book_popup.lua:2137
 msgid "File no longer exists. The bookshelf entry is stale."
 msgstr "Tệp không tồn tại nữa. Mục trên kệ sách đã lỗi thời."
 
-#: lib/bookshelf_widget.lua:5289
+#: lib/bookshelf_widget.lua:5291
 msgid "Couldn't open this Kobo book."
 msgstr "Không thể mở cuốn sách Kobo này."
 
-#: lib/bookshelf_widget.lua:5336
+#: lib/bookshelf_widget.lua:5338
 msgid ""
 "This Kindle book has to be converted before KOReader can read it.\n"
 "\n"
@@ -8256,11 +8273,11 @@ msgstr ""
 "\n"
 "Điều này chỉ xảy ra trong lần đầu bạn mở sách."
 
-#: lib/bookshelf_widget.lua:5341
+#: lib/bookshelf_widget.lua:5343
 msgid "Convert"
 msgstr "Chuyển đổi"
 
-#: lib/bookshelf_widget.lua:5384
+#: lib/bookshelf_widget.lua:5386
 msgid ""
 "This is a protected %1 file, which can't be opened.\n"
 "\n"
@@ -8274,7 +8291,7 @@ msgstr ""
 "\n"
 "Sách KFX của bạn vẫn mở bình thường."
 
-#: lib/bookshelf_widget.lua:5394
+#: lib/bookshelf_widget.lua:5396
 msgid ""
 "KOReader can't read %1 files.\n"
 "\n"
@@ -8288,245 +8305,245 @@ msgstr ""
 "\n"
 "Các sách Kindle khác của bạn vẫn mở bình thường."
 
-#: lib/bookshelf_widget.lua:5399
+#: lib/bookshelf_widget.lua:5401
 msgid "The Kindle library isn't available right now."
 msgstr "Thư viện Kindle hiện không khả dụng."
 
-#: lib/bookshelf_widget.lua:5517
+#: lib/bookshelf_widget.lua:5519
 msgid "Preparing this book…"
 msgstr "Đang chuẩn bị cuốn sách này…"
 
-#: lib/bookshelf_widget.lua:5531
+#: lib/bookshelf_widget.lua:5533
 msgid "This book is still being prepared. Please try again in a moment."
 msgstr "Cuốn sách này vẫn đang được chuẩn bị. Vui lòng thử lại sau ít phút."
 
-#: lib/bookshelf_widget.lua:6459
+#: lib/bookshelf_widget.lua:6461
 msgid "Results"
 msgstr "Kết quả"
 
-#: lib/bookshelf_widget.lua:6964
+#: lib/bookshelf_widget.lua:6966
 msgid "Catalog books can't be selected."
 msgstr "Không thể chọn sách trong danh mục."
 
-#: lib/bookshelf_widget.lua:7577
+#: lib/bookshelf_widget.lua:7579
 msgid "Modules can only go on shelves shown as covers or spines"
 msgstr "Chỉ có thể đặt mô-đun trên kệ hiển thị dạng bìa hoặc gáy sách"
 
-#: lib/bookshelf_widget.lua:7910 lib/bookshelf_widget.lua:7926
-#: lib/bookshelf_widget_curated.lua:1285 micromodules/ornament.lua:28
+#: lib/bookshelf_widget.lua:7912 lib/bookshelf_widget.lua:7928
+#: lib/bookshelf_widget_curated.lua:1286 micromodules/ornament.lua:28
 #: micromodules/ornament.lua:88
 msgid "Choose an ornament"
 msgstr "Chọn một vật trang trí"
 
-#: lib/bookshelf_widget.lua:7956
+#: lib/bookshelf_widget.lua:7958
 msgid "Swap ornament"
 msgstr "Đổi vật trang trí"
 
-#: lib/bookshelf_widget.lua:7957
+#: lib/bookshelf_widget.lua:7959
 msgid "Remove ornament"
 msgstr "Xóa vật trang trí"
 
-#: lib/bookshelf_widget.lua:7958 lib/bookshelf_widget_curated.lua:1404
+#: lib/bookshelf_widget.lua:7960 lib/bookshelf_widget_curated.lua:1405
 msgid "Add ornament"
 msgstr "Thêm vật trang trí"
 
-#: lib/bookshelf_widget.lua:7995
+#: lib/bookshelf_widget.lua:7997
 msgid "This shelf uses the %1 collection."
 msgstr "Kệ này dùng bộ sưu tập %1."
 
-#: lib/bookshelf_widget.lua:7997
+#: lib/bookshelf_widget.lua:7999
 msgid "Ornament module, positioned manually"
 msgstr "Mô-đun vật trang trí, đặt thủ công"
 
-#: lib/bookshelf_widget.lua:8022 lib/bookshelf_widget_curated.lua:1318
+#: lib/bookshelf_widget.lua:8024 lib/bookshelf_widget_curated.lua:1319
 msgid "End"
 msgstr "Cuối"
 
-#: lib/bookshelf_widget.lua:8026
+#: lib/bookshelf_widget.lua:8028
 msgid "Long-press a book or another ornament to swap their places."
 msgstr "Nhấn giữ một cuốn sách hoặc vật trang trí khác để đổi chỗ cho nhau."
 
-#: lib/bookshelf_widget.lua:8027
+#: lib/bookshelf_widget.lua:8029
 msgid "Long-press another ornament to swap their places."
 msgstr "Nhấn giữ một vật trang trí khác để đổi chỗ cho nhau."
 
-#: lib/bookshelf_widget.lua:8043 lib/bookshelf_widget_curated.lua:1197
+#: lib/bookshelf_widget.lua:8045 lib/bookshelf_widget_curated.lua:1198
 msgid "Arrange: %1"
 msgstr "Sắp xếp: %1"
 
-#: lib/bookshelf_widget.lua:10025
+#: lib/bookshelf_widget.lua:10063
 msgid "%1 - %2 of %3+"
 msgstr "%1 - %2 của %3+"
 
-#: lib/bookshelf_widget.lua:10026
+#: lib/bookshelf_widget.lua:10064
 msgid "%1 - %2 of %3"
 msgstr "%1 - %2 của %3"
 
-#: lib/bookshelf_widget.lua:10715 lib/bookshelf_widget.lua:16625
+#: lib/bookshelf_widget.lua:10752 lib/bookshelf_widget.lua:16664
 msgid "Selection cleared"
 msgstr "Đã xóa lựa chọn"
 
-#: lib/bookshelf_widget.lua:11063
+#: lib/bookshelf_widget.lua:11099
 #, lua-format
 msgid "No items start with %q"
 msgstr "Không có mục nào bắt đầu với %q"
 
-#: lib/bookshelf_widget.lua:11108
+#: lib/bookshelf_widget.lua:11144
 msgid "Go to letter"
 msgstr "Đi đến chữ cái"
 
-#: lib/bookshelf_widget.lua:11119
+#: lib/bookshelf_widget.lua:11155
 msgid "Enter text, letter or book number"
 msgstr "Nhập văn bản, chữ cái hoặc số thứ tự sách"
 
-#: lib/bookshelf_widget.lua:11120
+#: lib/bookshelf_widget.lua:11156
 msgid "Enter text, letter or page number"
 msgstr "Nhập văn bản, chữ cái hoặc số trang"
 
-#: lib/bookshelf_widget.lua:11127
+#: lib/bookshelf_widget.lua:11163
 #, lua-format
 msgid "(a - z) or (1 - %d)"
 msgstr "(a - z) hoặc (1 - %d)"
 
-#: lib/bookshelf_widget.lua:11137
+#: lib/bookshelf_widget.lua:11173
 msgid "Go to book"
 msgstr "Đi đến sách"
 
-#: lib/bookshelf_widget.lua:11137
+#: lib/bookshelf_widget.lua:11173
 msgid "Go to page"
 msgstr "Đi đến trang"
 
-#: lib/bookshelf_widget.lua:11144
+#: lib/bookshelf_widget.lua:11180
 #, lua-format
 msgid "Book must be between 1 and %d"
 msgstr "Sách phải nằm trong khoảng từ 1 đến %d"
 
-#: lib/bookshelf_widget.lua:11145
+#: lib/bookshelf_widget.lua:11181
 #, lua-format
 msgid "Page must be between 1 and %d"
 msgstr "Trang phải nằm trong khoảng từ 1 đến %d"
 
-#: lib/bookshelf_widget.lua:19915
+#: lib/bookshelf_widget.lua:19953
 msgid "Reset to default"
 msgstr "Khôi phục mặc định"
 
-#: lib/bookshelf_widget.lua:19916
+#: lib/bookshelf_widget.lua:19954
 msgid "Puts back the modules the top panel starts with."
 msgstr "Đặt lại các mô-đun mà bảng trên có lúc ban đầu."
 
-#: lib/bookshelf_widget.lua:19927
+#: lib/bookshelf_widget.lua:19965
 msgid "Remove from the top panel"
 msgstr "Xóa khỏi bảng trên"
 
-#: lib/bookshelf_widget.lua:19928
+#: lib/bookshelf_widget.lua:19966
 msgid "Settings > Modules > In the top panel brings them back."
 msgstr "Cài đặt > Mô-đun > Trong bảng trên sẽ đưa chúng trở lại."
 
-#: lib/bookshelf_widget.lua:20138
+#: lib/bookshelf_widget.lua:20176
 msgid "This shelf doesn't face books out at random."
 msgstr "Kệ này không chọn sách quay bìa ra ngoài một cách ngẫu nhiên."
 
-#: lib/bookshelf_widget.lua:20169 lib/bookshelf_widget.lua:21840
+#: lib/bookshelf_widget.lua:20207 lib/bookshelf_widget.lua:21878
 msgid "Bulk selection isn't available in remote catalog views."
 msgstr "Chọn hàng loạt không khả dụng trong chế độ xem danh mục từ xa."
 
-#: lib/bookshelf_widget.lua:20831
+#: lib/bookshelf_widget.lua:20869
 msgid "Refreshing library…"
 msgstr "Đang làm mới thư viện…"
 
-#: lib/bookshelf_widget.lua:21343
+#: lib/bookshelf_widget.lua:21381
 msgid "Hardcover metadata refreshed"
 msgstr "Dữ liệu Hardcover đã được làm mới"
 
-#: lib/bookshelf_widget.lua:21345
+#: lib/bookshelf_widget.lua:21383
 msgid "Hardcover refresh failed"
 msgstr "Làm mới Hardcover thất bại"
 
-#: lib/bookshelf_widget.lua:21350
+#: lib/bookshelf_widget.lua:21388
 msgid "Linking to Hardcover…"
 msgstr "Đang liên kết với Hardcover…"
 
-#: lib/bookshelf_widget.lua:21363
+#: lib/bookshelf_widget.lua:21401
 msgid "Auto link"
 msgstr "Tự động liên kết"
 
-#: lib/bookshelf_widget.lua:21363
+#: lib/bookshelf_widget.lua:21401
 msgid "Auto link (best guess)"
 msgstr "Tự động liên kết (dự đoán tốt nhất)"
 
-#: lib/bookshelf_widget.lua:21371
+#: lib/bookshelf_widget.lua:21409
 msgid "No embedded Hardcover identifier found"
 msgstr "Không tìm thấy mã định danh Hardcover tích hợp"
 
-#: lib/bookshelf_widget.lua:21374 lib/bookshelf_widget.lua:21420
+#: lib/bookshelf_widget.lua:21412 lib/bookshelf_widget.lua:21458
 msgid "Hardcover book linked"
 msgstr "Sách Hardcover đã liên kết"
 
-#: lib/bookshelf_widget.lua:21382
+#: lib/bookshelf_widget.lua:21420
 msgid "No confident Hardcover match -- try Manual link"
 msgstr "Không có phù hợp Hardcover nào với độ tin cậy cao -- thử liên kết thủ công"
 
-#: lib/bookshelf_widget.lua:21383 lib/bookshelf_widget.lua:21425
+#: lib/bookshelf_widget.lua:21421 lib/bookshelf_widget.lua:21463
 msgid "Hardcover search failed"
 msgstr "Tìm kiếm Hardcover thất bại"
 
-#: lib/bookshelf_widget.lua:21387
+#: lib/bookshelf_widget.lua:21425
 msgid "Hardcover book linked (best guess)"
 msgstr "Sách Hardcover đã liên kết (giả định tốt nhất)"
 
-#: lib/bookshelf_widget.lua:21402
+#: lib/bookshelf_widget.lua:21440
 msgid "Hardcover link failed"
 msgstr "Liên kết Hardcover thất bại"
 
-#: lib/bookshelf_widget.lua:21417 lib/bookshelf_widget.lua:21420
+#: lib/bookshelf_widget.lua:21455 lib/bookshelf_widget.lua:21458
 msgid "Manual link"
 msgstr "Liên kết thủ công"
 
-#: lib/bookshelf_widget.lua:21421
+#: lib/bookshelf_widget.lua:21459
 msgid "Book linked, but metadata refresh failed: %1"
 msgstr "Sách đã được liên kết, nhưng việc làm mới metadata thất bại: %1"
 
-#: lib/bookshelf_widget.lua:21431 lib/bookshelf_widget.lua:21440
+#: lib/bookshelf_widget.lua:21469 lib/bookshelf_widget.lua:21478
 msgid "Select edition"
 msgstr "Chọn phiên bản"
 
-#: lib/bookshelf_widget.lua:21436
+#: lib/bookshelf_widget.lua:21474
 msgid "Link a Hardcover book first"
 msgstr "Liên kết sách Hardcover trước"
 
-#: lib/bookshelf_widget.lua:21440
+#: lib/bookshelf_widget.lua:21478
 msgid "Hardcover edition linked"
 msgstr "Bản hardcover liên kết"
 
-#: lib/bookshelf_widget.lua:21441
+#: lib/bookshelf_widget.lua:21479
 msgid "Edition linked, but metadata refresh failed: %1"
 msgstr "Bản dịch liên kết, nhưng việc làm mới siêu dữ liệu thất bại: %1"
 
-#: lib/bookshelf_widget.lua:21445
+#: lib/bookshelf_widget.lua:21483
 msgid "Hardcover edition search failed"
 msgstr "Tìm kiếm bản hardcover thất bại"
 
-#: lib/bookshelf_widget.lua:21452
+#: lib/bookshelf_widget.lua:21490
 msgid "Clear link"
 msgstr "Xóa liên kết"
 
-#: lib/bookshelf_widget.lua:21459
+#: lib/bookshelf_widget.lua:21497
 msgid "Hardcover link cleared"
 msgstr "Liên kết Hardcover đã xóa"
 
-#: lib/bookshelf_widget.lua:21461
+#: lib/bookshelf_widget.lua:21499
 msgid "Could not clear Hardcover link"
 msgstr "Không thể xóa liên kết Hardcover"
 
-#: lib/bookshelf_widget.lua:21480
+#: lib/bookshelf_widget.lua:21518
 msgid "Could not update"
 msgstr "Không thể cập nhật"
 
-#: lib/bookshelf_widget.lua:21495
+#: lib/bookshelf_widget.lua:21533
 msgid "Not connected to Hardcover."
 msgstr "Chưa kết nối với Hardcover."
 
-#: lib/bookshelf_widget.lua:21497
+#: lib/bookshelf_widget.lua:21535
 msgid ""
 "Hardcover (hardcover.app) is a free site for tracking what you read. A book linked to it gets Hardcover's ratings, reviews, description and genres.\n"
 "\n"
@@ -8536,174 +8553,174 @@ msgstr ""
 "\n"
 "Để kết nối, hãy cài một plugin đồng bộ Hardcover và đăng nhập ở đó, rồi khởi động lại KOReader. Hoặc cung cấp cho Bookshelf một khóa API Hardcover: lấy khóa tại hardcover.app/account/api."
 
-#: lib/bookshelf_widget.lua:21517
+#: lib/bookshelf_widget.lua:21555
 msgid "Use Hardcover's"
 msgstr "Dùng từ Hardcover"
 
-#: lib/bookshelf_widget.lua:21525
+#: lib/bookshelf_widget.lua:21563
 msgid "No Hardcover cover has been downloaded for this book."
 msgstr "Chưa tải bìa Hardcover nào cho cuốn sách này."
 
-#: lib/bookshelf_widget.lua:21530
+#: lib/bookshelf_widget.lua:21568
 msgid "Change link"
 msgstr "Đổi liên kết"
 
-#: lib/bookshelf_widget.lua:21530
+#: lib/bookshelf_widget.lua:21568
 msgid "Link to Hardcover"
 msgstr "Liên kết đến Hardcover"
 
-#: lib/bookshelf_widget.lua:21541
+#: lib/bookshelf_widget.lua:21579
 msgid "Linked to %1."
 msgstr "Đã liên kết với %1."
 
-#: lib/bookshelf_widget.lua:21542
+#: lib/bookshelf_widget.lua:21580
 msgid "Not linked to Hardcover."
 msgstr "Chưa liên kết với Hardcover."
 
-#: lib/bookshelf_widget.lua:21846
+#: lib/bookshelf_widget.lua:21884
 msgid "No books to select here."
 msgstr "Không có sách nào để chọn ở đây."
 
-#: lib/bookshelf_widget.lua:21858
+#: lib/bookshelf_widget.lua:21896
 msgid "Selected the first %1 books (the most one selection holds)."
 msgstr "Đã chọn %1 cuốn sách đầu tiên (số lượng tối đa mà một lựa chọn có thể chứa)."
 
-#: lib/bookshelf_widget.lua:21863
+#: lib/bookshelf_widget.lua:21901
 msgid "Selected %1 books."
 msgstr "Đã chọn %1 cuốn sách."
 
-#: lib/bookshelf_widget.lua:21931
+#: lib/bookshelf_widget.lua:21969
 msgid "%1, %2 selected"
 msgstr "%1, đã chọn %2"
 
-#: lib/bookshelf_widget.lua:22010
+#: lib/bookshelf_widget.lua:22048
 msgid "Pin to the shelf menu"
 msgstr "Ghim vào menu kệ"
 
-#: lib/bookshelf_widget.lua:22011
+#: lib/bookshelf_widget.lua:22049
 msgid "A shelf of its own in the shelf menu, next to this one."
 msgstr "Một kệ riêng trong menu kệ, cạnh kệ này."
 
-#: lib/bookshelf_widget.lua:22025
+#: lib/bookshelf_widget.lua:22063
 #, lua-format
 msgid "Add %d more"
 msgstr "Thêm %d nữa"
 
-#: lib/bookshelf_widget.lua:22026
+#: lib/bookshelf_widget.lua:22064
 msgid "Adds the rest of its books to your selection."
 msgstr "Thêm phần sách còn lại của nó vào lựa chọn của bạn."
 
-#: lib/bookshelf_widget.lua:22029
+#: lib/bookshelf_widget.lua:22067
 #, lua-format
 msgid "Select %d"
 msgstr "Chọn %d"
 
-#: lib/bookshelf_widget.lua:22030
+#: lib/bookshelf_widget.lua:22068
 msgid "Selects its books, to change their status, rating or collections together."
 msgstr "Chọn sách của nó, để đổi trạng thái, đánh giá hoặc bộ sưu tập cùng lúc."
 
-#: lib/bookshelf_widget.lua:22035
+#: lib/bookshelf_widget.lua:22073
 #, lua-format
 msgid "Remove %d"
 msgstr "Xóa %d"
 
-#: lib/bookshelf_widget.lua:22036
+#: lib/bookshelf_widget.lua:22074
 msgid "Takes its books out of your selection."
 msgstr "Bỏ sách của nó khỏi lựa chọn của bạn."
 
-#: lib/bookshelf_widget.lua:22043
+#: lib/bookshelf_widget.lua:22081
 msgid "Finds page counts for just these books."
 msgstr "Tìm số trang chỉ cho những sách này."
 
-#: lib/bookshelf_widget.lua:22058
+#: lib/bookshelf_widget.lua:22096
 msgid "How this series' books are drawn, on every shelf."
 msgstr "Cách vẽ sách của series này, trên mọi kệ."
 
-#: lib/bookshelf_widget.lua:22061 lib/bookshelf_widget.lua:22081
+#: lib/bookshelf_widget.lua:22099 lib/bookshelf_widget.lua:22119
 msgid "Same as shelf"
 msgstr "Giống kệ"
 
-#: lib/bookshelf_widget.lua:22087
+#: lib/bookshelf_widget.lua:22125
 msgid "Box style"
 msgstr "Kiểu hộp"
 
-#: lib/bookshelf_widget.lua:22102
+#: lib/bookshelf_widget.lua:22140
 msgid "Box colors…"
 msgstr "Màu hộp…"
 
-#: lib/bookshelf_widget.lua:22103
+#: lib/bookshelf_widget.lua:22141
 msgid "The box's background and the color of its name."
 msgstr "Màu nền của hộp và màu tên của nó."
 
-#: lib/bookshelf_widget.lua:22123
+#: lib/bookshelf_widget.lua:22161
 msgid "Box colors"
 msgstr "Màu hộp"
 
-#: lib/bookshelf_widget.lua:22137
+#: lib/bookshelf_widget.lua:22175
 msgid "Shown on the stack in place of its covers."
 msgstr "Hiện trên chồng sách thay cho các bìa."
 
-#: lib/bookshelf_widget.lua:22143
+#: lib/bookshelf_widget.lua:22181
 msgid "Set folder image…"
 msgstr "Đặt hình ảnh thư mục…"
 
-#: lib/bookshelf_widget.lua:22147
+#: lib/bookshelf_widget.lua:22185
 msgid "Clear folder image"
 msgstr "Xóa hình ảnh thư mục"
 
-#: lib/bookshelf_widget.lua:22148
+#: lib/bookshelf_widget.lua:22186
 msgid "Back to the folder's covers."
 msgstr "Trở lại bìa của thư mục."
 
-#: lib/bookshelf_widget.lua:22155 lib/bookshelf_widget.lua:22253
+#: lib/bookshelf_widget.lua:22193 lib/bookshelf_widget.lua:22291
 msgid "Image"
 msgstr "Hình ảnh"
 
-#: lib/bookshelf_widget.lua:22160 lib/bookshelf_widget_book_popup.lua:2331
+#: lib/bookshelf_widget.lua:22198 lib/bookshelf_widget_book_popup.lua:2331
 msgid "Move…"
 msgstr "Di chuyển…"
 
-#: lib/bookshelf_widget.lua:22162
+#: lib/bookshelf_widget.lua:22200
 msgid "Rename…"
 msgstr "Đổi tên…"
 
-#: lib/bookshelf_widget.lua:22175 lib/bookshelf_widget.lua:22186
+#: lib/bookshelf_widget.lua:22213 lib/bookshelf_widget.lua:22224
 msgid "Set author image…"
 msgstr "Đặt hình ảnh tác giả…"
 
-#: lib/bookshelf_widget.lua:22176 lib/bookshelf_widget.lua:22187
+#: lib/bookshelf_widget.lua:22214 lib/bookshelf_widget.lua:22225
 msgid "Set series image…"
 msgstr "Đặt hình ảnh series…"
 
-#: lib/bookshelf_widget.lua:22177 lib/bookshelf_widget.lua:22188
+#: lib/bookshelf_widget.lua:22215 lib/bookshelf_widget.lua:22226
 msgid "Set genre image…"
 msgstr "Đặt hình ảnh thể loại…"
 
-#: lib/bookshelf_widget.lua:22178 lib/bookshelf_widget.lua:22189
+#: lib/bookshelf_widget.lua:22216 lib/bookshelf_widget.lua:22227
 msgid "Set collection image…"
 msgstr "Đặt hình ảnh bộ sưu tập…"
 
-#: lib/bookshelf_widget.lua:22179 lib/bookshelf_widget.lua:22192
+#: lib/bookshelf_widget.lua:22217 lib/bookshelf_widget.lua:22230
 msgid "Clear author image"
 msgstr "Xóa hình ảnh tác giả"
 
-#: lib/bookshelf_widget.lua:22180 lib/bookshelf_widget.lua:22193
+#: lib/bookshelf_widget.lua:22218 lib/bookshelf_widget.lua:22231
 msgid "Clear series image"
 msgstr "Xóa hình ảnh loạt"
 
-#: lib/bookshelf_widget.lua:22181 lib/bookshelf_widget.lua:22194
+#: lib/bookshelf_widget.lua:22219 lib/bookshelf_widget.lua:22232
 msgid "Clear genre image"
 msgstr "Xóa hình ảnh thể loại"
 
-#: lib/bookshelf_widget.lua:22182 lib/bookshelf_widget.lua:22195
+#: lib/bookshelf_widget.lua:22220 lib/bookshelf_widget.lua:22233
 msgid "Clear collection image"
 msgstr "Xóa hình ảnh bộ sưu tập"
 
-#: lib/bookshelf_widget.lua:22205
+#: lib/bookshelf_widget.lua:22243
 msgid "Back to the stack's covers."
 msgstr "Trở lại bìa của chồng sách."
 
-#: lib/bookshelf_widget.lua:22226
+#: lib/bookshelf_widget.lua:22264
 msgid ""
 "Delete this image from the image library?\n"
 "\n"
@@ -8713,43 +8730,43 @@ msgstr ""
 "\n"
 "%1"
 
-#: lib/bookshelf_widget.lua:22241
+#: lib/bookshelf_widget.lua:22279
 msgid "Find author image online"
 msgstr "Tìm ảnh tác giả trực tuyến"
 
-#: lib/bookshelf_widget.lua:22242
+#: lib/bookshelf_widget.lua:22280
 msgid "Looks for a photo on Open Library and Wikipedia."
 msgstr "Tìm ảnh trên Open Library và Wikipedia."
 
-#: lib/bookshelf_widget.lua:22280
+#: lib/bookshelf_widget.lua:22318
 msgid "Choose folder image"
 msgstr "Chọn hình ảnh thư mục"
 
-#: lib/bookshelf_widget.lua:22312
+#: lib/bookshelf_widget.lua:22350
 msgid "Choose image"
 msgstr "Chọn hình ảnh"
 
-#: lib/bookshelf_widget.lua:22613
+#: lib/bookshelf_widget.lua:22654
 msgid "Starts a shelf inside this one: pick what it shows first."
 msgstr "Tạo một kệ bên trong kệ này: chọn nội dung hiển thị trước."
 
-#: lib/bookshelf_widget.lua:22615
+#: lib/bookshelf_widget.lua:22656
 msgid "Move a shelf here"
 msgstr "Di chuyển một kệ vào đây"
 
-#: lib/bookshelf_widget.lua:22620
+#: lib/bookshelf_widget.lua:22661
 msgid "In %1"
 msgstr "Trong %1"
 
-#: lib/bookshelf_widget.lua:22620
+#: lib/bookshelf_widget.lua:22661
 msgid "In the shelf menu"
 msgstr "Trong menu kệ"
 
-#: lib/bookshelf_widget.lua:23165
+#: lib/bookshelf_widget.lua:23233
 msgid "title, author, series, genre…"
 msgstr "tiêu đề, tác giả, series, thể loại…"
 
-#: lib/bookshelf_widget.lua:23165
+#: lib/bookshelf_widget.lua:23233
 msgid "title, author, series…"
 msgstr "tiêu đề, tác giả, series…"
 
@@ -9083,43 +9100,43 @@ msgstr "Tô sáng"
 msgid "Spine"
 msgstr "Gáy sách"
 
-#: lib/bookshelf_widget_curated.lua:1247
+#: lib/bookshelf_widget_curated.lua:1248
 msgid "Removed from the %1 collection"
 msgstr "Đã xóa khỏi bộ sưu tập %1"
 
-#: lib/bookshelf_widget_curated.lua:1262 lib/bookshelf_widget_curated.lua:1263
+#: lib/bookshelf_widget_curated.lua:1263 lib/bookshelf_widget_curated.lua:1264
 msgid "Edit %1 shelf"
 msgstr "Sửa kệ %1"
 
-#: lib/bookshelf_widget_curated.lua:1268
+#: lib/bookshelf_widget_curated.lua:1269
 msgid "Book details"
 msgstr "Chi tiết sách"
 
-#: lib/bookshelf_widget_curated.lua:1340
+#: lib/bookshelf_widget_curated.lua:1341
 msgid "Long-press another book or ornament to swap their places."
 msgstr "Nhấn giữ một cuốn sách hoặc vật trang trí khác để đổi chỗ cho nhau."
 
-#: lib/bookshelf_widget_curated.lua:1347
+#: lib/bookshelf_widget_curated.lua:1348
 msgid "This shelf boxes each series together, so its books cannot be placed one by one. Turn series boxes off in the shelf editor to move books by hand."
 msgstr "Kệ này gom mỗi series vào một hộp, nên không thể đặt từng cuốn sách riêng lẻ. Hãy tắt hộp series trong trình chỉnh sửa kệ để di chuyển sách thủ công."
 
-#: lib/bookshelf_widget_curated.lua:1349
+#: lib/bookshelf_widget_curated.lua:1350
 msgid "This collection is not in an order of your own yet: KOReader may be sorting it. Placing books by hand starts from the order on screen, and turns KOReader's own sorting of this collection off."
 msgstr "Bộ sưu tập này chưa có thứ tự riêng của bạn: KOReader có thể đang sắp xếp nó. Đặt sách thủ công sẽ bắt đầu từ thứ tự trên màn hình, và tắt tính năng tự sắp xếp của KOReader cho bộ sưu tập này."
 
-#: lib/bookshelf_widget_curated.lua:1351
+#: lib/bookshelf_widget_curated.lua:1352
 msgid "This shelf is sorted another way, so its books cannot be moved by hand."
 msgstr "Kệ này được sắp xếp theo cách khác, nên không thể di chuyển sách thủ công."
 
-#: lib/bookshelf_widget_curated.lua:1356
+#: lib/bookshelf_widget_curated.lua:1357
 msgid "Place by hand"
 msgstr "Đặt thủ công"
 
-#: lib/bookshelf_widget_curated.lua:1364
+#: lib/bookshelf_widget_curated.lua:1365
 msgid "Sort by collection order"
 msgstr "Sắp xếp theo thứ tự bộ sưu tập"
 
-#: lib/bookshelf_widget_curated.lua:1392
+#: lib/bookshelf_widget_curated.lua:1393
 msgid "Remove from collection"
 msgstr "Xóa khỏi bộ sưu tập"
 
@@ -9313,11 +9330,11 @@ msgstr "Mở ở thư mục này thay vì đầu danh mục."
 msgid "Opens at the top of the catalog again."
 msgstr "Lại mở ở đầu danh mục."
 
-#: main.lua:294
+#: main.lua:297
 msgid "Importing calibre metadata…"
 msgstr "Đang nhập siêu dữ liệu calibre…"
 
-#: main.lua:432
+#: main.lua:435
 msgid ""
 "Bookshelf update: cached Hardcover book details from earlier versions can list audiobook narrators and translators as authors, which shows extra author cards.\n"
 "\n"
@@ -9327,143 +9344,143 @@ msgstr ""
 "\n"
 "Làm mới thông tin chi tiết cho những sách đã liên kết của bạn ngay bây giờ? (Sẽ kết nối tới Hardcover, có giới hạn tốc độ, có thể hủy. Cũng có thể dùng sau trong Hardcover > Quản lý dữ liệu Hardcover.)"
 
-#: main.lua:433
+#: main.lua:436
 msgid "Refresh now"
 msgstr "Làm mới ngay"
 
-#: main.lua:434
+#: main.lua:437
 msgid "Later"
 msgstr "Để sau"
 
-#: main.lua:538
+#: main.lua:549
 msgid "Bookshelf had trouble starting twice in a short time, so it no longer keeps a compiled copy of its code. Starting may take a little longer. To turn it back on: Settings > Advanced > Performance tweaks > Compiled code cache."
 msgstr "Bookshelf đã gặp lỗi khi khởi động hai lần trong thời gian ngắn, nên không còn giữ bản sao đã biên dịch của mã nữa. Việc khởi động có thể lâu hơn một chút. Để bật lại: Cài đặt > Nâng cao > Cải tiến hiệu suất > Bộ nhớ đệm mã đã biên dịch."
 
-#: main.lua:567
+#: main.lua:578
 msgid "Bookshelf requires the CoverBrowser plugin. Enable it under Settings > More plugins."
 msgstr "Bookshelf yêu cầu plugin CoverBrowser. Hãy bật plugin này trong Settings > More plugins."
 
-#: main.lua:645 main.lua:649 main.lua:680
+#: main.lua:656 main.lua:660 main.lua:691
 msgid "bookshelf"
 msgstr "kệ sách"
 
-#: main.lua:680
+#: main.lua:691
 msgid "Start with: %1"
 msgstr "Bắt đầu với: %1"
 
-#: main.lua:812
+#: main.lua:823
 msgid "Close Bookshelf"
 msgstr "Đóng Kệ sách"
 
-#: main.lua:812
+#: main.lua:823
 msgid "Open Bookshelf"
 msgstr "Mở Kệ sách"
 
-#: main.lua:872
+#: main.lua:883
 msgid "Open a small overlay that lets you set the number of columns and rows of books on the shelf, with the bookshelf visible behind it. Cover size follows the column count and the top panel fills the space left over. Changes preview in realtime; Accept keeps them, Cancel reverts."
 msgstr "Mở một lớp phủ nhỏ cho phép bạn đặt số cột và hàng sách trên kệ, với tủ sách vẫn hiển thị phía sau. Kích thước bìa theo số cột và bảng trên lấp đầy phần không gian còn lại. Thay đổi được xem trước theo thời gian thực; Chấp nhận để giữ lại, Hủy để hoàn tác."
 
-#: main.lua:887
+#: main.lua:898
 msgid "Edit shelf menu…"
 msgstr "Sửa menu kệ…"
 
-#: main.lua:928
+#: main.lua:939
 msgid "Online tools"
 msgstr "Công cụ trực tuyến"
 
-#: main.lua:956
+#: main.lua:967
 msgid "Updates"
 msgstr "Cập nhật"
 
-#: main.lua:963
+#: main.lua:974
 msgid "About"
 msgstr "Về"
 
-#: main.lua:1116
+#: main.lua:1127
 msgid "Bookshelf couldn't open. Some of its files may be missing or corrupted after an update. Try reinstalling the plugin."
 msgstr "Bookshelf không thể mở. Một số tệp của nó có thể bị thiếu hoặc hỏng sau khi cập nhật. Hãy thử cài đặt lại plugin."
 
-#: main.lua:1190
+#: main.lua:1201
 msgid "Bookshelf: open or close"
 msgstr "Sách: mở hoặc đóng"
 
-#: main.lua:1196
+#: main.lua:1207
 msgid "Bookshelf: open"
 msgstr "Sách: mở"
 
-#: main.lua:1199
+#: main.lua:1210
 msgid "on"
 msgstr "trên"
 
-#: main.lua:1205
+#: main.lua:1216
 msgid "Bookshelf: next shelf"
 msgstr "Bookshelf: kệ tiếp theo"
 
-#: main.lua:1211
+#: main.lua:1222
 msgid "Bookshelf: previous shelf"
 msgstr "Bookshelf: kệ trước"
 
-#: main.lua:1217
+#: main.lua:1228
 msgid "Bookshelf: next page of shelves"
 msgstr "Bookshelf: trang kệ tiếp theo"
 
-#: main.lua:1223
+#: main.lua:1234
 msgid "Bookshelf: previous page of shelves"
 msgstr "Bookshelf: trang kệ trước"
 
-#: main.lua:1229
+#: main.lua:1240
 msgid "Bookshelf: full screen shelves on or off"
 msgstr "Bookshelf: bật hoặc tắt kệ toàn màn hình"
 
-#: main.lua:1239
+#: main.lua:1250
 msgid "Bookshelf: refresh the library"
 msgstr "Sách: làm mới thư viện"
 
-#: main.lua:1245
+#: main.lua:1256
 msgid "Bookshelf: toggle bulk selection mode"
 msgstr "Sách: bật/tắt chế độ chọn hàng loạt"
 
-#: main.lua:1252
+#: main.lua:1263
 msgid "Bookshelf: toggle selection on focused book"
 msgstr "Sách: bật/tắt chọn trên quyển sách được chọn"
 
-#: main.lua:1261
+#: main.lua:1272
 msgid "Bookshelf: select all books in this shelf"
 msgstr "Bookshelf: chọn tất cả sách trong kệ này"
 
-#: main.lua:1267
+#: main.lua:1278
 msgid "Bookshelf: add focused stack to selection"
 msgstr "Sách: thêm ngăn được chọn vào chọn"
 
-#: main.lua:1273
+#: main.lua:1284
 msgid "Bookshelf: open bulk action menu"
 msgstr "Sách: mở menu thao tác hàng loạt"
 
-#: main.lua:1284
+#: main.lua:1295
 msgid "Bookshelf: open start menu"
 msgstr "Sách: mở menu bắt đầu"
 
-#: main.lua:1290
+#: main.lua:1301
 msgid "Bookshelf: open modules"
 msgstr "Bookshelf: mở mô-đun"
 
-#: main.lua:1304
+#: main.lua:1315
 msgid "Bookshelf: shuffle ornaments"
 msgstr "Bookshelf: xáo trộn vật trang trí"
 
-#: main.lua:1312
+#: main.lua:1323
 msgid "Bookshelf: shuffle face-out books"
 msgstr "Bookshelf: xáo trộn sách quay bìa ra ngoài"
 
-#: main.lua:1318
+#: main.lua:1329
 msgid "Bookshelf: go to home screen"
 msgstr "Bookshelf: về màn hình chính"
 
-#: main.lua:2680
+#: main.lua:2696
 msgid "Branch name (leave empty for stable)"
 msgstr "Tên nhánh (để trống để sử dụng phiên bản ổn định)"
 
-#: main.lua:2717
+#: main.lua:2733
 msgid ""
 "Book metadata scanner not available.\n"
 "Install the CoverBrowser plugin to enable it."
@@ -9471,43 +9488,43 @@ msgstr ""
 "Trình quét siêu dữ liệu sách không khả dụng.\n"
 "Cài đặt plugin CoverBrowser để bật tính năng này."
 
-#: main.lua:2867
+#: main.lua:2883
 msgid "Page count report"
 msgstr "Báo cáo số trang"
 
-#: main.lua:2880
+#: main.lua:2896
 msgid "Page counts are already being extracted."
 msgstr "Đang lấy số trang rồi."
 
-#: main.lua:2908
+#: main.lua:2924
 msgid "Counting pages in book %1 of %2"
 msgstr "Đang đếm trang sách %1 / %2"
 
-#: main.lua:2918
+#: main.lua:2934
 msgid "Looking up page numbers…"
 msgstr "Đang tra cứu số trang…"
 
-#: main.lua:2998
+#: main.lua:3014
 msgid "Every book already has a page count."
 msgstr "Mọi cuốn sách đều đã có số trang."
 
-#: main.lua:3344
+#: main.lua:3360
 msgid "No linked books to refresh"
 msgstr "Không có sách liên kết nào để làm mới"
 
-#: main.lua:3361
+#: main.lua:3377
 msgid "Refreshing Hardcover details… %1 of %2"
 msgstr "Đang làm mới chi tiết Hardcover… %1 của %2"
 
-#: main.lua:3394
+#: main.lua:3410
 msgid "Hardcover details refreshed for %1 of %2 linked books."
 msgstr "Đã làm mới chi tiết Hardcover cho %1 trong %2 cuốn sách liên kết."
 
-#: main.lua:3416
+#: main.lua:3432
 msgid "This will clear the development branch setting and install the latest stable release of Bookshelf, then restart KOReader. Continue?"
 msgstr "Thao tác này sẽ xóa cài đặt nhánh phát triển và cài đặt phiên bản ổn định mới nhất của Bookshelf, sau đó khởi động lại KOReader. Tiếp tục?"
 
-#: main.lua:3438
+#: main.lua:3454
 msgid "Bookshelf update available: v"
 msgstr "Cập nhật kệ sách khả dụng: v"
 
@@ -10854,6 +10871,9 @@ msgstr "Đã cập nhật %1m trước"
 #: micromodules/weather.lua:462 micromodules/weather.lua:548
 msgid "Updated %1h ago"
 msgstr "Đã cập nhật %1h trước"
+
+#~ msgid "Series named the way Calibre names a series inside a series, such as \"Realm of the Elderlings.Farseer\", are gathered under the series before the dot when two or more share it. The Series tab shows that series, and opening it shows a box for each series inside it. Off by default."
+#~ msgstr "Các series được đặt tên theo cách Calibre đặt tên cho series nằm trong series, chẳng hạn \"Realm of the Elderlings.Farseer\", sẽ được gom dưới series trước dấu chấm khi có từ hai series trở lên cùng chung nó. Thẻ Series hiện series đó, và mở nó ra sẽ thấy một hộp cho mỗi series bên trong. Mặc định tắt."
 
 #~ msgid "series boxes laid flat"
 #~ msgstr "hộp series đặt nằm"

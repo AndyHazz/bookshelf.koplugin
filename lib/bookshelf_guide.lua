@@ -169,7 +169,7 @@ end
 -- install(head) -> true | false, reason. Downloads the zip `head` names,
 -- unpacks it beside the current guide and swaps it in. Blocks for the
 -- download: the caller shows a message first.
-function M.install(head)
+local function installNow(head)
     local dir = M.dir()
     local parent = dir:match("^(.*)/[^/]+$")
     if not mkdirp(parent) then return false, "folder" end
@@ -202,6 +202,19 @@ function M.install(head)
     rmrf(dir .. ".old")
     M._cache = nil
     return true
+end
+
+-- An error on the way is a failed download, not a crash (issue 661): it runs
+-- from a timer, where an error ends KOReader.
+function M.install(head)
+    local ok, done, reason = pcall(installNow, head)
+    if ok then return done, reason end
+    pcall(function() require("logger").warn("[bookshelf] guide download:", done) end)
+    pcall(function()
+        os.remove(M.dir():match("^(.*)/[^/]+$") .. "/guide-download.zip")
+        rmrf(M.dir() .. ".new")
+    end)
+    return false, (tostring(done):gsub("^[^\n]-%.lua:%d+: ", ""):match("^[^\n]*"))
 end
 
 -- A guide's date as "15 Dec 2026", from its ISO date.

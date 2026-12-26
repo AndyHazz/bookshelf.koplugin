@@ -184,6 +184,22 @@ t.test("a short, broken or incomplete download leaves the guide that was there",
     eq(read(G.dir() .. "/pages/index.html"), "<h1>bbb</h1>")
 end)
 
+t.test("an unzip that raises is a failed download, not a crash", function()
+    -- Issue 661: on Android a missing library function raised from the timer
+    -- the download runs in, and KOReader went down with it.
+    zips.current = goodZip("eee")
+    local open = G._open
+    G._open = function() error("undefined symbol: archive_read_support_format_zip") end
+    local ok, done, reason = pcall(G.install, { format = 1, id = "eee", size = 1000 })
+    G._open = open
+    assert(ok, "raised: " .. tostring(done))
+    eq(done, false)
+    eq(reason, "undefined symbol: archive_read_support_format_zip")
+    eq(G.installed().id, "bbb", "the guide that was there is gone")
+    eq(package.loaded["libs/libkoreader-lfs"].attributes(G.dir() .. ".new", "mode"), nil, "staging left")
+    eq(io.open(G.dir():match("^(.*)/[^/]+$") .. "/guide-download.zip"), nil, "the zip is left")
+end)
+
 t.test("only the bundle's own names are written; links and escapes are skipped", function()
     zips.current = makeZip("fff", {
         { path = "guide.json", data = guideJson("fff") },

@@ -298,8 +298,11 @@ local function removeFile(p) return (PackZip._remove or os.remove)(p) end
 --   reader:close()
 PackZip.CHUNK = 64 * 1024
 
+PackZip._lib = nil         -- seam for tests: () -> library, ffi
+
 local la, la_ffi
 local function libarchive()
+    if PackZip._lib then return PackZip._lib() end
     if la then return la, la_ffi end
     local ffi = require("ffi")
     require("ffi/loadlib")
@@ -315,6 +318,15 @@ local function libarchive()
     end
     la, la_ffi = ffi.loadlib("archive", "13"), ffi
     return la, la_ffi
+end
+
+-- optional(lib, name) -> the function, or nil when this KOReader has none.
+-- Its Android build links every library into one that offers only what is in
+-- KOReader's own headers, so the four declared above are not there, and only
+-- asking for one raises (issue 661).
+local function optional(lib, name)
+    local ok, fn = pcall(function() return lib[name] end)
+    return ok and fn or nil
 end
 
 local ENTRY_MODE = { [32768] = "file", [16384] = "directory", [40960] = "link" }
@@ -334,7 +346,10 @@ function ZipReader:_reopen()
     local a = lib.archive_read_new()
     if a == nil then return false end
     a = ffi.gc(a, lib.archive_free)
-    lib.archive_read_support_format_zip(a)
+    -- Without the zip-only call, every format is on: the caller has seen the
+    -- file start as a zip, and what is in it is checked the same either way.
+    local zip_only = optional(lib, "archive_read_support_format_zip")
+    if zip_only then zip_only(a) else lib.archive_read_support_format_all(a) end
     if lib.archive_read_open_filename(a, self.path, PackZip.CHUNK) ~= lib.ARCHIVE_OK then
         self.err = "Could not open"
         return false
@@ -370,12 +385,15 @@ function ZipReader:_next()
     end
     local e = self.entry
     local p = lib.archive_entry_pathname(e)
-    local hard, sym = lib.archive_entry_hardlink(e), lib.archive_entry_symlink(e)
+    -- Not on Android: a symbolic link still shows as one by its file type.
+    local hardlink, symlink = optional(lib, "archive_entry_hardlink"), optional(lib, "archive_entry_symlink")
+    local size_is_set = optional(lib, "archive_entry_size_is_set")
+    local hard, sym = hardlink and hardlink(e), symlink and symlink(e)
     local info = {
         path = p ~= nil and ffi.string(p) or nil,
         mode = ENTRY_MODE[tonumber(lib.archive_entry_filetype(e))] or "other",
-        size = lib.archive_entry_size_is_set(e) ~= 0 and tonumber(lib.archive_entry_size(e)) or nil,
-        link = (hard ~= nil or sym ~= nil) or nil,
+        size = (not size_is_set or size_is_set(e) ~= 0) and tonumber(lib.archive_entry_size(e)) or nil,
+        link = ((hardlink and hard ~= nil) or (symlink and sym ~= nil)) or nil,
     }
     self.cur = info.path
     return info

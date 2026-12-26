@@ -593,10 +593,11 @@ t.test("installSteps: files go straight to disk, no collection is forced", funct
     assert(not src:find("extractToMemory(", 1, true), "a whole-file buffer again")
     assert(not src:find("extractToPath(", 1, true), "the archive's metadata handed to a disk writer")
     assert(not src:find("collectgarbage(", 1, true), "a forced collection again")
-    -- The reader takes zip only, and reuses one buffer.
-    assert(src:find("archive_read_support_format_zip(a)", 1, true), "not zip only")
-    assert(not src:find("support_format_all(", 1, true) and not src:find("support_filter_all(", 1, true),
-        "every format or filter opened")
+    -- The reader takes zip only, and reuses one buffer. Every format only
+    -- where KOReader has no zip-only call (Android, issue 661).
+    assert(src:find("if zip_only then zip_only(a) else lib.archive_read_support_format_all(a) end", 1, true), "not zip only")
+    local _s, all = src:gsub("support_format_all%(", "")
+    assert(all == 1 and not src:find("support_filter_all(", 1, true), "every format or filter opened")
     assert(src:find('self.buf = self.buf or ffi.new("uint8_t[?]", PackZip.CHUNK)', 1, true), "no reusable buffer")
 end)
 
@@ -821,6 +822,75 @@ t.test("a zip can't put a folder over the reader's ornaments.json", function()
         eq(fs.files[path], there and '{"mine":1}' or nil)
         assert(not fs.dirs[path])
     end
+end)
+
+-- ── The real reader on Android (issue 661) ──────────────────────────────────
+-- KOReader's Android build links its libraries into one that offers only the
+-- functions in KOReader's own headers. Asking for any other raises, and that
+-- took KOReader down when the guide was downloaded.
+local function fakeArchive(entries, missing)
+    local pos, calls = 0, {}
+    local fns = {
+        ARCHIVE_OK = 0, ARCHIVE_EOF = 1,
+        archive_read_new = function() return {} end, archive_free = function() end,
+        archive_read_close = function() end, archive_entry_free = function() end,
+        archive_entry_new = function() return {} end,
+        archive_read_support_format_zip = function() end, archive_read_support_format_all = function() end,
+        archive_read_open_filename = function() pos = 0; return 0 end,
+        archive_read_next_header2 = function() pos = pos + 1; return entries[pos] and 0 or 1 end,
+        archive_entry_pathname = function() return entries[pos].path end,
+        archive_entry_filetype = function() return entries[pos].type end,
+        archive_entry_size = function() return #(entries[pos].data or "") end,
+        archive_entry_size_is_set = function() return 1 end,
+        archive_entry_hardlink = function() return entries[pos].hard end,
+        archive_entry_symlink = function() return entries[pos].sym end,
+        archive_read_data = function(_a, buf) buf.s = entries[pos].data; entries[pos].data = ""; return #buf.s end,
+    }
+    local lib = setmetatable({}, { __index = function(_l, k)
+        calls[k] = true
+        if missing[k] then error("undefined symbol: " .. k, 2) end
+        return assert(fns[k], k)
+    end })
+    local ffi = { gc = function(x) return x end, new = function() return {} end,
+                  string = function(x) return type(x) == "table" and x.s or x end }
+    return function() return lib, ffi end, calls
+end
+local ANDROID = { archive_read_support_format_zip = true, archive_entry_hardlink = true,
+                  archive_entry_symlink = true, archive_entry_size_is_set = true }
+local function someEntries()
+    return { { path = "pages/", type = 16384 }, { path = "pages/a.html", type = 32768, data = "hello" },
+             { path = "bad", type = 40960, sym = "/etc" } }
+end
+
+t.test("the reader works with only the functions KOReader's Android build has", function()
+    local lib, calls = fakeArchive(someEntries(), ANDROID)
+    PackZip._lib = lib
+    local r = assert(PackZip.ZipReader.open("/x.zip"))
+    local seen = {}
+    local nxt = r:iterate()
+    while true do
+        local e = nxt()
+        if not e then break end
+        seen[#seen + 1] = e.path .. ":" .. e.mode .. ":" .. tostring(e.size)
+        if e.mode == "file" then eq(r:read(), "hello") end
+    end
+    r:close()
+    eq(table.concat(seen, " "), "pages/:directory:0 pages/a.html:file:5 bad:link:0")
+    assert(calls.archive_read_support_format_all, "no format was asked for")
+    PackZip._lib = nil
+end)
+
+t.test("elsewhere it still opens zips only, and sees links", function()
+    local es = someEntries(); es[2].hard = "other"
+    local lib, calls = fakeArchive(es, {})
+    PackZip._lib = lib
+    local r = assert(PackZip.ZipReader.open("/x.zip"))
+    local nxt = r:iterate(); nxt()
+    eq(nxt().link, true)
+    eq(nxt().link, true)
+    r:close()
+    assert(calls.archive_read_support_format_zip and not calls.archive_read_support_format_all)
+    PackZip._lib = nil
 end)
 
 t.done()

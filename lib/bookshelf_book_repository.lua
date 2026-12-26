@@ -3938,6 +3938,7 @@ local function cachedWalk(home, depth)
             _folder_book_paths_cache = {}
             _folder_cover_cache = {}
             _folder_cover_cache_order = {}
+            Repo._walkChanged()
         end
         local dir_count = 0
         for _k in pairs(dirs) do dir_count = dir_count + 1 end
@@ -10113,16 +10114,74 @@ end
 -- Through Repo at call time: a test, or a later wrapper, replaces it there.
 SortEngine.setTimeLeftResolver(function(fp) return Repo.timeLeftMinutes(fp) end)
 
--- Every invalidation moves the cache epoch (Repo.cacheEpoch), whichever
--- cache it drops and wherever it is called from; one added later is covered
--- without being listed. In a function of its own: the chunk has no locals to
--- spare.
+-- Repo.onCacheInvalidation(owner, fn): fn(owner, event) for lists that
+-- depend on the wider cacheEpoch, including favourites and reading state.
+-- As with onDataGeneration, the owner is a weak key. Register again to
+-- replace its callback, or pass nil to stop listening.
+--
+-- One call after the outer operation succeeds, even if it drops several
+-- caches. event.epoch is the resulting cacheEpoch(). event.kind is the
+-- method name, or "walkChanged" when a walk finds a different set of books.
+-- Where supplied, event.filepath names the book for invalidateProgressCache,
+-- invalidateStatsCache and forgetBook, event.collection the collection for
+-- invalidateCollectionCache, and event.reason the reason for invalidateBookCache.
+--
+-- Listeners run synchronously. Mark the list stale or schedule a rebuild.
+-- A listener's own invalidations still move the epoch without notifying
+-- again, and a listener that raises does not stop the others.
+-- Keep the locals here: the main chunk has none to spare.
 ;(function()
+    local listeners = setmetatable({}, { __mode = "k" })
+    local busy = false
+
+    function Repo.onCacheInvalidation(owner, fn)
+        listeners[owner] = fn
+    end
+
+    local function notify(kind, arg)
+        -- Snapshot the listeners: a callback can unregister itself or replace
+        -- another listener. Give each its own event and the same final epoch.
+        local epoch, pending = Repo.cacheEpoch(), {}
+        for owner, fn in pairs(listeners) do pending[owner] = fn end
+        for owner, fn in pairs(pending) do
+            local event = { epoch = epoch, kind = kind }
+            if kind == "invalidateProgressCache" or kind == "invalidateStatsCache" or kind == "forgetBook" then
+                event.filepath = arg
+            elseif kind == "invalidateBookCache" then
+                event.reason = arg
+            elseif kind == "invalidateCollectionCache" then
+                event.collection = arg
+            end
+            pcall(fn, owner, event)
+        end
+    end
+
+    -- A directory change can drop cached lists without an invalidate* call.
+    function Repo._walkChanged()
+        if busy or not next(listeners) then return end
+        busy = true
+        notify("walkChanged")
+        busy = false
+    end
+
+    local function finish(name, arg, ok, ...)
+        if ok then notify(name, arg) end
+        busy = false
+        if not ok then error((...), 0) end
+        return ...
+    end
+
     for name, fn in pairs(Repo) do
-        if type(fn) == "function" and (name:match("^invalidate") or name == "forgetBook") then
+        local bump = name:match("^invalidate") or name == "forgetBook"
+        -- The two metadata callbacks already advance the epoch themselves.
+        if type(fn) == "function" and (bump or name == "lightMetaReady" or name == "comicInfoReady") then
             Repo[name] = function(...)
-                Repo._cache_epoch = Repo._cache_epoch + 1
-                return fn(...)
+                if bump then Repo._cache_epoch = Repo._cache_epoch + 1 end
+                -- Nested drops still run and advance the epoch. A listener
+                -- invalidating a cache must not call itself recursively.
+                if busy or not next(listeners) then return fn(...) end
+                busy = true
+                return finish(name, (...), pcall(fn, ...))
             end
         end
     end

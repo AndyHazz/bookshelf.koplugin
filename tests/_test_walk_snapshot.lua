@@ -214,6 +214,22 @@ t.test("a changed directory makes the restart walk again", function()
     assert(#out == 3, "the new book never appeared: got " .. #out)
 end)
 
+t.test("cache listeners hear a changed book set, not just a changed directory mtime", function()
+    setup()
+    local Repo = freshRepo()
+    local owner, heard = {}, {}
+    Repo.onCacheInvalidation(owner, function(_, event) heard[#heard + 1] = event end)
+    Repo.getLatest(10)
+    mtimes["/home"] = 11
+    Repo.getLatest(10)
+    assert(#heard == 0)
+    tree["/home"] = { ".", "..", "sub" }
+    mtimes["/home"] = 12
+    assert(#Repo.getLatest(10) == 1)
+    assert(#heard == 1 and heard[1].kind == "walkChanged")
+    assert(heard[1].epoch == Repo.cacheEpoch())
+end)
+
 t.test("a deleted book is noticed too", function()
     setup()
     freshRepo().getLatest(10)

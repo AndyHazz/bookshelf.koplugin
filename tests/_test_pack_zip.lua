@@ -147,6 +147,10 @@ t.test("reserved and dot pack names reject", function()
     PackZip._tp = { isReserved = function(n) return n == "Plain" end }
     assert(PackZip.check({ F("Plain/theme/theme.json") }) == nil)
     assert(PackZip.check({ F("Other/theme/theme.json") }))
+    -- The reader's own file in the packs folder, in any case.
+    assert(PackZip.check({ F("ornaments.json/theme/theme.json") }) == nil)
+    assert(PackZip.check({ F("Ornaments.JSON/theme/theme.json") }) == nil)
+    assert(PackZip.check({ F("Ornaments/theme/theme.json") }))
     PackZip._tp = saved
 end)
 

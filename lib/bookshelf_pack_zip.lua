@@ -28,7 +28,12 @@ local SLEEP_EXT = { png = true, jpg = true, jpeg = true }
 local README_EXT = { txt = true, md = true, pdf = true, html = true, htm = true, rtf = true }
 local FALLBACK_RESERVED = { mine = true, plain = true, none = true, own = true }
 
+-- The reader's own file in the packs folder (Ornaments.JSON_NAME): a pack
+-- folder of that name would stand where it is read and written.
+local READER_FILE = "ornaments.json"
+
 local function isReserved(name)
+    if name:lower() == READER_FILE then return true end
     local tp = PackZip._tp
     if not tp then
         local ok, mod = pcall(require, "lib/bookshelf_theme_pack")
@@ -532,9 +537,13 @@ end
 -- if the move fails. The backup is base, or base.1, base.2 ... (first free), so
 -- a copy kept by an earlier failure never blocks this swap.
 -- Returns ok, replaced, backup, kept, reason. kept: the old copy could not be
--- put back and stays at backup.
+-- put back and stays at backup. A folder only ever replaces a folder, and a
+-- file a file: anything else in the way is not an older copy, and stays.
 local function swapIn(src, dest, base)
     local had = exists(dest)
+    if had and isDir(dest) ~= isDir(src) then
+        return false, false, nil, false, "Something else has that name"
+    end
     local backup = base
     if had then
         if not mkdirp(base:match("^(.*)/[^/]+$")) then return false, true, nil, false, "Could not make a backup folder" end

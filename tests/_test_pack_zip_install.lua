@@ -799,4 +799,28 @@ t.test("the real reader frees at once and seeks from the start after the listing
         "a seek at the end scans forward first")
 end)
 
+t.test("a pack folder never replaces a file, nor a sleep screen a folder", function()
+    -- Another spelling of the same name on FAT storage is the same file, so
+    -- the swap itself looks at what is there, whatever the name check said.
+    local fs = setup({ [PACKS .. "/Autumn"] = "the reader's file", [SLEEP .. "/Mist.png/keep.txt"] = "kept" })
+    newZip(autumn({ { "Screensavers/Mist.png", png(10, 10) } }))
+    local r = assert(run())
+    eq(fs.files[PACKS .. "/Autumn"], "the reader's file")
+    eq(fs.files[SLEEP .. "/Mist.png/keep.txt"], "kept")
+    assert(r.bad.Autumn and #r.installed == 0 and #r.replaced == 0)
+    assert(r.sleep_bad["Mist.png"] and #r.sleep == 0)
+end)
+
+t.test("a zip can't put a folder over the reader's ornaments.json", function()
+    for _, there in ipairs({ true, false }) do
+        local path = PACKS .. "/ornaments.json"
+        local fs = setup(there and { [path] = '{"mine":1}' } or nil)
+        newZip({ { "ornaments.json/theme/theme.json", '{"a":1}' } })
+        local r, why = run()
+        assert(r == nil and why:find("Reserved pack name", 1, true), tostring(why))
+        eq(fs.files[path], there and '{"mine":1}' or nil)
+        assert(not fs.dirs[path])
+    end
+end)
+
 t.done()

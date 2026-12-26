@@ -14,6 +14,7 @@
 -- A copy that will not load (cut short by a power loss) is passed over and
 -- written again. Nothing is written on a nearly full disk.
 local M = {}
+local unpack = unpack or table.unpack
 
 M.PREFIX   = "lib/bookshelf_"
 -- Below this much free space, no copies are written (the source still loads).
@@ -102,10 +103,8 @@ M._writeFile = function(path, code)
     return (f:close() and wrote) and true or false
 end
 
-local function store(L, dir, base, file, fn)
+local function writeCopy(L, dir, base, file, code)
     if not mkdirs(L, dir) or not freeOk(dir) then return end
-    local ok, code = pcall(string.dump, fn)
-    if not ok or not code then return end
     local tmp = dir .. "/." .. file .. ".tmp"
     local wrote = M._writeFile(tmp, code)
     if not wrote or not os.rename(tmp, dir .. "/" .. file) then os.remove(tmp); return end
@@ -118,6 +117,39 @@ local function store(L, dir, base, file, fn)
             end
         end
     end)
+end
+
+-- Copies are written once the shelf is up. Each is synced to disk, and the
+-- first start after an install or an update makes over a hundred: written as
+-- the modules loaded, a third of that start's shelf opening was the disk.
+-- hold() keeps them in memory; release(later) then writes one a step,
+-- later(fn) running fn a little on, and keeps doing so for modules loaded
+-- after. A start that ends first just compiles the rest again next time.
+local _held, _later, _stepping
+
+local function step()
+    local c = _held and table.remove(_held, 1)
+    if c then pcall(writeCopy, unpack(c, 1, 5)) end
+    _stepping = (_held and #_held > 0) and true or false
+    if _stepping then _later(step) end
+end
+
+function M.hold() _held = _held or {} end
+function M.drop() if _held then _held = {} end end
+
+function M.release(later)
+    _held, _later = _held or {}, later
+    if #_held > 0 and not _stepping then _stepping = true; _later(step) end
+end
+
+-- The dump is made at once (a module's own code, before it has run): only
+-- the disk waits.
+local function store(L, dir, base, file, fn)
+    local ok, code = pcall(string.dump, fn)
+    if not ok or not code then return end
+    if not _held then return writeCopy(L, dir, base, file, code) end
+    _held[#_held + 1] = { L, dir, base, file, code }
+    if _later and not _stepping then _stepping = true; _later(step) end
 end
 
 -- _search(name) -> a loader for one of our modules, or nil to let the usual

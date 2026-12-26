@@ -158,6 +158,19 @@ function M.settle()
     end
 end
 
+-- watchQuit(UIManager): quitting on purpose is not a freeze, however soon.
+-- Exit and Restart say so with an event (main.lua's onExit), but leaving for
+-- USB storage and a few other exits only call quit.
+function M.watchQuit(UIManager)
+    if M._watching or type(UIManager) ~= "table" or type(UIManager.quit) ~= "function" then return end
+    M._watching = true
+    local quit = UIManager.quit
+    UIManager.quit = function(...)
+        pcall(M.settle)
+        return quit(...)
+    end
+end
+
 -- bytecodeOn([sdir]) -> whether our modules load from compiled copies.
 function M.bytecodeOn(sdir)
     sdir = sdir or M.settingsDir()
@@ -178,6 +191,9 @@ function M.setBytecode(on, sdir, dir)
         os.remove(sdir .. "/" .. M.TRIP_NAME)
     else
         writeFile(L, sdir .. "/" .. M.OFF_NAME, "user")
+        -- Nor the ones still waiting to be written.
+        local BC = package.loaded["lib/bookshelf_bytecode"]
+        if type(BC) == "table" and BC.drop then BC.drop() end
         if dir then pcall(removeTree, L, dir .. "/bytecode") end
     end
 end

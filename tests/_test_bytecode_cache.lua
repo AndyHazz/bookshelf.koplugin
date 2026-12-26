@@ -179,5 +179,68 @@ t.test("the translations go through it", function()
     assert(src:find('.data(path, "po_" .. name, parsePO)', 1, true), "the .po is parsed on every start")
 end)
 
+-- ── Written after the shelf is up ───────────────────────────────────────────
+-- Each copy is synced to disk, and the first start after an install or an
+-- update stores over a hundred: a third of that shelf opening was the disk.
+local function copies(name)
+    local n = 0
+    for _i, f in ipairs(files(CACHE .. "/" .. BC.vmTag())) do
+        if f:find("^lib_bookshelf_" .. name .. "%-") then n = n + 1 end
+    end
+    return n
+end
+
+t.test("held copies are written later, one a step, and then load", function()
+    write(ROOT .. "lib/bookshelf_bclate1.lua", "return { v = 'one' }")
+    write(ROOT .. "lib/bookshelf_bclate2.lua", "return { v = 'two' }")
+    BC.hold()
+    eq(require("lib/bookshelf_bclate1").v, "one")
+    eq(require("lib/bookshelf_bclate2").v, "two")
+    eq(copies("bclate1") + copies("bclate2"), 0, "written while the shelf was opening")
+    local tasks = {}
+    BC.release(function(fn) tasks[#tasks + 1] = fn end)
+    eq(copies("bclate1") + copies("bclate2"), 0, "release wrote before its first step")
+    eq(#tasks, 1)
+    table.remove(tasks)()
+    eq(copies("bclate1") + copies("bclate2"), 1, "one copy a step")
+    table.remove(tasks)()
+    eq(copies("bclate1") + copies("bclate2"), 2)
+    while #tasks > 0 do table.remove(tasks)() end
+    local before = compiles
+    package.loaded["lib/bookshelf_bclate1"], package.loaded["lib/bookshelf_bclate2"] = nil, nil
+    eq(require("lib/bookshelf_bclate1").v .. require("lib/bookshelf_bclate2").v, "onetwo")
+    eq(compiles, before, "compiled again with a copy in hand")
+end)
+
+t.test("a module first loaded after that is written on a step of its own", function()
+    local tasks = {}
+    BC.release(function(fn) tasks[#tasks + 1] = fn end)
+    write(ROOT .. "lib/bookshelf_bclate3.lua", "return { v = 3 }")
+    eq(require("lib/bookshelf_bclate3").v, 3)
+    eq(copies("bclate3"), 0, "the load waited for the disk")
+    eq(#tasks, 1, "nothing was scheduled for it")
+    while #tasks > 0 do table.remove(tasks)() end
+    eq(copies("bclate3"), 1)
+end)
+
+t.test("switched off, the copies still waiting are dropped", function()
+    local tasks = {}
+    BC.release(function(fn) tasks[#tasks + 1] = fn end)
+    write(ROOT .. "lib/bookshelf_bclate4.lua", "return { v = 4 }")
+    eq(require("lib/bookshelf_bclate4").v, 4)
+    BC.drop()
+    while #tasks > 0 do table.remove(tasks)() end
+    eq(copies("bclate4"), 0)
+end)
+
+t.test("main.lua holds the copies until the shelf has painted", function()
+    local src = io.open("main.lua"):read("*a")
+    local i = src:find('require("lib/bookshelf_bytecode").install()', 1, true)
+    local h = src:find('require("lib/bookshelf_bytecode").hold()', 1, true)
+    assert(i and h and h > i and h - i < 400, "not held from the start")
+    assert(src:find('afterFirstPaint%(%d+, function%(%)[^\n]*\n[^\n]*lib/bookshelf_bytecode"%)'),
+        "never released")
+end)
+
 os.execute('rm -rf "' .. ROOT .. '" "' .. CACHE .. '"')
 t.done()

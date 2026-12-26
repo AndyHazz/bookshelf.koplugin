@@ -85,6 +85,26 @@ t.test("it is armed once a process", function()
     assert(exists(dir .. "/bytecode"), "second arm cleared nothing")
 end)
 
+t.test("quitting on purpose settles the start, however soon", function()
+    -- Leaving for USB storage quits without the Exit event our onExit waits
+    -- for: twice soon after starting, and the compiled copies went off.
+    local dir, G = fresh()
+    G.arm(dir)
+    local quits = {}
+    local UI = { quit = function(self, code) quits[#quits + 1] = code; return code end }
+    G.watchQuit(UI)
+    G.watchQuit(UI)
+    assert(exists(dir .. "/start_inflight"), "settled before anyone quit")
+    eq(UI:quit(86), 86, "the exit code is lost")
+    eq(#quits, 1, "quit more than once")
+    assert(not exists(dir .. "/start_inflight"), "a deliberate quit counts as a freeze")
+end)
+
+t.test("main.lua watches for a quit", function()
+    local src = io.open("main.lua"):read("*a")
+    assert(src:find('require("lib/bookshelf_start_guard").watchQuit(UIManager)', 1, true))
+end)
+
 t.test("no cache folder (off a device): nothing happens", function()
     package.loaded["datastorage"] = nil
     package.loaded["lib/bookshelf_start_guard"] = nil
@@ -183,8 +203,8 @@ t.test("bytecode copies are synced before they are renamed into place", function
     local src = assert(io.open("lib/bookshelf_bytecode.lua")):read("*a")
     local wf = src:match("M%._writeFile = function(.-)\nend")
     assert(wf and wf:find("C.fsync(C.fileno(fp))", 1, true), "fsync in the write")
-    local st = src:match("local function store(.-)\nend")
-    assert(st and st:find("M._writeFile(tmp, code)", 1, true), "store writes through it")
+    local st = src:match("local function writeCopy(.-)\nend")
+    assert(st and st:find("M._writeFile(tmp, code)", 1, true), "writeCopy writes through it")
 end)
 
 t.done()

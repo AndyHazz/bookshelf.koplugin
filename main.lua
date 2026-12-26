@@ -37,6 +37,8 @@ pcall(function() require("lib/bookshelf_start_guard").arm() end)
 pcall(function()
     if require("lib/bookshelf_start_guard").bytecodeOn() then
         require("lib/bookshelf_bytecode").install()
+        -- New copies wait for the shelf to be on screen (Bookshelf:init).
+        require("lib/bookshelf_bytecode").hold()
     end
 end)
 
@@ -52,6 +54,7 @@ end
 require("lib/bookshelf_storage_move").run()
 local BookshelfSettings = require("lib/bookshelf_settings_store")
 local UIManager       = require("ui/uimanager")
+pcall(function() require("lib/bookshelf_start_guard").watchQuit(UIManager) end)
 local logger          = require("logger")
 local _               = require("lib/bookshelf_i18n").gettext
 local T               = require("ffi/util").template
@@ -522,6 +525,14 @@ function Bookshelf:init()
         if ok and StaleSweep then
             pcall(function() StaleSweep:run() end)
         end
+    end)
+
+    -- The compiled copies this start made (all of them, after an install or
+    -- an update) go to disk now, a few at a time so nothing waits for them.
+    afterFirstPaint(3, function()
+        pcall(function() require("lib/bookshelf_bytecode").release(function(fn)
+            UIManager:scheduleIn(0.1, fn)
+        end) end)
     end)
 
     -- The start got through: well after the first paint, since the freeze

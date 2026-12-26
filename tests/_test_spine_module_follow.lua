@@ -31,7 +31,8 @@ package.loaded["device"] = package.loaded["device"] or
 package.loaded["lib/bookshelf_i18n"] = package.loaded["lib/bookshelf_i18n"] or
     { gettext = function(x) return x end, ngettext = function(a) return a end }
 local W = {}
-for _i, n in ipairs({ "_spineFollowPage", "_spineStep", "_setSpineCursor", "_spineSkip", "_planPageBooks" }) do
+for _i, n in ipairs({ "_spineFollowPage", "_spineStep", "_setSpineCursor", "_spineSkip", "_spineListKey",
+                      "_spineHist", "_planPageBooks" }) do
     W[n] = method(n)
 end
 dofile("lib/bookshelf_widget_curated.lua")(W)
@@ -44,7 +45,7 @@ local function widget(o)
     for i = 1, 40 do list[i] = { filepath = "/b/" .. i } end
     table.insert(list, o.after + 1, { shelf_module = { id = "m", after = o.after, w = 1 } })
     local w = setmetatable({ chip = "c", _cursor = o.cursor, _total_items = #list, _spine_hist = {},
-                             _spine_hist_chip = "c", maps = 0 }, { __index = W })
+                             _spine_hist_key = "c|0", maps = 0 }, { __index = W })
     w._isSpineMode = function() return true end
     w._askDirections = function() end
     w._viewSize = function() return #list end

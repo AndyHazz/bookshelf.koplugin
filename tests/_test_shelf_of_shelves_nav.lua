@@ -84,7 +84,8 @@ local env = setmetatable({
 local W = {}
 for _i, name in ipairs({ "_shelfChain", "_shelfCrumbCount", "_navDepth", "_navBackTo",
                          "_openShelf", "_enterSubShelf", "_subShelfItems",
-                         "_subShelfCoverFps", "_subShelfMemo", "_chipNeighbour", "_subShelfSpill" }) do
+                         "_subShelfCoverFps", "_subShelfMemo", "_chipNeighbour", "_subShelfSpill",
+                         "_goToItem", "_setSpineCursor", "_spineSkip", "_spineListKey", "_spineHist", "_spinePlace" }) do
     W[name] = methodOf(name, env)
 end
 

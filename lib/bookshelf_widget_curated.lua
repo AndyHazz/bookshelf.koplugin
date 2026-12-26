@@ -967,7 +967,8 @@ function BookshelfWidget:_curatedShow(fp, follow)
                 if ok and type(firsts) == "table" then
                     for i = 1, #firsts do if firsts[i] <= pos then from = firsts[i] end end
                 end
-                self._cursor = math.max(1, from)
+                from = math.max(1, from)
+                if from ~= self._cursor then self:_goToItem(from) end
             end
         elseif not (self._activeShelfModules and self:_activeShelfModules()) then
             -- A cover shelf with pieces on it pages by SLOTS, not books:

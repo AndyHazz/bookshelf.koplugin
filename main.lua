@@ -1345,7 +1345,7 @@ function Bookshelf:onBookshelfGoHome()
             end
         end
         _live_widget._pending_restore_drill = nil
-        _live_widget._cursor = 1
+        if _live_widget._goToItem then _live_widget:_goToItem(1) else _live_widget._cursor = 1 end
         if _live_widget._syncPageFromCursor then
             _live_widget:_syncPageFromCursor()
         end

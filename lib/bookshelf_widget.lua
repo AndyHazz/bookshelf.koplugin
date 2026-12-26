@@ -1098,7 +1098,7 @@ function BookshelfWidget:_selectChip(key)
     self:_clearDpadFocus()
     self._drilldown_path = {}
     self.chip    = key
-    self._cursor = 1
+    self:_goToItem(1)
     self:_syncPageFromCursor()
     BookshelfSettings.saveDeferred("active_chip", key)
     self._switching_shelf = true
@@ -2661,7 +2661,7 @@ function BookshelfWidget:_buildChipBar(L)
             self:_clearDpadFocus()
             self._drilldown_path = {}
             self.chip            = key
-            self._cursor         = 1
+            self:_goToItem(1)
             self:_syncPageFromCursor()
             -- Deferred: _rebuild's _persistNavState saves + schedules the
             -- coalesced flush; a sync save here added a ~140ms file write
@@ -8725,12 +8725,6 @@ function BookshelfWidget:_buildSpineRows(items, content_w, shelf_h, PAD, n_rows)
     local page_books
     page_books, self._spine_books_shown = self:_planPageBooks(plan)
     self._spine_page_books = page_books
-    -- Page history is per chip: stepping back retraces the pages the reader
-    -- actually saw. A chip switch invalidates it.
-    if self._spine_hist_chip ~= self.chip then
-        self._spine_hist = {}
-        self._spine_hist_chip = self.chip
-    end
     -- The empty strip above each row, which a selected book may rise into
     -- rather than shrinking to fit its own slot (user ruling: "we can go
     -- into/overlap the padding for this selection effect"). Row 1 has the
@@ -9801,23 +9795,59 @@ end
 -- genre with 157 books is ONE item) cannot be expressed in item units. The
 -- offset says how many of that item's spines are already behind us.
 --
--- It is stored WITH the cursor it was computed for, and ignored the moment
--- the cursor moves by any other route -- a jump, a chip switch, a restored
--- session, a wrap. Nine places assign _cursor; making each of them remember
--- to clear a companion field is how one of them eventually does not.
+-- It is stored WITH the cursor and the list it was computed for, and ignored
+-- the moment either changes by any other route -- a chip switch, a restored
+-- session. Many places assign _cursor; making each of them remember to clear
+-- a companion field is how one of them eventually does not. The cursor alone
+-- is not enough: page 3 of a big first group is still item 1, as is the
+-- first page of every other list. A jump WITHIN a list can land on the same
+-- item, so those go through _goToItem.
 function BookshelfWidget:_setSpineCursor(cursor, skip)
     self._cursor         = cursor
     self._spine_skip     = skip or 0
     self._spine_skip_for = cursor
+    self._spine_skip_key = self:_spineListKey()
 end
 
 function BookshelfWidget:_spineSkip()
-    if self._spine_skip_for ~= self._cursor then return 0 end
+    if self._spine_skip_for ~= self._cursor
+            or self._spine_skip_key ~= self:_spineListKey() then return 0 end
     return self._spine_skip or 0
 end
 
+-- _spineListKey() -> which list the cursor counts in: the shelf, and how
+-- deep in it. The depth is enough: every way in or out of a level sets the
+-- place itself (_drillInto, _drillBackTo).
+function BookshelfWidget:_spineListKey()
+    return tostring(self.chip) .. "|" .. #(self._drilldown_path or {})
+end
+
+-- _spineHist() -> the pages walked to get here, oldest first, for a swipe
+-- back to retrace exactly. Of this list only: another one starts its own.
+function BookshelfWidget:_spineHist()
+    local key = self:_spineListKey()
+    if not self._spine_hist or self._spine_hist_key ~= key then
+        self._spine_hist, self._spine_hist_key = {}, key
+    end
+    return self._spine_hist
+end
+
+-- _spinePlace() -> what the cursor alone does not say of where the shelf
+-- stands, for _goToItem to put back.
+function BookshelfWidget:_spinePlace()
+    return { skip = self:_spineSkip(), hist = self:_spineHist() }
+end
+
+-- _goToItem(cursor[, place]): a jump, to the start of an item with no way
+-- back kept, or to a place left earlier (_spinePlace).
+function BookshelfWidget:_goToItem(cursor, place)
+    self:_setSpineCursor(cursor, place and place.skip or 0)
+    self._spine_hist     = place and place.hist or {}
+    self._spine_hist_key = self:_spineListKey()
+end
+
 function BookshelfWidget:_spineStep(direction)
-    self._spine_hist = self._spine_hist or {}
+    local hist = self:_spineHist()
     local shown = self._spine_shown or 0
     if shown <= 0 then shown = self:_viewSize() end
     local here = { c = self._cursor, s = self:_spineSkip() }
@@ -9834,16 +9864,16 @@ function BookshelfWidget:_spineStep(direction)
             -- No forward progress (a stale plan, or one item filling the
             -- page exactly) would wedge the chevron on this page.
             if nxt == self._cursor and ns <= here.s then return end
-            table.insert(self._spine_hist, here)
+            table.insert(hist, here)
             self:_setSpineCursor(nxt, ns)
         else
             local nxt = self._cursor + shown
             if total > 0 and nxt > total then return end
-            table.insert(self._spine_hist, here)
+            table.insert(hist, here)
             self:_setSpineCursor(nxt, 0)
         end
     else
-        local prev = table.remove(self._spine_hist)
+        local prev = table.remove(hist)
         if type(prev) == "table" then
             -- Retrace exactly: the page we came from, including how far into
             -- its first item it started.
@@ -9908,7 +9938,8 @@ function BookshelfWidget:_spineFollowPage(items, all_items, total_hint, view, co
     local jump = follow.jump or (follow.piece ~= nil and dir < 0)
     if total_hint and (jump or dir < 0) then return items end
     if not jump then
-        local hist_n, c_in, s_in = #(self._spine_hist or {}), self._cursor, self:_spineSkip()
+        local hist = self:_spineHist()
+        local hist_n, c_in, s_in = #hist, self._cursor, self:_spineSkip()
         for _n = 1, 2 do
             -- As a swipe turns: the page's own next start, history pushed.
             self._spine_shown, self._spine_next_item, self._spine_next_skip =
@@ -9923,7 +9954,7 @@ function BookshelfWidget:_spineFollowPage(items, all_items, total_hint, view, co
         -- A book: where the walk left it, as a swipe would have.
         if not follow.piece then return items end
         -- A piece not found a page or two on: the walk undone, its history too.
-        for k = #self._spine_hist, hist_n + 1, -1 do self._spine_hist[k] = nil end
+        for k = #hist, hist_n + 1, -1 do hist[k] = nil end
         if self._cursor ~= c_in or self:_spineSkip() ~= s_in then
             self:_setSpineCursor(c_in, s_in)
             recut()
@@ -10103,8 +10134,7 @@ function BookshelfWidget:_buildPaginationFooter(content_w, label_h, total_pages)
                 -- arithmetic (spine pages hold a variable count).
                 local cur = bw:_spineCursorForPage(p)
                 if cur then
-                    bw._cursor = cur
-                    bw._spine_hist = {}
+                    bw:_goToItem(cur)
                     bw:_syncPageFromCursor()
                     bw._wipe_dir = (p >= from_page) and 1 or -1
                     bw:_swapShelvesInPlace()
@@ -10113,7 +10143,7 @@ function BookshelfWidget:_buildPaginationFooter(content_w, label_h, total_pages)
                 end
             end
             local view = bw:_viewSize()
-            bw._cursor = math.max(1, (p - 1) * view + 1)
+            bw:_goToItem(math.max(1, (p - 1) * view + 1))
             bw:_clampCursor()
             bw:_syncPageFromCursor()
             bw._wipe_dir = (p >= from_page) and 1 or -1
@@ -11051,8 +11081,7 @@ function BookshelfWidget:_jumpToLetterPrefix(prefix)
         if v and v:sub(1, #p) == p then
             local view  = self:_viewSize()
             local page0 = math.floor((i - 1) / view)
-            self._cursor = page0 * view + 1
-            if boxed then self._cursor = i end
+            self:_goToItem(boxed and i or page0 * view + 1)
             self:_clampCursor()
             self:_syncPageFromCursor()
             self:_swapShelvesInPlace()
@@ -11156,10 +11185,10 @@ function BookshelfWidget:_openPageJump()
                         end
                         if spine then
                             -- The cursor is the book index. No grid, no map.
-                            bw._cursor = math.floor(n)
+                            bw:_goToItem(math.floor(n))
                         else
                             local view = bw:_viewSize()
-                            bw._cursor = math.max(1, (math.floor(n) - 1) * view + 1)
+                            bw:_goToItem(math.max(1, (math.floor(n) - 1) * view + 1))
                         end
                         bw:_clampCursor()
                         bw:_syncPageFromCursor()
@@ -16651,7 +16680,7 @@ function BookshelfWidget:onBSKbPress()
             self:_openMicroModulesFullscreen()
             return true
         elseif btn == "first" and self:_pageBackPossible() then
-            self._cursor = 1
+            self:_goToItem(1)
             self:_syncPageFromCursor()
             self._footer_cursor_btn = "next"
             self._wipe_dir = -1
@@ -16674,10 +16703,9 @@ function BookshelfWidget:onBSKbPress()
         elseif btn == "last" and self:_pageForwardPossible() then
             if self:_isSpineMode() then
                 local cur, n = self:_spineCursorForPage(math.huge)
-                self._cursor = cur or self:_maxCursor()
-                self._spine_hist = {}
+                self:_goToItem(cur or self:_maxCursor())
             else
-                self._cursor = self:_maxCursor()
+                self:_goToItem(self:_maxCursor())
             end
             self:_syncPageFromCursor()
             self._footer_cursor_btn = "prev"
@@ -18752,10 +18780,10 @@ function BookshelfWidget:_setCursorToShow(global_idx, filepath)
             local n = math.max(1, self:_nShelves())
             local group = r and math.floor((r - 1) / n) or 0
             if group > 0 and rows.anchors[group * n + 1] then
-                self._spine_hist = self._spine_hist or {}
+                local hist = self:_spineHist()
                 for g = 0, group - 1 do
                     local a = rows.anchors[g * n + 1]
-                    table.insert(self._spine_hist, { c = a.c, s = a.s })
+                    table.insert(hist, { c = a.c, s = a.s })
                 end
                 local land = rows.anchors[group * n + 1]
                 self:_setSpineCursor(land.c, land.s)
@@ -19764,9 +19792,10 @@ function BookshelfWidget:_paginateNext()
     -- the neighbouring chip (issue #115). Drilled-in last page is left as a
     -- no-op; back-navigation there happens via the breadcrumb or east-swipe.
     if #self._drilldown_path == 0 and not self._chip_bar_hidden
-            and (total > 1 or self:_isSpineMode()) and self._cursor > 1 then
+            and (total > 1 or self:_isSpineMode())
+            and (self._cursor > 1 or (self:_isSpineMode() and self:_spineSkip() > 0)) then
         self:_markOpdsNav()
-        self._cursor = 1
+        self:_goToItem(1)
         self:_syncPageFromCursor()
         self._wipe_dir = 1   -- animate this pagination (next)
         self:_swapShelvesInPlace()
@@ -19825,14 +19854,13 @@ function BookshelfWidget:_paginatePrev()
             -- boundary is the real last page.
             local cur = self:_spineCursorForPage(math.huge)
             if cur then last_cursor = cur end
-            self._spine_hist = {}
         end
         -- cursor < last_cursor alone decides: in cover mode total>1 iff
         -- last_cursor>1, and spine's capacity-derived total_pages can read 1
         -- while several REAL pages exist.
         if self._cursor < last_cursor then
             self:_markOpdsNav()
-            self._cursor = last_cursor
+            self:_goToItem(last_cursor)
             self:_syncPageFromCursor()
             self._wipe_dir = -1  -- animate this pagination (prev, wrap)
             self:_swapShelvesInPlace()
@@ -22349,8 +22377,9 @@ function BookshelfWidget:_drillInto(entry)
     -- backing out drops you on page 1 of the parent listing — disorienting
     -- when the parent has dozens of folders/series.
     entry.parent_cursor = self._cursor
+    entry.parent_place  = self:_spinePlace()
     self._drilldown_path[#self._drilldown_path + 1] = entry
-    self._cursor = 1
+    self:_goToItem(1)
     self:_syncPageFromCursor()
     -- self._preview_book intentionally NOT reset: the hero is now sticky
     -- across drilldowns / chip switches / search until the user taps a
@@ -22383,12 +22412,12 @@ function BookshelfWidget:_drillBackTo(depth, quiet)
     -- Search entries also carry `prior_drilldown` (the path that was active
     -- before search was invoked); restore it so backing out of search
     -- returns the user to where they were, not to a bare chip top.
-    local restore_cursor = 1
+    local restore_cursor, restore_place = 1, nil
     local restore_path
     if #self._drilldown_path > depth then
         local first_pop = self._drilldown_path[depth + 1]
         if first_pop and first_pop.parent_cursor then
-            restore_cursor = first_pop.parent_cursor
+            restore_cursor, restore_place = first_pop.parent_cursor, first_pop.parent_place
         end
         if first_pop and first_pop.kind == "search" and first_pop.prior_drilldown then
             restore_path = first_pop.prior_drilldown
@@ -22405,7 +22434,7 @@ function BookshelfWidget:_drillBackTo(depth, quiet)
     -- self._preview_book intentionally NOT reset here either — see the
     -- sticky-hero rationale in _drillInto. Backing out keeps the user's
     -- last-tapped book in the hero, regardless of which level they pop to.
-    self._cursor = restore_cursor
+    self:_goToItem(restore_cursor, restore_place)
     self:_syncPageFromCursor()
     -- Backing out is user navigation, so it licenses a fetch the same way
     -- drilling in and turning a page do. It matters because the level being
@@ -22529,11 +22558,13 @@ end
 -- coming back up returns the parent to that page.
 function BookshelfWidget:_openShelf(id, going_in)
     self._shelf_cursors = self._shelf_cursors or {}
-    local cursor = 1
+    self._shelf_places  = self._shelf_places or {}
+    local cursor, place = 1, nil
     if going_in then
         self._shelf_cursors[self.chip] = self._cursor
+        self._shelf_places[self.chip]  = self:_spinePlace()
     else
-        cursor = self._shelf_cursors[id] or 1
+        cursor, place = self._shelf_cursors[id] or 1, self._shelf_places[id]
     end
     self:_markOpdsNav()
     self._opds_fail_url, self._opds_fail_err = nil, nil
@@ -22541,7 +22572,7 @@ function BookshelfWidget:_openShelf(id, going_in)
     self._tap_selected_fp = nil
     self._drilldown_path = {}
     self.chip    = id
-    self._cursor = cursor
+    self:_goToItem(cursor, place)
     self:_syncPageFromCursor()
     BookshelfSettings.saveDeferred("active_chip", id)
     -- Into a sub-shelf or back up: the menu and the breadcrumb swap places,

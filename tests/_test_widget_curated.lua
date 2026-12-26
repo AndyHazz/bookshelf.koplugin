@@ -116,6 +116,7 @@ local function shelf(opts)
     local self = setmetatable({ chip = opts.chip or "mine", rebuilt = 0 }, { __index = BW })
     self._rebuild = function(s) s.rebuilt = s.rebuilt + 1 end
     self._swapShelvesInPlace = function(s) s.swapped = (s.swapped or 0) + 1 end
+    self._goToItem = function(s, c) s._cursor = c end
     self._viewSize = function() return 3 end
     self._expireSpineFetch = function(s) s.expired = (s.expired or 0) + 1 end
     self._isSpineMode = function() return opts.spines ~= false end
@@ -1160,6 +1161,9 @@ local REAL = {
     _spineStep             = method("_spineStep", "direction"),
     _setSpineCursor        = method("_setSpineCursor", "cursor, skip"),
     _spineSkip             = method("_spineSkip", ""),
+    _spineListKey          = method("_spineListKey", ""),
+    _spineHist             = method("_spineHist", ""),
+    _goToItem              = method("_goToItem", "cursor, place"),
     _spineFollowPage       = method("_spineFollowPage",
         "items, all_items, total_hint, view, content_w, shelf_h, n_rows, turning, ahead"),
     _composeFollowing      = method("_composeFollowing", "follow, compose"),

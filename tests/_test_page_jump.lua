@@ -37,6 +37,7 @@ local function run(opts)
         _isSpineMode  = function() return opts.spine and true or false end,
         _totalPages   = function(s) return s._total_pages or 1 end,
         _viewSize     = function() return opts.view or 12 end,
+        _goToItem     = function(s, c) s._cursor = c end,
         _clampCursor  = function(s) if s._cursor < 1 then s._cursor = 1 end end,
         _syncPageFromCursor = function() end,
         _swapShelvesInPlace = function() shown.swapped = true end,
@@ -108,7 +109,7 @@ t.test("the spine jump does not go near _viewSize or the page map", function()
     assert(go, "the Go button's callback moved")
     local spine_leg = go:match("if spine then(.-)else")
     assert(spine_leg, "the spine leg is gone")
-    assert(spine_leg:find("bw._cursor = math.floor(n)", 1, true),
+    assert(spine_leg:find("bw:_goToItem(math.floor(n))", 1, true),
         "the spine jump no longer sets the cursor to the book typed")
     assert(not spine_leg:find("_viewSize", 1, true), "grid arithmetic is back")
     assert(not spine_leg:find("_spineCursorForPage", 1, true),

@@ -71,7 +71,8 @@ local env = setmetatable({
 }, { __index = _G })
 
 local W = {}
-for _i, name in ipairs({ "_drillInto", "_drillBackTo", "_openShelf", "_selectChip", "_rebuildRefreshBelowHero" }) do
+for _i, name in ipairs({ "_drillInto", "_drillBackTo", "_openShelf", "_selectChip", "_rebuildRefreshBelowHero",
+                         "_goToItem", "_setSpineCursor", "_spineSkip", "_spineListKey", "_spineHist", "_spinePlace" }) do
     W[name] = methodOf(name, env)
 end
 

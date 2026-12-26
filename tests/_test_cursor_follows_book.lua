@@ -32,7 +32,7 @@ do
     for _i, name in ipairs({ "_setCursorToShow", "_maxCursor", "_clampCursor",
                              "_syncPageFromCursor", "_pageEstimateView", "_setExpanded",
                              "onSwipeShelvesUp", "onBookshelfToggleHero",
-                             "_setSpineCursor", "_spineSkip",
+                             "_setSpineCursor", "_spineSkip", "_spineListKey", "_spineHist",
                              "_noteSpineRows" }) do
         local body = src:match("\nfunction BookshelfWidget:" .. name
                                .. "%((.-)%)\n(.-)\nend\n")
@@ -243,7 +243,7 @@ local function spineShelf(rows, cursor, n)
         _cursor      = cursor,
         chip         = "all",
         _total_items = 243,
-        _spine_hist  = { { c = 1, s = 0 } },
+        _spine_hist  = { { c = 1, s = 0 } }, _spine_hist_key = "all|0",
         _spine_rows  = rows,
         _viewSize    = function() return 80 end,   -- a capacity ESTIMATE
         _nShelves    = function() return n or 2 end,
@@ -354,7 +354,7 @@ end)
 local function noted(plan, cursor, skip)
     local s = spineShelf(nil, cursor)
     s.chip = "all"
-    if skip then s._spine_skip, s._spine_skip_for = skip, cursor end
+    if skip then s:_setSpineCursor(cursor, skip) end
     s:_noteSpineRows(plan)
     return s._spine_rows
 end

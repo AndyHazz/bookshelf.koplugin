@@ -54,7 +54,8 @@ local function widget(raw)
     }
     for _,name in ipairs({"_seriesBoxesEnabled","_coverSeriesBoxes","_prepareSpineItems","_spineCachedFetch",
         "_spineItemsSig","_spineUpdateBookCounts","_seriesBoxStyle","_serializeDrillPath","_restoreDrillPath",
-        "_drillInto","_drillBackTo","_expandSeries","_applyWithinGroupSort","_jumpToLetterPrefix"}) do
+        "_drillInto","_drillBackTo","_expandSeries","_applyWithinGroupSort","_jumpToLetterPrefix",
+        "_goToItem","_setSpineCursor","_spineListKey","_spineHist","_spinePlace"}) do
         w[name]=method(name,env)
     end
     return w

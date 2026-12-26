@@ -5408,11 +5408,11 @@ function Settings:_advancedSubItems()
                         -- in-memory state from the chip bar widget).
                         if self._bw and self._bw._rebuild then
                             self._bw.chip    = "all"
-                            self._bw._cursor = 1
+                            self._bw._drilldown_path = {}
+                            if self._bw._goToItem then self._bw:_goToItem(1) else self._bw._cursor = 1 end
                             if self._bw._syncPageFromCursor then
                                 self._bw:_syncPageFromCursor()
                             end
-                            self._bw._drilldown_path = {}
                             self._bw:_rebuild()
                             UIManager:setDirty(self._bw, "ui")
                         end

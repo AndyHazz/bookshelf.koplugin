@@ -43,7 +43,7 @@ end
 -- it, from lib/bookshelf_widget_curated.lua.
 local W = {}
 for _i, n in ipairs({ "_spinePagePlan", "_spineFollowPage", "_spineStep", "_setSpineCursor",
-                      "_spineSkip", "_planPageBooks", "_buildSpineRows", "_ornKey" }) do
+                      "_spineSkip", "_spineListKey", "_spineHist", "_planPageBooks", "_buildSpineRows", "_ornKey" }) do
     W[n] = method(n)
 end
 dofile("lib/bookshelf_widget_curated.lua")(W)
@@ -67,7 +67,7 @@ end
 -- the page cut, the follow, the rows built (SpineShelf.rowWidget stood in).
 local function shelfOf(list)
     local s = setmetatable({ chip = "c", _cursor = 1, _total_items = #list, lean = true,
-                             _spine_hist = {}, _spine_hist_chip = "c", plans = 0, maps = 0 },
+                             _spine_hist = {}, _spine_hist_key = "c|0", plans = 0, maps = 0 },
                            { __index = W })
     s._isSpineMode = function() return true end
     s._spineLean = function(me) return me.lean and not me._arranging end

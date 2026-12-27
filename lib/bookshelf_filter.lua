@@ -22,12 +22,13 @@ local function defaultCollectionResolver(name)
 end
 
 local Filter = {}
+local Extra = require("lib/bookshelf_filter_dimensions")
 
 -- Canonical dimension order. `kind` drives the editor: "multi" = multi-select
 -- value list; "folder" = include/exclude folder browser. Labels resolve at
 -- call time so they follow the active locale (see TabModel.DEFAULTS).
 function Filter.dimensions()
-    return {
+    local dims = {
         { key = "statuses",    label = tr("Status"),     kind = "multi"  },
         { key = "genres",      label = tr("Genre"),      kind = "multi"  },
         { key = "langs",       label = tr("Language"),   kind = "multi"  },
@@ -37,6 +38,8 @@ function Filter.dimensions()
         { key = "series_membership", label = tr("Series"), kind = "choice" },
         { key = "folders",     label = tr("Folders"),    kind = "folder" },
     }
+    for _i, key in ipairs(Extra.keys()) do dims[#dims + 1] = Extra.descriptor(key) end
+    return dims
 end
 
 -- The single-choice "Series" dimension: standalone books vs books in a series.
@@ -69,6 +72,12 @@ local DIM_KEYS = {
     genres = { "genres", "genres_all", "genres_not" },
     collections = { "collections", "collections_not" },
 }
+function Filter.isBuiltin(key)
+    if key == "folders" or key == "series_membership" then return true end
+    for _i, k in ipairs(MULTI_KEYS) do if k == key then return true end end
+    return false
+end
+
 function Filter.dimKeys(dim)
     return DIM_KEYS[dim] or { dim }
 end
@@ -81,6 +90,9 @@ function Filter.isActive(filter)
     local f = filter.folders
     if f and (anyKey(f.include) or anyKey(f.exclude)) then return true end
     if seriesActive(filter) then return true end
+    for _i, k in ipairs(Extra.keys()) do
+        if anyKey(filter[k]) then return true end
+    end
     return false
 end
 
@@ -109,6 +121,11 @@ function Filter.signature(filter)
         if #exc > 0 then parts[#parts + 1] = "fe:" .. table.concat(exc, ",") end
     end
     if seriesActive(filter) then parts[#parts + 1] = "sm:" .. filter.series_membership end
+    for _i, k in ipairs(Extra.keys()) do
+        if anyKey(filter[k]) then
+            parts[#parts + 1] = Extra.signature(Extra.get(k), sortedKeys(filter[k]))
+        end
+    end
     return table.concat(parts, "|")
 end
 
@@ -213,6 +230,12 @@ function Filter.compile(filter, opts)
         c.folder_excludes = prefixList(folders.exclude)
     end
     if seriesActive(filter) then c.series_membership = filter.series_membership end
+    for _i, k in ipairs(Extra.keys()) do
+        if anyKey(filter[k]) then
+            c.extra = c.extra or {}
+            c.extra[#c.extra + 1] = Extra.compile(Extra.get(k), filter[k])
+        end
+    end
     return c
 end
 
@@ -289,6 +312,7 @@ function Filter.matches(book, c)
         if c.series_membership == "standalone" and has_series then return false end
         if c.series_membership == "in_series" and not has_series then return false end
     end
+    if c.extra then return Extra.matches(book, c.extra) end
     return true
 end
 
@@ -350,6 +374,14 @@ local function countKeys(t)
     return n
 end
 
+-- Older shelves may still have the original spelling of a plugin value.
+-- Show the same ticks and labels as the predicate, without rewriting the shelf.
+function Filter.selection(key, set)
+    local dim = Extra.get(key)
+    if dim and dim.spec.normalize and anyKey(set) then return Extra.compile(dim, set).selected end
+    return set
+end
+
 -- dimSummary(filter, dim_key, max_chars): the value text shown on a filter row.
 -- "Any" when empty (capitalised, as every value on the editor's cards);
 -- otherwise the selected values, sorted and comma-joined. When
@@ -393,17 +425,19 @@ function Filter.dimSummary(filter, dim_key, max_chars)
         if anyKey(none) then parts[#parts + 1] = tr("not") .. " " .. joined(none, ", ") end
         return table.concat(parts, "; ")
     end
-    local set = filter[dim_key]
+    local set = Filter.selection(dim_key, filter[dim_key])
     local n = countKeys(set)
     if n == 0 then return tr("Any") end
     -- Build sorted display labels for the selected values. For status/rating
     -- the stored key is an internal token, so map it to a friendly label;
-    -- every other dimension stores the display value as the key already.
+    -- plugins may supply their own display labels too.
     local labels = {}
+    local extra = Extra.get(dim_key)
     for k in pairs(set) do
         local lbl
         if dim_key == "statuses" then lbl = statusLabel(k)
         elseif dim_key == "ratings" then lbl = ratingLabel(k)
+        elseif extra then lbl = Extra.label(extra, tostring(k))
         else lbl = tostring(k) end
         labels[#labels + 1] = lbl
     end
@@ -442,6 +476,9 @@ function Filter.summary(filter)
     local f = filter.folders
     if f and (anyKey(f.include) or anyKey(f.exclude)) then n = n + 1 end
     if seriesActive(filter) then n = n + 1 end
+    for _i, k in ipairs(Extra.keys()) do
+        if anyKey(filter[k]) then n = n + 1 end
+    end
     return string.format(tr("%d active"), n)
 end
 

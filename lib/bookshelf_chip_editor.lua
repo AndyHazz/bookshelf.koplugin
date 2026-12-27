@@ -4107,7 +4107,7 @@ function Editor:_openFilters(draft, on_close)
             local key = dim.key
             local on = dimOn(key)
             if on then set[#set + 1] = T("%1: %2", dim.label, Filter.dimSummary(draft.filter, key)) end
-            rows[#rows + 1] = { type = "row", half = true, label = dim.label, icon = FILTER_ICONS[key],
+            rows[#rows + 1] = { type = "row", half = true, label = dim.label, icon = FILTER_ICONS[key] or dim.icon,
                 value = Filter.dimSummary(draft.filter, key), on = on,
                 callback = function() openDim(dim) end,
                 on_clear = function()
@@ -4185,7 +4185,7 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
     draft.filter = draft.filter or {}
     local set_key = opts and opts.set_key or dim_key
     draft.filter[set_key] = draft.filter[set_key] or {}
-    local sel = draft.filter[set_key]
+    local sel = Filter.selection(set_key, draft.filter[set_key])
 
     local titles = {
         statuses    = _("Reading status filter"),
@@ -4195,13 +4195,14 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
         ratings     = _("Rating filter"),
         collections = _("Collection filter"),
     }
-    local title = titles[dim_key] or _("Filter")
     local function dimLabel(key)
         for _i, dim in ipairs(Filter.dimensions()) do if dim.key == key then return dim.label end end
     end
 
+    local title = titles[dim_key] or dimLabel(dim_key) or _("Filter")
+
     -- Build choices list.
-    local choices
+    local choices, counted
     local Repo = require("lib/bookshelf_book_repository")
     if dim_key == "statuses" then
         choices = {}
@@ -4214,7 +4215,8 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
             choices[#choices + 1] = { value = v.value, label = v.label }
         end
     else
-        choices = Repo.distinctFilterValues(dim_key, draft.source) or {}
+        choices, counted = Repo.distinctFilterValues(dim_key, draft.source, draft.filter)
+        choices = choices or {}
     end
 
     -- Overlay faceted counts: replace static library totals with counts
@@ -4225,7 +4227,7 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
     --
     -- draft.source scopes both halves to the chip's own source, so a Kindle or
     -- Kobo chip offers and counts ITS books rather than the walked library's.
-    local facet = Repo.filterValueCounts(dim_key, draft.filter, draft.source)
+    local facet = not counted and Repo.filterValueCounts(dim_key, draft.filter, draft.source)
     if facet then
         for _i, c in ipairs(choices) do c.count = facet[c.value] or 0 end
     end
@@ -4247,6 +4249,7 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
         select_on_tap = true,
         on_cell_tap = function(item)
             if sel[item.value] then sel[item.value] = nil else sel[item.value] = true end
+            draft.filter[set_key] = sel
             -- That card alone, not the whole picker (perf review 2026-10-31).
             modal:refreshCell(item)
         end,
@@ -4254,6 +4257,7 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
         -- set is emptied in place, so `sel` stays the draft's.
         header_actions = { { label = _("Clear"), on_tap = function()
             for k in pairs(sel) do sel[k] = nil end
+            draft.filter[set_key] = sel
             modal:refresh()
         end } },
         -- Back to the Filters list: a button of its own, as with several to

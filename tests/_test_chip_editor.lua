@@ -452,6 +452,56 @@ t.test("applySourceDefaults leaves a user-edited label alone for an opds draft",
     eq(draft.label, "My catalogue")
 end)
 
+t.test("plugin filter shows saved ticks and reuses the picker counts", function()
+    local Extra = require("lib/bookshelf_filter_dimensions")
+    assert(Extra.register("imprint", {
+        label = function() return "Imprint" end,
+        values = function(book) return book.imprints end,
+        normalize = string.lower,
+        value_label = function(key) return key == "red" and "Red Press" or key end,
+        icon = "P",
+    }))
+    local draft = { source = { kind = "library" }, filter = { imprint = { RED = true } } }
+    local old_menu, old_grid = Editor._menu, Editor._searchGrid
+    local old_repo = package.loaded["lib/bookshelf_book_repository"]
+    local menu, grid
+    Editor._menu = function(opts) menu = opts end
+    Editor._searchGrid = function(opts)
+        grid = opts
+        return { refreshCell = function() end, refresh = function() end }
+    end
+    package.loaded["lib/bookshelf_book_repository"] = {
+        distinctFilterValues = function(dim, source, filter)
+            eq(dim, "imprint")
+            eq(source, draft.source)
+            eq(filter, draft.filter)
+            return { { value = "red", label = "Red Press", count = 2 } }, true
+        end,
+    }
+    Editor:_openFilters(draft, function() end)
+    local rows = menu.page().blocks
+    local row = rows[#rows]
+    row.callback()
+    Editor._menu, Editor._searchGrid = old_menu, old_grid
+    package.loaded["lib/bookshelf_book_repository"] = old_repo
+    Extra.register("imprint", nil)
+
+    eq(row.label, "Imprint")
+    eq(row.icon, "P")
+    eq(row.value, "Red Press")
+    eq(grid.title, "Imprint")
+    local item = grid.choices[1]
+    eq(item.count, 2)
+    eq(grid.selected(item), true)
+    eq(draft.filter.imprint.RED, true)
+    grid.on_cell_tap(item)
+    eq(next(draft.filter.imprint), nil)
+    grid.on_cell_tap(item)
+    eq(draft.filter.imprint.red, true)
+    grid.header_actions[1].on_tap()
+    eq(next(draft.filter.imprint), nil)
+end)
+
 t.test("series filter picker marks what UNSET actually does (#350)", function()
     -- On a series chip an absent series_membership means stacks-only, but the
     -- picker marked "both" - claiming a state the shelf was not in, so the

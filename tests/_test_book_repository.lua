@@ -5876,6 +5876,74 @@ local function _valueSet(choices)
     return set
 end
 
+test("extra filters: the walk and the picker agree, including other active dimensions", function()
+    _setupResolverLibrary()
+    local Extra = require("lib/bookshelf_filter_dimensions")
+    local reads = 0
+    assert(Extra.register("imprint", {
+        label = function() return "Imprint" end,
+        normalize = string.lower,
+        value_label = function(v) return v == "one" and "First" or "Second" end,
+        values = function(b)
+            reads = reads + 1
+            if b.title == "Alpha" then return { "One", "ONE", "Two" } end
+            return { "Two" }
+        end,
+    }))
+    local draft = { imprint = { one = true }, folders = { include = { ["/lib/novels"] = true } } }
+    local choices, counted = Repo.distinctFilterValues("imprint", nil, draft)
+    assert(counted and reads == 3, "the picker should only ask once per book")
+    assert(#choices == 2 and choices[1].label == "First" and choices[1].count == 0)
+    assert(choices[2].value == "two" and choices[2].count == 1)
+    local all = _valueSet(Repo.distinctFilterValues("imprint"))
+    assert(all.one == 1 and all.two == 3)
+    local counts = Repo.filterValueCounts("imprint", draft)
+    assert(counts.one == 0 and counts.two == 1)
+    draft.folders = nil
+    assert(Repo.filterValueCounts("imprint", draft) == nil)
+    local books, total = Repo.getBySource({ kind = "library" }, draft, nil, 0, 10, { light_only = true })
+    assert(total == 1 and books[1].title == "Alpha")
+    Extra.register("imprint", nil)
+    _teardownResolverLibrary()
+end)
+
+test("extra filters: scope to the list source, count each path once and never fetch remote pages", function()
+    local Extra = require("lib/bookshelf_filter_dimensions")
+    local Sources = require("lib/bookshelf_sources")
+    assert(Extra.register("imprint", {
+        label = function() return "Imprint" end,
+        values = function(b) return b.imprints end,
+    }))
+    local a = { filepath = "/a", title = "A", imprints = { "North" }, _status = "reading" }
+    local b = { filepath = "/b", title = "B", imprints = { "South" }, _status = "finished" }
+    local function available() return true end
+    local function label() return "Books" end
+    local calls = 0
+    assert(Sources.register("prints", {
+        label = label, available = available,
+        list = function(source)
+            calls = calls + 1
+            if source.id == "duplicates" then return { a, a, b } end
+            return { a, b }
+        end,
+    }))
+    local source = { kind = "prints", id = "duplicates" }
+    local picks = { statuses = { reading = true }, imprint = { South = true } }
+    local counts = _valueSet(Repo.distinctFilterValues("imprint", source, picks))
+    assert(calls == 1 and counts.North == 1 and counts.South == 0)
+    source.id = "single"
+    local books, total = Repo.getBySource(source, { imprint = picks.imprint }, nil, 0, 1, { light_only = true })
+    assert(total == 1 and books[1].title == "B")
+    local fetched = false
+    assert(Sources.register("remoteprints", {
+        label = label, available = available, fetch = function() fetched = true end,
+    }))
+    assert(#Repo.distinctFilterValues("imprint", { kind = "remoteprints" }) == 0 and not fetched)
+    Sources.unregister("remoteprints")
+    Sources.unregister("prints")
+    Extra.register("imprint", nil)
+end)
+
 -- Genres on a catalogue record come from Hardcover, which the repo MEMOISES,
 -- so the live module table is patched rather than package.loaded.
 local function _withHardcoverGenres(by_path, fn)

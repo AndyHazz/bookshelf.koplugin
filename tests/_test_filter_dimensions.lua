@@ -143,4 +143,25 @@ t.test("a two-list provider reserves only the exclusion key", function()
     Extra.register("press", nil)
 end)
 
+t.test("normalizing a pick preserves its spelling across edits and summary limits", function()
+    assert(Extra.register("topic", {
+        label = function() return "Topic" end,
+        values = function(book) return book.topics end,
+        normalize = string.lower, sets = { "any", "all", "none" },
+    }))
+    local f = { topic_all = { ["Slow Burn"] = true, Travel = true }, topic_not = { Drama = true } }
+    local set = Filter.selection("topic", f.topic_all)
+    eq(set["slow burn"], "Slow Burn")
+    f.topic_all = Filter.savedSelection("topic", set)
+    eq(f.topic_all["Slow Burn"], true)
+    eq(Filter.dimSummary(f, "topic"), "Slow Burn + Travel; not Drama")
+    eq(Filter.dimSummary(f, "topic", 12), "Slow Burn…")
+    eq(Filter.dimSummary(f, "topic", 18), "Slow Burn + Travel…")
+    eq(Filter.matches({ topics = { "TRAVEL", "slow burn" } }, Filter.compile(f)), true)
+    local excluded = Filter.compile({ topic_not = f.topic_not })
+    eq(Filter.matches({ topics = false }, excluded), false)
+    eq(Filter.matches({ topics = {} }, excluded), true)
+    Extra.register("topic", nil)
+end)
+
 t.done()

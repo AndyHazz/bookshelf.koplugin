@@ -4082,9 +4082,6 @@ function Editor:_openFilters(draft, on_close)
         if on_close then on_close() end
         if d and d.refresh then d:refresh() end
     end
-    local function dimOn(key)
-        return Filter.dimSummary(draft.filter, key) ~= Filter.dimSummary({}, key)
-    end
     -- A filter's own picker opens over this page; this page is laid out
     -- again when it closes, its rows saying what was picked.
     local function openDim(dim)
@@ -4105,10 +4102,11 @@ function Editor:_openFilters(draft, on_close)
         local rows = {}
         for _i, dim in ipairs(dims) do
             local key = dim.key
-            local on = dimOn(key)
-            if on then set[#set + 1] = T("%1: %2", dim.label, Filter.dimSummary(draft.filter, key)) end
+            local value = Filter.dimSummary(draft.filter, key)
+            local on = value ~= Filter.dimSummary({}, key)
+            if on then set[#set + 1] = T("%1: %2", dim.label, value) end
             rows[#rows + 1] = { type = "row", half = true, label = dim.label, icon = FILTER_ICONS[key] or dim.icon,
-                value = Filter.dimSummary(draft.filter, key), on = on,
+                value = value, on = on,
                 callback = function() openDim(dim) end,
                 on_clear = function()
                     for _j, k in ipairs(Filter.dimKeys(key)) do draft.filter[k] = nil end
@@ -4195,11 +4193,8 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
         ratings     = _("Rating filter"),
         collections = _("Collection filter"),
     }
-    local function dimLabel(key)
-        for _i, dim in ipairs(Filter.dimensions()) do if dim.key == key then return dim.label end end
-    end
-
-    local title = titles[dim_key] or dimLabel(dim_key) or _("Filter")
+    local label = Filter.dimensionLabel(dim_key)
+    local title = titles[dim_key] or label or _("Filter")
 
     -- Build choices list.
     local choices, counted
@@ -4242,22 +4237,22 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
         title    = title,
         -- A page of the editor, over the Filters page it came from, named as
         -- its row there names it (Home > Filters > Genre).
-        over     = Editor._over({ opts and opts.crumb or dimLabel(dim_key) or title }),
-        selected = function(item) return sel[item.value] == true end,
+        over     = Editor._over({ opts and opts.crumb or label or title }),
+        selected = function(item) return sel[item.value] ~= nil end,
         -- A tick marks the value at once (no pressed look first), in place:
         -- never close and reopen (that lost the page).
         select_on_tap = true,
         on_cell_tap = function(item)
-            if sel[item.value] then sel[item.value] = nil else sel[item.value] = true end
-            draft.filter[set_key] = sel
+            if sel[item.value] then sel[item.value] = nil else sel[item.value] = item.original or true end
+            draft.filter[set_key] = Filter.savedSelection(dim_key, sel)
             -- That card alone, not the whole picker (perf review 2026-10-31).
             modal:refreshCell(item)
         end,
         -- Clear: the screen's own action, on the strip under the title. The
-        -- set is emptied in place, so `sel` stays the draft's.
+        -- selection is emptied in place.
         header_actions = { { label = _("Clear"), on_tap = function()
             for k in pairs(sel) do sel[k] = nil end
-            draft.filter[set_key] = sel
+            draft.filter[set_key] = Filter.savedSelection(dim_key, sel)
             modal:refresh()
         end } },
         -- Back to the Filters list: a button of its own, as with several to
@@ -4309,11 +4304,12 @@ function Editor:_pickSetsFilter(draft, dim_key, on_close)
         end
         sections[#keys] = { key = keys[#keys], heading = _("None of"), tag = _("NOT") }
     end
-    local label
-    for _i, dim in ipairs(Filter.dimensions()) do if dim.key == dim_key then label = dim.label end end
+    local label = Filter.dimensionLabel(dim_key)
     local d
     local function changed()
-        if on_close then on_close() end
+        -- A standalone dialog refreshes in place. Its caller reopens the
+        -- parent on Back; calling it here would stack a dialog per change.
+        if on_close and not (d and d._fallback) then on_close() end
         if d and d.refresh then d:refresh() end
     end
     local function page()
@@ -4329,8 +4325,12 @@ function Editor:_pickSetsFilter(draft, dim_key, on_close)
             table.sort(keys)
             local items = {}
             for _j, v in ipairs(keys) do
-                items[#items + 1] = { label = Filter.valueLabel(dim_key, v), trailing = CROSS,
-                    on_tap = function() set[v] = nil; draft.filter[sec.key] = set; changed() end }
+                items[#items + 1] = { label = Filter.valueLabel(dim_key, v, set[v]), trailing = CROSS,
+                    on_tap = function()
+                        set[v] = nil
+                        draft.filter[sec.key] = Filter.savedSelection(dim_key, set)
+                        changed()
+                    end }
             end
             if #items > 0 then blocks[#blocks + 1] = { type = "pills", items = items } end
             blocks[#blocks + 1] = { type = "chips", items = { { text = "+ " .. sections.add,

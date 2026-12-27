@@ -6218,10 +6218,13 @@ function Repo.distinctFilterValues(dim, source, filter)
     if provider then
         -- A plugin may have to look up each book. With the draft filter in
         -- hand we can offer every value AND count its matches in one pass.
-        local counts = Repo._extraFilterCounts(provider, source, Repo._facetFilter(dim, filter))
+        local originals = provider.spec.normalize and {}
+        local counts = Repo._extraFilterCounts(provider, source, Repo._facetFilter(dim, filter), originals)
         local out = {}
         for value, n in pairs(counts) do
-            out[#out + 1] = { value = value, label = extra.label(provider, value), count = n }
+            local original = originals and originals[value]
+            out[#out + 1] = { value = value, original = original, count = n,
+                label = extra.label(provider, value, original) }
         end
         table.sort(out, function(a, b)
             if a.label == b.label then return a.value < b.value end
@@ -8144,7 +8147,7 @@ end
 -- Extra dimensions have no native group cache. Read the shelf's local
 -- catalogue (never fetch a page) or the same light records as the walk.
 -- Keep zeroes so a pick can still be unticked under a narrower filter.
-function Repo._extraFilterCounts(provider, source, compiled)
+function Repo._extraFilterCounts(provider, source, compiled, originals)
     local extra = require("lib/bookshelf_filter_dimensions")
     local counts, seen = {}, {}
     local function add(book)
@@ -8152,7 +8155,7 @@ function Repo._extraFilterCounts(provider, source, compiled)
         if fp and seen[fp] then return end
         if fp then seen[fp] = true end
         local matches = not compiled or _recordMatches(shallowCopyRecord(book), compiled)
-        extra.count(provider, book, counts, matches)
+        extra.count(provider, book, counts, matches, originals)
     end
     local Sources = require("lib/bookshelf_sources")
     local kind = type(source) == "table" and source.kind

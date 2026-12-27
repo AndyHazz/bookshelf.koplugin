@@ -7,6 +7,7 @@
 --     })
 --
 -- values(book) returns a list of non-empty strings, or nil for no values.
+-- Return false for a book outside the provider's scope, even for "none".
 -- The book may be a light record. Treat it as read-only and use local data:
 -- opening the picker can ask about every book. Any selected value matches;
 -- other dimensions still have to match too.
@@ -17,8 +18,8 @@
 -- constrain the book. A book with no values passes an exclusion alone.
 --
 -- Optional: normalize(value) returns a stable key (normalizing it again
--- must give the same string),
--- value_label(key) its display text, icon a glyph for the editor row.
+-- must give the same string). Picks retain their original spelling.
+-- value_label(key, original) supplies display text; icon is a glyph for the row.
 -- revision() returns a string or number that changes when the provider's
 -- data changes, for shelves that cache their filtered results.
 --
@@ -98,9 +99,10 @@ function M.descriptor(key)
     return { key = key, kind = "multi", label = text(call(dim, "label")) or key, icon = dim.spec.icon }
 end
 
-function M.label(dim, value)
-    if dim.spec.value_label then return text(call(dim, "value_label", value)) or value end
-    return value
+function M.label(dim, key, original)
+    original = type(original) == "string" and original or key
+    if dim.spec.value_label then return text(call(dim, "value_label", key, original)) or original end
+    return original
 end
 
 -- Lengths keep a value containing a comma or pipe distinct from several picks.
@@ -127,7 +129,7 @@ function M.selection(dim, picks)
     local selected = {}
     for value in pairs(picks) do
         local key = normalize(dim, value)
-        if key then selected[key] = true end
+        if key then selected[key] = value end
     end
     return selected
 end
@@ -169,7 +171,7 @@ function M.matches(book, compiled)
     return true
 end
 
-function M.count(dim, book, counts, matches)
+function M.count(dim, book, counts, matches, originals)
     local values = call(dim, "values", book)
     if type(values) ~= "table" then return end
     local seen = {}
@@ -177,6 +179,7 @@ function M.count(dim, book, counts, matches)
         local key = normalize(dim, values[i])
         if key and not seen[key] then
             seen[key] = true
+            if originals and not originals[key] then originals[key] = values[i] end
             counts[key] = (counts[key] or 0) + (matches and 1 or 0)
         end
     end

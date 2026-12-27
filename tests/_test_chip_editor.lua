@@ -475,7 +475,7 @@ t.test("plugin filter shows saved ticks and reuses the picker counts", function(
             eq(dim, "imprint")
             eq(source, draft.source)
             eq(filter, draft.filter)
-            return { { value = "red", label = "Red Press", count = 2 } }, true
+            return { { value = "red", original = "Red", label = "Red Press", count = 2 } }, true
         end,
     }
     Editor:_openFilters(draft, function() end)
@@ -484,7 +484,6 @@ t.test("plugin filter shows saved ticks and reuses the picker counts", function(
     row.callback()
     Editor._menu, Editor._searchGrid = old_menu, old_grid
     package.loaded["lib/bookshelf_book_repository"] = old_repo
-    Extra.register("imprint", nil)
 
     eq(row.label, "Imprint")
     eq(row.icon, "P")
@@ -497,9 +496,10 @@ t.test("plugin filter shows saved ticks and reuses the picker counts", function(
     grid.on_cell_tap(item)
     eq(next(draft.filter.imprint), nil)
     grid.on_cell_tap(item)
-    eq(draft.filter.imprint.red, true)
+    eq(draft.filter.imprint.Red, true)
     grid.header_actions[1].on_tap()
     eq(next(draft.filter.imprint), nil)
+    Extra.register("imprint", nil)
 end)
 
 t.test("plugin set editor routes each list to its own picker and clears all three", function()
@@ -514,12 +514,16 @@ t.test("plugin set editor routes each list to its own picker and clears all thre
     local draft = { filter = { topic_all = { A = true } } }
     local old_menu, old_picker = Editor._menu, Editor._pickMultiFilter
     local menu, picked = nil, {}
-    Editor._menu = function(opts) menu = opts end
+    local closed, refreshed = 0, 0
+    Editor._menu = function(opts)
+        menu = opts
+        return { _fallback = true, refresh = function() refreshed = refreshed + 1 end }
+    end
     Editor._pickMultiFilter = function(_, _, key, _, opts)
         eq(key, "topic")
         picked[#picked + 1] = opts.set_key
     end
-    Editor:_openFilters(draft, function() end)
+    Editor:_openFilters(draft, function() closed = closed + 1 end)
     local rows = menu.page().blocks
     local row = rows[#rows]
     row.callback()
@@ -532,6 +536,10 @@ t.test("plugin set editor routes each list to its own picker and clears all thre
     eq(blocks[4].items[1].label, "Topic a")
     blocks[4].items[1].on_tap()
     eq(next(draft.filter.topic_all), nil)
+    eq(refreshed, 1)
+    eq(closed, 0)
+    menu.on_back()
+    eq(closed, 1)
     draft.filter.topic, draft.filter.topic_not = { b = true }, { c = true }
     row.on_clear()
     eq(next(draft.filter), nil)

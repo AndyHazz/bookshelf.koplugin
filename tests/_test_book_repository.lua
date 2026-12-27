@@ -5895,7 +5895,7 @@ test("extra filters: the walk and the picker agree, including other active dimen
     local choices, counted = Repo.distinctFilterValues("imprint", nil, draft)
     assert(counted and reads == 3, "the picker should only ask once per book")
     assert(#choices == 2 and choices[1].label == "First" and choices[1].count == 0)
-    assert(choices[2].value == "two" and choices[2].count == 1)
+    assert(choices[2].value == "two" and choices[2].original == "Two" and choices[2].count == 1)
     local all = _valueSet(Repo.distinctFilterValues("imprint"))
     assert(all.one == 1 and all.two == 3)
     local counts = Repo.filterValueCounts("imprint", draft)

@@ -7315,6 +7315,66 @@ test("a failing listener does not stop the bump or the others", function()
     assert(n == 1, "the second listener did not hear the bump")
 end)
 
+test("cache listeners see the final epoch once, including drops without a generation bump", function()
+    local owner, events = {}, {}
+    Repo.onCacheInvalidation(owner, function(o, event)
+        events[#events + 1] = { owner = o, event = event, epoch = Repo.cacheEpoch() }
+    end)
+    local generation = Repo.dataGeneration()
+    Repo.invalidateBookCache("editor")
+    assert(Repo.dataGeneration() == generation)
+    Repo.invalidateCollectionCache("favorites") -- also drops the favourites cache
+    Repo.invalidateProgressCache("/a.epub")
+    Repo.invalidateStatsCache("/b.epub")
+    Repo.forgetBook("/c.epub")
+    Repo.lightMetaReady({})
+    Repo.comicInfoReady({}) -- also drops the book cache
+    Repo.invalidateWalkCache() -- also drops Calibre metadata
+    Repo.onCacheInvalidation(owner, nil)
+    Repo.invalidateReadStateCache()
+    local expected = { "invalidateBookCache", "invalidateCollectionCache", "invalidateProgressCache",
+        "invalidateStatsCache", "forgetBook", "lightMetaReady", "comicInfoReady", "invalidateWalkCache" }
+    assert(#events == #expected, "got " .. #events .. " notifications")
+    for i, name in ipairs(expected) do
+        local e = events[i]
+        assert(e.owner == owner and e.event.kind == name, name)
+        assert(e.epoch == e.event.epoch and (i == 1 or e.epoch > events[i-1].epoch), name)
+    end
+    assert(events[1].event.reason == "editor" and not events[1].event.filepath)
+    assert(events[2].event.collection == "favorites" and not events[2].event.filepath)
+    assert(events[3].event.filepath == "/a.epub" and events[4].event.filepath == "/b.epub")
+    assert(events[5].event.filepath == "/c.epub")
+    assert(events[8].epoch == Repo.cacheEpoch() - 1, "notified before the nested invalidation")
+end)
+
+test("cache listeners are isolated, replaceable and cannot recursively notify", function()
+    local a, b, calls, old, bad = {}, {}, 0, 0, 0
+    Repo.onCacheInvalidation(a, function() old = old + 1 end)
+    Repo.onCacheInvalidation(a, function(_, event)
+        bad = bad + 1
+        event.kind = "changed"
+        if bad == 1 then Repo.invalidateFavoritesCache() end
+        error("broken listener")
+    end)
+    Repo.onCacheInvalidation(b, function(o, event)
+        if event.kind == "invalidateReadStateCache" then calls = calls + 1 end
+        Repo.onCacheInvalidation(o, nil)
+    end)
+    Repo.invalidateReadStateCache()
+    Repo.invalidateReadStateCache()
+    Repo.onCacheInvalidation(a, nil)
+    assert(old == 0 and bad == 2 and calls == 1)
+end)
+
+test("a failed invalidation still raises and does not silence later notifications", function()
+    local owner, heard = {}, {}
+    Repo.onCacheInvalidation(owner, function(_, e) heard[#heard + 1] = e.kind end)
+    local ok = pcall(Repo.comicInfoReady, 42) -- expects a list of paths
+    Repo.invalidateLightMeta()
+    Repo.onCacheInvalidation(owner, nil)
+    assert(not ok and #heard == 1 and heard[1] == "invalidateLightMeta")
+end)
+
 test("cacheEpoch: every invalidation moves it, favourites and read state included", function()
     -- The shelf keeps its sub-shelf tiles' book lists while this number
     -- stands, so an invalidation that left it alone would leave a stale count.

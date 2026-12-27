@@ -6212,7 +6212,26 @@ end
 -- { {value=string, label=string, count=number}, ... }. Reuses the existing
 -- group enumerators (each group card carries series_name = the value and a
 -- filepaths array for the count). Collections come from ReadCollection.
-function Repo.distinctFilterValues(dim, source)
+function Repo.distinctFilterValues(dim, source, filter)
+    local extra = require("lib/bookshelf_filter_dimensions")
+    local provider = extra.get(dim)
+    if provider then
+        -- A plugin may have to look up each book. With the draft filter in
+        -- hand we can offer every value AND count its matches in one pass.
+        local originals = provider.spec.normalize and {}
+        local counts = Repo._extraFilterCounts(provider, source, Repo._facetFilter(dim, filter), originals)
+        local out = {}
+        for value, n in pairs(counts) do
+            local original = originals and originals[value]
+            out[#out + 1] = { value = value, original = original, count = n,
+                label = extra.label(provider, value, original) }
+        end
+        table.sort(out, function(a, b)
+            if a.label == b.label then return a.value < b.value end
+            return a.label < b.label
+        end)
+        return out, true
+    end
     -- A chip backed by its own catalogue offers the values ITS books have.
     local scoped = _sourceFilterChoices(dim, source)
     if scoped then return scoped end
@@ -7896,6 +7915,13 @@ function Repo.getGroupFilepaths(kind)
     return out
 end
 
+-- Count under all the other dimensions, never the picker's own selections.
+function Repo._facetFilter(dim, filter)
+    local reduced = shallowCopyRecord(filter)
+    for _i, k in ipairs(Filter.dimKeys(dim)) do reduced[k] = nil end
+    if Filter.isActive(reduced) then return Filter.compile(reduced, Repo.filterOpts()) end
+end
+
 -- filterValueCounts(dim, filter): faceted counts for dimension `dim` under
 -- `filter`. For each value in dim, returns how many books pass (filter minus
 -- dim) AND have that value. Returns nil when no OTHER dimension is active
@@ -7908,12 +7934,10 @@ end
 -- re-bucket explicitly.
 function Repo.filterValueCounts(dim, filter, source)
     if dim == "statuses" or dim == "folders" then return nil end
-    -- reduced = filter minus `dim` (all its sets: a genre's any, all and not)
-    local reduced = {}
-    for k, v in pairs(filter or {}) do reduced[k] = v end
-    for _i, k in ipairs(Filter.dimKeys(dim)) do reduced[k] = nil end
-    if not Filter.isActive(reduced) then return nil end  -- fast path: no other dim
-    local compiled = Filter.compile(reduced, Repo.filterOpts())
+    local compiled = Repo._facetFilter(dim, filter)
+    if not compiled then return nil end
+    local provider = require("lib/bookshelf_filter_dimensions").get(dim)
+    if provider then return Repo._extraFilterCounts(provider, source, compiled) end
 
     local scoped = _sourceFilterCounts(dim, compiled, source)
     if scoped then return scoped end
@@ -8118,6 +8142,37 @@ local function _enrichRecordGenres(records)
     local Hardcover = getHardcover()
     if not (Hardcover and Hardcover.applyMetadata) then return end
     for i = 1, #records do pcall(Hardcover.applyMetadata, records[i]) end
+end
+
+-- Extra dimensions have no native group cache. Read the shelf's local
+-- catalogue (never fetch a page) or the same light records as the walk.
+-- Keep zeroes so a pick can still be unticked under a narrower filter.
+function Repo._extraFilterCounts(provider, source, compiled, originals)
+    local extra = require("lib/bookshelf_filter_dimensions")
+    local counts, seen = {}, {}
+    local function add(book)
+        local fp = book.filepath
+        if fp and seen[fp] then return end
+        if fp then seen[fp] = true end
+        local matches = not compiled or _recordMatches(shallowCopyRecord(book), compiled)
+        extra.count(provider, book, counts, matches, originals)
+    end
+    local Sources = require("lib/bookshelf_sources")
+    local kind = type(source) == "table" and source.kind
+    if kind and Sources.get(kind) then
+        local records = Sources.list(kind, source) or {}
+        if compiled and compiled.uses_genres then _enrichRecordGenres(records) end
+        for _i, book in ipairs(records) do add(book) end
+    else
+        local home  = HomeDir.get() or "/"
+        local depth = BookshelfSettings.read("latest_walk_depth") or 3
+        local paths = cachedWalk(home, depth)
+        local cache = _getLightMetaCache(home, depth)
+        for _i, c in ipairs(paths) do
+            add(_lightMetaForFp(cache, c.fp) or { filepath = c.fp })
+        end
+    end
+    return counts
 end
 
 -- Group `records` for `dim` and return { value, label, count } entries, or nil

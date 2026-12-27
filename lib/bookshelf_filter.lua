@@ -22,11 +22,12 @@ local function defaultCollectionResolver(name)
 end
 
 local Filter = {}
+local Extra = require("lib/bookshelf_filter_dimensions")
 
 -- Canonical dimension order. `kind` drives the editor: "multi" = multi-select
 -- value list; "folder" = include/exclude folder browser. Labels resolve at
 -- call time so they follow the active locale (see TabModel.DEFAULTS).
-function Filter.dimensions()
+local function builtinDimensions()
     return {
         { key = "statuses",    label = tr("Status"),     kind = "multi"  },
         { key = "genres",      label = tr("Genre"),      kind = "multi"  },
@@ -37,6 +38,18 @@ function Filter.dimensions()
         { key = "series_membership", label = tr("Series"), kind = "choice" },
         { key = "folders",     label = tr("Folders"),    kind = "folder" },
     }
+end
+
+-- Opening one picker needn't ask every plugin for its label.
+function Filter.dimensionLabel(key)
+    if Extra.get(key) then return Extra.descriptor(key).label end
+    for _, dim in ipairs(builtinDimensions()) do if dim.key == key then return dim.label end end
+end
+
+function Filter.dimensions()
+    local dims = builtinDimensions()
+    for _i, key in ipairs(Extra.keys()) do dims[#dims + 1] = Extra.descriptor(key) end
+    return dims
 end
 
 -- The single-choice "Series" dimension: standalone books vs books in a series.
@@ -69,8 +82,22 @@ local DIM_KEYS = {
     genres = { "genres", "genres_all", "genres_not" },
     collections = { "collections", "collections_not" },
 }
+function Filter.isBuiltin(key)
+    if key == "folders" or key == "series_membership" then return true end
+    for _i, k in ipairs(MULTI_KEYS) do if k == key then return true end end
+    return false
+end
+
 function Filter.dimKeys(dim)
-    return DIM_KEYS[dim] or { dim }
+    local extra = Extra.get(dim)
+    return DIM_KEYS[dim] or (extra and extra.keys) or { dim }
+end
+
+local function extraActive(key, filter)
+    for _, name in ipairs(Extra.get(key).keys) do
+        if anyKey(filter[name]) then return true end
+    end
+    return false
 end
 
 function Filter.isActive(filter)
@@ -81,6 +108,9 @@ function Filter.isActive(filter)
     local f = filter.folders
     if f and (anyKey(f.include) or anyKey(f.exclude)) then return true end
     if seriesActive(filter) then return true end
+    for _i, k in ipairs(Extra.keys()) do
+        if extraActive(k, filter) then return true end
+    end
     return false
 end
 
@@ -109,6 +139,11 @@ function Filter.signature(filter)
         if #exc > 0 then parts[#parts + 1] = "fe:" .. table.concat(exc, ",") end
     end
     if seriesActive(filter) then parts[#parts + 1] = "sm:" .. filter.series_membership end
+    for _i, k in ipairs(Extra.keys()) do
+        if extraActive(k, filter) then
+            parts[#parts + 1] = Extra.signature(Extra.get(k), filter, sortedKeys)
+        end
+    end
     return table.concat(parts, "|")
 end
 
@@ -213,6 +248,12 @@ function Filter.compile(filter, opts)
         c.folder_excludes = prefixList(folders.exclude)
     end
     if seriesActive(filter) then c.series_membership = filter.series_membership end
+    for _i, k in ipairs(Extra.keys()) do
+        if extraActive(k, filter) then
+            c.extra = c.extra or {}
+            c.extra[#c.extra + 1] = Extra.compile(Extra.get(k), filter)
+        end
+    end
     return c
 end
 
@@ -289,6 +330,7 @@ function Filter.matches(book, c)
         if c.series_membership == "standalone" and has_series then return false end
         if c.series_membership == "in_series" and not has_series then return false end
     end
+    if c.extra then return Extra.matches(book, c.extra) end
     return true
 end
 
@@ -350,6 +392,29 @@ local function countKeys(t)
     return n
 end
 
+-- Older shelves may still have the original spelling of a plugin value.
+-- Show the same ticks and labels as the predicate, without rewriting the shelf.
+function Filter.selection(key, set)
+    local dim = Extra.get(key)
+    if dim and dim.spec.normalize and anyKey(set) then return Extra.selection(dim, set) end
+    return set
+end
+
+-- The editor indexes picks by matching key. Saved shelves use the original
+-- spelling, so reopening a shelf needs no scan to recover display labels.
+function Filter.savedSelection(key, set)
+    local dim = Extra.get(key)
+    if not dim or not dim.spec.normalize then return set end
+    local saved = {}
+    for k, original in pairs(set) do saved[type(original) == "string" and original or k] = true end
+    return saved
+end
+
+function Filter.valueLabel(key, value, original)
+    local dim = Extra.get(key)
+    return dim and Extra.label(dim, tostring(value), original) or tostring(value)
+end
+
 -- dimSummary(filter, dim_key, max_chars): the value text shown on a filter row.
 -- "Any" when empty (capitalised, as every value on the editor's cards);
 -- otherwise the selected values, sorted and comma-joined. When
@@ -376,54 +441,41 @@ function Filter.dimSummary(filter, dim_key, max_chars)
         end
         return tostring(filter.series_membership)
     end
-    local keys = DIM_KEYS[dim_key]
-    if keys and (anyKey(filter[keys[2]]) or anyKey(filter[keys[3]])) then
-        -- Any of, all of, none of: "Crime; all of NF; not Fiction". The
-        -- all-of part needs naming only beside an any-of part.
-        local function joined(t, sep) return table.concat(sortedKeys(t), sep) end
-        local any = anyKey(filter[keys[1]]) and joined(filter[keys[1]], ", ") or nil
-        local parts = { any }
-        if keys[3] then
-            local all = filter[keys[2]]
-            if anyKey(all) then
-                parts[#parts + 1] = any and (tr("all of") .. " " .. joined(all, ", ")) or joined(all, " + ")
-            end
+    -- Keep separators and qualifiers with the value they introduce. Stop at
+    -- a whole value, always showing the first even when it exceeds the budget.
+    local parts, used, truncated = {}, 0, false
+    local function append(set, prefix, sep)
+        if truncated or not anyKey(set) then return end
+        local labels = {}
+        for k, original in pairs(Filter.selection(dim_key, set)) do
+            local label
+            if dim_key == "statuses" then label = statusLabel(k)
+            elseif dim_key == "ratings" then label = ratingLabel(k)
+            else label = Filter.valueLabel(dim_key, k, original) end
+            labels[#labels + 1] = label
         end
-        local none = filter[keys[#keys]]
-        if anyKey(none) then parts[#parts + 1] = tr("not") .. " " .. joined(none, ", ") end
-        return table.concat(parts, "; ")
+        table.sort(labels)
+        for i, label in ipairs(labels) do
+            local segment = (i == 1 and prefix or sep) .. label
+            if max_chars and #parts > 0 and used + #segment > max_chars then
+                truncated = true
+                return
+            end
+            parts[#parts + 1] = segment
+            used = used + #segment
+        end
     end
-    local set = filter[dim_key]
-    local n = countKeys(set)
-    if n == 0 then return tr("Any") end
-    -- Build sorted display labels for the selected values. For status/rating
-    -- the stored key is an internal token, so map it to a friendly label;
-    -- every other dimension stores the display value as the key already.
-    local labels = {}
-    for k in pairs(set) do
-        local lbl
-        if dim_key == "statuses" then lbl = statusLabel(k)
-        elseif dim_key == "ratings" then lbl = ratingLabel(k)
-        else lbl = tostring(k) end
-        labels[#labels + 1] = lbl
+    local keys = Filter.dimKeys(dim_key)
+    append(filter[dim_key], "", ", ")
+    if #keys == 3 and anyKey(filter[keys[2]]) then
+        local any = #parts > 0
+        append(filter[keys[2]], any and ("; " .. tr("all of") .. " ") or "", any and ", " or " + ")
     end
-    table.sort(labels)
-    local joined = table.concat(labels, ", ")
-    if not max_chars or #joined <= max_chars then return joined end
-    -- Overflow: pack whole values until the next would exceed the budget, then
-    -- ellipsis. Always show at least the first value. Cutting on value
-    -- boundaries (not mid-string) keeps it clean and avoids splitting a UTF-8
-    -- character mid-byte.
-    local parts, used = {}, 0
-    for i = 1, #labels do
-        local seg = (i == 1) and labels[i] or (", " .. labels[i])
-        if #parts >= 1 and used + #seg > max_chars then break end
-        parts[#parts + 1] = labels[i]
-        used = used + #seg
+    if #keys > 1 and anyKey(filter[keys[#keys]]) then
+        append(filter[keys[#keys]], (#parts > 0 and "; " or "") .. tr("not") .. " ", ", ")
     end
-    local out = table.concat(parts, ", ")
-    if #parts < #labels then out = out .. "\xE2\x80\xA6" end  -- omitted some
-    return out
+    if #parts == 0 then return tr("Any") end
+    return table.concat(parts) .. (truncated and "…" or "")
 end
 
 function Filter.summary(filter)
@@ -442,6 +494,9 @@ function Filter.summary(filter)
     local f = filter.folders
     if f and (anyKey(f.include) or anyKey(f.exclude)) then n = n + 1 end
     if seriesActive(filter) then n = n + 1 end
+    for _i, k in ipairs(Extra.keys()) do
+        if extraActive(k, filter) then n = n + 1 end
+    end
     return string.format(tr("%d active"), n)
 end
 

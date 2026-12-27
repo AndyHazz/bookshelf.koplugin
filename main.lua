@@ -338,6 +338,11 @@ Bookshelf.TOKENS_API = require("lib/bookshelf_tokens").API
 function Bookshelf:registerTokens(id, defs)
     return require("lib/bookshelf_tokens").register(id, defs)
 end
+-- Extra multi-select filters. See lib/bookshelf_filter_dimensions.lua.
+Bookshelf.FILTER_DIMENSIONS_API = require("lib/bookshelf_filter_dimensions").API
+function Bookshelf:registerFilterDimension(key, spec)
+    return require("lib/bookshelf_filter_dimensions").register(key, spec)
+end
 -- Placeholders for books without a cover (PR 515): a provider returns a
 -- widget to draw in the card instead of bookshelf's lettering. The contract,
 -- and how a user patch registers without this instance, are at the top of

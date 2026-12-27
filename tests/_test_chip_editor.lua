@@ -452,6 +452,100 @@ t.test("applySourceDefaults leaves a user-edited label alone for an opds draft",
     eq(draft.label, "My catalogue")
 end)
 
+t.test("plugin filter shows saved ticks and reuses the picker counts", function()
+    local Extra = require("lib/bookshelf_filter_dimensions")
+    assert(Extra.register("imprint", {
+        label = function() return "Imprint" end,
+        values = function(book) return book.imprints end,
+        normalize = string.lower,
+        value_label = function(key) return key == "red" and "Red Press" or key end,
+        icon = "P",
+    }))
+    local draft = { source = { kind = "library" }, filter = { imprint = { RED = true } } }
+    local old_menu, old_grid = Editor._menu, Editor._searchGrid
+    local old_repo = package.loaded["lib/bookshelf_book_repository"]
+    local menu, grid
+    Editor._menu = function(opts) menu = opts end
+    Editor._searchGrid = function(opts)
+        grid = opts
+        return { refreshCell = function() end, refresh = function() end }
+    end
+    package.loaded["lib/bookshelf_book_repository"] = {
+        distinctFilterValues = function(dim, source, filter)
+            eq(dim, "imprint")
+            eq(source, draft.source)
+            eq(filter, draft.filter)
+            return { { value = "red", original = "Red", label = "Red Press", count = 2 } }, true
+        end,
+    }
+    Editor:_openFilters(draft, function() end)
+    local rows = menu.page().blocks
+    local row = rows[#rows]
+    row.callback()
+    Editor._menu, Editor._searchGrid = old_menu, old_grid
+    package.loaded["lib/bookshelf_book_repository"] = old_repo
+
+    eq(row.label, "Imprint")
+    eq(row.icon, "P")
+    eq(row.value, "Red Press")
+    eq(grid.title, "Imprint")
+    local item = grid.choices[1]
+    eq(item.count, 2)
+    eq(grid.selected(item), true)
+    eq(draft.filter.imprint.RED, true)
+    grid.on_cell_tap(item)
+    eq(next(draft.filter.imprint), nil)
+    grid.on_cell_tap(item)
+    eq(draft.filter.imprint.Red, true)
+    grid.header_actions[1].on_tap()
+    eq(next(draft.filter.imprint), nil)
+    Extra.register("imprint", nil)
+end)
+
+t.test("plugin set editor routes each list to its own picker and clears all three", function()
+    local Extra = require("lib/bookshelf_filter_dimensions")
+    assert(Extra.register("topic", {
+        label = function() return "Topic" end,
+        values = function(b) return b.topics end,
+        sets = { "any", "all", "none" },
+        normalize = string.lower,
+        value_label = function(v) return "Topic " .. v end,
+    }))
+    local draft = { filter = { topic_all = { A = true } } }
+    local old_menu, old_picker = Editor._menu, Editor._pickMultiFilter
+    local menu, picked = nil, {}
+    local closed, refreshed = 0, 0
+    Editor._menu = function(opts)
+        menu = opts
+        return { _fallback = true, refresh = function() refreshed = refreshed + 1 end }
+    end
+    Editor._pickMultiFilter = function(_, _, key, _, opts)
+        eq(key, "topic")
+        picked[#picked + 1] = opts.set_key
+    end
+    Editor:_openFilters(draft, function() closed = closed + 1 end)
+    local rows = menu.page().blocks
+    local row = rows[#rows]
+    row.callback()
+    local blocks = menu.page().blocks
+    for _, block in ipairs(blocks) do
+        if block.type == "chips" then block.items[1].callback() end
+    end
+    Editor._menu, Editor._pickMultiFilter = old_menu, old_picker
+    eq(table.concat(picked, ","), "topic,topic_all,topic_not")
+    eq(blocks[4].items[1].label, "Topic a")
+    blocks[4].items[1].on_tap()
+    eq(next(draft.filter.topic_all), nil)
+    eq(refreshed, 1)
+    eq(closed, 0)
+    menu.on_back()
+    eq(closed, 1)
+    draft.filter.topic, draft.filter.topic_not = { b = true }, { c = true }
+    row.on_clear()
+    eq(next(draft.filter), nil)
+    Extra.register("topic", nil)
+end)
+
 t.test("series filter picker marks what UNSET actually does (#350)", function()
     -- On a series chip an absent series_membership means stacks-only, but the
     -- picker marked "both" - claiming a state the shelf was not in, so the

@@ -68,7 +68,7 @@ function M.isBox(item)
     return type(item) == "table" and item._series_box == true
 end
 
-function M.box(books, title, original, light_meta)
+function M.box(books, title, original, light_meta, reverse_index)
     local members, seen = {}, {}
     for _, book in ipairs(books) do
         if book.filepath and not seen[book.filepath] then
@@ -80,7 +80,7 @@ function M.box(books, title, original, light_meta)
     local cmp = require("lib/bookshelf_sort_engine").chainedComparator{
         -- Unnumbered books (manga chapters, 587) follow by title; the
         -- file name only breaks a tie between equal titles.
-        {key="series_index"}, {key="title"}, {key="filename"},
+        {key="series_index", reverse=reverse_index}, {key="title"}, {key="filename"},
     }
     table.sort(members, cmp)
     local box = copy(original)
@@ -143,6 +143,14 @@ end
 -- that forgets it leaves books unboxed rather than a title boxed into itself.
 function M.prepare(items, light_meta, opts)
     local box_paged = type(opts) == "table" and opts.box_paged or false
+    -- Only Series # controls volume direction, even as a secondary key.
+    local reverse_index = false
+    for _, level in ipairs(type(opts) == "table" and opts.sort_priority or {}) do
+        if level.key == "series_index" then
+            reverse_index = level.reverse or false
+            break
+        end
+    end
     local out, groups = {}, {}
     for _, item in ipairs(items or {}) do
         -- Native author/tag groups can contain only file identifiers. Resolve
@@ -159,7 +167,7 @@ function M.prepare(items, light_meta, opts)
             if name(item) and (not item.kind or item.kind == "series" or item.source_series) then
                 -- One volume on the shelf is a book, not a box set.
                 local only = M.onlyBook(item.books)
-                out[#out+1] = only or M.box(item.books, name(item), item, light_meta)
+                out[#out+1] = only or M.box(item.books, name(item), item, light_meta, reverse_index)
             else
                 local group = copy(item)
                 group._series_display_books = M.prepare(item.books, light_meta, opts)
@@ -188,7 +196,7 @@ function M.prepare(items, light_meta, opts)
         end
     end
     for _, g in pairs(groups) do
-        out[g.at] = M.onlyBook(g.books) or M.box(g.books, g.title, g.original, light_meta)
+        out[g.at] = M.onlyBook(g.books) or M.box(g.books, g.title, g.original, light_meta, reverse_index)
     end
     return out
 end

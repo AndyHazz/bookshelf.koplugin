@@ -70,8 +70,16 @@ end
 
 -- One stack entry from a run of flat entries, bottom first.
 local function build(run, gap)
+    local first, last = run[1], run[#run]
+    -- Preserve shelf order and pagination, reversing only the physical pile.
+    if first.item and first.item._series_box then
+        for i = 1, math.floor(#run / 2) do
+            local j = #run + 1 - i
+            run[i], run[j] = run[j], run[i]
+        end
+    end
     local stack, w, h = FlatStack.shape(run)
-    local first, top = run[1], run[#run]
+    local top = run[#run]
     local g = first.gap_before or 0
     local gb = first.gap_base or 0
     -- A face-out's air, as covers get, except at the very start of the
@@ -82,7 +90,7 @@ local function build(run, gap)
         stack = stack,
         book = top.book, item = first.item, item_idx = first.item_idx,
         -- The last book's item: the cursor steps past it, not just the first.
-        item_idx_last = top.item_idx,
+        item_idx_last = last.item_idx,
         run_idx = first.run_idx, section_label = first.section_label,
         w = w, h = h, w_dp = w, ref_w_dp = first.ref_w_dp,
         face_out = false, gap_before = g, gap_base = gb,
@@ -125,10 +133,14 @@ function FlatStack.fold(entries, limit)
             -- A section or group boundary ends a stack, as a section's tag
             -- and gap would.
             if run and sectionOf(e) ~= sectionOf(run[#run]) then close() end
-            -- The stack's height if this book went on top (FlatStack.peak:
-            -- the books so far, this one and its face, or a lower face
-            -- that rises higher).
-            local h = FlatStack.peak(run_h, run_t, e)
+            -- A new series volume goes underneath, raising the whole pile.
+            -- Manually laid books still go on top.
+            local h
+            if e.item and e.item._series_box then
+                h = e.w + math.max(run_h, FlatStack.faceOf(e))
+            else
+                h = FlatStack.peak(run_h, run_t, e)
+            end
             if run and h > limit then
                 close()
                 h = FlatStack.peak(0, 0, e)

@@ -4251,7 +4251,9 @@ function BookshelfWidget:_fetchChipItems(n, want_all)
         local boxed = self:_coverSeriesBoxes()
         if boxed then
             local SeriesBoxes = require("lib/bookshelf_series_boxes")
-            books = SeriesBoxes.prepare(books, Repo.lightMetaFor)
+            books = SeriesBoxes.prepare(books, Repo.lightMetaFor, {
+                sort_priority = chip_tab and chip_tab.sort_priority,
+            })
             if tip.payload.sub_series then SeriesBoxes.nestedNames(books, tip.payload.series_name) end
         end
         return self:_seriesBoxPage(books, boxed, want_all, n)
@@ -4348,7 +4350,7 @@ function BookshelfWidget:_fetchChipItems(n, want_all)
             -- The top level, never inside a folder: a paged source's books
             -- are boxed here too (issue 640).
             local books = require("lib/bookshelf_series_boxes").prepare(all, Repo.lightMetaFor,
-                { box_paged = true })
+                { box_paged = true, sort_priority = tab.sort_priority })
             return self:_seriesBoxPage(books, true, want_all, n)
         end
     end
@@ -9040,7 +9042,10 @@ function BookshelfWidget:_prepareSpineItems(items, total)
     -- title), where the source's order stands (issue 640).
     local top = #(self._drilldown_path or {}) == 0
     local SeriesBoxes = require("lib/bookshelf_series_boxes")
-    local out = SeriesBoxes.prepare(items, Repo.lightMetaFor, { box_paged = top })
+    local tab = require("lib/bookshelf_tab_model").getById(self.chip)
+    local out = SeriesBoxes.prepare(items, Repo.lightMetaFor, {
+        box_paged = top, sort_priority = tab and tab.sort_priority,
+    })
     local path = self._drilldown_path or {}
     local tip = path[#path]
     if tip and tip.payload and tip.payload.sub_series then

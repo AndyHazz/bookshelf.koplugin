@@ -502,6 +502,42 @@ t.test("plugin filter shows saved ticks and reuses the picker counts", function(
     eq(next(draft.filter.imprint), nil)
 end)
 
+t.test("plugin set editor routes each list to its own picker and clears all three", function()
+    local Extra = require("lib/bookshelf_filter_dimensions")
+    assert(Extra.register("topic", {
+        label = function() return "Topic" end,
+        values = function(b) return b.topics end,
+        sets = { "any", "all", "none" },
+        normalize = string.lower,
+        value_label = function(v) return "Topic " .. v end,
+    }))
+    local draft = { filter = { topic_all = { A = true } } }
+    local old_menu, old_picker = Editor._menu, Editor._pickMultiFilter
+    local menu, picked = nil, {}
+    Editor._menu = function(opts) menu = opts end
+    Editor._pickMultiFilter = function(_, _, key, _, opts)
+        eq(key, "topic")
+        picked[#picked + 1] = opts.set_key
+    end
+    Editor:_openFilters(draft, function() end)
+    local rows = menu.page().blocks
+    local row = rows[#rows]
+    row.callback()
+    local blocks = menu.page().blocks
+    for _, block in ipairs(blocks) do
+        if block.type == "chips" then block.items[1].callback() end
+    end
+    Editor._menu, Editor._pickMultiFilter = old_menu, old_picker
+    eq(table.concat(picked, ","), "topic,topic_all,topic_not")
+    eq(blocks[4].items[1].label, "Topic a")
+    blocks[4].items[1].on_tap()
+    eq(next(draft.filter.topic_all), nil)
+    draft.filter.topic, draft.filter.topic_not = { b = true }, { c = true }
+    row.on_clear()
+    eq(next(draft.filter), nil)
+    Extra.register("topic", nil)
+end)
+
 t.test("series filter picker marks what UNSET actually does (#350)", function()
     -- On a series chip an absent series_membership means stacks-only, but the
     -- picker marked "both" - claiming a state the shelf was not in, so the

@@ -5882,6 +5882,7 @@ test("extra filters: the walk and the picker agree, including other active dimen
     local reads = 0
     assert(Extra.register("imprint", {
         label = function() return "Imprint" end,
+        sets = { "any", "all", "none" },
         normalize = string.lower,
         value_label = function(v) return v == "one" and "First" or "Second" end,
         values = function(b)
@@ -5890,7 +5891,7 @@ test("extra filters: the walk and the picker agree, including other active dimen
             return { "Two" }
         end,
     }))
-    local draft = { imprint = { one = true }, folders = { include = { ["/lib/novels"] = true } } }
+    local draft = { imprint_all = { one = true, two = true }, imprint_not = { other = true }, folders = { include = { ["/lib/novels"] = true } } }
     local choices, counted = Repo.distinctFilterValues("imprint", nil, draft)
     assert(counted and reads == 3, "the picker should only ask once per book")
     assert(#choices == 2 and choices[1].label == "First" and choices[1].count == 0)

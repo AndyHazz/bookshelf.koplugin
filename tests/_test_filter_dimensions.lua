@@ -96,4 +96,51 @@ t.test("broken callbacks cannot take down a shelf or log once per book", functio
     eq(warnings, 1)
 end)
 
+t.test("any, all and none share one provider read and count as one dimension", function()
+    local spec = {
+        label = publisher.label, values = publisher.values, normalize = string.lower,
+        value_label = publisher.value_label, sets = { "any", "all", "none" },
+    }
+    assert(Extra.register("press", spec))
+    eq(Extra.register("press_all", publisher), false)
+    eq(Extra.register("press_not", publisher), false)
+    local f = {
+        press = { RED = true, blue = true },
+        press_all = { green = true, orange = true },
+        press_not = { black = true },
+    }
+    eq(Filter.summary(f), "1 active")
+    eq(Filter.dimSummary(f, "press"), "Red Press, blue; all of green, orange; not black")
+    local compiled = Filter.compile(f)
+    reads = 0
+    eq(Filter.matches({ publishers = { "Red", "Green", "ORANGE" } }, compiled), true)
+    eq(reads, 1)
+    eq(Filter.matches({ publishers = { "Blue", "Green", "green" } }, compiled), false)
+    eq(Filter.matches({ publishers = { "Green", "Orange" } }, compiled), false)
+    eq(Filter.matches({ publishers = { "Red", "Green", "Orange", "Black" } }, compiled), false)
+    local none = { press_not = f.press_not }
+    eq(Filter.matches({}, Filter.compile(none)), true)
+    eq(Filter.matches({ publishers = { "BLACK" } }, Filter.compile(none)), false)
+    eq(Filter.isActive(none), true)
+    assert(Filter.signature(none) ~= Filter.signature({ press_all = f.press_not }))
+    assert(Filter.signature(none) ~= Filter.signature({ press = f.press_not }))
+    Extra.register("press", nil)
+    eq(Filter.isActive(f), false)
+    eq(Filter.signature(f), "")
+    assert(Extra.register("press_all", publisher))
+    eq(Extra.register("press", spec), false)
+    Extra.register("press_all", nil)
+end)
+
+t.test("a two-list provider reserves only the exclusion key", function()
+    local spec = { label = publisher.label, values = publisher.values, sets = { "all" } }
+    eq(Extra.register("press", spec), false)
+    spec.sets = { "any", "none" }
+    assert(Extra.register("press", spec))
+    eq(Filter.dimKeys("press")[2], "press_not")
+    eq(Filter.matches({ publishers = { "red" } }, Filter.compile({ press_not = { red = true } })), false)
+    eq(Filter.isActive({ press_all = { red = true } }), false)
+    Extra.register("press", nil)
+end)
+
 t.done()

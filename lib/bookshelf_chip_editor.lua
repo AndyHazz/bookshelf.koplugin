@@ -4185,7 +4185,7 @@ function Editor:_pickMultiFilter(draft, dim_key, on_close, opts)
     draft.filter = draft.filter or {}
     local set_key = opts and opts.set_key or dim_key
     draft.filter[set_key] = draft.filter[set_key] or {}
-    local sel = Filter.selection(set_key, draft.filter[set_key])
+    local sel = Filter.selection(dim_key, draft.filter[set_key])
 
     local titles = {
         statuses    = _("Reading status filter"),
@@ -4297,6 +4297,18 @@ local SET_SECTIONS = {
 function Editor:_pickSetsFilter(draft, dim_key, on_close)
     draft.filter = draft.filter or {}
     local sections = SET_SECTIONS[dim_key]
+    if not sections then
+        local keys = Filter.dimKeys(dim_key)
+        sections = {
+            { key = keys[1], heading = _("Any of"), tag = _("OR") },
+            add = _("Add"),
+            hint = _("All lists must match. An empty list is ignored."),
+        }
+        if #keys == 3 then
+            sections[2] = { key = keys[2], heading = _("All of"), tag = _("AND") }
+        end
+        sections[#keys] = { key = keys[#keys], heading = _("None of"), tag = _("NOT") }
+    end
     local label
     for _i, dim in ipairs(Filter.dimensions()) do if dim.key == dim_key then label = dim.label end end
     local d
@@ -4307,7 +4319,7 @@ function Editor:_pickSetsFilter(draft, dim_key, on_close)
     local function page()
         local blocks = {}
         for _i, sec in ipairs(sections) do
-            local set = draft.filter[sec.key] or {}
+            local set = Filter.selection(dim_key, draft.filter[sec.key] or {})
             blocks[#blocks + 1] = { type = "heading", text = sec.heading, tag = sec.tag }
             -- The picks as the book menu's tags in edit mode: small pills,
             -- each with a cross that drops it; "+ Add" stays a card under
@@ -4317,8 +4329,8 @@ function Editor:_pickSetsFilter(draft, dim_key, on_close)
             table.sort(keys)
             local items = {}
             for _j, v in ipairs(keys) do
-                items[#items + 1] = { label = tostring(v), trailing = CROSS,
-                    on_tap = function() set[v] = nil; changed() end }
+                items[#items + 1] = { label = Filter.valueLabel(dim_key, v), trailing = CROSS,
+                    on_tap = function() set[v] = nil; draft.filter[sec.key] = set; changed() end }
             end
             if #items > 0 then blocks[#blocks + 1] = { type = "pills", items = items } end
             blocks[#blocks + 1] = { type = "chips", items = { { text = "+ " .. sections.add,

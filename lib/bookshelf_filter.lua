@@ -79,7 +79,15 @@ function Filter.isBuiltin(key)
 end
 
 function Filter.dimKeys(dim)
-    return DIM_KEYS[dim] or { dim }
+    local extra = Extra.get(dim)
+    return DIM_KEYS[dim] or (extra and extra.keys) or { dim }
+end
+
+local function extraActive(key, filter)
+    for _, name in ipairs(Extra.get(key).keys) do
+        if anyKey(filter[name]) then return true end
+    end
+    return false
 end
 
 function Filter.isActive(filter)
@@ -91,7 +99,7 @@ function Filter.isActive(filter)
     if f and (anyKey(f.include) or anyKey(f.exclude)) then return true end
     if seriesActive(filter) then return true end
     for _i, k in ipairs(Extra.keys()) do
-        if anyKey(filter[k]) then return true end
+        if extraActive(k, filter) then return true end
     end
     return false
 end
@@ -122,8 +130,8 @@ function Filter.signature(filter)
     end
     if seriesActive(filter) then parts[#parts + 1] = "sm:" .. filter.series_membership end
     for _i, k in ipairs(Extra.keys()) do
-        if anyKey(filter[k]) then
-            parts[#parts + 1] = Extra.signature(Extra.get(k), sortedKeys(filter[k]))
+        if extraActive(k, filter) then
+            parts[#parts + 1] = Extra.signature(Extra.get(k), filter, sortedKeys)
         end
     end
     return table.concat(parts, "|")
@@ -231,9 +239,9 @@ function Filter.compile(filter, opts)
     end
     if seriesActive(filter) then c.series_membership = filter.series_membership end
     for _i, k in ipairs(Extra.keys()) do
-        if anyKey(filter[k]) then
+        if extraActive(k, filter) then
             c.extra = c.extra or {}
-            c.extra[#c.extra + 1] = Extra.compile(Extra.get(k), filter[k])
+            c.extra[#c.extra + 1] = Extra.compile(Extra.get(k), filter)
         end
     end
     return c
@@ -378,8 +386,13 @@ end
 -- Show the same ticks and labels as the predicate, without rewriting the shelf.
 function Filter.selection(key, set)
     local dim = Extra.get(key)
-    if dim and dim.spec.normalize and anyKey(set) then return Extra.compile(dim, set).selected end
+    if dim and dim.spec.normalize and anyKey(set) then return Extra.selection(dim, set) end
     return set
+end
+
+function Filter.valueLabel(key, value)
+    local dim = Extra.get(key)
+    return dim and Extra.label(dim, tostring(value)) or tostring(value)
 end
 
 -- dimSummary(filter, dim_key, max_chars): the value text shown on a filter row.
@@ -408,11 +421,18 @@ function Filter.dimSummary(filter, dim_key, max_chars)
         end
         return tostring(filter.series_membership)
     end
-    local keys = DIM_KEYS[dim_key]
-    if keys and (anyKey(filter[keys[2]]) or anyKey(filter[keys[3]])) then
+    local keys = Filter.dimKeys(dim_key)
+    if #keys > 1 and (anyKey(filter[keys[2]]) or anyKey(filter[keys[3]])) then
         -- Any of, all of, none of: "Crime; all of NF; not Fiction". The
         -- all-of part needs naming only beside an any-of part.
-        local function joined(t, sep) return table.concat(sortedKeys(t), sep) end
+        local function joined(t, sep)
+            local labels = {}
+            for v in pairs(Filter.selection(dim_key, t)) do
+                labels[#labels + 1] = Filter.valueLabel(dim_key, v)
+            end
+            table.sort(labels)
+            return table.concat(labels, sep)
+        end
         local any = anyKey(filter[keys[1]]) and joined(filter[keys[1]], ", ") or nil
         local parts = { any }
         if keys[3] then
@@ -477,7 +497,7 @@ function Filter.summary(filter)
     if f and (anyKey(f.include) or anyKey(f.exclude)) then n = n + 1 end
     if seriesActive(filter) then n = n + 1 end
     for _i, k in ipairs(Extra.keys()) do
-        if anyKey(filter[k]) then n = n + 1 end
+        if extraActive(k, filter) then n = n + 1 end
     end
     return string.format(tr("%d active"), n)
 end
